@@ -5,5 +5,7 @@ public import RhoFloor.ZhandryCollisionAndLatticePQFloor
 public import RhoFloor.BitcoinHybridAndThresholdSchnorrFloor
 public import RhoFloor.InverseU3ClosureAndQac0Floor
 public import RhoFloor.Primality
+public import RhoFloor.ECPP
+public import RhoFloor.P521UnconditionalECPP
 public import RhoFloor.Secp256k1
 public import RhoFloor.FixedGenInverseU3AndU4Floor
