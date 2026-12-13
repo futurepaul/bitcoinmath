@@ -1,61 +1,73 @@
-# Bitcoin Math (Private Working Superset)
+# Bitcoin Math
 
-Private superset of our Lean 4 formalizations, research tracks, manuscripts, and experimental scripts across elliptic-curve / Bitcoin cryptography, finite-field arithmetic, Boolean/algebraic circuit complexity, and quantum/tensor lower bounds.
+Open-source Lean 4 research monorepo and collaborative workbench spanning **Bitcoin & elliptic-curve cryptography (`secp256k1`, NIST P-521)**, **post-quantum & quantum-query models**, **finite-field & multiplicative complexity**, and **Boolean / algebraic circuit lower bounds**.
 
-> **Scope note:** None of these packages establish zero-day breaks of deployed cryptography. Every formal Lean theorem explicitly states its circuit model, inputs, and hypotheses. Active work-in-progress snapshots (`Track15`, `Track20`) inside `rhofloor/` are clearly marked.
+Every formal theorem specifies its own circuit/attack model, inputs, and hypotheses, and is kernel-verified in Lean 4 with zero `sorry`, zero `native_decide`, and strictly standard axioms (`[propext, Classical.choice, Quot.sound]`). **Nothing in this repository establishes a zero-day break of deployed cryptography.**
 
 ---
 
-## Quick Map
+## Navigation & Control Plane
 
-### 1. Standalone Lean 4 Packages (Bitcoin, PQ, Binary Fields, Full-Basis)
-| Package | Contents |
+| Document | Purpose |
 | --- | --- |
-| [bitcoin-3338-pq-suite](bitcoin-3338-pq-suite/) | Curve arithmetic, quantum query bounds, formal models for post-quantum signatures and Bitcoin migration, plus kernel-verified Goldwasser–Kilian ECPP (`RhoFloor/ECPP.lean`), unconditional NIST P-521 primality/exact MOV orders (`RhoFloor/P521UnconditionalECPP.lean`), and upgraded P-521 MOV/provenance/SSWU/CM proofs (`RhoFloor/BitcoinPQShrincsVsP521Floor.lean`) |
-| [gf2n-aes-gcm-mc](gf2n-aes-gcm-mc/) | Multiplicative complexity of binary-field multiplication (AES, GCM, B-233, B-283) |
-| [b2-4n-floor-full](b2-4n-floor-full/) | Full-basis circuit lower bounds, explicit affine dispersers, and original curve pullback results |
+| [**PORTFOLIO.md**](PORTFOLIO.md) | **Live Kanban Ledger** — all 21 frontier tracks, merged collaborator PRs, paper groupings, Palomar packaging queue, and ranked Open Fences Backlog |
+| [**OPEN_PROBLEMS.md**](OPEN_PROBLEMS.md) | **Open Problems & Contributor Bounties** — concrete, self-contained Lean 4 targets ready for PRs (with exact axiom & verification rules) |
+| [**PROOF.md**](PROOF.md) | Proof boundaries and standalone `Challenge` / `Solution` / `Audit` verification procedure |
+| [**periodic_table_of_circuits.html**](periodic_table_of_circuits.html) | Interactive visual map of circuit classes, thresholds, and verified bounds across this repository |
 
-### 2. Full Working Research Monorepo (`rhofloor/`)
-Complete snapshot of our main Lean 4 workspace (with `RhoFloor/Frontier/` tracks and `sketches/frontier_tracks/` notes, proofs, and scripts):
-
-- **Elliptic Curves, `secp256k1`, NIST P-521 (`a = -3`), ECPP, & Bombieri–Stepanov**
-  - [Track18.lean](rhofloor/RhoFloor/Frontier/Track18.lean) — **100% unconditional** sharp Weil additive exponential-sum bounds (`≤ 4√p` for `η ≠ 0`, `≤ 3√p` for `η = 0, ξ ≠ 0`) for every smooth short Weierstrass curve over `𝔽_p` (`p ≥ 5`), NIST `a = -3` curves, and Satoshi's literal Bitcoin `secp256k1` (discharging both Fence 1 and Fence 2 inside Lean 4 with zero étale cohomology and zero external `L`-series hypotheses).
-  - [Track16.lean](rhofloor/RhoFloor/Frontier/Track16.lean) — Unconditional twisted elliptic Bombieri–Stepanov (`ArtinSchreierEllipticRing`: `|S_{2k}(ξ, η)| ≤ (4p + 2) p^k` for `p ≥ 5, k ≥ 3, η ≠ 0`), exact Weierstrass gap set & eventual Riemann–Roch equality, and all-`m` Lang exact sequence (`n ∣ m` and `p ∣ m` resolved on `secp256k1`).
-  - [Track11.lean](rhofloor/RhoFloor/Frontier/Track11.lean) — Concrete `secp256k1` wiring (Hasse, cofactor `1`, `∀ x, x³ + 7 ≠ 0`, 4-element chord+doubling shift fiber, plus `a = -3` Weierstrass support), pure-abscissa `E1` (`3√p`) / `G4` (`12√p`), and Bombieri (1973) arbitrary-genus polynomial-method engine.
-  - [Track6.lean](rhofloor/RhoFloor/Frontier/Track6.lean) — Paired-sine & `c = 1/10` non-generic circuit floors (`secp256k1`: `85.8M` `G4+E1`, `73.8M` `G4`-only, `MAJ ∘ Poly₂ ≥ 13`, `SYM ∘ AND₂ ≥ 166`, compressed-key inheritance, `132.3M` `g_min`), Walls 6A/6B, and Bombieri–Stepanov Step 1 `(U_z, B_z)` clearing.
-  - [ECPP.lean](rhofloor/RhoFloor/ECPP.lean), [P521UnconditionalECPP.lean](rhofloor/RhoFloor/P521UnconditionalECPP.lean), [BitcoinPQShrincsVsP521Floor.lean](rhofloor/RhoFloor/BitcoinPQShrincsVsP521Floor.lean), [SemaevS3S4Identities.lean](rhofloor/RhoFloor/SemaevS3S4Identities.lean), & [MersenneSwapAndMV8x.lean](rhofloor/RhoFloor/MersenneSwapAndMV8x.lean) — Kernel-verified Goldwasser–Kilian ECPP verifier, unconditional NIST P-521 primality & exact MOV/doubling/CM conductor `f = 1` proofs, `srand48` seed provenance & RFC 9380 SSWU `Z = -4`, universal Semaev `S₃`/`S₄` identities + P-521 Waring rank-5 certificate, Mersenne EAC swap ranks & `M-V8x` folding, and Euclidean split-cut crossing floor `ρ ≥ 1/√2`.
-  - [Track7.lean](rhofloor/RhoFloor/Frontier/Track7.lean) — Three-bead echoes, sliding-triangle parabola-determinant geometry, and Rim Walls.
-- **Multiplicative Complexity & Algebraic / Matrix Multiplication Circuits**
-  - [Track19.lean](rhofloor/RhoFloor/Frontier/Track19.lean) — **Exact pointwise-sharp** polarized `MM_n` compression `c*(n, h, K) = n - ⌊√h⌋` across **every** field `K` (finite or infinite, any characteristic; matching `D × D` block obstruction at `codim = D²`), direct `f2MMTensorRank (n - Nat.sqrt h) ≤ 2 * C.mcSize` without cubing, pushing conditional cubic-wire `MM_n` lower bounds to `liminf t/n² ≥ 1/2`.
-  - [Track17.lean](rhofloor/RhoFloor/Frontier/Track17.lean) — Hybrid polarized `MM_n` beyond `n²/2`, exact codim-1 `X * Yᵀ` classification across all finite fields (`minAvoidCodim(m, m, K) = 2`), universal odd-`b` hyperbolic zero-fiber covers (`≥ q^{2k} + 2`, `≤ 3 · 2^{2k-1}`), and exact `b = 3` covers (`6` and `13`).
-  - [Track13.lean](rhofloor/RhoFloor/Frontier/Track13.lean) — Exact unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8`, verified 100% inside the Lean 4 kernel with analytic Pfaffian proof.
-  - [Track12.lean](rhofloor/RhoFloor/Frontier/Track12.lean) & [Track8.lean](rhofloor/RhoFloor/Frontier/Track8.lean) — Polarized degree-3 & affine-stepped `MM_n` erasure, structured degree-4 peeling, and sharp walls.
-  - [Track14.lean](rhofloor/RhoFloor/Frontier/Track14.lean) & [Track10.lean](rhofloor/RhoFloor/Frontier/Track10.lean) — Adaptive bilinear surjectivity (`b = m + 2r`), sharp `X * Yᵀ` cover (`≥ q^{b-m+1}`), exact `𝔽₂` quadratic-sheet covers (`4/3` two-sided vs partition ratio), and multilinear Tao slice-rank equivalence.
-  - [SpaDay.lean](rhofloor/RhoFloor/Frontier/SpaDay.lean) — Quadratic rigidity formalization, `MC(TruncMul₃) = MC(Cross₃) = 5`, `MC(F2MM₂) = 7`.
-  - [Track9.lean](rhofloor/RhoFloor/Frontier/Track9.lean) — Affine-MVEE optimality (`ℝ^{65}` and 18-guard `ℝ^{258}` walls), polar-cone climber trace bound, and `ℝ⁴` Fence 9.
-  - Active WIP snapshots: [track15_det3_and_truncmul5](rhofloor/sketches/frontier_tracks/track15_det3_and_truncmul5/) and [track20_rect_matmul_and_odd_covers](rhofloor/sketches/frontier_tracks/track20_rect_matmul_and_odd_covers/).
-
-### 3. Mirrors of Public Releases (`public-mirrors/`)
-- [public-mirrors/math](public-mirrors/math/) — Mirror of public `futurepaul/math` (`mul-mc-all-n`, `mul-mc-finite-ladder`, `apsp-seth-tropical-n3`, and the 33-page compiled manuscript [paper.pdf](public-mirrors/math/paper/paper.pdf)).
-- [public-mirrors/mathadjacent](public-mirrors/mathadjacent/) — Mirror of public `futurepaul/mathadjacent` (`crossing-width-free-fermion` for BTN swap-tensor crossing floors, `algebraic-rigidity-and-ips`, `b2-4n-floor`, `b2-superlinear-distinctness`, `razborov-smolensky-ac0p`).
-
-### 4. Interactive Visual Reference
-- [periodic_table_of_circuits.html](periodic_table_of_circuits.html) — Open in any browser for an interactive periodic table mapping the circuit classes, thresholds, and verified bounds across this repo.
+> **Relationship to [`futurepaul/math`](https://github.com/futurepaul/math):** `futurepaul/bitcoinmath` is our live, public working superset (including active WIP frontier tracks, Bitcoin/NIST curve formalizations, and collaborator PRs). `futurepaul/math` holds only polished standalone papers and registry packages for general mathematical publication outside the Bitcoin community. *(The former `mathadjacent` repository is now consolidated under [`packages/`](packages/).)*
 
 ---
 
-## Building & Auditing
+## Repository Map
 
-Each standalone Lean package pins its Lean toolchain and Mathlib revision. From a package directory, fetch the Mathlib cache with `lake exe cache get`, then run:
+| Directory | Contents |
+| --- | --- |
+| [**`bitcoin-3338-pq-suite/`**](bitcoin-3338-pq-suite/) | Standalone Lean 4 package: `secp256k1` & NIST P-521 arithmetic, quantum query & post-quantum migration models, **Goldwasser–Kilian ECPP verifier (`ECPP.lean`)**, unconditional P-521 primality & exact 519-bit MOV / 458-bit twist MOV orders (`P521UnconditionalECPP.lean`), `srand48` seed provenance & RFC 9380 SSWU `Z = -4` (`BitcoinPQShrincsVsP521Floor.lean`) |
+| [**`gf2n-aes-gcm-mc/`**](gf2n-aes-gcm-mc/) | Standalone Lean 4 package: multiplicative complexity of binary-field multiplication (AES, GCM, B-233, B-283) |
+| [**`b2-4n-floor-full/`**](b2-4n-floor-full/) | Standalone Lean 4 package: full-basis circuit lower bounds, explicit `4n` affine dispersers, and original curve pullback floors |
+| [**`packages/`**](packages/) | Consolidated standalone verified packages (formerly `mathadjacent`): `crossing-width-free-fermion` (BTN swap-tensor crossing floors), `algebraic-rigidity-and-ips`, `b2-4n-floor`, `b2-superlinear-distinctness`, `razborov-smolensky-ac0p` |
+| [**`rhofloor/`**](rhofloor/) | Full working Lean 4 research monorepo: `RhoFloor/Frontier/Track1`–`Track21` + `SpaDay`, merged collaborator modules (`ECPP`, `P521UnconditionalECPP`, `SemaevS3S4Identities`, `MersenneSwapAndMV8x`), `sketches/` derivations & Python/C++ erasers, and `tools/rhofloor-miner/` |
+| [**`releases/`**](releases/) | Mirror of polished publications in `futurepaul/math`: `mul-mc-all-n`, `mul-mc-finite-ladder`, `apsp-seth-tropical-n3`, and compiled 33-page [`paper/paper.pdf`](releases/paper/paper.pdf) |
+
+---
+
+## Research Roadmap (4 Active Lanes)
+
+1. **Lane 1 — Elliptic Curves, `secp256k1`, NIST P-521, & Bombieri–Stepanov**
+   - *Done & Verified:* Unconditional sharp Weil additive exponential-sum bounds (`≤ 4√p` for `η ≠ 0`, `≤ 3√p` for `η = 0, ξ ≠ 0`) for all smooth short Weierstrass curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3` curves, and literal `secp256k1` ([`Track18.lean`](rhofloor/RhoFloor/Frontier/Track18.lean)); all-`m` Lang exact sequence resolving `n ∣ m` & `p ∣ m` ([`Track16.lean`](rhofloor/RhoFloor/Frontier/Track16.lean)); concrete `secp256k1` non-generic circuit floors (`Track6`, `Track11`); unconditional P-521 ECPP primality, exact MOV orders, Semaev `S₃`/`S₄` identities, and Mersenne EAC swap ranks (PRs #1–#3).
+   - *Active Next:* Full `E1` Lang-twisted Weil bounds (`α ≠ 0`, Track 21 WIP); composing `P521UnconditionalECPP` + `Track18` into literal unconditional NIST P-521 sharp Weil bounds; attacking the `G4` 4-point sum fence.
+2. **Lane 2 — Matrix Multiplication & Bilinear / Sheet-Cover Complexity**
+   - *Done & Verified:* Exact pointwise-sharp polarized `MM_n` compression `c*(n, h, K) = n - ⌊√h⌋` across every field `K` (including `𝔽₂`) with matching `D × D` block obstruction and direct `R_{𝔽₂}(MM_{n - ⌊√h⌋}) ≤ 2m` ([`Track19.lean`](rhofloor/RhoFloor/Frontier/Track19.lean)); complete finite-field codim-1 `X * Yᵀ` classification & exact square `minAvoidCodim(m, m, K) = 2` ([`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean)); universal odd-`b` hyperbolic zero-fiber covers (`≥ q^{2k} + 2`, `≤ 3·2^{2k-1}`, exact `b = 3` covers `6` & `13`); adaptive bilinear surjectivity & multilinear Tao slice-rank `iff` ([`Track10.lean`](rhofloor/RhoFloor/Frontier/Track10.lean), [`Track14.lean`](rhofloor/RhoFloor/Frontier/Track14.lean)).
+   - *Active Next:* Strictly coupled rectangular `X * Yᵀ` avoiding codimension (`2 ≤ m < b`) and closing odd-`b` hyperbolic covers (`Q_5⁻¹(0) ∈ [18, 24]`, Track 20 WIP).
+3. **Lane 3 — Exact Finite Multiplicative Complexity (`MC`)**
+   - *Done & Verified:* Exact unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8` proved 100% inside the Lean 4 kernel with analytic Pfaffian proof ([`Track13.lean`](rhofloor/RhoFloor/Frontier/Track13.lean)); `MC(TruncMul₃) = MC(Cross₃) = 5`, `MC(F2MM₂) = 7` ([`SpaDay.lean`](rhofloor/RhoFloor/Frontier/SpaDay.lean)); `Mul_n` all-`n` ladder (`releases/mul-mc-all-n/`).
+   - *Active Next:* Unrestricted `MC(det₃)` & `MC(TruncMul₅)` (Track 15 WIP); sibling `MC(Mul₅) = 13` kernel certification.
+4. **Lane 4 — Packaging, Palomar Registry, & Papers**
+   - Standalone Palomar-ready exports (`<10,000` lines/file, `Challenge` / `Solution` / `Audit`, Comparator) prepared in isolated `git worktree`s for flagship breakthroughs: **Track 13** (`TruncMul₄ = 8`), **Track 19** (`c = n - ⌊√h⌋`), and **Track 18** (split into two `<6,500`-line modules for unconditional elliptic/`secp256k1` Weil bounds).
+
+---
+
+## Building, Auditing, & Contributing
+
+### Standalone Packages
+Each standalone package (`bitcoin-3338-pq-suite/`, `gf2n-aes-gcm-mc/`, `b2-4n-floor-full/`, `packages/*`, `releases/*`) pins its Lean toolchain and Mathlib revision:
 
 ```sh
-LEAN_NUM_THREADS=2 taskset -c 0-3 lake build Challenge Solution Audit
+cd bitcoin-3338-pq-suite
+lake exe cache get
+LEAN_NUM_THREADS=2 lake build Challenge Solution Audit
 ```
 
-For individual frontier modules inside `rhofloor/`, check a single file cleanly with:
+### Single-File Frontier Modules (`rhofloor/`)
+Check any frontier track cleanly without triggering a full monorepo rebuild:
 
 ```sh
-cd rhofloor && lake env lean RhoFloor/Frontier/Track11.lean
+cd rhofloor && lake env lean RhoFloor/Frontier/Track19.lean
 ```
 
-See [PROOF.md](PROOF.md) for the standalone package proof boundaries and audit procedure.
+### Contributing (PRs Welcome!)
+See [**OPEN_PROBLEMS.md**](OPEN_PROBLEMS.md) for scoped Lean 4 targets. All Lean PRs must pass:
+- Zero `sorry`, zero `admit`, zero custom `axiom`, zero `native_decide`, zero `unsafe`/`extern`, zero compiler warnings.
+- `#print axioms` strictly within `[propext, Classical.choice, Quot.sound]`.
+- Isolated worktrees (`git worktree add`) recommended for parallel branches.

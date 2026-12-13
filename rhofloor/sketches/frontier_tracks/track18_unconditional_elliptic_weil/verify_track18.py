@@ -621,7 +621,7 @@ def poly_roots_complex(coeffs_asc):
     return roots
 
 def verify_bijection_and_Lpoly():
-    print("=== 3 & 4 & 5. Verifying Exact Bijection, c_d = 0, Newton Identities, & Weil Roots ===")
+    print("=== 3 & 4 & 5. Regression Checks: Grouped (Q, Tr_x, Tr_y) Multiplicities, c_d Vanishing, Newton Identities, & Root Norms ===")
     # Test curves covering:
     # - a=0 (secp256k1 shape!) and a=-3 (NIST shape!) across p=5, 7, 11, 13
     # - curves WITH 0, 1, and 3 rational 2-torsion points!
@@ -661,7 +661,7 @@ def verify_bijection_and_Lpoly():
                     Q_new = ec_add_fp(a, b, p, Q, ec_s)
                     dp[d][(Q_new, (sx + tx) % p, (sy + ty) % p)] += cnt
 
-        # Verify exact algebraic bijection {(Q, f)} <-> {Frob-inv effective divisors of deg d}
+        # Check grouped (Q, Tr_x, Tr_y) multiplicity agreement between {(Q, f)} and Frob-inv effective divisors of deg d
         for d in range(1, max_alg_d + 1):
             alg_counts = Counter()
             if d >= 2:
@@ -716,7 +716,7 @@ def verify_bijection_and_Lpoly():
 
             assert alg_counts == dp[d], f"BIJECTION MISMATCH on p={p}, a={a}, b={b}, d={d}!"
 
-        # Compute S_m and verify c_d = 0, Newton identities, and exact Weil root moduli |omega_i| = sqrt(p)
+        # Compute S_m and run floating-point consistency checks for c_d vanishing, Newton identities, and |omega_i| ≈ sqrt(p)
         S_vals = {}
         for m in range(1, max_d + 1):
             mod = find_irred_poly(p, m)
@@ -822,7 +822,7 @@ def verify_AS_X_semigroup():
         print(f"  p={p:2d}: g = (3p-1)/2 = {g:2d}, #gaps = {len(gaps):2d}, max_gap = {max(gaps):2d} = 2g-1, "
               f"Bombieri threshold g^2+3g+1 = {g*g+3*g+1} < p^3 = {p**3}")
 
-    # Also verify exact character sum L-polynomial for eta = 0, xi != 0 on p = 5, 7:
+    # Also check base-field |S_1(xi, 0)| <= 3*sqrt(p) numerically on p = 5, 7, 11:
     # Check what |S_1(xi, 0)| actually is!
     print("  Checking |S_1(xi, 0)| vs 3*sqrt(p) on p=5, 7, 11:")
     for p in [5, 7, 11]:

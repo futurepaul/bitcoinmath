@@ -1,0 +1,75 @@
+# Portfolio & Live Kanban Ledger
+
+Single control plane tracking all frontier research tracks, collaborator modules, paper groupings, Palomar packaging queue, and ranked open fences.
+
+*Last updated: 2026-12-13*
+
+---
+
+## Stage 4 — Shipped / Merged
+
+| Item | Location | Status & Headline Result |
+| --- | --- | --- |
+| `mul-mc-all-n` | [`releases/mul-mc-all-n/`](releases/mul-mc-all-n/) | Submitted to Palomar (`ph2qnsu7ocl2`, mechanical + editorial review passed, awaiting registry merge); 33p [`paper.pdf`](releases/paper/paper.pdf) live in `futurepaul/math` |
+| `apsp-seth-tropical-n3` | [`releases/apsp-seth-tropical-n3/`](releases/apsp-seth-tropical-n3/) | Live in `futurepaul/math`; queued for Palomar submission after `mul-mc-all-n` merges |
+| `bitcoin-3338-pq-suite` (+ Ben Carman PRs #1 & #2) | [`bitcoin-3338-pq-suite/`](bitcoin-3338-pq-suite/) | Merged & kernel-verified (`Audit OK`, 2,024 declarations): Goldwasser–Kilian ECPP verifier, unconditional P-521 primality (all 5 giant primes, 76 steps), exact 519-bit MOV & 458-bit twist MOV orders, `srand48` seed provenance, RFC 9380 SSWU `Z = -4`, CM conductor `f = 1` |
+| Semaev `S₃`/`S₄` & Mersenne EAC / `M-V8x` (Ben Carman PR #3) | [`rhofloor/RhoFloor/SemaevS3S4Identities.lean`](rhofloor/RhoFloor/SemaevS3S4Identities.lean), [`MersenneSwapAndMV8x.lean`](rhofloor/RhoFloor/MersenneSwapAndMV8x.lean) | Merged & kernel-verified: universal `S₃` étale cubic trace, P-521 Waring rank-5, `S₄` Ferrari resolvent & square discriminant; exact Mersenne swap ranks `M1`/`M2`/`M3`, `M-V8x` folding, Euclidean split-cut floor `ρ ≥ 1/√2` |
+| `gf2n-aes-gcm-mc`, `b2-4n-floor-full`, `packages/*` | Top-level & [`packages/`](packages/) | Verified standalone packages (AES/GCM/B-233/B-283 MC, `4n` affine dispersers, BTN crossing width, Razborov–Smolensky, algebraic rigidity/IPS) |
+
+---
+
+## Stage 3 — Flagship Palomar / Paper Packaging Queue (`Astra xhigh` Approved)
+
+| Priority | Track | Standalone Target | Why Flagship | Packaging Requirement |
+| :---: | --- | --- | --- | --- |
+| **P0** | **Track 13** | `truncmul4-mc-8` | Confirmed genuinely new unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8`, 100% Lean 4 kernel with analytic Pfaffian proof | Standalone `Challenge`/`Solution`/`Audit` + Comparator (`<10k` lines/file — currently 8,496 lines) |
+| **P0** | **Track 19** | `polarized-mm-sharp-sqrt` | Exact pointwise-sharp `c*(n, h, K) = n - ⌊√h⌋` across every field `K` (including `𝔽₂`), matching `D × D` block obstruction, direct `R_{𝔽₂}(MM_{n - ⌊√h⌋}) ≤ 2m` | Standalone `Challenge`/`Solution`/`Audit` + Comparator (currently 3,604 lines); unify with Track 12 for research paper |
+| **P1** | **Track 18** | `elliptic-weil-unconditional` | 100% unconditional elementary sharp Weil bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3`, and literal `secp256k1` (zero étale cohomology) | Split at Section 2 / Section 3 (~L4429) into two `<6,500`-line modules (`<10k` Palomar cap) + optional literal NIST P-521 capstone via Ben's `P521UnconditionalECPP` |
+
+---
+
+## Stage 2 — Lean-Proved & Astra-Approved (14-for-14 Consecutive Sweep)
+
+All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/custom `axiom`/`native_decide`, strictly `[propext, Classical.choice, Quot.sound]`).
+
+| Track | File | Lines | Public Thms | Triage Bucket | Core Result |
+| --- | --- | ---: | ---: | --- | --- |
+| **Track 19** | [`Track19.lean`](rhofloor/RhoFloor/Frontier/Track19.lean) | 3,604 | 21 | **Graduate (Flagship)** | Exact sharp polarized `MM_n` compression `c*(n, h, K) = n - ⌊√h⌋` over all fields `K` + `D²` obstruction; conditional cubic-wire `liminf t/n² ≥ 1/2` |
+| **Track 18** | [`Track18.lean`](rhofloor/RhoFloor/Frontier/Track18.lean) | 10,453 | 26 | **Graduate (Flagship)** | 100% unconditional sharp Weil additive exponential-sum bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves, `a = -3`, & literal `secp256k1` |
+| **Track 17** | [`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean) | 6,822 | 38 | **Fold (Papers A & B)** | Hybrid polarized `MM_n` past `n²/2` (superseded by Track 19); exact finite-field codim-1 `X * Yᵀ` classification (`minAvoidCodim(m,m,K) = 2`); odd-`b` hyperbolic covers `∈ [q^{2k}+2, 3·2^{2k-1}]` & exact `b = 3` (`6`, `13`) |
+| **Track 16** | [`Track16.lean`](rhofloor/RhoFloor/Frontier/Track16.lean) | 5,837 | 27 | **Fold (Elliptic Arc)** | Unconditional twisted elliptic Bombieri–Stepanov (`g = 2p - 1`), exact Weierstrass gap set & eventual Riemann–Roch equality, and all-`m` Lang exact sequence (`n ∣ m` & `p ∣ m` resolved) |
+| **Track 14** | [`Track14.lean`](rhofloor/RhoFloor/Frontier/Track14.lean) | 6,349 | 40 | **Fold (Paper B)** | Exact `𝔽₂` quadratic-sheet covers (`4/3` two-sided vs partition ratio), sharp arbitrary-field `X * Yᵀ` `b - m + 1` cover, multilinear Tao slice-rank `iff`, 3-level `𝔽₁₆` adaptivity |
+| **Track 13** | [`Track13.lean`](rhofloor/RhoFloor/Frontier/Track13.lean) | 8,496 | 29 | **Graduate (Flagship)** | Confirmed new exact unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8` 100% in Lean 4 kernel (analytic Pfaffian proof) |
+| **Track 12** | [`Track12.lean`](rhofloor/RhoFloor/Frontier/Track12.lean) | 8,257 | 25 | **Fold (Paper A)** | Degree-3 & affine-stepped `MM_n` erasure (`h = 2t`), structured Degree-4 peeling (zero penalty at `r = 1`), exact `c_{4→2}(r) = r + 1` wall |
+| **Track 11** | [`Track11.lean`](rhofloor/RhoFloor/Frontier/Track11.lean) | 3,890 | 30 | **Fold (Elliptic Arc)** | Literal `secp256k1` wiring (Hasse, cofactor 1, `x³ + 7 ≠ 0`, 4-shift fiber, `a = -3` support), pure-abscissa `E1`/`G4`, arbitrary-genus Bombieri engine |
+| **Track 10** | [`Track10.lean`](rhofloor/RhoFloor/Frontier/Track10.lean) | 2,899 | 49 | **Fold (Paper B)** | Sharp `b = m + 2r` adaptive bilinear surjectivity over every field `K` + `PG(1, q)` non-adaptive wall |
+| **Spa Day** | [`SpaDay.lean`](rhofloor/RhoFloor/Frontier/SpaDay.lean) | 5,963 | 19 | **Fold (Exact MC Arc)** | Fourier/Weyl-squaring quadratic rigidity (crediting Yoshimuta & Obuchi), `MC(TruncMul₃) = MC(Cross₃) = 5`, `MC(F2MM₂) = 7` |
+| **Track 9** | [`Track9.lean`](rhofloor/RhoFloor/Frontier/Track9.lean) | 6,638 | 69 | **Park (Clean Wall)** | True Affine-MVEE volume optimality on `ℝ^{65}` and 18-guard `ℝ^{258}` walls, polar-cone climber trace bound, `ℝ⁴` Fence 9 |
+| **Track 8** | [`Track8.lean`](rhofloor/RhoFloor/Frontier/Track8.lean) | 5,667 | 26 | **Fold (Paper A)** | First degree-3 & unbounded affine-stepped `MM_n` cubic-wire floor (`1/8`), exact three-way Degree-4 Wall (`c*(A_r B_r) = r`) |
+| **Track 7** | [`Track7.lean`](rhofloor/RhoFloor/Frontier/Track7.lean) | 3,273 | 57 | **Park (Clean Wall)** | Three-bead echoes, sliding-triangle parabola-determinant geometry, and 3 Rim Walls |
+| **Track 6** | [`Track6.lean`](rhofloor/RhoFloor/Frontier/Track6.lean) | 8,118 | 19 | **Fold (Elliptic Arc)** | `secp256k1` non-generic circuit floors (`85.8M` `G4+E1`, `73.8M` `G4`-only, `MAJ ∘ Poly₂ ≥ 13`, `SYM ∘ AND₂ ≥ 166`, compressed-key inheritance), Walls 6A/6B |
+| *Tracks 1–5* | [`Track1`–`Track5.lean`](rhofloor/RhoFloor/Frontier/) | 27,870 | — | **Foundation** | Earlier LSB sign-rank, hybrid Plücker, Track 3 bridge, Williams `THR`, and ghosts/Res-XOR foundations |
+
+---
+
+## Stage 1 — Active Frontier Discovery (In Flight)
+
+| Track | Lane | Status | Target |
+| --- | --- | --- | --- |
+| **Track 15** | Exact Small-`MC` | Active | Unrestricted `MC(det₃)` & `MC(TruncMul₅)` (exact bounds + Lean certificates) |
+| **Track 20** | Matrix / Sheet Covers | Active | Strictly coupled rectangular `X * Yᵀ` avoiding codimension (`2 ≤ m < b`) & odd-`b` hyperbolic zero-fiber covers (`Q_5⁻¹(0) ∈ [18, 24]`, `q^{2k} + q^{2k-1}`) |
+| **Track 21** | Elliptic / Bitcoin | Active | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
+| *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 6/45 reps kernel-certified) |
+
+---
+
+## Ranked Open Fences Backlog (Impact × Tractability)
+
+1. **Unconditional Literal NIST P-521 Sharp Weil Bound (Trivial Win, ~15 lines!):** Wire Ben Carman's `P521UnconditionalECPP.p521_n_prime` directly into `Track18.nist_type_a_neg3_expSum_sharp_weil` to get an unconditional sharp Weil additive bound on literal NIST P-521.
+2. **Formal Single-Module Composition of Track 12 + Track 19:** Link `Track12.stepA_deg3_program_erasure` (`Track12.lean`) and `Track19.track19_subspace_deg2_sharp_square_tensor_rank_le` (`Track19.lean`) on a shared `MCCircuit` type for the paper/Palomar package.
+3. **Full `E1` (`α ≠ 0`) Multi-Pole Bombieri–Stepanov Instance (Track 21):** Construct the concrete `n`-pole Lang–Artin–Schreier `MultiPoleBombieriRing` to make `HasLangSheafEllipticBound` (`E1`) 100% unconditional on `secp256k1` and P-521.
+4. **`G4` 4-Point Shift Exponential Sum (Elliptic Arc):** Discharging `G4` unconditionally would make Track 6's `73.8M` / `85.8M` non-generic `secp256k1` circuit lower bounds 100% unconditional inside Lean 4.
+5. **Strictly Coupled Rectangular `X * Yᵀ` (`2 ≤ m < b`, Track 20):** Determine exact `minAvoidCodim(m, b, K)` (is it `b - m + 2`, `b`, or intermediate?).
+6. **Odd-`b` Hyperbolic Zero-Fiber Covers for `b = 2k + 1 ≥ 5` (Track 20):** Close `cover(Q_5⁻¹(0)) ∈ [18, 24]` and asymptotic `cover(Q_{2k+1}⁻¹(0)) ∈ [2^{2k} + 2, 3 · 2^{2k - 1}]`.
+7. **Beyond `1/2` in Degree-3 / Degree-4 `MM_n` Cubic-Wire Lower Bounds:** Any improvement past `liminf t/n² ≥ 1/2` must beat codimension-only erasure (`h = 2t` vs `h = n²` polarized annihilation).
+8. **NIST P-521 Non-Generic Circuit Floors (Track 6 Transfer):** Specialize Track 6's paired-sine / `c = 1/10` floors to literal P-521 (`THR ∘ THR ≥ 34`, `MAJ ∘ Poly₂ ≥ 1,223`, `SYM ∘ AND₂ ≥ 1.49M`) using Ben's P-521 modules.
