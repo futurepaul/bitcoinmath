@@ -12,9 +12,8 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 
 ## Tier 1 — High-Leverage Quick Wins (Ideal First PRs)
 
-### 1. Literal Unconditional NIST P-521 Sharp Weil Bound (~50–150 lines)
-- **Context:** [`Track18.lean`](rhofloor/RhoFloor/Frontier/Track18.lean) proves `nist_type_a_neg3_expSum_sharp_weil` unconditionally for any prime `p ≥ 5` and cofactor-1 prime-order curve `y² = x³ - 3x + b` meeting two Hasse-margin inequalities. Ben Carman's [`P521UnconditionalECPP.lean`](rhofloor/RhoFloor/P521UnconditionalECPP.lean) proves `p521_n_prime` unconditionally in the Lean 4 kernel!
-- **Goal:** Wire `p521_p`, `p521_n`, `p521_b`, `p521_G` into `nist_type_a_neg3_expSum_sharp_weil` (discharging `p521_p.Prime`, smoothness `Δ ≠ 0`, `G ≠ 0`, `n • G = 0`, and both Hasse margins) to obtain the 100% unconditional sharp Weil bound (`≤ 4√p` for `η ≠ 0`, `≤ 3√p` for `η = 0, ξ ≠ 0`) on literal NIST P-521.
+### 1. ~~Literal Unconditional NIST P-521 Sharp Weil Bound~~ — **SOLVED!**
+- **Status:** Solved independently in [`releases/palomar-queue/elliptic-weil-unconditional/`](releases/palomar-queue/elliptic-weil-unconditional/) (`EllipticWeil.p521_expSum_sharp_weil`, Astra-approved) AND in Ben Carman's PR #4 (`P521UnconditionalWeil.lean` + `P521UnconditionalLang.lean` for the monorepo `rhofloor/`). Moving on to Tier 1 #2 and #3!
 
 ### 2. Concrete NIST P-521 Non-Generic Circuit Floors (Track 6 Transfer)
 - **Context:** [`Track6.lean`](rhofloor/RhoFloor/Frontier/Track6.lean) proves paired-sine and `c = 1/10` plateau floors on `secp256k1` (`MAJ ∘ RealLTF ≥ 5.65M`, `THR ∘ THR ≥ 17`, `MAJ ∘ Poly₂ ≥ 13`, `SYM ∘ AND₂ ≥ 166` + compressed-key inheritance).
