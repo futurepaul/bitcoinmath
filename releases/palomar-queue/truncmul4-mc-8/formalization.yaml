@@ -1,0 +1,272 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "truncmul4-mc-8"
+  description: >-
+    Exact unrestricted and depth-1 Boolean multiplicative complexity of four-term
+    truncated binary polynomial multiplication over F_2[t]/(t^4) and length-four
+    binary cyclic convolution over F_2[x]/(x^4 + 1): MC(TruncMul_4) = qMC(TruncMul_4)
+    = MC(CycMul_4) = qMC(CycMul_4) = 8, proved unconditionally inside the Lean 4
+    kernel via analytic Pfaffian obstructions, multi-variable nonlinear subspace
+    elimination, and F_2^5 parity bounds with zero external C++/SAT oracles.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+  msc2020:
+    - "68Q06"
+    - "68Q17"
+
+sources:
+  - title: "Exact Unrestricted Boolean Multiplicative Complexity of TruncMul_4 and CycMul_4"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Full mathematical exposition and theorem concordance in PROOF.md. The analytic
+      Pfaffian hyperplane simplification (a2_pf4_linear_eq, a2_rk2_mask_hyperplane,
+      a2_no_4_rk2_span) eliminating an earlier 512-case Alt5 enumeration is explicitly
+      credited to Astra-6.3.
+  - title: "The multiplicative complexity of Boolean functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "AAECC-6, LNCS 357 (1989), 45-58"
+    note: "Foundations of unrestricted Boolean multiplicative complexity."
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "arXiv:1407.6169"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:1407.6169 (2014 / extended 2018)"
+    note: "Foundational techniques for Boolean multiplicative complexity of vector-valued functions."
+  - title: "Bilinear Complexity of Small Polynomial and Cyclic Multiplications over F_2"
+    authors:
+      - "Wang"
+    id: "arXiv:2603.07280"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:2603.07280 (2026), Tables 5-6"
+    note: >-
+      Records exact bilinear rank R_{F_2}(TruncMul_4) = R_{F_2}(CycMul_4) = 8
+      (alongside classical polynomial/cyclic bilinear bounds of Winograd,
+      Averbuch-Galil-Winograd, and Cenk-Ozbudak).
+  - title: "Unrestricted Boolean Multiplicative Complexity of Four-Term Binary Polynomial Multiplication: Rational Places, Hasse Jets, and the Failure of Nonlinear Feedback"
+    authors:
+      - "Gregory Morse"
+    id: "arXiv:2608.30238"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:2608.30238 (2026)"
+    note: "Established exact unrestricted MC(Mul_4) = 9 for the 7-output full binary polynomial product."
+  - title: "Multiplicative Complexity of Integer Low-Half Multiplication"
+    authors:
+      - "Alhodali"
+      - "Gregory Morse"
+    id: "arXiv:2611.15992"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:2611.15992 (2026)"
+    note: "Multiplicative complexity of low-half integer multiplication (with carries)."
+  - title: "Multiplicative Complexity of 2x2 Binary Matrix Multiplication, GF(16), and 5-Output Quadratic MC Separation"
+    authors:
+      - "Yuki Obuchi"
+    id: "https://github.com/ObuchiYuki/quadratic-mc-gap"
+    type: "preprint"
+    relationship: "adapts"
+    location: "GitHub repositories (ObuchiYuki/quadratic-mc-gap and Tulsyan-Obuchi MC(F2MM_2) = 7)"
+    note: >-
+      Lemma 1 of Yuki Obuchi's MC(F2MM_2) = 7 proof (with Tulsyan-Obuchi) contains the
+      central nonlinear variable-substitution idea generalized here to multi-variable
+      subspace elimination while retaining substituted outputs (circuit_elim_subspace).
+      Yuki Obuchi also proved unrestricted MC(GF(16)) = 9 on 8 inputs and 4 outputs and
+      the d = 5 slack-1 separation (ObuchiYuki/quadratic-mc-gap).
+  - title: "5-AND Transfer Theorem and 4-Output Slack-2 Quadratic MC Separation"
+    authors:
+      - "Yu Yoshimuta"
+    id: "https://github.com/my-name-is-yu/math"
+    type: "preprint"
+    relationship: "background"
+    location: "GitHub repository my-name-is-yu/math (four-output-gap and small-budget/STRUCTURE.md; credited in CITATION.cff of the ObuchiYuki/math fork)"
+    note: >-
+      Established the d = 4 slack-2 separation (four-output-gap, MC = 6 < qMC = 7), the
+      5-AND transfer theorem (small-budget/STRUCTURE.md, implying slack1_rigidity_d_le_4),
+      and the light-representative / single-high-degree-direction mechanism (which has
+      substantial conceptual overlap with the strict-bias collision mechanism used in
+      no_4and_a2_hole2).
+
+related_formalizations:
+  - id: "bitcoinmath@4eec2c6:rhofloor/RhoFloor/Frontier/Track13.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track13.lean into standalone
+      Lean 4 modules (CircuitModel, Rigidity, LowerBound) with independent Challenge,
+      Solution, and Audit targets.
+
+status:
+  scope: >-
+    Establishes exact unrestricted and depth-1 Boolean multiplicative complexity
+    MC(TruncMul_4) = qMC(TruncMul_4) = 8 and MC(CycMul_4) = qMC(CycMul_4) = 8 over
+    unrestricted arbitrary-depth XOR-AND circuits (MCCircuit) and depth-1 quadratic
+    circuits (HasDepth1QMC). The counts below describe the completed proofs in
+    Solution.lean and TruncMul4MC8/; Challenge.lean supplies the corresponding 6
+    theorem signatures with intentional sorry placeholders.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "TruncMul4MC8.mc_truncMul4_ge_8"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "TruncMul4MC8.mc_truncMul4_le_8"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "TruncMul4MC8.not_qmc_truncMul4_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "TruncMul4MC8.mc_cycMul4_ge_8"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "TruncMul4MC8.mc_cycMul4_le_8"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "TruncMul4MC8.not_qmc_cycMul4_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, analytic simplification, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0 and Mathlib4 v4.36.0 on Linux."
+      prompting_notes: >-
+        Interactive mathematical exploration and Lean 4 proof engineering directed by
+        Paul Miller with AI assistance (including Astra-6.3's analytic Pfaffian
+        hyperplane simplification), verified against the Lean 4.36.0 kernel with
+        `lake build --wfail TruncMul4MC8 Solution Audit` and Audit.lean, with zero
+        sorry outside Challenge.lean, zero native_decide, zero custom axioms, and
+        zero external C++/SAT oracles. comparator.json enables Nanoda for independent
+        Comparator verification.
+
+fidelity:
+  divergences: >-
+    truncMul4 and cycMul4 are defined directly on coordinate vectors Vec 8 -> Fin 4 -> ZMod 2
+    matching multiplication in F_2[t]/(t^4) and F_2[x]/(x^4 + 1). The coordinate transfer
+    truncToCyc and multiplication identity truncMul4_eq_cycMul4_comp are proved in
+    TruncMul4MC8/LowerBound.lean rather than via a RingEquiv instance; equality with bilinear
+    rank R = 8 follows mathematically from the explicit separated 8-product witnesses
+    (mc_truncMul4_le_8, mc_cycMul4_le_8) and the unrestricted lower bounds. Exact MCs of
+    individual hyperplane restrictions (such as a_0 = 0) are not separately formalized.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge Solution Audit`
+    and `lake build --wfail TruncMul4MC8 Solution Audit`). Audit.lean verifies kernel
+    equality of all 21 shared Challenge definitions (including inductive constructors and
+    structure projections) and all 6 headline theorem signatures, and checks that all
+    audited Solution foundations lie strictly in {propext, Classical.choice, Quot.sound}.
+    External human peer review and Palomar registry Comparator/Nanoda runs are pending.
+
+alignment:
+  namespace: "TruncMul4MC8"
+  statements:
+    - source: "PROOF.md Headline Theorem 1 (mc_truncMul4_ge_8)"
+      lean: "TruncMul4MC8.mc_truncMul4_ge_8"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Headline Upper Bound (mc_truncMul4_le_8)"
+      lean: "TruncMul4MC8.mc_truncMul4_le_8"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Headline Depth-1 Corollary (not_qmc_truncMul4_7)"
+      lean: "TruncMul4MC8.not_qmc_truncMul4_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Headline Theorem 2 (mc_cycMul4_ge_8)"
+      lean: "TruncMul4MC8.mc_cycMul4_ge_8"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Headline Upper Bound (mc_cycMul4_le_8)"
+      lean: "TruncMul4MC8.mc_cycMul4_le_8"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Headline Depth-1 Corollary (not_qmc_cycMul4_7)"
+      lean: "TruncMul4MC8.not_qmc_cycMul4_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Zero-slack rigidity)"
+      lean: "TruncMul4MC8.zero_slack_rigidity"
+      module: "TruncMul4MC8.Rigidity"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Slack-1 rigidity for outDim <= 4)"
+      lean: "TruncMul4MC8.slack1_rigidity_d_le_4"
+      module: "TruncMul4MC8.Rigidity"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Lower-bound increment outside a 2D dual span)"
+      lean: "TruncMul4MC8.circuit_collapse_outside_span2"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Multi-variable nonlinear subspace elimination)"
+      lean: "TruncMul4MC8.circuit_elim_subspace"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+    - source: "PROOF.md Section 4 (12-orbit normalization under Aut(TruncMul_4))"
+      lean: "TruncMul4MC8.trunc4_orbit_normalize"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+    - source: "PROOF.md Section 5 (a_1-type hyperplanes and a_1 inter a_3)"
+      lean: "TruncMul4MC8.mc_trunc4_a1_type1_ge_7"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+      note: "Companion theorems: mc_trunc4_a1_type2_ge_7, mc_trunc4_a1_type1_inter_a3_ge_6, mc_trunc4_a1_type2_inter_a3_ge_6."
+    - source: "PROOF.md Section 6 (4x4 Pfaffian rank-4 certifier)"
+      lean: "TruncMul4MC8.pf4_eq_one_imp_rank_ge_4"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Analytic Pfaffian rank-2 span obstruction)"
+      lean: "TruncMul4MC8.a2_no_4_rk2_span"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+      note: "Built on Astra-6.3's analytic simplification a2_pf4_linear_eq and a2_rk2_mask_hyperplane."
+    - source: "PROOF.md Section 6 (Zero-slack 4-AND impossibility on F_2^5)"
+      lean: "TruncMul4MC8.no_4and_a2_subproblem"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+      note: "Closes all 4 a_2-orbits (mc_trunc4_a2_ge_7) and a_2 inter a_3 (mc_trunc4_a2_inter_a3_ge_6)."
+    - source: "PROOF.md Section 7 (Universal F_2^5 Cond-A parity obstruction)"
+      lean: "TruncMul4MC8.not_qmc5_of_condA"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"
+      note: "Built on ker5_no_condA; closes all 320 w_6 = 1 pairs (mc_trunc4_a3_inter_k6_ge_6) and all 5 a_3-orbits (mc_trunc4_a3_ge_7)."
+    - source: "PROOF.md Section 8 (Coordinate transfer to CycMul_4)"
+      lean: "TruncMul4MC8.truncMul4_eq_cycMul4_comp"
+      module: "TruncMul4MC8.LowerBound"
+      status: "proved"

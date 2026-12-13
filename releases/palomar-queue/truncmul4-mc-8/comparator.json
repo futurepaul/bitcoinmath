@@ -1,0 +1,19 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "TruncMul4MC8.mc_truncMul4_ge_8",
+    "TruncMul4MC8.mc_truncMul4_le_8",
+    "TruncMul4MC8.not_qmc_truncMul4_7",
+    "TruncMul4MC8.mc_cycMul4_ge_8",
+    "TruncMul4MC8.mc_cycMul4_le_8",
+    "TruncMul4MC8.not_qmc_cycMul4_7"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
