@@ -181,9 +181,9 @@ theorem polarized_sharp_square_extraction {K : Type*} [Field K] {n h : ℕ}
       (∀ X Y, (ΦA X + Λ (ΦB Y), ΦB Y) ∈ V) ∧
       (∀ X Y, P * (ΦA X * ΦB Y) * Q = X * Y) := by sorry
 
-/-- Exact matching `D × D` block obstruction over every field `K`, proving that the codimension-`D²`
-subspace `V_D = {(A, B) | ∀ i < D, ∀ j < D, A i j = 0}` admits no polarized `MM_{c, c, c}` extraction
-for any `c > n - D`, establishing `c*(n, h, K) = n - ⌊√h⌋` across all fields. -/
+/-- Exact matching codimension-`D²` obstruction over every field `K`: for every `D ≤ n` and `c > n - D`,
+there exists a codimension-`D²` subspace `V_D ≤ Mat_n(K)²` admitting no polarized `MM_{c, c, c}`
+extraction, establishing `c*(n, h, K) = n - ⌊√h⌋` across all fields. -/
 theorem polarized_sharp_square_obstruction (K : Type*) [Field K] {n D c : ℕ}
     (hD : D ≤ n) (hc : n - D < c) :
     ∃ V_D : Submodule K (Matrix (Fin n) (Fin n) K × Matrix (Fin n) (Fin n) K),

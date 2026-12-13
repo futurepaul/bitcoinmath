@@ -118,15 +118,14 @@ If $A \cdot B = 0$ for all $A \in V_A, B \in V_B$, then every row of $V_A$ is or
 | `polarized_annihilation_threshold_exact_any_field` | Over every field $K$ and every $n \in \mathbb{N}$, $\mathrm{codim}\,V < n^2$ implies non-annihilation and $\mathrm{MM}_{1,1,1}$ extraction; $V_0 = \{(0, B)\}$ has $\mathrm{codim}\,V_0 = n^2$ and annihilates |
 | `polarized_sharp_square_tensor_rank_lb_any_field` | Over every field $K$, any rank-$R$ bilinear decomposition of $p_1.1 \cdot p_2.2 + p_2.1 \cdot p_1.2$ on $V \times V$ ($\mathrm{codim}\,V \le h$) forces $R_K(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le R$ |
 | `track19_subspace_deg2_sharp_square_tensor_rank_le` | For all $n, h \in \mathbb{N}$, any $\mathrm{F2MM}_n$ `MCCircuit` whose wires drop to `IsDegLe 2` on $V \le \mathbb{F}_2^{2n^2}$ ($\mathrm{codim}\,V \le h$) satisfies $R_{\mathbb{F}_2}(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le 2 \cdot C.\mathrm{mcSize}$ |
-| `track19_subspace_deg2_sharp_linear_scale` | For all fixed $\mathrm{num} < \mathrm{den}$ and all $n, h \in \mathbb{N}$ with $\mathrm{den} \cdot h \le \mathrm{num} \cdot n^2$, yields $\lfloor((\mathrm{den} - \mathrm{num}) n)/(2\,\mathrm{den})\rfloor \le n - \lfloor\sqrt{h}\rfloor$ and $R_{\mathbb{F}_2}(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le 2 \cdot C.\mathrm{mcSize}$ |
+| `track19_subspace_deg2_sharp_linear_scale` | For all fixed $\mathrm{num} < \mathrm{den}$, all $n, h \in \mathbb{N}$ with $\mathrm{den} \cdot h \le \mathrm{num} \cdot n^2$, and any $\mathrm{F2MM}_n$ `MCCircuit` $C$ whose wires drop to `IsDegLe 2` on $V \le \mathbb{F}_2^{2n^2}$ ($\mathrm{codim}\,V \le h$), yields $\lfloor((\mathrm{den} - \mathrm{num}) n)/(2\,\mathrm{den})\rfloor \le n - \lfloor\sqrt{h}\rfloor$ and $R_{\mathbb{F}_2}(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le 2 \cdot C.\mathrm{mcSize}$ |
 
 ---
 
 ## 7. Verification Commands
 
 ```bash
-LEAN_NUM_THREADS=2 lake build Challenge Solution Audit
-LEAN_NUM_THREADS=2 lake build --wfail PolarizedMMSharp Solution
-lake env lean -DwarningAsError=true Audit.lean
+LEAN_NUM_THREADS=2 lake build Challenge
+LEAN_NUM_THREADS=2 lake build --wfail PolarizedMMSharp Solution Audit
 python3 -W error -B verify_track19.py
 ```

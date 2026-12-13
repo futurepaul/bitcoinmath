@@ -35,7 +35,7 @@ Specifically, the package establishes seven headline theorems with **zero $\vare
    $$R_{\mathbb{F}_2}\!\bigl(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}\bigr) \;\le\; 2 \cdot C.\mathrm{mcSize}$$
    directly (zero cubing, zero $n \ge N_0$ threshold).
 7. **Direct Linear-Scale Square Corollary (`track19_subspace_deg2_sharp_linear_scale`):**
-   For every fixed fractional gap $\varepsilon = (\mathrm{den} - \mathrm{num}) / \mathrm{den} > 0$ ($\mathrm{num} < \mathrm{den}$) and every $n, h \in \mathbb{N}$ with $\mathrm{den} \cdot h \le \mathrm{num} \cdot n^2$, unconditionally yields both $\lfloor\frac{(\mathrm{den} - \mathrm{num}) n}{2\,\mathrm{den}}\rfloor \le n - \lfloor\sqrt{h}\rfloor$ and $R_{\mathbb{F}_2}(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le 2 \cdot C.\mathrm{mcSize}$.
+   For every fixed fractional gap $\varepsilon = (\mathrm{den} - \mathrm{num}) / \mathrm{den} > 0$ ($\mathrm{num} < \mathrm{den}$), every $n, h \in \mathbb{N}$ with $\mathrm{den} \cdot h \le \mathrm{num} \cdot n^2$, and any `MCCircuit` $C$ computing $\mathrm{F2MM}_n$ whose wires drop to `IsDegLe 2` on a subspace $V \le \mathbb{F}_2^{2n^2}$ of codimension $\le h$, unconditionally yields both $\lfloor\frac{(\mathrm{den} - \mathrm{num}) n}{2\,\mathrm{den}}\rfloor \le n - \lfloor\sqrt{h}\rfloor$ and $R_{\mathbb{F}_2}(\mathrm{MM}_{n - \lfloor\sqrt{h}\rfloor}) \le 2 \cdot C.\mathrm{mcSize}$.
 
 ---
 
@@ -59,7 +59,7 @@ Specifically, the package establishes seven headline theorems with **zero $\vare
 
 ### Scope Disclosure
 
-* **All Lean theorems are 100% unconditional:** Every theorem in `Challenge.lean` / `Solution.lean` depends strictly on `[propext, Classical.choice, Quot.sound]` with zero external conjectures.
+* **All `Solution.lean` theorems are 100% unconditional:** Every proved theorem in `Solution.lean` depends strictly on `[propext, Classical.choice, Quot.sound]` with zero `sorry` and zero external conjectures (`Challenge.lean` contains only the 7 intentional `sorry` statement stubs verified against `Solution.lean` by `Audit.lean`).
 * **Conditional asymptotic cubic-wire consequence (outside the Lean package):** Mathematically combining `track19_subspace_deg2_sharp_square_tensor_rank_le` / `track19_subspace_deg2_sharp_linear_scale` with a separate cubic-wire erasure reduction (e.g., codimension $h = 2t$ for degree-3 or affine-stepped `MM_n` circuits with $t$ cubic-basis wires) and an external pointwise tensor-rank lower bound $R_{\mathbb{F}_2}(\mathrm{MM}_N) \ge N^{9/4}$ (also implied for all $N \ge 2$ by $\omega_{\mathbb{F}_2} = 9/4$ via tensor powering $R(N^r) \le R(N)^r$) implies that any family of such circuits with $m = o(n^{9/4})$ `AND` gates satisfies $\liminf_{n \to \infty} t / n^2 \ge 1/2$. Neither the cubic-wire erasure reduction nor the external $N^{9/4}$ tensor-rank lower bound is assumed or formalized inside this package. Moreover, the constant $1/2$ is sharp **for this codimension-only erasure strategy** ($h = 2t$ against the $h = n^2$ polarized annihilation wall), not a tightness claim for $\mathrm{MM}_n$ circuit complexity itself.
 
 For the complete self-contained mathematical exposition and theorem index, see [`PROOF.md`](./PROOF.md).

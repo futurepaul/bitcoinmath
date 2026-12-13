@@ -23,4 +23,3 @@ name = "Solution"
 
 [[lean_lib]]
 name = "Audit"
-needs = ["+Challenge:olean"]
