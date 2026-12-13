@@ -548,7 +548,7 @@ theorem secp256k1_expSum_sharp_weil
   sorry
 
 /-- Unified unconditional sharp Weil bound on literal `NIST P-521` (`p = 2^521 - 1`, `a = -3`,
-group order `p521_n` unconditionally ECPP-prime in Lean's kernel) in explicit
+exact FIPS 186-4 / SEC 2 curve and base point) in explicit
 `Complex.exp (2 π i (ξ x(k G) + η y(k G)) / p)` form over `k ∈ (ℤ / p521_n ℤ) \ {0}`. -/
 theorem p521_expSum_sharp_weil
     {ξ η : ZMod p521_p} (hξη : ξ ≠ 0 ∨ η ≠ 0) :

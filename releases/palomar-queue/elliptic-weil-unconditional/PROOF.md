@@ -19,7 +19,7 @@ with $e_1 := 0$ and $\mathrm{coeffE}(u, 1) := 0$. Every $u \in A_K$ with $\deg_\
 For $m \ge 1$ and $(\xi, \eta) \in F^2$, the degree-$m$ additive character sum (`twistedEllipticSumSeq` in `EllipticWeil/Model.lean`) is
 $$S_m(\xi, \eta) = \sum_{(x, y) \in E_{\mathrm{aff}}(\mathbb{F}_{p^m})} \psi_p\!\left(\mathrm{Tr}_{\mathbb{F}_{p^m}/\mathbb{F}_p}(\xi x + \eta y)\right), \qquad \psi_p(t) = e^{2\pi i t / p}.$$
 
-The classical Weil–Bombieri theorem (Bombieri 1966; tabulated explicitly in Cochrane–Pinner 2011, eq. (1.3)) gives $\|S_1(\xi, \eta)\| \le D\sqrt{p}$ with $D = 2g - 1 + m_\infty = 4$ when $\eta \ne 0$ ($m_\infty = 3$) and $D = 3$ when $\eta = 0, \xi \ne 0$ ($m_\infty = 2$). The formalization proves these upper bounds (degree upper bounds $|R| \le 4, 3$ and root modulus bounds $|\omega| \le \sqrt{p}$) completely elementarily without étale cohomology; exact degree equality and root purity are not separately formalized.
+The classical Weil–Bombieri theorem (Bombieri 1966) gives $\|S_1(\xi, \eta)\| \le D\sqrt{p}$ with $D = 2g - 1 + m_\infty = 4$ when $\eta \ne 0$ ($m_\infty = 3$) and $D = 3$ when $\eta = 0, \xi \ne 0$ ($m_\infty = 2$). The formalization proves these upper bounds (degree upper bounds $|R| \le 4, 3$ and root modulus bounds $|\omega| \le \sqrt{p}$) completely elementarily without étale cohomology; exact degree equality and root purity are not separately formalized.
 
 ---
 
@@ -70,7 +70,7 @@ Via the canonical $K$-algebra isomorphism $A_K \xrightarrow{\sim} W.\mathrm{Coor
 4. **Frobenius-Descent Bijection (`divEquivParam`, L3783) & Complete Divisor-Character Vanishing (`divCharSum_eq_zero_of_eta_ne_zero` at L3972, `divCharSum_eq_zero_of_eta_eq_zero` at L4083):**
    For every $d \ge 1$, Frobenius-invariant effective affine divisors of degree $d$ over $L = \overline{\mathbb{F}_p}$ biject explicitly onto
    $$\mathrm{MonicDeg}(a, b, d) \;\sqcup\; \bigsqcup_{Q \in E_{\mathrm{aff}}(\mathbb{F}_p)} \mathrm{MonicDegVanish}(a, b, d+1, -Q),$$
-   preserving $(x, y)$ sums via `quotTrace_X` and `quotTrace_Y`. Translating the single free coefficient $c_{D-3}$ (for $\eta \ne 0, d \ge 5$) or $c_{D-2}$ (for $\eta = 0, \xi \ne 0, d \ge 4$) adds $-3\eta t$ or $-2\xi t$ (both nonzero since $p \ge 5$) to the character phase, collapsing the degree-$d$ divisor sum $c_d = 0$ for all $d \ge 5$ ($\eta \ne 0$) and all $d \ge 4$ ($\eta = 0, \xi \ne 0$).
+   preserving $(x, y)$ sums via `quotTrace_X` and `quotTrace_Y`. Translating the single free coefficient $c_{D-3}$ (for $\eta \ne 0, d \ge 5$) or $c_{D-2}$ (for $\eta = 0, \xi \ne 0, d \ge 4$) by $t \in \mathbb{F}_p$ adds $-3\eta t$ or $-2\xi t$ to the character phase (with nonzero coefficients $-3\eta$ and $-2\xi$ since $p \ge 5$, hence nonzero phase shift for every $t \ne 0$). In the vanishing-at-$-Q$ summands (`TraceWeilFence1.lean:4026` and `4131`), the same translation of $c_{D-3}$ or $c_{D-2}$ is paired with a compensating constant-term adjustment to $c_0$ so vanishing at $-Q$ is preserved without altering the trace-determining top coefficients, collapsing the degree-$d$ divisor sum $c_d = 0$ for all $d \ge 5$ ($\eta \ne 0$) and all $d \ge 4$ ($\eta = 0, \xi \ne 0$).
 
 ---
 
