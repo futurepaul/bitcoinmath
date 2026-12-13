@@ -52,7 +52,7 @@ def inspect_b3_6cover_geometry():
     print("  those 4 point-stars + 2 plane-stars cover ALL 35 lines -> 4 + 2 = 6 sheets!!")
 
 def test_b5_from_odd_generalization():
-    """Wait: can we generalize that or test what the best cover of Q_5^{-1}(0) is?
+    r"""Wait: can we generalize that or test what the best cover of Q_5^{-1}(0) is?
     Wait: in Q_{2k+1}^{-1}(0) (b = 5, 527 nonzero pts):
     What is the MINIMUM number of 5-sheets covering Q_5^{-1}(0)?
     Let's check ALL 4-dim subspaces / Kerdock lifts / recursive covers for b = 5!

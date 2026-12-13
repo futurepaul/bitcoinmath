@@ -4926,12 +4926,7 @@ theorem mcSize_ge_of_indep_mod_affine {n m : ℕ} {F : Fin m → BFun n}
   have h3 := Submodule.finrank_mono hsub
   omega
 
-    refine Finset.sum_congr rfl fun j _ => ?_
-    congr 1; rw [hlin]
-    fin_cases j <;> (simp only [F₀, T, Fin.sum_univ_two, Fin.val_zero, Fin.val_one]; (try split_ifs); all_goals ring)
-  omega
-
-/-! ## Track 13, Section 3: Pfaffian Rank-4 Certifier, Zero-Slack 4-AND Impossibility on `𝔽₂⁵`, and All 4 `a₂`-Orbits (`MC ≥ 7`) + `a₂ ∩ a₃` (`MC ≥ 6`) -/
+/-! ## Pfaffian Rank-4 Certifier & Rank-2 Helpers -/
 
 /-- 4×4 Pfaffian of an alternating matrix `M` over `𝔽₂` on indices `(i₀, i₁, i₂, i₃)`. -/
 def pf4 {n : ℕ} (M : Matrix (Fin n) (Fin n) (ZMod 2)) (i₀ i₁ i₂ i₃ : Fin n) : ZMod 2 :=
@@ -5021,6 +5016,5854 @@ lemma quadRank_add_affine {n : ℕ} (f d : BFun n) (hd : IsAffine d) :
   have hd0 : polarMat d = 0 := ((isAffine_iff_isQuad_polarMat_zero d).mp hd).2
   simp [quadRank, polarMat_add, hd0]
 
-lemma isQuad_aff_mul {n : ℕ} (c₁ c₂ : ZMod 2) (u₁ u₂ : Vec n) :
+/-! ## Section 1: Target A (`det₃` & Hyperplane Orbits) — Definitions, Upper Bounds & `GL₃(𝔽₂) × GL₃(𝔽₂)` Symmetry -/
+
+/-- The `3×3` binary determinant (= permanent over `𝔽₂`), indexed row-major as
+`![a, b, c, d, e, f, g, h, i] : Vec 9`. -/
+def det3 : BFun 9 := fun x =>
+  x 0 * (x 4 * x 8 + x 5 * x 7) +
+  x 1 * (x 3 * x 8 + x 5 * x 6) +
+  x 2 * (x 3 * x 7 + x 4 * x 6)
+
+/-- Rank-1 hyperplane slice `a = 0` on `Vec 8` (`![b, c, d, e, f, g, h, i]`). -/
+def det3_rk1_a0 : BFun 8 := fun x =>
+  x 0 * (x 2 * x 7 + x 4 * x 5) + x 1 * (x 2 * x 6 + x 3 * x 5)
+
+/-- Rank-1 hyperplane slice `a = 1` on `Vec 8` (`![b, c, d, e, f, g, h, i]`). -/
+def det3_rk1_a1 : BFun 8 := fun x =>
+  (x 3 * x 7 + x 4 * x 6) + x 0 * (x 2 * x 7 + x 4 * x 5) + x 1 * (x 2 * x 6 + x 3 * x 5)
+
+/-- Rank-2 hyperplane slice `a + e = 0` (`e = a`) on `Vec 8` (`![a, b, c, d, f, g, h, i]`). -/
+def det3_rk2_a0 : BFun 8 := fun x =>
+  x 0 * (x 0 * x 7 + x 4 * x 6) + x 1 * (x 3 * x 7 + x 4 * x 5) + x 2 * (x 3 * x 6 + x 0 * x 5)
+
+/-- Rank-2 hyperplane slice `a + e = 1` (`e = a + 1`) on `Vec 8` (`![a, b, c, d, f, g, h, i]`). -/
+def det3_rk2_a1 : BFun 8 := fun x =>
+  x 0 * ((x 0 + 1) * x 7 + x 4 * x 6) + x 1 * (x 3 * x 7 + x 4 * x 5) +
+  x 2 * (x 3 * x 6 + (x 0 + 1) * x 5)
+
+/-- Rank-3 hyperplane slice `a + e + i = 0` (`i = a + e`, traceless `sl₃(𝔽₂)`) on `Vec 8`
+(`![a, b, c, d, e, f, g, h]`). -/
+def det3_rk3_tr0 : BFun 8 := fun x =>
+  x 0 * (x 4 * (x 0 + x 4) + x 5 * x 7) +
+  x 1 * (x 3 * (x 0 + x 4) + x 5 * x 6) +
+  x 2 * (x 3 * x 7 + x 4 * x 6)
+
+/-- Rank-3 hyperplane slice `a + e + i = 1` (`i = a + e + 1`) on `Vec 8`
+(`![a, b, c, d, e, f, g, h]`). -/
+def det3_rk3_tr1 : BFun 8 := fun x =>
+  x 0 * (x 4 * (x 0 + x 4 + 1) + x 5 * x 7) +
+  x 1 * (x 3 * (x 0 + x 4 + 1) + x 5 * x 6) +
+  x 2 * (x 3 * x 7 + x 4 * x 6)
+
+/-- Helper to build an `MCAffine k` from a constant and list of wire indices. -/
+def mkAff {k : ℕ} (c : ZMod 2) (l : List (Fin k)) : MCAffine k where
+  const := c
+  mask i := if i ∈ l then 1 else 0
+
+lemma two_eq_zero_zmod2 : (2 : ZMod 2) = 0 := by decide
+
+/-- O(1) wire-sum helper: `mkAff` with a `Nodup` list evaluates to `c + ∑ i ∈ l, v i` (zero exponential blowup!). -/
+lemma mkAff_eval_nodup {k : ℕ} (c : ZMod 2) (l : List (Fin k)) (hl : l.Nodup) (v : Fin k → ZMod 2) :
+    (mkAff c l).eval v = c + (l.map v).sum := by
+  simp only [MCAffine.eval, mkAff]
+  congr 1
+  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun i : Fin k => i ∈ l)]
+  have h0 : ∑ i ∈ Finset.univ.filter (fun i : Fin k => i ∉ l),
+      (if i ∈ l then (1 : ZMod 2) else 0) * v i = 0 := by
+    refine Finset.sum_eq_zero fun i hi => ?_
+    simp only [Finset.mem_filter] at hi; simp [hi.2]
+  rw [h0, add_zero]
+  have h1 : ∑ i ∈ Finset.univ.filter (fun i : Fin k => i ∈ l),
+      (if i ∈ l then (1 : ZMod 2) else 0) * v i =
+      ∑ i ∈ l.toFinset, v i := by
+    have hfilt : Finset.univ.filter (fun i : Fin k => i ∈ l) = l.toFinset := by ext i; simp
+    rw [hfilt]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [List.mem_toFinset] at hi; simp [hi]
+  rw [h1, List.sum_toFinset _ hl]
+
+lemma allWires_gate_castSucc {n g : ℕ} (P : MCProgram n g) (line : MCGate n g) (x : Vec n)
+    (i : Fin (n + g)) :
+    (MCProgram.gate P line).allWires x i.castSucc = P.allWires x i := by
+  simp [MCProgram.allWires, Fin.snoc_castSucc]
+
+lemma allWires_gate_last {n g : ℕ} (P : MCProgram n g) (line : MCGate n g) (x : Vec n) :
+    (MCProgram.gate P line).allWires x (Fin.last (n + g)) =
+      line.lhs.eval (P.allWires x) * line.rhs.eval (P.allWires x) := by
+  simp [MCProgram.allWires, Fin.snoc_last]
+
+lemma allWires_gate_ofNat {n g : ℕ} (P : MCProgram n g) (line : MCGate n g) (x : Vec n)
+    (m : ℕ) [NeZero (n + g + 1)] [NeZero (n + g)] (hm : m < n + g) :
+    (MCProgram.gate P line).allWires x (OfNat.ofNat m) = P.allWires x (OfNat.ofNat m) := by
+  have h1 : (OfNat.ofNat m : Fin (n + g + 1)) = (OfNat.ofNat m : Fin (n + g)).castSucc := by
+    apply Fin.ext
+    change m % (n + g + 1) = m % (n + g)
+    rw [Nat.mod_eq_of_lt hm, Nat.mod_eq_of_lt (by omega : m < n + g + 1)]
+  rw [h1, allWires_gate_castSucc]
+
+/-- **Upper Bound (`MC(det₃) ≤ 8`):** Explicit 8-AND circuit for `det₃` via 5-AND `Cross₃`
+on rows 2–3 plus 3 cofactor multiplications. -/
+theorem mc_det3_le_8 :
+    ∃ C : MCCircuit 9 1, C.mcSize = 8 ∧ C.computes (fun _ => det3) := by
+  let p0 : MCProgram 9 0 := .empty
+  let p1 : MCProgram 9 1 := .gate p0 ⟨mkAff 0 [3], mkAff 0 [7]⟩
+  let p2 : MCProgram 9 2 := .gate p1 ⟨mkAff 0 [4], mkAff 0 [6]⟩
+  let p3 : MCProgram 9 3 := .gate p2 ⟨mkAff 0 [5], mkAff 0 [6, 7, 8]⟩
+  let p4 : MCProgram 9 4 := .gate p3 ⟨mkAff 0 [3, 4, 5], mkAff 0 [8]⟩
+  let p5 : MCProgram 9 5 := .gate p4 ⟨mkAff 0 [3, 5], mkAff 0 [7, 8]⟩
+  let p6 : MCProgram 9 6 := .gate p5 ⟨mkAff 0 [0], mkAff 0 [9, 12, 13]⟩
+  let p7 : MCProgram 9 7 := .gate p6 ⟨mkAff 0 [1], mkAff 0 [9, 11, 13]⟩
+  let p8 : MCProgram 9 8 := .gate p7 ⟨mkAff 0 [2], mkAff 0 [9, 10]⟩
+  refine ⟨⟨8, p8, fun _ => mkAff 0 [14, 15, 16]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have hg0 : p1.allWires x 9 = x 3 * x 7 := by
+    change p1.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 10 = x 4 * x 6 := by
+    change p2.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg2 : p3.allWires x 11 = x 5 * (x 6 + x 7 + x 8) := by
+    change p3.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change x 5 * (x 6 + (x 7 + x 8)) = _; ring
+  have hg3 : p4.allWires x 12 = (x 3 + x 4 + x 5) * x 8 := by
+    change p4.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 3 + (x 4 + x 5)) * x 8 = _; ring
+  have hg4 : p5.allWires x 13 = (x 3 + x 5) * (x 7 + x 8) := by
+    change p5.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg5 : p6.allWires x 14 = x 0 * (x 3 * x 7 + (x 3 + x 4 + x 5) * x 8 + (x 3 + x 5) * (x 7 + x 8)) := by
+    change p6.allWires x (Fin.last 14) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p5.allWires x 0 = x 0 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w9 : p5.allWires x 9 = x 3 * x 7 := by
+      dsimp only [p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w12 : p5.allWires x 12 = (x 3 + x 4 + x 5) * x 8 := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w0, w9, w12, hg4]; ring
+  have hg6 : p7.allWires x 15 = x 1 * (x 3 * x 7 + x 5 * (x 6 + x 7 + x 8) + (x 3 + x 5) * (x 7 + x 8)) := by
+    change p7.allWires x (Fin.last 15) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w1 : p6.allWires x 1 = x 1 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w9 : p6.allWires x 9 = x 3 * x 7 := by
+      dsimp only [p6, p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w11 : p6.allWires x 11 = x 5 * (x 6 + x 7 + x 8) := by
+      dsimp only [p6, p5, p4]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg2
+    have w13 : p6.allWires x 13 = (x 3 + x 5) * (x 7 + x 8) := by
+      dsimp only [p6]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg4
+    rw [w1, w9, w11, w13]; ring
+  have hg7 : p8.allWires x 16 = x 2 * (x 3 * x 7 + x 4 * x 6) := by
+    change p8.allWires x (Fin.last 16) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w2 : p7.allWires x 2 = x 2 := by
+      dsimp only [p7, p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w9 : p7.allWires x 9 = x 3 * x 7 := by
+      dsimp only [p7, p6, p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w10 : p7.allWires x 10 = x 4 * x 6 := by
+      dsimp only [p7, p6, p5, p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    rw [w2, w9, w10]
+  change (mkAff 0 [14, 15, 16]).eval (p8.allWires x) = det3 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w14 : p8.allWires x 14 = x 0 * (x 3 * x 7 + (x 3 + x 4 + x 5) * x 8 + (x 3 + x 5) * (x 7 + x 8)) := by
+    dsimp only [p8, p7]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    exact hg5
+  have w15 : p8.allWires x 15 = x 1 * (x 3 * x 7 + x 5 * (x 6 + x 7 + x 8) + (x 3 + x 5) * (x 7 + x 8)) := by
+    dsimp only [p8]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg6
+  rw [w14, w15, hg7, det3]
+  calc x 0 * (x 3 * x 7 + (x 3 + x 4 + x 5) * x 8 + (x 3 + x 5) * (x 7 + x 8)) +
+        (x 1 * (x 3 * x 7 + x 5 * (x 6 + x 7 + x 8) + (x 3 + x 5) * (x 7 + x 8)) +
+        x 2 * (x 3 * x 7 + x 4 * x 6))
+      = x 0 * (x 4 * x 8 + x 5 * x 7) + x 1 * (x 3 * x 8 + x 5 * x 6) +
+        x 2 * (x 3 * x 7 + x 4 * x 6) +
+        2 * (x 0 * (x 3 * x 7 + x 3 * x 8 + x 5 * x 8) +
+             x 1 * (x 3 * x 7 + x 5 * x 7 + x 5 * x 8)) := by ring
+    _ = _ := by rw [h2, zero_mul, add_zero]
+
+/-- **Upper Bound (`MC(det₃|_{a=0}) ≤ 6`):** Explicit 6-AND circuit `d(bi+ch) + g(bf+ce)`. -/
+theorem mc_det3_rk1_a0_le_6 :
+    ∃ C : MCCircuit 8 1, C.mcSize = 6 ∧ C.computes (fun _ => det3_rk1_a0) := by
+  let p0 : MCProgram 8 0 := .empty
+  let p1 : MCProgram 8 1 := .gate p0 ⟨mkAff 0 [0], mkAff 0 [7]⟩
+  let p2 : MCProgram 8 2 := .gate p1 ⟨mkAff 0 [1], mkAff 0 [6]⟩
+  let p3 : MCProgram 8 3 := .gate p2 ⟨mkAff 0 [0], mkAff 0 [4]⟩
+  let p4 : MCProgram 8 4 := .gate p3 ⟨mkAff 0 [1], mkAff 0 [3]⟩
+  let p5 : MCProgram 8 5 := .gate p4 ⟨mkAff 0 [2], mkAff 0 [8, 9]⟩
+  let p6 : MCProgram 8 6 := .gate p5 ⟨mkAff 0 [5], mkAff 0 [10, 11]⟩
+  refine ⟨⟨6, p6, fun _ => mkAff 0 [12, 13]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have hg0 : p1.allWires x 8 = x 0 * x 7 := by
+    change p1.allWires x (Fin.last 8) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 9 = x 1 * x 6 := by
+    change p2.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg2 : p3.allWires x 10 = x 0 * x 4 := by
+    change p3.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg3 : p4.allWires x 11 = x 1 * x 3 := by
+    change p4.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg4 : p5.allWires x 12 = x 2 * (x 0 * x 7 + x 1 * x 6) := by
+    change p5.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w2 : p4.allWires x 2 = x 2 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p4.allWires x 8 = x 0 * x 7 := by
+      dsimp only [p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p4.allWires x 9 = x 1 * x 6 := by
+      dsimp only [p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    rw [w2, w8, w9]
+  have hg5 : p6.allWires x 13 = x 5 * (x 0 * x 4 + x 1 * x 3) := by
+    change p6.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w5 : p5.allWires x 5 = x 5 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w10 : p5.allWires x 10 = x 0 * x 4 := by
+      dsimp only [p5, p4]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg2
+    have w11 : p5.allWires x 11 = x 1 * x 3 := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w5, w10, w11]
+  change (mkAff 0 [12, 13]).eval (p6.allWires x) = det3_rk1_a0 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w12 : p6.allWires x 12 = x 2 * (x 0 * x 7 + x 1 * x 6) := by
+    dsimp only [p6]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg4
+  rw [w12, hg5, det3_rk1_a0]; ring
+
+/-- **Upper Bound (`MC(det₃|_{a=1}) ≤ 6`):** Explicit 6-AND `quad × quad` Schur-complement circuit
+`(e + bd)(i + cg) + (f + cd)(h + bg)` (cancelling `bcdg` over `𝔽₂`). -/
+theorem mc_det3_rk1_a1_le_6 :
+    ∃ C : MCCircuit 8 1, C.mcSize = 6 ∧ C.computes (fun _ => det3_rk1_a1) := by
+  let p0 : MCProgram 8 0 := .empty
+  let p1 : MCProgram 8 1 := .gate p0 ⟨mkAff 0 [0], mkAff 0 [2]⟩
+  let p2 : MCProgram 8 2 := .gate p1 ⟨mkAff 0 [1], mkAff 0 [5]⟩
+  let p3 : MCProgram 8 3 := .gate p2 ⟨mkAff 0 [1], mkAff 0 [2]⟩
+  let p4 : MCProgram 8 4 := .gate p3 ⟨mkAff 0 [0], mkAff 0 [5]⟩
+  let p5 : MCProgram 8 5 := .gate p4 ⟨mkAff 0 [3, 8], mkAff 0 [7, 9]⟩
+  let p6 : MCProgram 8 6 := .gate p5 ⟨mkAff 0 [4, 10], mkAff 0 [6, 11]⟩
+  refine ⟨⟨6, p6, fun _ => mkAff 0 [12, 13]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have hg0 : p1.allWires x 8 = x 0 * x 2 := by
+    change p1.allWires x (Fin.last 8) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 9 = x 1 * x 5 := by
+    change p2.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg2 : p3.allWires x 10 = x 1 * x 2 := by
+    change p3.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg3 : p4.allWires x 11 = x 0 * x 5 := by
+    change p4.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg4 : p5.allWires x 12 = (x 3 + x 0 * x 2) * (x 7 + x 1 * x 5) := by
+    change p5.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w3 : p4.allWires x 3 = x 3 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w7 : p4.allWires x 7 = x 7 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p4.allWires x 8 = x 0 * x 2 := by
+      dsimp only [p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p4.allWires x 9 = x 1 * x 5 := by
+      dsimp only [p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    rw [w3, w7, w8, w9]
+  have hg5 : p6.allWires x 13 = (x 4 + x 1 * x 2) * (x 6 + x 0 * x 5) := by
+    change p6.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w4 : p5.allWires x 4 = x 4 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w6 : p5.allWires x 6 = x 6 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w10 : p5.allWires x 10 = x 1 * x 2 := by
+      dsimp only [p5, p4]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg2
+    have w11 : p5.allWires x 11 = x 0 * x 5 := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w4, w6, w10, w11]
+  change (mkAff 0 [12, 13]).eval (p6.allWires x) = det3_rk1_a1 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w12 : p6.allWires x 12 = (x 3 + x 0 * x 2) * (x 7 + x 1 * x 5) := by
+    dsimp only [p6]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg4
+  rw [w12, hg5, det3_rk1_a1]
+  calc (x 3 + x 0 * x 2) * (x 7 + x 1 * x 5) + (x 4 + x 1 * x 2) * (x 6 + x 0 * x 5)
+      = (x 3 * x 7 + x 4 * x 6) + x 0 * (x 2 * x 7 + x 4 * x 5) + x 1 * (x 2 * x 6 + x 3 * x 5) +
+        2 * (x 0 * x 1 * x 2 * x 5) := by ring
+    _ = _ := by rw [h2, zero_mul, add_zero]
+
+/-- **Upper Bound (`MC(det₃|_{a+e=0}) ≤ 7`):** Explicit 7-AND circuit using a 4-AND non-bilinear
+cofactor realization `(ac + bf, af + cd, bd)` plus 3 outer products. -/
+theorem mc_det3_rk2_a0_le_7 :
+    ∃ C : MCCircuit 8 1, C.mcSize = 7 ∧ C.computes (fun _ => det3_rk2_a0) := by
+  let p0 : MCProgram 8 0 := .empty
+  let p1 : MCProgram 8 1 := .gate p0 ⟨mkAff 0 [1], mkAff 0 [3]⟩
+  let p2 : MCProgram 8 2 := .gate p1 ⟨mkAff 0 [0], mkAff 0 [1, 2, 3, 4]⟩
+  let p3 : MCProgram 8 3 := .gate p2 ⟨mkAff 0 [0, 1], mkAff 0 [0, 3, 4]⟩
+  let p4 : MCProgram 8 4 := .gate p3 ⟨mkAff 0 [0, 1, 2], mkAff 0 [0, 3]⟩
+  let p5 : MCProgram 8 5 := .gate p4 ⟨mkAff 0 [5], mkAff 0 [0, 8, 9, 10]⟩
+  let p6 : MCProgram 8 6 := .gate p5 ⟨mkAff 0 [6], mkAff 0 [0, 8, 9, 11]⟩
+  let p7 : MCProgram 8 7 := .gate p6 ⟨mkAff 0 [7], mkAff 0 [0, 8]⟩
+  refine ⟨⟨7, p7, fun _ => mkAff 0 [12, 13, 14]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have h00 : x 0 * x 0 = x 0 := zmod2_mul_self (x 0)
+  have hg0 : p1.allWires x 8 = x 1 * x 3 := by
+    change p1.allWires x (Fin.last 8) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+    change p2.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change x 0 * (x 1 + (x 2 + (x 3 + x 4))) = _; ring
+  have hg2 : p3.allWires x 10 = (x 0 + x 1) * (x 0 + x 3 + x 4) := by
+    change p3.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 0 + x 1) * (x 0 + (x 3 + x 4)) = _; ring
+  have hg3 : p4.allWires x 11 = (x 0 + x 1 + x 2) * (x 0 + x 3) := by
+    change p4.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 0 + (x 1 + x 2)) * (x 0 + x 3) = _; ring
+  have hg4 : p5.allWires x 12 = x 5 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1) * (x 0 + x 3 + x 4)) := by
+    change p5.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p4.allWires x 0 = x 0 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w5 : p4.allWires x 5 = x 5 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p4.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p4.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+      dsimp only [p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    have w10 : p4.allWires x 10 = (x 0 + x 1) * (x 0 + x 3 + x 4) := by
+      dsimp only [p4]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg2
+    rw [w0, w5, w8, w9, w10]; ring
+  have hg5 : p6.allWires x 13 = x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1 + x 2) * (x 0 + x 3)) := by
+    change p6.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p5.allWires x 0 = x 0 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w6 : p5.allWires x 6 = x 6 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p5.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p5.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+      dsimp only [p5, p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    have w11 : p5.allWires x 11 = (x 0 + x 1 + x 2) * (x 0 + x 3) := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w0, w6, w8, w9, w11]; ring
+  have hg6 : p7.allWires x 14 = x 7 * (x 0 + x 1 * x 3) := by
+    change p7.allWires x (Fin.last 14) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p6.allWires x 0 = x 0 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w7 : p6.allWires x 7 = x 7 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p6.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p6, p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    rw [w0, w7, w8]
+  change (mkAff 0 [12, 13, 14]).eval (p7.allWires x) = det3_rk2_a0 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w12 : p7.allWires x 12 = x 5 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1) * (x 0 + x 3 + x 4)) := by
+    dsimp only [p7, p6]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    exact hg4
+  have w13 : p7.allWires x 13 = x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1 + x 2) * (x 0 + x 3)) := by
+    dsimp only [p7]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg5
+  rw [w12, w13, hg6, det3_rk2_a0]
+  have hsq : x 0 * x 0 + x 0 = 0 := by rw [h00, zmod2_add_self]
+  have h07 : x 0 * (x 0 * x 7 + x 4 * x 6) = x 0 * x 7 + x 0 * (x 4 * x 6) := by
+    rw [mul_add, ← mul_assoc, h00]
+  rw [h07]
+  calc x 5 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) + (x 0 + x 1) * (x 0 + x 3 + x 4)) +
+        (x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) + (x 0 + x 1 + x 2) * (x 0 + x 3)) +
+        x 7 * (x 0 + x 1 * x 3))
+      = (x 0 * x 7 + x 0 * (x 4 * x 6)) + x 1 * (x 3 * x 7 + x 4 * x 5) +
+        x 2 * (x 3 * x 6 + x 0 * x 5) +
+        (x 0 * x 0 + x 0) * (x 5 + x 6) +
+        2 * (x 5 * (x 0 * x 1 + x 0 * x 3 + x 0 * x 4 + x 1 * x 3) +
+             x 6 * (x 0 * x 1 + x 0 * x 2 + x 0 * x 3 + x 1 * x 3)) := by ring
+    _ = _ := by rw [hsq, zero_mul, add_zero, h2, zero_mul, add_zero]
+
+/-- **Upper Bound (`MC(det₃|_{a+e=1}) ≤ 7`):** Explicit 7-AND circuit via the same 4-AND cofactor
+realization plus 3 outer products. -/
+theorem mc_det3_rk2_a1_le_7 :
+    ∃ C : MCCircuit 8 1, C.mcSize = 7 ∧ C.computes (fun _ => det3_rk2_a1) := by
+  let p0 : MCProgram 8 0 := .empty
+  let p1 : MCProgram 8 1 := .gate p0 ⟨mkAff 0 [1], mkAff 0 [3]⟩
+  let p2 : MCProgram 8 2 := .gate p1 ⟨mkAff 0 [0], mkAff 0 [1, 2, 3, 4]⟩
+  let p3 : MCProgram 8 3 := .gate p2 ⟨mkAff 0 [0, 1], mkAff 0 [0, 3, 4]⟩
+  let p4 : MCProgram 8 4 := .gate p3 ⟨mkAff 0 [0, 1, 2], mkAff 0 [0, 3]⟩
+  let p5 : MCProgram 8 5 := .gate p4 ⟨mkAff 0 [5], mkAff 0 [0, 2, 8, 9, 10]⟩
+  let p6 : MCProgram 8 6 := .gate p5 ⟨mkAff 0 [6], mkAff 0 [0, 8, 9, 11]⟩
+  let p7 : MCProgram 8 7 := .gate p6 ⟨mkAff 0 [7], mkAff 0 [8]⟩
+  refine ⟨⟨7, p7, fun _ => mkAff 0 [12, 13, 14]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have h00 : x 0 * x 0 = x 0 := zmod2_mul_self (x 0)
+  have hg0 : p1.allWires x 8 = x 1 * x 3 := by
+    change p1.allWires x (Fin.last 8) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+    change p2.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change x 0 * (x 1 + (x 2 + (x 3 + x 4))) = _; ring
+  have hg2 : p3.allWires x 10 = (x 0 + x 1) * (x 0 + x 3 + x 4) := by
+    change p3.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 0 + x 1) * (x 0 + (x 3 + x 4)) = _; ring
+  have hg3 : p4.allWires x 11 = (x 0 + x 1 + x 2) * (x 0 + x 3) := by
+    change p4.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 0 + (x 1 + x 2)) * (x 0 + x 3) = _; ring
+  have hg4 : p5.allWires x 12 = x 5 * (x 0 + x 2 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1) * (x 0 + x 3 + x 4)) := by
+    change p5.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p4.allWires x 0 = x 0 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w2 : p4.allWires x 2 = x 2 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w5 : p4.allWires x 5 = x 5 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p4.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p4.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+      dsimp only [p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    have w10 : p4.allWires x 10 = (x 0 + x 1) * (x 0 + x 3 + x 4) := by
+      dsimp only [p4]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg2
+    rw [w0, w2, w5, w8, w9, w10]; ring
+  have hg5 : p6.allWires x 13 = x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1 + x 2) * (x 0 + x 3)) := by
+    change p6.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p5.allWires x 0 = x 0 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w6 : p5.allWires x 6 = x 6 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p5.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p5.allWires x 9 = x 0 * (x 1 + x 2 + x 3 + x 4) := by
+      dsimp only [p5, p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    have w11 : p5.allWires x 11 = (x 0 + x 1 + x 2) * (x 0 + x 3) := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w0, w6, w8, w9, w11]; ring
+  have hg6 : p7.allWires x 14 = x 7 * (x 1 * x 3) := by
+    change p7.allWires x (Fin.last 14) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w7 : p6.allWires x 7 = x 7 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p6.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p6, p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    rw [w7, w8]
+  change (mkAff 0 [12, 13, 14]).eval (p7.allWires x) = det3_rk2_a1 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w12 : p7.allWires x 12 = x 5 * (x 0 + x 2 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1) * (x 0 + x 3 + x 4)) := by
+    dsimp only [p7, p6]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    exact hg4
+  have w13 : p7.allWires x 13 = x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+      (x 0 + x 1 + x 2) * (x 0 + x 3)) := by
+    dsimp only [p7]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg5
+  rw [w12, w13, hg6, det3_rk2_a1]
+  have hsq : x 0 * x 0 + x 0 = 0 := by rw [h00, zmod2_add_self]
+  calc x 5 * (x 0 + x 2 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+              (x 0 + x 1) * (x 0 + x 3 + x 4)) +
+        (x 6 * (x 0 + x 1 * x 3 + x 0 * (x 1 + x 2 + x 3 + x 4) +
+              (x 0 + x 1 + x 2) * (x 0 + x 3)) +
+        x 7 * (x 1 * x 3))
+      = x 0 * ((x 0 + 1) * x 7 + x 4 * x 6) + x 1 * (x 3 * x 7 + x 4 * x 5) +
+        x 2 * (x 3 * x 6 + (x 0 + 1) * x 5) +
+        (x 0 * x 0 + x 0) * (x 5 + x 6 - x 7) +
+        2 * (x 5 * (x 0 * x 1 + x 0 * x 3 + x 0 * x 4 + x 1 * x 3) +
+             x 6 * (x 0 * x 1 + x 0 * x 2 + x 0 * x 3 + x 1 * x 3)) := by ring
+    _ = _ := by rw [hsq, zero_mul, add_zero, h2, zero_mul, add_zero]
+
+/-- **Upper Bound (`MC(det₃|_{tr=0}) ≤ 7`):** Explicit 7-AND circuit for traceless `3×3` matrices
+`sl₃(𝔽₂)` using a 4-AND bilinear cofactor realization `(bf + ce, af + cd, bd)` plus 3 outer products. -/
+theorem mc_det3_rk3_tr0_le_7 :
+    ∃ C : MCCircuit 8 1, C.mcSize = 7 ∧ C.computes (fun _ => det3_rk3_tr0) := by
+  let p0 : MCProgram 8 0 := .empty
+  let p1 : MCProgram 8 1 := .gate p0 ⟨mkAff 0 [1], mkAff 0 [3]⟩
+  let p2 : MCProgram 8 2 := .gate p1 ⟨mkAff 0 [2], mkAff 0 [3, 4, 5]⟩
+  let p3 : MCProgram 8 3 := .gate p2 ⟨mkAff 0 [1, 2], mkAff 0 [3, 5]⟩
+  let p4 : MCProgram 8 4 := .gate p3 ⟨mkAff 0 [0, 1, 2], mkAff 0 [5]⟩
+  let p5 : MCProgram 8 5 := .gate p4 ⟨mkAff 0 [6], mkAff 0 [8, 9, 10]⟩
+  let p6 : MCProgram 8 6 := .gate p5 ⟨mkAff 0 [7], mkAff 0 [8, 10, 11]⟩
+  let p7 : MCProgram 8 7 := .gate p6 ⟨mkAff 0 [0, 4], mkAff 0 [8]⟩
+  refine ⟨⟨7, p7, fun _ => mkAff 0 [12, 13, 14]⟩, rfl, fun x j => ?_⟩
+  fin_cases j
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have h00 : x 0 * x 0 = x 0 := zmod2_mul_self (x 0)
+  have h44 : x 4 * x 4 = x 4 := zmod2_mul_self (x 4)
+  have hg0 : p1.allWires x 8 = x 1 * x 3 := by
+    change p1.allWires x (Fin.last 8) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]; rfl
+  have hg1 : p2.allWires x 9 = x 2 * (x 3 + x 4 + x 5) := by
+    change p2.allWires x (Fin.last 9) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change x 2 * (x 3 + (x 4 + x 5)) = _; ring
+  have hg2 : p3.allWires x 10 = (x 1 + x 2) * (x 3 + x 5) := by
+    change p3.allWires x (Fin.last 10) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    rfl
+  have hg3 : p4.allWires x 11 = (x 0 + x 1 + x 2) * x 5 := by
+    change p4.allWires x (Fin.last 11) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    dsimp only [p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    change (x 0 + (x 1 + x 2)) * x 5 = _; ring
+  have hg4 : p5.allWires x 12 = x 6 * (x 1 * x 3 + x 2 * (x 3 + x 4 + x 5) +
+      (x 1 + x 2) * (x 3 + x 5)) := by
+    change p5.allWires x (Fin.last 12) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w6 : p4.allWires x 6 = x 6 := by
+      dsimp only [p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p4.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w9 : p4.allWires x 9 = x 2 * (x 3 + x 4 + x 5) := by
+      dsimp only [p4, p3]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg1
+    have w10 : p4.allWires x 10 = (x 1 + x 2) * (x 3 + x 5) := by
+      dsimp only [p4]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg2
+    rw [w6, w8, w9, w10]; ring
+  have hg5 : p6.allWires x 13 = x 7 * (x 1 * x 3 + (x 1 + x 2) * (x 3 + x 5) +
+      (x 0 + x 1 + x 2) * x 5) := by
+    change p6.allWires x (Fin.last 13) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w7 : p5.allWires x 7 = x 7 := by
+      dsimp only [p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p5.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    have w10 : p5.allWires x 10 = (x 1 + x 2) * (x 3 + x 5) := by
+      dsimp only [p5, p4]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg2
+    have w11 : p5.allWires x 11 = (x 0 + x 1 + x 2) * x 5 := by
+      dsimp only [p5]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg3
+    rw [w7, w8, w10, w11]; ring
+  have hg6 : p7.allWires x 14 = (x 0 + x 4) * (x 1 * x 3) := by
+    change p7.allWires x (Fin.last 14) = _; rw [allWires_gate_last]
+    rw [mkAff_eval_nodup _ _ (by decide), mkAff_eval_nodup _ _ (by decide)]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+    have w0 : p6.allWires x 0 = x 0 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w4 : p6.allWires x 4 = x 4 := by
+      dsimp only [p6, p5, p4, p3, p2, p1]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      rfl
+    have w8 : p6.allWires x 8 = x 1 * x 3 := by
+      dsimp only [p6, p5, p4, p3, p2]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+      exact hg0
+    rw [w0, w4, w8]
+  change (mkAff 0 [12, 13, 14]).eval (p7.allWires x) = det3_rk3_tr0 x
+  rw [mkAff_eval_nodup _ _ (by decide)]
+  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, zero_add, add_zero]
+  have w12 : p7.allWires x 12 = x 6 * (x 1 * x 3 + x 2 * (x 3 + x 4 + x 5) +
+      (x 1 + x 2) * (x 3 + x 5)) := by
+    dsimp only [p7, p6]; repeat rw [allWires_gate_ofNat _ _ _ _ (by decide)]
+    exact hg4
+  have w13 : p7.allWires x 13 = x 7 * (x 1 * x 3 + (x 1 + x 2) * (x 3 + x 5) +
+      (x 0 + x 1 + x 2) * x 5) := by
+    dsimp only [p7]; rw [allWires_gate_ofNat _ _ _ _ (by decide)]; exact hg5
+  rw [w12, w13, hg6, det3_rk3_tr0]
+  have h04 : x 0 * (x 4 * (x 0 + x 4) + x 5 * x 7) = x 0 * (x 5 * x 7) := by
+    rw [mul_add]
+    have hz : x 0 * (x 4 * (x 0 + x 4)) = 0 := by
+      calc x 0 * (x 4 * (x 0 + x 4))
+          = (x 0 * x 0) * x 4 + x 0 * (x 4 * x 4) := by ring
+        _ = x 0 * x 4 + x 0 * x 4 := by rw [h00, h44]
+        _ = 0 := zmod2_add_self _
+    rw [hz, zero_add]
+  rw [h04]
+  calc x 6 * (x 1 * x 3 + x 2 * (x 3 + x 4 + x 5) + (x 1 + x 2) * (x 3 + x 5)) +
+        (x 7 * (x 1 * x 3 + (x 1 + x 2) * (x 3 + x 5) + (x 0 + x 1 + x 2) * x 5) +
+        (x 0 + x 4) * (x 1 * x 3))
+      = x 0 * (x 5 * x 7) + x 1 * (x 3 * (x 0 + x 4) + x 5 * x 6) +
+        x 2 * (x 3 * x 7 + x 4 * x 6) +
+        2 * (x 6 * (x 1 * x 3 + x 2 * x 3 + x 2 * x 5) +
+             x 7 * (x 1 * x 3 + x 1 * x 5 + x 2 * x 5)) := by ring
+    _ = _ := by rw [h2, zero_mul, add_zero]
+
+/-! ### `GL₃(𝔽₂) × GL₃(𝔽₂)` Invariance of `det₃` & 3-Orbit Hyperplane Normalization -/
+
+/-- Pack a `3×3` matrix over `𝔽₂` into `Vec 9` (row-major). -/
+def matToVec9 (A : Matrix (Fin 3) (Fin 3) (ZMod 2)) : Vec 9 :=
+  fun k => A ⟨k.val / 3, by omega⟩ ⟨k.val % 3, by omega⟩
+
+/-- Unpack `Vec 9` into a `3×3` matrix over `𝔽₂`. -/
+def vec9ToMat (x : Vec 9) : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  fun r c => x ⟨3 * r.val + c.val, by omega⟩
+
+lemma vec9ToMat_entries (x : Vec 9) :
+    vec9ToMat x 0 0 = x 0 ∧ vec9ToMat x 0 1 = x 1 ∧ vec9ToMat x 0 2 = x 2 ∧
+    vec9ToMat x 1 0 = x 3 ∧ vec9ToMat x 1 1 = x 4 ∧ vec9ToMat x 1 2 = x 5 ∧
+    vec9ToMat x 2 0 = x 6 ∧ vec9ToMat x 2 1 = x 7 ∧ vec9ToMat x 2 2 = x 8 :=
+  ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
+
+lemma det3_eq_matrix_det (x : Vec 9) : det3 x = (vec9ToMat x).det := by
+  rw [Matrix.det_fin_three]
+  obtain ⟨h00, h01, h02, h10, h11, h12, h20, h21, h22⟩ := vec9ToMat_entries x
+  rw [h00, h01, h02, h10, h11, h12, h20, h21, h22]
+  have hsub : ∀ a b : ZMod 2, a - b = a + b := zmod2_sub
+  simp only [det3, hsub]
+  ring
+
+lemma matToVec9_vec9ToMat (x : Vec 9) : matToVec9 (vec9ToMat x) = x := by
+  ext k; fin_cases k <;> rfl
+
+lemma vec9ToMat_matToVec9 (A : Matrix (Fin 3) (Fin 3) (ZMod 2)) :
+    vec9ToMat (matToVec9 A) = A := by
+  ext r c; fin_cases r <;> fin_cases c <;> rfl
+
+/-- Linear map `A ↦ P * A * Q` on `Vec 9`. -/
+def gl3ActLin (P Q : Matrix (Fin 3) (Fin 3) (ZMod 2)) : Vec 9 →ₗ[ZMod 2] Vec 9 where
+  toFun x := matToVec9 (P * vec9ToMat x * Q)
+  map_add' x y := by
+    ext k
+    simp only [matToVec9, Pi.add_apply]
+    have : vec9ToMat (x + y) = vec9ToMat x + vec9ToMat y := by ext r c; rfl
+    rw [this, Matrix.mul_add, Matrix.add_mul]; rfl
+  map_smul' c x := by
+    ext k
+    simp only [matToVec9, Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
+    have : vec9ToMat (c • x) = c • vec9ToMat x := by ext r c'; rfl
+    rw [this, Matrix.mul_smul, Matrix.smul_mul]; rfl
+
+lemma det3_gl3ActLin (P Q : Matrix (Fin 3) (Fin 3) (ZMod 2))
+    (hP : P.det = 1) (hQ : Q.det = 1) (x : Vec 9) :
+    det3 (gl3ActLin P Q x) = det3 x := by
+  rw [det3_eq_matrix_det, det3_eq_matrix_det]
+  change (vec9ToMat (matToVec9 (P * vec9ToMat x * Q))).det = (vec9ToMat x).det
+  rw [vec9ToMat_matToVec9, Matrix.det_mul, Matrix.det_mul, hP, hQ, one_mul, mul_one]
+
+/-- Dot product on `Vec 9` equals Frobenius inner product `∑ r c, W r c * A r c`. -/
+lemma dotProduct_vec9_eq (w x : Vec 9) :
+    w ⬝ᵥ x = ∑ r : Fin 3, ∑ c : Fin 3, vec9ToMat w r c * vec9ToMat x r c := by
+  simp only [dotProduct, Fin.sum_univ_three]
+  obtain ⟨w00, w01, w02, w10, w11, w12, w20, w21, w22⟩ := vec9ToMat_entries w
+  obtain ⟨x00, x01, x02, x10, x11, x12, x20, x21, x22⟩ := vec9ToMat_entries x
+  rw [w00, w01, w02, w10, w11, w12, w20, w21, w22, x00, x01, x02, x10, x11, x12, x20, x21, x22]
+  have h9 : ∑ i : Fin 9, w i * x i =
+      w 0 * x 0 + w 1 * x 1 + w 2 * x 2 + w 3 * x 3 + w 4 * x 4 + w 5 * x 5 +
+      w 6 * x 6 + w 7 * x 7 + w 8 * x 8 := by
+    simp [Fin.sum_univ_succ, add_assoc]
+  rw [h9]; ring
+
+lemma dotProduct_gl3ActLin (P Q : Matrix (Fin 3) (Fin 3) (ZMod 2)) (w x : Vec 9) :
+    w ⬝ᵥ (gl3ActLin P Q x) = matToVec9 (Pᵀ * vec9ToMat w * Qᵀ) ⬝ᵥ x := by
+  rw [dotProduct_vec9_eq, dotProduct_vec9_eq]
+  change (∑ r : Fin 3, ∑ c : Fin 3, vec9ToMat w r c * (vec9ToMat (matToVec9 (P * vec9ToMat x * Q))) r c) =
+    ∑ r : Fin 3, ∑ c : Fin 3, (vec9ToMat (matToVec9 (Pᵀ * vec9ToMat w * Qᵀ))) r c * vec9ToMat x r c
+  rw [vec9ToMat_matToVec9, vec9ToMat_matToVec9]
+  simp only [Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_three]
+  ring
+
+/-- Elementary row-swap matrix on `Fin 3`. -/
+def matSwap (i j : Fin 3) : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  Matrix.of fun r c => if r = (if c = i then j else if c = j then i else c) then 1 else 0
+
+/-- Elementary row-addition shear `I + E_{ij}` on `Fin 3`. -/
+def matShear (i j : Fin 3) : Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  Matrix.of fun r c => (if r = c then 1 else 0) + (if r = i ∧ c = j then 1 else 0)
+
+/-- Factored step 1 of `gl3RowReduce`: swap a nonzero entry into `(0, 0)`. -/
+def gl3Step1 (W : Matrix (Fin 3) (Fin 3) (ZMod 2)) :
+    Matrix (Fin 3) (Fin 3) (ZMod 2) × Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  let p1 : Fin 3 × Fin 3 :=
+    if W 0 0 ≠ 0 then (0, 0) else if W 0 1 ≠ 0 then (0, 1) else if W 0 2 ≠ 0 then (0, 2)
+    else if W 1 0 ≠ 0 then (1, 0) else if W 1 1 ≠ 0 then (1, 1) else if W 1 2 ≠ 0 then (1, 2)
+    else if W 2 0 ≠ 0 then (2, 0) else if W 2 1 ≠ 0 then (2, 1) else (2, 2)
+  (matSwap 0 p1.1, matSwap 0 p1.2)
+
+/-- Factored step 2 of `gl3RowReduce`: clear column 0 and row 0 using row/col shears. -/
+def gl3Step2 (W1 : Matrix (Fin 3) (Fin 3) (ZMod 2)) :
+    Matrix (Fin 3) (Fin 3) (ZMod 2) × Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  let P2a := if W1 1 0 ≠ 0 then matShear 1 0 else 1
+  let P2b := if W1 2 0 ≠ 0 then matShear 2 0 else 1
+  let Q2a := if W1 0 1 ≠ 0 then matShear 0 1 else 1
+  let Q2b := if W1 0 2 ≠ 0 then matShear 0 2 else 1
+  (P2b * P2a, Q2a * Q2b)
+
+/-- Factored steps 3–4 of `gl3RowReduce`: reduce the lower-right `2×2` block. -/
+def gl3Step34 (W2 : Matrix (Fin 3) (Fin 3) (ZMod 2)) :
+    Matrix (Fin 3) (Fin 3) (ZMod 2) × Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  let p3 : Fin 3 × Fin 3 :=
+    if W2 1 1 ≠ 0 then (1, 1) else if W2 1 2 ≠ 0 then (1, 2)
+    else if W2 2 1 ≠ 0 then (2, 1) else (2, 2)
+  let P3 := matSwap 1 p3.1
+  let Q3 := matSwap 1 p3.2
+  let W3 := P3 * W2 * Q3
+  if W3 1 1 ≠ 0 then
+    ((if W3 2 1 ≠ 0 then matShear 2 1 else 1) * P3,
+     Q3 * (if W3 1 2 ≠ 0 then matShear 1 2 else 1))
+  else
+    (P3, Q3)
+
+/-- Constructive Gaussian-elimination normalizer sending any nonzero `3×3` matrix `W` over `𝔽₂`
+to `E₀₀` (rank 1), `E₀₀ + E₁₁` (rank 2), or `I₃` (rank 3) via invertible `P, Q ∈ GL₃(𝔽₂)`! -/
+def gl3RowReduce (W : Matrix (Fin 3) (Fin 3) (ZMod 2)) :
+    Matrix (Fin 3) (Fin 3) (ZMod 2) × Matrix (Fin 3) (Fin 3) (ZMod 2) :=
+  let s1 := gl3Step1 W
+  let W1 := s1.1 * W * s1.2
+  let s2 := gl3Step2 W1
+  let W2 := s2.1 * W1 * s2.2
+  let s3 := gl3Step34 W2
+  (s3.1 * s2.1 * s1.1, s1.2 * s2.2 * s3.2)
+
+def matRk1 : Matrix (Fin 3) (Fin 3) (ZMod 2) := ![![1, 0, 0], ![0, 0, 0], ![0, 0, 0]]
+def matRk2 : Matrix (Fin 3) (Fin 3) (ZMod 2) := ![![1, 0, 0], ![0, 1, 0], ![0, 0, 0]]
+def matRk3 : Matrix (Fin 3) (Fin 3) (ZMod 2) := ![![1, 0, 0], ![0, 1, 0], ![0, 0, 1]]
+
+lemma matSwap_det (i j : Fin 3) : (matSwap i j).det = 1 := by
+  rw [Matrix.det_fin_three]; fin_cases i <;> fin_cases j <;> decide
+
+lemma matShear_det (i j : Fin 3) (hij : i ≠ j) : (matShear i j).det = 1 := by
+  rw [Matrix.det_fin_three]; fin_cases i <;> fin_cases j <;> first | exact (hij rfl).elim | decide
+
+lemma gl3Step1_spec (W : Matrix (Fin 3) (Fin 3) (ZMod 2)) (hW : W ≠ 0) :
+    (gl3Step1 W).1.det = 1 ∧ (gl3Step1 W).2.det = 1 ∧
+      ((gl3Step1 W).1 * W * (gl3Step1 W).2) 0 0 = 1 := by
+  refine ⟨matSwap_det _ _, matSwap_det _ _, ?_⟩
+  have hex : ∃ r c : Fin 3, W r c ≠ 0 := by
+    by_contra h; push Not at h; exact hW (by ext r c; exact h r c)
+  have hmul : ∀ (i j : Fin 3), (matSwap 0 i * W * matSwap 0 j) 0 0 = W i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;>
+      simp [Matrix.mul_apply, matSwap, Fin.sum_univ_three]
+  dsimp only [gl3Step1]
+  split_ifs with h00 h01 h02 h10 h11 h12 h20 h21
+  all_goals rw [hmul]
+  · rcases zmod2_eq_zero_or_one (W 0 0) with h | h; exact (h00 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 0 1) with h | h; exact (h01 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 0 2) with h | h; exact (h02 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 1 0) with h | h; exact (h10 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 1 1) with h | h; exact (h11 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 1 2) with h | h; exact (h12 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 2 0) with h | h; exact (h20 h).elim; exact h
+  · rcases zmod2_eq_zero_or_one (W 2 1) with h | h; exact (h21 h).elim; exact h
+  · have h22 : W 2 2 ≠ 0 := by
+      rcases hex with ⟨r, c, hrc⟩
+      fin_cases r <;> fin_cases c
+      · exact (h00 hrc).elim
+      · exact (h01 hrc).elim
+      · exact (h02 hrc).elim
+      · exact (h10 hrc).elim
+      · exact (h11 hrc).elim
+      · exact (h12 hrc).elim
+      · exact (h20 hrc).elim
+      · exact (h21 hrc).elim
+      · exact hrc
+    rcases zmod2_eq_zero_or_one (W 2 2) with h | h; exact (h22 h).elim; exact h
+
+lemma gl3Step2_spec (W1 : Matrix (Fin 3) (Fin 3) (ZMod 2)) (h11 : W1 0 0 = 1) :
+    (gl3Step2 W1).1.det = 1 ∧ (gl3Step2 W1).2.det = 1 ∧
+      let W2 := (gl3Step2 W1).1 * W1 * (gl3Step2 W1).2
+      W2 0 0 = 1 ∧ W2 1 0 = 0 ∧ W2 2 0 = 0 ∧ W2 0 1 = 0 ∧ W2 0 2 = 0 := by
+  refine ⟨?_, ?_, ?_⟩
+  · dsimp only [gl3Step2]; rw [Matrix.det_mul]
+    have h1 : (if W1 2 0 ≠ 0 then matShear 2 0 else 1).det = 1 := by
+      split_ifs; exact matShear_det 2 0 (by decide); exact Matrix.det_one
+    have h2 : (if W1 1 0 ≠ 0 then matShear 1 0 else 1).det = 1 := by
+      split_ifs; exact matShear_det 1 0 (by decide); exact Matrix.det_one
+    rw [h1, h2, mul_one]
+  · dsimp only [gl3Step2]; rw [Matrix.det_mul]
+    have h1 : (if W1 0 1 ≠ 0 then matShear 0 1 else 1).det = 1 := by
+      split_ifs; exact matShear_det 0 1 (by decide); exact Matrix.det_one
+    have h2 : (if W1 0 2 ≠ 0 then matShear 0 2 else 1).det = 1 := by
+      split_ifs; exact matShear_det 0 2 (by decide); exact Matrix.det_one
+    rw [h1, h2, mul_one]
+  · have hW1eq : W1 = Matrix.of ![![1, W1 0 1, W1 0 2], ![W1 1 0, W1 1 1, W1 1 2],
+        ![W1 2 0, W1 2 1, W1 2 2]] := by
+      ext r c; fin_cases r <;> fin_cases c <;> simp [h11]
+    rw [hW1eq]
+    generalize W1 0 1 = a; generalize W1 0 2 = b; generalize W1 1 0 = c; generalize W1 2 0 = d
+    generalize W1 1 1 = e; generalize W1 1 2 = f; generalize W1 2 1 = g; generalize W1 2 2 = h
+    rcases zmod2_eq_zero_or_one a with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one b with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one c with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one d with rfl | rfl <;>
+    (dsimp only [gl3Step2]; simp only [matShear, Matrix.mul_apply, Matrix.one_apply, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+      Fin.sum_univ_three, Fin.reduceEq, ne_eq, not_true_eq_false, one_ne_zero, not_false_eq_true,
+      ↓reduceIte, and_self, and_false, false_and, zero_mul, one_mul, mul_zero, mul_one,
+      zero_add, add_zero]) <;>
+    decide
+
+lemma gl3Step34_spec (W2 : Matrix (Fin 3) (Fin 3) (ZMod 2))
+    (h00 : W2 0 0 = 1) (h10 : W2 1 0 = 0) (h20 : W2 2 0 = 0)
+    (h01 : W2 0 1 = 0) (h02 : W2 0 2 = 0) :
+    (gl3Step34 W2).1.det = 1 ∧ (gl3Step34 W2).2.det = 1 ∧
+      ((gl3Step34 W2).1 * W2 * (gl3Step34 W2).2 = matRk1 ∨
+       (gl3Step34 W2).1 * W2 * (gl3Step34 W2).2 = matRk2 ∨
+       (gl3Step34 W2).1 * W2 * (gl3Step34 W2).2 = matRk3) := by
+  let p3 : Fin 3 × Fin 3 :=
+    if W2 1 1 ≠ 0 then (1, 1) else if W2 1 2 ≠ 0 then (1, 2)
+    else if W2 2 1 ≠ 0 then (2, 1) else (2, 2)
+  let P3 := matSwap 1 p3.1
+  let Q3 := matSwap 1 p3.2
+  let W3 := P3 * W2 * Q3
+  have hdef : gl3Step34 W2 =
+      if W3 1 1 ≠ 0 then
+        ((if W3 2 1 ≠ 0 then matShear 2 1 else 1) * P3,
+         Q3 * (if W3 1 2 ≠ 0 then matShear 1 2 else 1))
+      else (P3, Q3) := rfl
+  rw [hdef]
+  have hp3_ge : (p3.1 = 1 ∨ p3.1 = 2) ∧ (p3.2 = 1 ∨ p3.2 = 2) := by
+    dsimp only [p3]; split_ifs <;> decide
+  have hW3_shape : W3 0 0 = 1 ∧ W3 1 0 = 0 ∧ W3 2 0 = 0 ∧ W3 0 1 = 0 ∧ W3 0 2 = 0 := by
+    have hW2eq : W2 = Matrix.of ![![1, 0, 0], ![0, W2 1 1, W2 1 2], ![0, W2 2 1, W2 2 2]] := by
+      ext r c; fin_cases r <;> fin_cases c <;> simp [h00, h10, h20, h01, h02]
+    have hgen : ∀ (i j : Fin 3), (i = 1 ∨ i = 2) → (j = 1 ∨ j = 2) →
+        ∀ a b c d : ZMod 2,
+        let M : Matrix (Fin 3) (Fin 3) (ZMod 2) := Matrix.of ![![1, 0, 0], ![0, a, b], ![0, c, d]]
+        let N := matSwap 1 i * M * matSwap 1 j
+        N 0 0 = 1 ∧ N 1 0 = 0 ∧ N 2 0 = 0 ∧ N 0 1 = 0 ∧ N 0 2 = 0 := by
+      intro i j hi hj a b c d
+      rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+        simp [matSwap, Matrix.mul_apply, Fin.sum_univ_three]
+    have h := hgen p3.1 p3.2 hp3_ge.1 hp3_ge.2 (W2 1 1) (W2 1 2) (W2 2 1) (W2 2 2)
+    simpa only [W3, P3, Q3, ← hW2eq] using h
+  by_cases h11 : W3 1 1 ≠ 0
+  · rw [ite_eq_left_of_eq_true _ _ (eq_true h11)]
+    refine ⟨?_, ?_, ?_⟩
+    · rw [Matrix.det_mul, matSwap_det, mul_one]
+      split_ifs; exact matShear_det 2 1 (by decide); exact Matrix.det_one
+    · rw [Matrix.det_mul, matSwap_det, one_mul]
+      split_ifs; exact matShear_det 1 2 (by decide); exact Matrix.det_one
+    · have hmul : ((if W3 2 1 ≠ 0 then matShear 2 1 else 1) * P3) * W2 *
+          (Q3 * (if W3 1 2 ≠ 0 then matShear 1 2 else 1)) =
+          (if W3 2 1 ≠ 0 then matShear 2 1 else 1) * W3 *
+          (if W3 1 2 ≠ 0 then matShear 1 2 else 1) := by
+        simp only [W3, Matrix.mul_assoc]
+      rw [hmul]
+      have hW3_11 : W3 1 1 = 1 := by
+        rcases zmod2_eq_zero_or_one (W3 1 1) with h | h; exact (h11 h).elim; exact h
+      have hW3eq : W3 = Matrix.of ![![1, 0, 0], ![0, 1, W3 1 2], ![0, W3 2 1, W3 2 2]] := by
+        ext r c; fin_cases r <;> fin_cases c <;>
+          simp [hW3_shape.1, hW3_shape.2.1, hW3_shape.2.2.1, hW3_shape.2.2.2.1, hW3_shape.2.2.2.2, hW3_11]
+      rw [hW3eq]
+      generalize W3 1 2 = b; generalize W3 2 1 = c; generalize W3 2 2 = d
+      have h8 : ∀ (b c d : ZMod 2),
+          let M : Matrix (Fin 3) (Fin 3) (ZMod 2) := Matrix.of ![![1, 0, 0], ![0, 1, b], ![0, c, d]]
+          let R := (if M 2 1 ≠ 0 then matShear 2 1 else 1) * M *
+                   (if M 1 2 ≠ 0 then matShear 1 2 else 1)
+          R = matRk2 ∨ R = matRk3 := by
+        intro b c d
+        rcases zmod2_eq_zero_or_one b with rfl | rfl <;>
+        rcases zmod2_eq_zero_or_one c with rfl | rfl <;>
+        rcases zmod2_eq_zero_or_one d with rfl | rfl <;>
+        (first
+          | (left; ext r c; fin_cases r <;> fin_cases c <;> decide)
+          | (right; ext r c; fin_cases r <;> fin_cases c <;> decide))
+      exact Or.inr (h8 b c d)
+  · rw [ite_eq_right_of_eq_false _ _ (eq_false h11)]
+    refine ⟨matSwap_det _ _, matSwap_det _ _, Or.inl ?_⟩
+    change W3 = matRk1
+    have hmul11 : ∀ (i j : Fin 3), (i = 1 ∨ i = 2) → (j = 1 ∨ j = 2) →
+        (matSwap 1 i * W2 * matSwap 1 j) 1 1 = W2 i j := by
+      intro i j hi hj
+      rcases hi with rfl | rfl <;> rcases hj with rfl | rfl <;>
+        simp [matSwap, Matrix.mul_apply, Fin.sum_univ_three]
+    have hW2_11 : W2 1 1 = 0 := by
+      by_contra hne
+      have hp : p3 = (1, 1) := by dsimp [p3]; simp [hne]
+      have : W3 1 1 = W2 1 1 := by simpa [W3, P3, Q3, hp] using hmul11 1 1 (Or.inl rfl) (Or.inl rfl)
+      exact h11 (this ▸ hne)
+    have hW2_12 : W2 1 2 = 0 := by
+      by_contra hne
+      have hp : p3 = (1, 2) := by dsimp [p3]; simp [hW2_11, hne]
+      have : W3 1 1 = W2 1 2 := by simpa [W3, P3, Q3, hp] using hmul11 1 2 (Or.inl rfl) (Or.inr rfl)
+      exact h11 (this ▸ hne)
+    have hW2_21 : W2 2 1 = 0 := by
+      by_contra hne
+      have hp : p3 = (2, 1) := by dsimp [p3]; simp [hW2_11, hW2_12, hne]
+      have : W3 1 1 = W2 2 1 := by simpa [W3, P3, Q3, hp] using hmul11 2 1 (Or.inr rfl) (Or.inl rfl)
+      exact h11 (this ▸ hne)
+    have hW2_22 : W2 2 2 = 0 := by
+      by_contra hne
+      have hp : p3 = (2, 2) := by dsimp [p3]; simp [hW2_11, hW2_12, hW2_21]
+      have : W3 1 1 = W2 2 2 := by simpa [W3, P3, Q3, hp] using hmul11 2 2 (Or.inr rfl) (Or.inr rfl)
+      exact h11 (this ▸ hne)
+    have hW2_rk1 : W2 = matRk1 := by
+      ext r c; fin_cases r <;> fin_cases c <;>
+        simp [matRk1, h00, h10, h20, h01, h02, hW2_11, hW2_12, hW2_21, hW2_22]
+    have hp : p3 = (2, 2) := by dsimp [p3]; simp [hW2_11, hW2_12, hW2_21]
+    simp only [W3, P3, Q3, hp, hW2_rk1]
+    ext r c; fin_cases r <;> fin_cases c <;> decide
+
+lemma gl3RowReduce_spec (w : Vec 9) (hw : w ≠ 0) :
+    let pq := gl3RowReduce (vec9ToMat w)
+    pq.1.det = 1 ∧ pq.2.det = 1 ∧
+      (pq.1 * vec9ToMat w * pq.2 = matRk1 ∨
+       pq.1 * vec9ToMat w * pq.2 = matRk2 ∨
+       pq.1 * vec9ToMat w * pq.2 = matRk3) := by
+  have hWne : vec9ToMat w ≠ 0 := by
+    intro h0; apply hw; rw [← matToVec9_vec9ToMat w, h0]; ext k; fin_cases k <;> rfl
+  dsimp only [gl3RowReduce]
+  generalize hs1 : gl3Step1 (vec9ToMat w) = s1
+  obtain ⟨hd1l, hd1r, h1_00⟩ : s1.1.det = 1 ∧ s1.2.det = 1 ∧ (s1.1 * vec9ToMat w * s1.2) 0 0 = 1 :=
+    hs1 ▸ gl3Step1_spec (vec9ToMat w) hWne
+  generalize hW1 : s1.1 * vec9ToMat w * s1.2 = W1
+  rw [hW1] at h1_00
+  generalize hs2 : gl3Step2 W1 = s2
+  obtain ⟨hd2l, hd2r, h2_00, h2_10, h2_20, h2_01, h2_02⟩ :
+      s2.1.det = 1 ∧ s2.2.det = 1 ∧
+        let W2 := s2.1 * W1 * s2.2
+        W2 0 0 = 1 ∧ W2 1 0 = 0 ∧ W2 2 0 = 0 ∧ W2 0 1 = 0 ∧ W2 0 2 = 0 :=
+    hs2 ▸ gl3Step2_spec W1 h1_00
+  generalize hW2 : s2.1 * W1 * s2.2 = W2
+  rw [hW2] at h2_00 h2_10 h2_20 h2_01 h2_02
+  generalize hs3 : gl3Step34 W2 = s3
+  obtain ⟨hd3l, hd3r, h3res⟩ :
+      s3.1.det = 1 ∧ s3.2.det = 1 ∧
+        (s3.1 * W2 * s3.2 = matRk1 ∨ s3.1 * W2 * s3.2 = matRk2 ∨ s3.1 * W2 * s3.2 = matRk3) :=
+    hs3 ▸ gl3Step34_spec W2 h2_00 h2_10 h2_20 h2_01 h2_02
+  refine ⟨?_, ?_, ?_⟩
+  · rw [Matrix.det_mul, Matrix.det_mul, hd3l, hd2l, hd1l, mul_one, mul_one]
+  · rw [Matrix.det_mul, Matrix.det_mul, hd1r, hd2r, hd3r, mul_one, mul_one]
+  · have hmul : (s3.1 * s2.1 * s1.1) * vec9ToMat w * (s1.2 * s2.2 * s3.2) = s3.1 * W2 * s3.2 := by
+      rw [← hW2, ← hW1]; simp only [Matrix.mul_assoc]
+    rw [hmul]
+    exact h3res
+
+/-! ## Section 2: Target B (`TruncMul₅` & Infinite Family `TruncMulₙ`) — Upper Bound `≤ 11` and General Inductive `+2` Lower Bound -/
+
+/-- Truncated polynomial multiplication in `𝔽₂[t]/(t^n)` (`2n` inputs `(a₀..a_{n-1}, b₀..b_{n-1})`,
+`n` quadratic outputs `c_k = ∑_{i+j=k} a_i b_j`). -/
+def truncMul (n : ℕ) : Fin n → BFun (2 * n) := fun k x =>
+  ∑ i : Fin n, if h : i.val ≤ k.val then
+    x ⟨i.val, by omega⟩ * x ⟨n + (k.val - i.val), by omega⟩
+  else 0
+
+/-- **Target B Upper Bound (`MC(TruncMul₅) ≤ qMC(TruncMul₅) ≤ R(TruncMul₅) ≤ 11`):**
+Explicit 11-gate bilinear depth-1 circuit for multiplication in `𝔽₂[t]/(t⁵)`. -/
+theorem mc_truncMul5_le_11 : HasDepth1QMC (truncMul 5) 11 := by
+  let u : Fin 11 → Vec 10 := fun t i =>
+    match t.val with
+    | 0 => if i.val = 4 then 1 else 0
+    | 1 => if i.val < 4 then 1 else 0
+    | 2 => if i.val = 0 then 1 else 0
+    | 3 => if i.val = 1 then 1 else 0
+    | 4 => if i.val = 0 then 1 else 0
+    | 5 => if i.val = 0 then 1 else 0
+    | 6 => if i.val < 3 then 1 else 0
+    | 7 => if i.val = 0 ∨ i.val = 1 ∨ i.val = 3 then 1 else 0
+    | 8 => if i.val < 2 then 1 else 0
+    | 9 => if i.val = 3 then 1 else 0
+    | _ => if i.val = 0 ∨ i.val = 2 ∨ i.val = 3 then 1 else 0
+  let v : Fin 11 → Vec 10 := fun t i =>
+    match t.val with
+    | 0 => if i.val = 5 then 1 else 0
+    | 1 => if i.val = 5 ∨ i.val = 6 ∨ i.val = 7 then 1 else 0
+    | 2 => if i.val = 5 ∨ i.val = 6 ∨ i.val = 8 then 1 else 0
+    | 3 => if i.val = 5 ∨ i.val = 8 then 1 else 0
+    | 4 => if i.val = 5 ∨ i.val = 6 ∨ i.val = 8 ∨ i.val = 9 then 1 else 0
+    | 5 => if i.val = 5 then 1 else 0
+    | 6 => if i.val = 5 ∨ i.val = 6 then 1 else 0
+    | 7 => if i.val = 5 ∨ i.val = 7 then 1 else 0
+    | 8 => if i.val = 8 then 1 else 0
+    | 9 => if i.val = 7 then 1 else 0
+    | _ => if i.val = 6 ∨ i.val = 7 then 1 else 0
+  let coeff : Fin 5 → Fin 11 → ZMod 2 := fun j t =>
+    match j.val with
+    | 0 => if t.val = 5 then 1 else 0
+    | 1 => if t.val = 2 ∨ t.val = 3 ∨ t.val = 5 ∨ t.val = 8 then 1 else 0
+    | 2 => if t.val = 1 ∨ t.val = 7 ∨ t.val = 9 ∨ t.val = 10 then 1 else 0
+    | 3 => if t.val = 1 ∨ t.val = 2 ∨ t.val = 5 ∨ t.val = 6 ∨ t.val = 10 then 1 else 0
+    | _ => if t.val < 8 then 1 else 0
+  refine hasDepth1QMC_of_bilinear (truncMul 5) u v coeff fun x j => ?_
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have h10 : ∀ (f : Fin 10 → ZMod 2), ∑ i : Fin 10, f i =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 := fun f => by
+    simp [Fin.sum_univ_succ, add_assoc]
+  have h11 : ∀ (f : Fin 11 → ZMod 2), ∑ i : Fin 11, f i =
+      f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 + f 10 := fun f => by
+    simp [Fin.sum_univ_succ, add_assoc]
+  have h5 : ∀ (f : Fin 5 → ZMod 2), ∑ i : Fin 5, f i =
+      f 0 + f 1 + f 2 + f 3 + f 4 := fun f => by
+    simp [Fin.sum_univ_succ, add_assoc]
+  have hu0 : u 0 ⬝ᵥ x = x 4 := by simp [dotProduct, h10, u]
+  have hu1 : u 1 ⬝ᵥ x = x 0 + x 1 + x 2 + x 3 := by simp [dotProduct, h10, u]
+  have hu2 : u 2 ⬝ᵥ x = x 0 := by simp [dotProduct, h10, u]
+  have hu3 : u 3 ⬝ᵥ x = x 1 := by simp [dotProduct, h10, u]
+  have hu4 : u 4 ⬝ᵥ x = x 0 := by simp [dotProduct, h10, u]
+  have hu5 : u 5 ⬝ᵥ x = x 0 := by simp [dotProduct, h10, u]
+  have hu6 : u 6 ⬝ᵥ x = x 0 + x 1 + x 2 := by simp [dotProduct, h10, u]
+  have hu7 : u 7 ⬝ᵥ x = x 0 + x 1 + x 3 := by simp [dotProduct, h10, u]
+  have hu8 : u 8 ⬝ᵥ x = x 0 + x 1 := by simp [dotProduct, h10, u]
+  have hu9 : u 9 ⬝ᵥ x = x 3 := by simp [dotProduct, h10, u]
+  have hu10 : u 10 ⬝ᵥ x = x 0 + x 2 + x 3 := by simp [dotProduct, h10, u]
+  have hv0 : v 0 ⬝ᵥ x = x 5 := by simp [dotProduct, h10, v]
+  have hv1 : v 1 ⬝ᵥ x = x 5 + x 6 + x 7 := by simp [dotProduct, h10, v]
+  have hv2 : v 2 ⬝ᵥ x = x 5 + x 6 + x 8 := by simp [dotProduct, h10, v]
+  have hv3 : v 3 ⬝ᵥ x = x 5 + x 8 := by simp [dotProduct, h10, v]
+  have hv4 : v 4 ⬝ᵥ x = x 5 + x 6 + x 8 + x 9 := by simp [dotProduct, h10, v]
+  have hv5 : v 5 ⬝ᵥ x = x 5 := by simp [dotProduct, h10, v]
+  have hv6 : v 6 ⬝ᵥ x = x 5 + x 6 := by simp [dotProduct, h10, v]
+  have hv7 : v 7 ⬝ᵥ x = x 5 + x 7 := by simp [dotProduct, h10, v]
+  have hv8 : v 8 ⬝ᵥ x = x 8 := by simp [dotProduct, h10, v]
+  have hv9 : v 9 ⬝ᵥ x = x 7 := by simp [dotProduct, h10, v]
+  have hv10 : v 10 ⬝ᵥ x = x 6 + x 7 := by simp [dotProduct, h10, v]
+  rw [h11]; simp only [truncMul, h5]
+  fin_cases j
+  · dsimp only
+    simp [coeff, hu5, hv5]
+  · dsimp only
+    simp only [coeff]
+    simp [hu2, hv2, hu3, hv3, hu5, hv5, hu8, hv8]
+    calc x 0 * (x 5 + x 6 + x 8) + x 1 * (x 5 + x 8) + x 0 * x 5 + (x 0 + x 1) * x 8
+        = x 0 * x 6 + x 1 * x 5 + 2 * (x 0 * x 5 + x 0 * x 8 + x 1 * x 8) := by ring
+      _ = _ := by rw [h2, zero_mul, add_zero]
+  · dsimp only
+    simp only [coeff]
+    simp [hu1, hv1, hu7, hv7, hu9, hv9, hu10, hv10]
+    calc (x 0 + x 1 + x 2 + x 3) * (x 5 + x 6 + x 7) + (x 0 + x 1 + x 3) * (x 5 + x 7) +
+          x 3 * x 7 + (x 0 + x 2 + x 3) * (x 6 + x 7)
+        = x 0 * x 7 + x 1 * x 6 + x 2 * x 5 +
+          2 * (x 0 * x 5 + x 0 * x 6 + x 0 * x 7 + x 1 * x 5 + x 1 * x 7 +
+               x 2 * x 6 + x 2 * x 7 + x 3 * x 5 + x 3 * x 6 + x 3 * x 7 + x 3 * x 7) := by ring
+      _ = _ := by rw [h2, zero_mul, add_zero]
+  · dsimp only
+    simp only [coeff]
+    simp [hu1, hv1, hu2, hv2, hu5, hv5, hu6, hv6, hu10, hv10]
+    calc (x 0 + x 1 + x 2 + x 3) * (x 5 + x 6 + x 7) + x 0 * (x 5 + x 6 + x 8) +
+          x 0 * x 5 + (x 0 + x 1 + x 2) * (x 5 + x 6) + (x 0 + x 2 + x 3) * (x 6 + x 7)
+        = x 0 * x 8 + x 1 * x 7 + x 2 * x 6 + x 3 * x 5 +
+          2 * (x 0 * x 5 + x 0 * x 5 + x 0 * x 6 + x 0 * x 6 + x 0 * x 7 +
+               x 1 * x 5 + x 1 * x 6 + x 2 * x 5 + x 2 * x 6 + x 2 * x 7 +
+               x 3 * x 6 + x 3 * x 7) := by ring
+      _ = _ := by rw [h2, zero_mul, add_zero]
+  · dsimp only
+    simp only [coeff]
+    simp [hu0, hv0, hu1, hv1, hu2, hv2, hu3, hv3, hu4, hv4, hu5, hv5, hu6, hv6, hu7, hv7]
+    calc x 4 * x 5 + (x 0 + x 1 + x 2 + x 3) * (x 5 + x 6 + x 7) + x 0 * (x 5 + x 6 + x 8) +
+          x 1 * (x 5 + x 8) + x 0 * (x 5 + x 6 + x 8 + x 9) + x 0 * x 5 +
+          (x 0 + x 1 + x 2) * (x 5 + x 6) + (x 0 + x 1 + x 3) * (x 5 + x 7)
+        = x 0 * x 9 + x 1 * x 8 + x 2 * x 7 + x 3 * x 6 + x 4 * x 5 +
+          2 * (x 0 * x 5 + x 0 * x 5 + x 0 * x 5 + x 0 * x 6 + x 0 * x 6 + x 0 * x 7 + x 0 * x 8 +
+               x 1 * x 5 + x 1 * x 5 + x 1 * x 6 + x 1 * x 7 +
+               x 2 * x 5 + x 2 * x 6 + x 3 * x 5 + x 3 * x 7) := by ring
+      _ = _ := by rw [h2, zero_mul, add_zero]
+
+/-- Reorder `Vec (2 * n + 2)` to `Vec (2 * (n + 1))` by placing `(a_n, b_n)` at indices `n` and `2n + 1`. -/
+def truncMulReorderLin (n : ℕ) : Vec (2 * n + 2) →ₗ[ZMod 2] Vec (2 * (n + 1)) where
+  toFun v idx :=
+    if h1 : idx.val < n then v ⟨idx.val, by omega⟩
+    else if h2 : idx.val = n then v ⟨2 * n, by omega⟩
+    else if h3 : idx.val < 2 * n + 1 then v ⟨idx.val - 1, by omega⟩
+    else v ⟨2 * n + 1, by omega⟩
+  map_add' x y := by ext idx; simp only [Pi.add_apply]; split_ifs <;> rfl
+  map_smul' c x := by ext idx; simp only [Pi.smul_apply, RingHom.id_apply]; split_ifs <;> rfl
+
+/-- **General Inductive `+2` Lower Bound on Truncated Polynomial Multiplication (`mc_truncMul_step`):**
+For EVERY `n ≥ 1`, eliminating `(a_n, b_n)` via `circuit_elim_subspace` kills 2 AND gates without
+touching `c₀, …, c_{n-1}`, proving unconditionally:
+`MC(TruncMul_{n+1}) ≥ MC(TruncMul_n) + 2`. -/
+theorem mc_truncMul_step (n : ℕ) (hn : 1 ≤ n) (B : ℕ)
+    (hB : ∀ C : MCCircuit (2 * n) n, C.computes (truncMul n) → B ≤ C.mcSize) :
+    ∀ C : MCCircuit (2 * (n + 1)) (n + 1), C.computes (truncMul (n + 1)) → B + 2 ≤ C.mcSize := by
+  intro C hC
+  let C₁ : MCCircuit (2 * n + 2) (n + 1) := C.compLinear (truncMulReorderLin n)
+  have hC₁ : C₁.computes (fun k v => truncMul (n + 1) k (truncMulReorderLin n v)) :=
+    C.compLinear_computes (truncMulReorderLin n) hC
+  let F₀ : Fin (n + 1) → BFun (2 * n) := fun k x =>
+    if hk : k.val < n then truncMul n ⟨k.val, hk⟩ x
+    else ∑ i : Fin n, if h : 1 ≤ i.val then
+      x ⟨i.val, by omega⟩ * x ⟨n + (n - i.val), by omega⟩
+    else 0
+  let T : Fin (n + 1) → Fin 2 → BFun (2 * n) := fun k t x =>
+    if k.val < n then 0
+    else if t = 0 then x ⟨n, by omega⟩ else x ⟨0, by omega⟩
+  have hlin : ∀ (k : Fin (n + 1)) (x : Vec (2 * n)) (z : Vec 2),
+      truncMul (n + 1) k (truncMulReorderLin n (Fin.append x z)) =
+      F₀ k x + ∑ t : Fin 2, z t * T k t x := by
+    intro k x z
+    by_cases hk : k.val < n
+    · simp only [F₀, T, hk, ↓reduceDIte, ↓reduceIte, mul_zero, Finset.sum_const_zero, add_zero]
+      simp only [truncMul]
+      rw [Fin.sum_univ_castSucc]
+      have hlast : ¬ (Fin.last n).val ≤ k.val := by simp; omega
+      simp only [hlast, ↓reduceDIte, add_zero]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simp only [Fin.val_castSucc]
+      by_cases hik : i.val ≤ k.val
+      · simp only [hik, ↓reduceDIte]
+        have hi_lt : i.val < n := by omega
+        have hj_lt : (n + 1) + (k.val - i.val) < 2 * n + 1 := by omega
+        have hj_gt : ¬ (n + 1) + (k.val - i.val) < n := by omega
+        have hj_ne : (n + 1) + (k.val - i.val) ≠ n := by omega
+        simp only [truncMulReorderLin, LinearMap.coe_mk, AddHom.coe_mk, hi_lt, hj_lt, hj_gt, hj_ne,
+          ↓reduceDIte]
+        have h1 : Fin.append x z ⟨i.val, by omega⟩ = x ⟨i.val, by omega⟩ :=
+          Fin.append_left x z ⟨i.val, by omega⟩
+        have h2 : Fin.append x z ⟨(n + 1) + (k.val - i.val) - 1, by omega⟩ =
+            x ⟨n + (k.val - i.val), by omega⟩ := by
+          convert Fin.append_left x z ⟨n + (k.val - i.val), by omega⟩ using 2
+          ext; dsimp; omega
+        rw [h1, h2]
+      · simp only [hik, ↓reduceDIte]
+    · have hk_eq : k.val = n := by omega
+      simp only [F₀, T, hk, ↓reduceDIte, ↓reduceIte, Fin.sum_univ_two]
+      simp only [truncMul, hk_eq]
+      rw [Fin.sum_univ_castSucc]
+      have hnle : (Fin.last n).val ≤ n := by simp
+      simp only [hnle, ↓reduceDIte]
+      have htermn : truncMulReorderLin n (Fin.append x z) ⟨(Fin.last n).val, by omega⟩ *
+          truncMulReorderLin n (Fin.append x z) ⟨n + 1 + (n - (Fin.last n).val), by omega⟩ =
+          z 0 * x ⟨n, by omega⟩ := by
+        simp only [Fin.val_last]
+        have hn1 : ¬ n < n := by omega
+        have hn2 : ¬ n + 1 + (n - n) < n := by omega
+        have hn3 : n + 1 + (n - n) ≠ n := by omega
+        have hn4 : n + 1 + (n - n) < 2 * n + 1 := by omega
+        simp only [truncMulReorderLin, LinearMap.coe_mk, AddHom.coe_mk, hn1, hn2, hn3, hn4,
+          ↓reduceDIte]
+        have ha : Fin.append x z ⟨2 * n, by omega⟩ = z 0 := by
+          convert Fin.append_right x z 0 using 2; ext; simp
+        have hb : Fin.append x z ⟨n + 1 + (n - n) - 1, by omega⟩ = x ⟨n, by omega⟩ := by
+          convert Fin.append_left x z ⟨n, by omega⟩ using 2
+          ext; dsimp; omega
+        rw [ha, hb]
+      rw [htermn]
+      let i0 : Fin n := ⟨0, by omega⟩
+      rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
+      have hF0split : (∑ i : Fin n, if h : 1 ≤ i.val then
+            x ⟨i.val, by omega⟩ * x ⟨n + (n - i.val), by omega⟩ else 0) =
+          ∑ i ∈ Finset.univ.erase i0, if h : 1 ≤ i.val then
+            x ⟨i.val, by omega⟩ * x ⟨n + (n - i.val), by omega⟩ else 0 := by
+        rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i0)]
+        have h0 : ¬ 1 ≤ i0.val := by simp [i0]
+        simp only [h0, ↓reduceDIte, zero_add]
+      rw [hF0split]
+      have hterm0 : (if h : (Fin.castSucc i0).val ≤ n then
+          truncMulReorderLin n (Fin.append x z) ⟨(Fin.castSucc i0).val, by omega⟩ *
+          truncMulReorderLin n (Fin.append x z) ⟨n + 1 + (n - (Fin.castSucc i0).val), by omega⟩ else 0) =
+          z 1 * x ⟨0, by omega⟩ := by
+        have hle : (Fin.castSucc i0).val ≤ n := by simp [i0]
+        simp only [Fin.val_castSucc, i0, Nat.zero_le, ↓reduceDIte]
+        have hlt0 : 0 < n := by omega
+        have h2n1 : ¬ n + 1 + (n - 0) < n := by omega
+        have h2n2 : n + 1 + (n - 0) ≠ n := by omega
+        have h2n3 : ¬ n + 1 + (n - 0) < 2 * n + 1 := by omega
+        simp only [truncMulReorderLin, LinearMap.coe_mk, AddHom.coe_mk, hlt0, h2n1, h2n2, h2n3,
+          ↓reduceDIte]
+        have ha : Fin.append x z ⟨0, by omega⟩ = x ⟨0, by omega⟩ :=
+          Fin.append_left x z ⟨0, by omega⟩
+        have hb : Fin.append x z ⟨2 * n + 1, by omega⟩ = z 1 := by
+          convert Fin.append_right x z 1 using 2; ext; simp
+        rw [ha, hb, mul_comm]
+      rw [hterm0]
+      have hmid : (∑ i ∈ Finset.univ.erase i0,
+          if h : (Fin.castSucc i).val ≤ n then
+            truncMulReorderLin n (Fin.append x z) ⟨(Fin.castSucc i).val, by omega⟩ *
+            truncMulReorderLin n (Fin.append x z) ⟨n + 1 + (n - (Fin.castSucc i).val), by omega⟩
+          else 0) =
+          ∑ i ∈ Finset.univ.erase i0, if h : 1 ≤ i.val then
+            x ⟨i.val, by omega⟩ * x ⟨n + (n - i.val), by omega⟩ else 0 := by
+        refine Finset.sum_congr rfl fun i hi => ?_
+        have hine : i ≠ i0 := Finset.ne_of_mem_erase hi
+        have hi1 : 1 ≤ i.val := by
+          have : i.val ≠ 0 := fun h => hine (Fin.ext h)
+          omega
+        have hle : (Fin.castSucc i).val ≤ n := by simp
+        simp only [Fin.val_castSucc, hi1, ↓reduceDIte]
+        have hle' : i.val ≤ n := by omega
+        simp only [hle', ↓reduceDIte]
+        have hi_lt : i.val < n := i.isLt
+        have hj_gt : ¬ n + 1 + (n - i.val) < n := by omega
+        have hj_ne : n + 1 + (n - i.val) ≠ n := by omega
+        have hj_lt : n + 1 + (n - i.val) < 2 * n + 1 := by omega
+        simp only [truncMulReorderLin, LinearMap.coe_mk, AddHom.coe_mk, hi_lt, hj_gt, hj_ne, hj_lt,
+          ↓reduceDIte]
+        have h1 : Fin.append x z ⟨i.val, by omega⟩ = x ⟨i.val, by omega⟩ :=
+          Fin.append_left x z ⟨i.val, by omega⟩
+        have h2 : Fin.append x z ⟨n + 1 + (n - i.val) - 1, by omega⟩ =
+            x ⟨n + (n - i.val), by omega⟩ := by
+          convert Fin.append_left x z ⟨n + (n - i.val), by omega⟩ using 2
+          ext; dsimp; omega
+        rw [h1, h2]
+      rw [hmid]
+      have h1ne0 : (1 : Fin 2) ≠ 0 := by decide
+      simp only [h1ne0, ↓reduceIte]
+      ring
+  have hinj : ∀ v : Vec 2, v ≠ 0 → ∃ (k₀ : Fin (n + 1)) (x₁ x₂ : Vec (2 * n)),
+      (∑ t : Fin 2, v t * T k₀ t x₁) ≠ (∑ t : Fin 2, v t * T k₀ t x₂) := by
+    intro v hv
+    refine ⟨Fin.last n, 0, ?_⟩
+    by_cases hv0 : v 0 = 1
+    · refine ⟨Pi.single ⟨n, by omega⟩ 1, ?_⟩
+      simp only [T, Fin.val_last, lt_self_iff_false, ↓reduceIte, Fin.sum_univ_two,
+        Pi.zero_apply, mul_zero, hv0, one_mul, Pi.single_apply]
+      have hne : (⟨0, by omega⟩ : Fin (2 * n)) ≠ ⟨n, by omega⟩ := by
+        intro h; have := congr_arg Fin.val h; dsimp at this; omega
+      simp [hne]
+    · have hv0' : v 0 = 0 := by
+        rcases zmod2_eq_zero_or_one (v 0) with h | h; exact h; exact (hv0 h).elim
+      have hv1 : v 1 = 1 := by
+        rcases zmod2_eq_zero_or_one (v 1) with h | h
+        · exfalso; apply hv; ext i; fin_cases i <;> assumption
+        · exact h
+      refine ⟨Pi.single ⟨0, by omega⟩ 1, ?_⟩
+      simp only [T, Fin.val_last, lt_self_iff_false, ↓reduceIte, Fin.sum_univ_two,
+        Pi.zero_apply, mul_zero, hv0', zero_mul, hv1, one_mul, zero_add, Pi.single_apply]
+      simp
+  rcases circuit_elim_subspace 2 F₀ T hlin hinj C₁ hC₁ with ⟨hge2, f, C₂, hC₂sz, hC₂comp⟩
+  let C₃ : MCCircuit (2 * n) n :=
+    ⟨C₂.mcSize, C₂.program, fun j => C₂.outputs (Fin.castSucc j)⟩
+  have hC₃ : C₃.computes (truncMul n) := by
+    intro x j
+    have h := hC₂comp x (Fin.castSucc j)
+    dsimp only at h
+    rw [hlin (Fin.castSucc j) x (f x)] at h
+    have hjlt : (Fin.castSucc j).val < n := j.isLt
+    simp only [F₀, T, hjlt, ↓reduceDIte, ↓reduceIte, mul_zero, Finset.sum_const_zero, add_zero] at h
+    exact h
+  have hgeB : B ≤ C₃.mcSize := hB C₃ hC₃
+  have hC₁sz : C₁.mcSize = C.mcSize := rfl
+  change B ≤ C₂.mcSize at hgeB
+  omega
+
+/-- Inductive multi-step corollary: any base lower bound `MC(TruncMul_k) ≥ B` (`k ≥ 1`)
+automatically lifts to `MC(TruncMul_n) ≥ B + 2 * (n - k)` for all `n ≥ k`. -/
+theorem mc_truncMul_ge_of_base (k B : ℕ) (hk : 1 ≤ k)
+    (hB : ∀ C : MCCircuit (2 * k) k, C.computes (truncMul k) → B ≤ C.mcSize) :
+    ∀ (d : ℕ) (C : MCCircuit (2 * (k + d)) (k + d)),
+      C.computes (truncMul (k + d)) → B + 2 * d ≤ C.mcSize := by
+  intro d
+  induction d with
+  | zero => intro C hC; simpa using hB C hC
+  | succ d ih =>
+    intro C hC
+    have hstep := mc_truncMul_step (k + d) (by omega) (B + 2 * d) ih C hC
+    omega
+
+/-- **Target B Lower Bound (`MC(TruncMul₅) ≥ 10`, conditional on `MC(TruncMul₄) ≥ 8`
+from `Track13.mc_truncMul4_ge_8`):** Unconditional 1-line lift from `n = 4` to `n = 5`! -/
+theorem mc_truncMul5_ge_10_of_truncMul4
+    (h4 : ∀ C : MCCircuit 8 4, C.computes (truncMul 4) → 8 ≤ C.mcSize)
+    (C : MCCircuit 10 5) (hC : C.computes (truncMul 5)) : 10 ≤ C.mcSize :=
+  mc_truncMul_step 4 (by omega) 8 h4 C hC
+
+/-- **Infinite-Family Lift (`MC(TruncMul_n) ≥ 2n` for all `n ≥ 4`, from `Track13.mc_truncMul4_ge_8`):** -/
+theorem mc_truncMul_ge_two_mul_of_truncMul4
+    (h4 : ∀ C : MCCircuit 8 4, C.computes (truncMul 4) → 8 ≤ C.mcSize)
+    (n : ℕ) (hn : 4 ≤ n) (C : MCCircuit (2 * n) n) (hC : C.computes (truncMul n)) :
+    2 * n ≤ C.mcSize := by
+  obtain ⟨d, rfl⟩ : ∃ d, n = 4 + d := ⟨n - 4, by omega⟩
+  have h := mc_truncMul_ge_of_base 4 8 (by omega) h4 d C hC
+  omega
+
+/-- Any matrix `M : Matrix (Fin n) (Fin n) (ZMod 2)` with an explicit left inverse `Minv * M = 1`
+has full rank `n ≤ M.rank`. -/
+lemma matrix_rank_ge_of_left_inv {n : ℕ} (M Minv : Matrix (Fin n) (Fin n) (ZMod 2))
+    (hinv : Minv * M = 1) : n ≤ M.rank := by
+  have hli : LinearIndependent (ZMod 2)
+      (fun k : Fin n => (⟨M.mulVec (Pi.single k 1), LinearMap.mem_range_self M.mulVecLin _⟩ :
+        LinearMap.range M.mulVecLin)) := by
+    rw [Fintype.linearIndependent_iff]; intro w hw
+    have hmv : M.mulVec w = 0 := by
+      have h := congr_arg Subtype.val hw
+      ext r; have hr := congr_fun h r
+      simpa [Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        Pi.single_apply, mul_comm] using hr
+    have hw0 : w = 0 := by
+      calc w = (1 : Matrix (Fin n) (Fin n) (ZMod 2)).mulVec w := (Matrix.one_mulVec w).symm
+        _ = (Minv * M).mulVec w := by rw [hinv]
+        _ = Minv.mulVec (M.mulVec w) := (Matrix.mulVec_mulVec w Minv M).symm
+        _ = Minv.mulVec 0 := by rw [hmv]
+        _ = 0 := Matrix.mulVec_zero _
+    intro k; exact congr_fun hw0 k
+  simpa [Matrix.rank, Fintype.card_fin] using hli.fintype_card_le_finrank
+
+/-- Standalone base lower bound `MC(TruncMul₃) ≥ 5` (self-contained, using explicit 6×6 inverses). -/
+theorem mc_truncMul3_ge_5 (C : MCCircuit 6 3) (hC : C.computes (truncMul 3)) : 5 ≤ C.mcSize := by
+  by_contra hlt
+  have hle : C.mcSize ≤ 4 := by omega
+  have ht0 : truncMul 3 0 = (fun x : Vec 6 => x 0 * x 3) := by
+    ext x; simp [truncMul]
+  have ht1 : truncMul 3 1 = (fun x : Vec 6 => x 0 * x 4) + (fun x : Vec 6 => x 1 * x 3) := by
+    ext x; simp [truncMul, Fin.sum_univ_three]
+  have ht2 : truncMul 3 2 = (fun x : Vec 6 => x 0 * x 5) +
+      ((fun x : Vec 6 => x 1 * x 4) + (fun x : Vec 6 => x 2 * x 3)) := by
+    ext x; simp [truncMul, Fin.sum_univ_three]; ring
+  have hQ : ∀ j : Fin 3, IsQuad (truncMul 3 j) := by
+    intro j; fin_cases j
+    · change IsQuad (truncMul 3 0); rw [ht0]; exact isQuad_coord_mul 0 3
+    · change IsQuad (truncMul 3 1); rw [ht1]; exact isQuad_add (isQuad_coord_mul 0 4) (isQuad_coord_mul 1 3)
+    · change IsQuad (truncMul 3 2); rw [ht2]
+      exact isQuad_add (isQuad_coord_mul 0 5) (isQuad_add (isQuad_coord_mul 1 4) (isQuad_coord_mul 2 3))
+  have hPM : ∀ j : Fin 3, polarMat (truncMul 3 j) =
+      match j with
+      | 0 => Matrix.of ![![0,0,0,1,0,0],![0,0,0,0,0,0],![0,0,0,0,0,0],![1,0,0,0,0,0],![0,0,0,0,0,0],![0,0,0,0,0,0]]
+      | 1 => Matrix.of ![![0,0,0,0,1,0],![0,0,0,1,0,0],![0,0,0,0,0,0],![0,1,0,0,0,0],![1,0,0,0,0,0],![0,0,0,0,0,0]]
+      | 2 => Matrix.of ![![0,0,0,0,0,1],![0,0,0,0,1,0],![0,0,0,1,0,0],![0,0,1,0,0,0],![0,1,0,0,0,0],![1,0,0,0,0,0]] := by
+    intro j; fin_cases j
+    · change polarMat (truncMul 3 0) = _
+      rw [ht0, polarMat_coord_mul]; ext r c; fin_cases r <;> fin_cases c <;> decide
+    · change polarMat (truncMul 3 1) = _
+      rw [ht1, polarMat_add, polarMat_coord_mul, polarMat_coord_mul]
+      ext r c; fin_cases r <;> fin_cases c <;> decide
+    · change polarMat (truncMul 3 2) = _
+      rw [ht2, polarMat_add, polarMat_add, polarMat_coord_mul, polarMat_coord_mul, polarMat_coord_mul]
+      ext r c; fin_cases r <;> fin_cases c <;> decide
+  have hout : outDim (truncMul 3) = 3 := by
+    have hli : LinearIndependent (ZMod 2) (fun j : Fin 3 => polarMat (truncMul 3 j)) := by
+      rw [Fintype.linearIndependent_iff]; intro c hc
+      have h03 := congr_fun (congr_fun hc 0) 3
+      have h04 := congr_fun (congr_fun hc 0) 4
+      have h05 := congr_fun (congr_fun hc 0) 5
+      simp only [Fin.sum_univ_three, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul,
+        Matrix.zero_apply, hPM] at h03 h04 h05
+      have hc0 : c 0 = 0 := by simpa using h03
+      have hc1 : c 1 = 0 := by simpa using h04
+      have hc2 : c 2 = 0 := by simpa using h05
+      intro i; fin_cases i <;> assumption
+    rw [outDim, finrank_span_eq_card hli, Fintype.card_fin]
+  have hqmc4 : HasDepth1QMC (truncMul 3) 4 := by
+    have h := slack1_rigidity_d_le_4 hQ (by omega) C hC (by omega)
+    rwa [hout] at h
+  rcases (hasDepth1QMC_iff_polarMat_span hQ).mp hqmc4 with ⟨u, v, hspan⟩
+  have hmem : ∀ j : Fin 3, ∃ c : Fin 4 → ZMod 2,
+      polarMat (truncMul 3 j) = ∑ t : Fin 4, c t • wedgeMat (u t) (v t) := by
+    intro j; have hj := hspan j; rw [Submodule.mem_span_range_iff_exists_fun] at hj
+    rcases hj with ⟨c, hc⟩; exact ⟨c, hc.symm⟩
+  rcases hmem 0 with ⟨c₀, hc₀⟩
+  rcases hmem 1 with ⟨c₁, hc₁⟩
+  rcases hmem 2 with ⟨c₂, hc₂⟩
+  have hrk_wt : ∀ a : Fin 4 → ZMod 2,
+      (∑ t : Fin 4, a t • wedgeMat (u t) (v t)).rank ≤
+      2 * (Finset.univ.filter (fun t : Fin 4 => a t ≠ 0)).card := by
+    intro a
+    have hsum : ∑ t : Fin 4, a t • wedgeMat (u t) (v t) =
+        ∑ t ∈ Finset.univ.filter (fun t : Fin 4 => a t ≠ 0), wedgeMat (u t) (v t) := by
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin 4 => a t ≠ 0)]
+      have h0 : ∑ t ∈ Finset.univ.filter (fun t : Fin 4 => ¬ a t ≠ 0), a t • wedgeMat (u t) (v t) = 0 := by
+        refine Finset.sum_eq_zero fun t ht => ?_
+        simp only [Finset.mem_filter, not_not] at ht; simp [ht.2]
+      rw [h0, add_zero]
+      refine Finset.sum_congr rfl fun t ht => ?_
+      simp only [Finset.mem_filter] at ht
+      rcases zmod2_eq_zero_or_one (a t) with h | h; exact (ht.2 h).elim; simp [h]
+    rw [hsum]
+    induction (Finset.univ.filter (fun t : Fin 4 => a t ≠ 0)) using Finset.induction with
+    | empty =>
+      have hrg : (Matrix.mulVecLin (0 : Matrix (Fin 6) (Fin 6) (ZMod 2))).range = ⊥ := by
+        ext v; simp only [LinearMap.mem_range, Matrix.mulVecLin_apply, Matrix.zero_mulVec,
+          Submodule.mem_bot, exists_const]; exact eq_comm
+      rw [Finset.sum_empty, Matrix.rank, hrg, finrank_bot, Finset.card_empty, mul_zero]
+    | @insert x s hx ih =>
+      rw [Finset.sum_insert hx, Finset.card_insert_of_notMem hx]
+      calc (wedgeMat (u x) (v x) + ∑ t ∈ s, wedgeMat (u t) (v t)).rank
+          ≤ (wedgeMat (u x) (v x)).rank + (∑ t ∈ s, wedgeMat (u t) (v t)).rank :=
+            matrix_rank_add_le _ _
+        _ ≤ 2 + 2 * s.card := Nat.add_le_add (wedgeMat_rank_le_two _ _) ih
+        _ = 2 * (s.card + 1) := by omega
+  have hrk6 : ∀ a b : ZMod 2,
+      6 ≤ (polarMat (truncMul 3 2) + a • polarMat (truncMul 3 0) + b • polarMat (truncMul 3 1)).rank := by
+    intro a b
+    let M : Matrix (Fin 6) (Fin 6) (ZMod 2) :=
+      polarMat (truncMul 3 2) + a • polarMat (truncMul 3 0) + b • polarMat (truncMul 3 1)
+    let Minv : Matrix (Fin 6) (Fin 6) (ZMod 2) := fun r c =>
+      match r.val, c.val with
+      | 0, 5 | 1, 4 | 2, 3 | 3, 2 | 4, 1 | 5, 0 => 1
+      | 1, 5 | 2, 4 | 4, 2 | 5, 1 => b
+      | 2, 5 | 5, 2 => a + b
+      | _, _ => 0
+    have hMval : ∀ r c : Fin 6, M r c =
+        match r.val, c.val with
+        | 0, 5 | 1, 4 | 2, 3 | 3, 2 | 4, 1 | 5, 0 => 1
+        | 0, 4 | 1, 3 | 3, 1 | 4, 0 => b
+        | 0, 3 | 3, 0 => a
+        | _, _ => 0 := by
+      intro r c; dsimp only [M]; rw [hPM 0, hPM 1, hPM 2]
+      fin_cases r <;> fin_cases c <;> simp
+    have hinv : Minv * M = 1 := by
+      have hdec : ∀ (a b : ZMod 2) (r c : Fin 6),
+          (∑ k : Fin 6,
+            (match r.val, k.val with
+              | 0, 5 | 1, 4 | 2, 3 | 3, 2 | 4, 1 | 5, 0 => (1 : ZMod 2)
+              | 1, 5 | 2, 4 | 4, 2 | 5, 1 => b
+              | 2, 5 | 5, 2 => a + b
+              | _, _ => 0) *
+            (match k.val, c.val with
+              | 0, 5 | 1, 4 | 2, 3 | 3, 2 | 4, 1 | 5, 0 => (1 : ZMod 2)
+              | 0, 4 | 1, 3 | 3, 1 | 4, 0 => b
+              | 0, 3 | 3, 0 => a
+              | _, _ => 0)) = (if r = c then (1 : ZMod 2) else 0) := by decide
+      ext r c; rw [Matrix.mul_apply]
+      have hsum : ∑ k : Fin 6, Minv r k * M k c =
+          ∑ k : Fin 6, Minv r k * (match k.val, c.val with
+            | 0, 5 | 1, 4 | 2, 3 | 3, 2 | 4, 1 | 5, 0 => 1
+            | 0, 4 | 1, 3 | 3, 1 | 4, 0 => b
+            | 0, 3 | 3, 0 => a
+            | _, _ => 0) :=
+        Finset.sum_congr rfl fun k _ => by rw [hMval k c]
+      rw [hsum]
+      exact hdec a b r c
+    exact matrix_rank_ge_of_left_inv M Minv hinv
+  have hrk4 : ∀ a : ZMod 2,
+      4 ≤ (polarMat (truncMul 3 1) + a • polarMat (truncMul 3 0)).rank := by
+    intro a
+    refine pf4_eq_one_imp_rank_ge_4 _
+      (fun i => by simp [polarMat_diag])
+      (fun i j => by
+        have h1 : polarMat (truncMul 3 1) i j = polarMat (truncMul 3 1) j i := by
+          have := congr_fun (congr_fun (polarMat_transpose (truncMul 3 1)) i) j
+          simpa [Matrix.transpose_apply] using this.symm
+        have h0 : polarMat (truncMul 3 0) i j = polarMat (truncMul 3 0) j i := by
+          have := congr_fun (congr_fun (polarMat_transpose (truncMul 3 0)) i) j
+          simpa [Matrix.transpose_apply] using this.symm
+        simp only [Matrix.add_apply, Matrix.smul_apply, h1, h0])
+      0 1 3 4 ?_
+    rw [hPM 0, hPM 1]; revert a; decide
+  have hc0_ne : c₀ ≠ 0 := by
+    intro h0; rw [h0] at hc₀
+    have h03 := congr_fun (congr_fun hc₀ 0) 3
+    rw [hPM 0] at h03
+    simp only [Pi.zero_apply, zero_smul, Finset.sum_const_zero, Matrix.zero_apply] at h03
+    revert h03; decide
+  have hw6 : ∀ a b : ZMod 2, 3 ≤ (Finset.univ.filter (fun t : Fin 4 => (c₂ + a • c₀ + b • c₁) t ≠ 0)).card := by
+    intro a b
+    have h6 := hrk6 a b
+    have heq : polarMat (truncMul 3 2) + a • polarMat (truncMul 3 0) + b • polarMat (truncMul 3 1) =
+        ∑ t : Fin 4, (c₂ + a • c₀ + b • c₁) t • wedgeMat (u t) (v t) := by
+      rw [hc₂, hc₀, hc₁, Finset.smul_sum, Finset.smul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun t _ => ?_
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, smul_smul]
+    rw [heq] at h6
+    have hle' := hrk_wt (c₂ + a • c₀ + b • c₁)
+    omega
+  have hw4 : ∀ a : ZMod 2, 2 ≤ (Finset.univ.filter (fun t : Fin 4 => (c₁ + a • c₀) t ≠ 0)).card := by
+    intro a
+    have h4 := hrk4 a
+    have heq : polarMat (truncMul 3 1) + a • polarMat (truncMul 3 0) =
+        ∑ t : Fin 4, (c₁ + a • c₀) t • wedgeMat (u t) (v t) := by
+      rw [hc₁, hc₀, Finset.smul_sum, ← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun t _ => ?_
+      simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, smul_smul]
+    rw [heq] at h4
+    have hle' := hrk_wt (c₁ + a • c₀)
+    omega
+  have hno : ∀ (v₀ v₁ v₂ : Fin 4 → ZMod 2), v₀ ≠ 0 →
+      (∀ a : ZMod 2, 2 ≤ (Finset.univ.filter (fun t : Fin 4 => (v₁ + a • v₀) t ≠ 0)).card) →
+      (∀ a b : ZMod 2, 3 ≤ (Finset.univ.filter (fun t : Fin 4 => (v₂ + a • v₀ + b • v₁) t ≠ 0)).card) →
+      False := by
+    intro v₀ v₁ v₂ hv0 h1 h2
+    let S := Finset.univ.filter (fun t : Fin 4 => v₀ t ≠ 0 ∨ v₁ t ≠ 0)
+    have hS3 : 3 ≤ S.card := by
+      by_contra hlt3
+      have hS2 : S.card ≤ 2 := by omega
+      have hv1_sub : Finset.univ.filter (fun t : Fin 4 => v₁ t ≠ 0) ⊆ S := by
+        intro t ht; simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at ht ⊢; exact Or.inr ht
+      have hv1_ge2 := h1 0
+      simp only [zero_smul, add_zero] at hv1_ge2
+      have hv1_eq : Finset.univ.filter (fun t : Fin 4 => v₁ t ≠ 0) = S :=
+        Finset.eq_of_subset_of_card_le hv1_sub (by omega)
+      have hv0_ne : ∃ t₀ : Fin 4, v₀ t₀ ≠ 0 := by
+        by_contra h; push Not at h; exact hv0 (funext h)
+      rcases hv0_ne with ⟨t₀, ht₀⟩
+      have ht0_S : t₀ ∈ S := by simp [S, ht₀]
+      have hsub2 : Finset.univ.filter (fun t : Fin 4 => (v₁ + (1 : ZMod 2) • v₀) t ≠ 0) ⊆ S.erase t₀ := by
+        intro t ht
+        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Pi.add_apply, one_smul] at ht
+        refine Finset.mem_erase.mpr ⟨?_, ?_⟩
+        · intro heq; subst heq
+          have hv1t : v₁ t = 1 := by
+            have hmem : t ∈ Finset.univ.filter (fun s : Fin 4 => v₁ s ≠ 0) := hv1_eq ▸ ht0_S
+            simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hmem
+            rcases zmod2_eq_zero_or_one (v₁ t) with h | h; exact (hmem h).elim; exact h
+          have hv0t : v₀ t = 1 := by
+            rcases zmod2_eq_zero_or_one (v₀ t) with h | h; exact (ht₀ h).elim; exact h
+          rw [hv1t, hv0t, zmod2_add_self] at ht; exact ht rfl
+        · simp only [S, Finset.mem_filter, Finset.mem_univ, true_and]
+          by_contra hnot; push Not at hnot; rw [hnot.1, hnot.2, add_zero] at ht; exact ht rfl
+      have hcard_er : (S.erase t₀).card ≤ 1 := by rw [Finset.card_erase_of_mem ht0_S]; omega
+      have hcard_1 := Finset.card_le_card hsub2
+      have := h1 1
+      omega
+    let ind : ZMod 2 → ℕ := fun z => if z ≠ 0 then 1 else 0
+    have hrow : ∀ a b : ZMod 2, 3 ≤ ∑ t : Fin 4, ind ((v₂ + a • v₀ + b • v₁) t) := by
+      intro a b
+      have hcard : (Finset.univ.filter (fun t : Fin 4 => (v₂ + a • v₀ + b • v₁) t ≠ 0)).card =
+          ∑ t : Fin 4, ind ((v₂ + a • v₀ + b • v₁) t) := by
+        rw [Finset.card_filter]
+      rw [← hcard]; exact h2 a b
+    have hsum_ge : 12 ≤ ∑ p : ZMod 2 × ZMod 2, ∑ t : Fin 4, ind ((v₂ + p.1 • v₀ + p.2 • v₁) t) := by
+      calc 12 = ∑ _p : ZMod 2 × ZMod 2, (3 : ℕ) := by decide
+        _ ≤ _ := Finset.sum_le_sum fun p _ => hrow p.1 p.2
+    rw [Finset.sum_comm] at hsum_ge
+    have hcol : ∀ t : Fin 4,
+        (∑ p : ZMod 2 × ZMod 2, ind ((v₂ + p.1 • v₀ + p.2 • v₁) t)) ≤ if t ∈ S then 2 else 4 := by
+      intro t
+      by_cases ht : t ∈ S
+      · simp only [ht, ↓reduceIte]
+        simp only [S, Finset.mem_filter, Finset.mem_univ, true_and] at ht
+        simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, ind]
+        generalize v₂ t = z2; generalize v₀ t = z0 at ht ⊢; generalize v₁ t = z1 at ht ⊢
+        revert z2 z0 z1 ht; decide
+      · simp only [ht, ↓reduceIte]
+        calc ∑ p : ZMod 2 × ZMod 2, ind ((v₂ + p.1 • v₀ + p.2 • v₁) t)
+            ≤ ∑ _p : ZMod 2 × ZMod 2, (1 : ℕ) := Finset.sum_le_sum fun p _ => by dsimp [ind]; split_ifs <;> omega
+          _ = 4 := by decide
+    have hsum_le : (∑ t : Fin 4, ∑ p : ZMod 2 × ZMod 2, ind ((v₂ + p.1 • v₀ + p.2 • v₁) t)) ≤
+        ∑ t : Fin 4, (if t ∈ S then (2 : ℕ) else 4) := Finset.sum_le_sum fun t _ => hcol t
+    have hSsum : (∑ t : Fin 4, (if t ∈ S then (2 : ℕ) else 4)) = 2 * S.card + 4 * (4 - S.card) := by
+      rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun t : Fin 4 => t ∈ S)]
+      have hA : (∑ t ∈ Finset.univ.filter (fun t : Fin 4 => t ∈ S), if t ∈ S then (2 : ℕ) else 4) = 2 * S.card := by
+        have hfilt : Finset.univ.filter (fun t : Fin 4 => t ∈ S) = S := by ext t; simp
+        rw [hfilt]
+        calc ∑ t ∈ S, (if t ∈ S then (2 : ℕ) else 4)
+            = ∑ _t ∈ S, (2 : ℕ) := Finset.sum_congr rfl fun t ht => by simp [ht]
+          _ = 2 * S.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
+      have hB : (∑ t ∈ Finset.univ.filter (fun t : Fin 4 => t ∉ S), if t ∈ S then (2 : ℕ) else 4) =
+          4 * (4 - S.card) := by
+        have hcard : (Finset.univ.filter (fun t : Fin 4 => t ∉ S)).card = 4 - S.card := by
+          have hdisj : Disjoint (Finset.univ.filter (fun t : Fin 4 => t ∈ S))
+              (Finset.univ.filter (fun t : Fin 4 => t ∉ S)) :=
+            Finset.disjoint_filter.mpr fun _ _ h1 h2 => h2 h1
+          have hunion : Finset.univ.filter (fun t : Fin 4 => t ∈ S) ∪
+              Finset.univ.filter (fun t : Fin 4 => t ∉ S) = Finset.univ := by
+            ext t; simp [em]
+          have htot := Finset.card_union_of_disjoint hdisj
+          rw [hunion, Finset.card_univ, Fintype.card_fin] at htot
+          have hfilt : Finset.univ.filter (fun t : Fin 4 => t ∈ S) = S := by ext t; simp
+          rw [hfilt] at htot
+          omega
+        calc ∑ t ∈ Finset.univ.filter (fun t : Fin 4 => t ∉ S), (if t ∈ S then (2 : ℕ) else 4)
+            = ∑ _t ∈ Finset.univ.filter (fun t : Fin 4 => t ∉ S), (4 : ℕ) :=
+              Finset.sum_congr rfl fun t ht => by simp [(Finset.mem_filter.mp ht).2]
+          _ = 4 * (4 - S.card) := by rw [Finset.sum_const, smul_eq_mul, mul_comm, hcard]
+      rw [hA, hB]
+    have hSle4 : S.card ≤ 4 := by
+      calc S.card ≤ (Finset.univ : Finset (Fin 4)).card := Finset.card_le_univ S
+        _ = 4 := by decide
+    omega
+  exact hno c₀ c₁ c₂ hc0_ne hw4 hw6
+
+/-- Standalone infinite-family lower bound `MC(TruncMul_n) ≥ 2n - 1` for all `n ≥ 3`. -/
+theorem mc_truncMul_ge_two_mul_sub_one (n : ℕ) (hn : 3 ≤ n)
+    (C : MCCircuit (2 * n) n) (hC : C.computes (truncMul n)) : 2 * n - 1 ≤ C.mcSize := by
+  obtain ⟨d, rfl⟩ : ∃ d, n = 3 + d := ⟨n - 3, by omega⟩
+  have h := mc_truncMul_ge_of_base 3 5 (by omega) mc_truncMul3_ge_5 d C hC
+  omega
+
+/-- Standalone `MC(TruncMul₅) ≥ 9` (and `MC(TruncMul₅) ≥ 10` via `mc_truncMul5_ge_10_of_truncMul4`). -/
+theorem mc_truncMul5_ge_9 (C : MCCircuit 10 5) (hC : C.computes (truncMul 5)) : 9 ≤ C.mcSize :=
+  mc_truncMul_ge_two_mul_sub_one 5 (by omega) C hC
+
+/-! ## Section 3: General Cubic Circuit & Derivative Machinery (`f2Deriv`, Prefix Kernel, `MC ≤ 3` Obstruction, Penultimate-Gate Dichotomy) -/
+
+/-- Directional invariance `f(x + h) = f(x)` for all `x`. -/
+def Invariant {n : ℕ} (f : BFun n) (h : Vec n) : Prop :=
+  ∀ x : Vec n, f (x + h) = f x
+
+/-- Semantic degree `≤ 3`: every directional derivative is quadratic. -/
+def IsCubic {n : ℕ} (f : BFun n) : Prop :=
+  ∀ h : Vec n, IsQuad (f2Deriv h f)
+
+/-- Absence of nonzero linear structures: no nonzero direction has affine derivative. -/
+def HasNoLinStruct {n : ℕ} (f : BFun n) : Prop :=
+  ∀ h : Vec n, h ≠ 0 → ¬ IsAffine (f2Deriv h f)
+
+lemma invariant_iff_f2Deriv_eq_zero {n : ℕ} (f : BFun n) (h : Vec n) :
+    Invariant f h ↔ f2Deriv h f = 0 := by
+  constructor
+  · intro hi; ext x; simp only [f2Deriv, Pi.zero_apply, hi x, zmod2_add_self]
+  · intro hz x
+    have h0 : f (x + h) + f x = 0 := congr_fun hz x
+    calc f (x + h) = f (x + h) + (f x + f x) := by rw [zmod2_add_self, add_zero]
+      _ = (f (x + h) + f x) + f x := by ring
+      _ = 0 + f x := by rw [h0]
+      _ = f x := zero_add _
+
+lemma f2Deriv_add {n : ℕ} (h : Vec n) (f g : BFun n) :
+    f2Deriv h (f + g) = f2Deriv h f + f2Deriv h g := by
+  ext x; simp only [f2Deriv, Pi.add_apply]; ring
+
+lemma f2Deriv_smul {n : ℕ} (h : Vec n) (c : ZMod 2) (f : BFun n) :
+    f2Deriv h (c • f) = c • f2Deriv h f := by
+  ext x; simp only [f2Deriv, Pi.smul_apply, smul_eq_mul]; ring
+
+lemma f2Deriv_const {n : ℕ} (h : Vec n) (c : ZMod 2) :
+    f2Deriv h (fun _ : Vec n => c) = 0 := by
+  ext x; simp only [f2Deriv, Pi.zero_apply, zmod2_add_self]
+
+lemma f2Deriv_zero_dir {n : ℕ} (f : BFun n) : f2Deriv 0 f = 0 := by
+  ext x; simp only [f2Deriv, add_zero, Pi.zero_apply, zmod2_add_self]
+
+lemma f2Deriv_mul {n : ℕ} (h : Vec n) (f g : BFun n) (x : Vec n) :
+    f2Deriv h (f * g) x =
+      f2Deriv h f x * g x + f x * f2Deriv h g x + f2Deriv h f x * f2Deriv h g x := by
+  simp only [f2Deriv, Pi.mul_apply]
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  calc f (x + h) * g (x + h) + f x * g x
+      = f (x + h) * g (x + h) + f x * g x +
+        2 * (f x * g x + f x * g (x + h) + f (x + h) * g x) := by rw [h2, zero_mul, add_zero]
+    _ = (f (x + h) + f x) * g x + f x * (g (x + h) + g x) +
+        (f (x + h) + f x) * (g (x + h) + g x) := by ring
+
+lemma f2Deriv_comm {n : ℕ} (h₁ h₂ : Vec n) (f : BFun n) :
+    f2Deriv h₁ (f2Deriv h₂ f) = f2Deriv h₂ (f2Deriv h₁ f) := by
+  ext x; simp only [f2Deriv, add_assoc, add_comm h₁ h₂]; ring
+
+lemma f2Deriv_add_dir {n : ℕ} (h₁ h₂ : Vec n) (f : BFun n) (x : Vec n) :
+    f2Deriv (h₁ + h₂) f x = f2Deriv h₁ f x + f2Deriv h₂ f x + f2Deriv h₁ (f2Deriv h₂ f) x := by
+  simp only [f2Deriv]
+  have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+  have hxa : x + (h₁ + h₂) = x + h₁ + h₂ := (add_assoc x h₁ h₂).symm
+  rw [hxa]
+  calc f (x + h₁ + h₂) + f x
+      = f (x + h₁ + h₂) + f x + 2 * (f x + f (x + h₁) + f (x + h₂)) := by rw [h2, zero_mul, add_zero]
+    _ = (f (x + h₁) + f x) + (f (x + h₂) + f x) +
+        ((f (x + h₁ + h₂) + f (x + h₁)) + (f (x + h₂) + f x)) := by ring
+
+lemma f2Deriv_of_isAffine {n : ℕ} {f : BFun n} (hf : IsAffine f) (h : Vec n) :
+    ∃ c : ZMod 2, f2Deriv h f = fun _ => c := by
+  rcases hf with ⟨c₀, u, hfu⟩
+  refine ⟨dotProduct u h, ?_⟩
+  ext x
+  simp only [f2Deriv, hfu, dotProduct_add]
+  calc c₀ + (dotProduct u x + dotProduct u h) + (c₀ + dotProduct u x)
+      = (c₀ + c₀) + (dotProduct u x + dotProduct u x) + dotProduct u h := by ring
+    _ = dotProduct u h := by rw [zmod2_add_self, zmod2_add_self, zero_add, zero_add]
+
+lemma f2Deriv_comp_affine {n m : ℕ} (f : BFun n) (x₀ : Vec n) (A : Vec m →ₗ[ZMod 2] Vec n)
+    (h x : Vec m) :
+    f2Deriv h (fun y => f (x₀ + A y)) x = f2Deriv (A h) f (x₀ + A x) := by
+  simp only [f2Deriv, map_add, add_assoc]
+
+lemma isQuad_f2Deriv_isAffine {n : ℕ} {f : BFun n} (hf : IsQuad f) (h : Vec n) :
+    IsAffine (f2Deriv h f) := by
+  rw [isAffine_iff_isQuad_polarMat_zero]
+  refine ⟨?_, ?_⟩
+  · intro a b c
+    have hcomm : f2Deriv a (f2Deriv b (f2Deriv c (f2Deriv h f))) =
+        f2Deriv c (f2Deriv a (f2Deriv b (f2Deriv h f))) := by
+      rw [f2Deriv_comm b c, f2Deriv_comm a c]
+    rw [hcomm, hf a b h]; ext x; simp [f2Deriv]
+  · ext i j
+    simp only [polarMat, polarForm, Matrix.zero_apply]
+    have := congr_fun (hf (Pi.single i 1) (Pi.single j 1) h) 0
+    simpa [f2Deriv, add_comm, add_left_comm, add_assoc] using this
+
+lemma isCubic_isQuad_second_deriv_isAffine {n : ℕ} {f : BFun n} (hf : IsCubic f) (h₁ h₂ : Vec n) :
+    IsAffine (f2Deriv h₂ (f2Deriv h₁ f)) :=
+  isQuad_f2Deriv_isAffine (hf h₁) h₂
+
+lemma isCubic_add {n : ℕ} {f g : BFun n} (hf : IsCubic f) (hg : IsCubic g) :
+    IsCubic (f + g) := fun h => by rw [f2Deriv_add]; exact isQuad_add (hf h) (hg h)
+
+lemma isCubic_of_isQuad {n : ℕ} {f : BFun n} (hf : IsQuad f) : IsCubic f :=
+  fun h => isQuad_of_isAffine (isQuad_f2Deriv_isAffine hf h)
+
+lemma isCubic_comp_affine {n m : ℕ} {f : BFun n} (hf : IsCubic f)
+    (x₀ : Vec n) (A : Vec m →ₗ[ZMod 2] Vec n) :
+    IsCubic (fun y => f (x₀ + A y)) := by
+  intro h
+  have heq : f2Deriv h (fun y => f (x₀ + A y)) = fun y => f2Deriv (A h) f (x₀ + A y) :=
+    funext fun y => f2Deriv_comp_affine f x₀ A h y
+  rw [heq]
+  exact isQuad_comp_affine x₀ A (hf (A h))
+
+lemma invariant_add {n : ℕ} {f g : BFun n} {h : Vec n}
+    (hf : Invariant f h) (hg : Invariant g h) : Invariant (f + g) h :=
+  fun x => by simp only [Pi.add_apply, hf x, hg x]
+
+lemma invariant_smul {n : ℕ} (c : ZMod 2) {f : BFun n} {h : Vec n}
+    (hf : Invariant f h) : Invariant (c • f) h :=
+  fun x => by simp only [Pi.smul_apply, hf x]
+
+lemma invariant_mul {n : ℕ} {f g : BFun n} {h : Vec n}
+    (hf : Invariant f h) (hg : Invariant g h) : Invariant (f * g) h :=
+  fun x => by simp only [Pi.mul_apply, hf x, hg x]
+
+lemma invariant_const {n : ℕ} (c : ZMod 2) (h : Vec n) :
+    Invariant (fun _ : Vec n => c) h := fun _ => rfl
+
+lemma invariant_add_dir {n : ℕ} {f : BFun n} {h₁ h₂ : Vec n}
+    (h1 : Invariant f h₁) (h2 : Invariant f h₂) : Invariant f (h₁ + h₂) :=
+  fun x => by rw [← add_assoc, h2, h1]
+
+lemma invariant_wireSpan_deriv_const {n g : ℕ} {P : MCProgram n g} {s : ℕ} {h : Vec n}
+    (hinv : ∀ t : Fin g, t.val < s → Invariant (P.gateFun t) h)
+    {f : BFun n} (hf : f ∈ wireSpan P s) :
+    ∃ c : ZMod 2, f2Deriv h f = fun _ => c := by
+  rw [wireSpan, Submodule.mem_sup] at hf
+  rcases hf with ⟨a, ha, b, hb, rfl⟩
+  have hbinv : Invariant b h := by
+    refine Submodule.span_induction ?_ (fun _ => rfl) (fun _ _ _ _ => invariant_add)
+      (fun c _ _ => invariant_smul c) hb
+    rintro _ ⟨i, hi, rfl⟩
+    exact hinv i hi
+  rcases f2Deriv_of_isAffine ha h with ⟨c, hc⟩
+  refine ⟨c, ?_⟩
+  rw [f2Deriv_add, hc, (invariant_iff_f2Deriv_eq_zero b h).mp hbinv, add_zero]
+
+lemma wireSpan_mem_iff_exists_comb {n g : ℕ} (P : MCProgram n g) (s : ℕ) (f : BFun n) :
+    f ∈ wireSpan P s ↔
+      ∃ (a : BFun n) (c : Fin g → ZMod 2), IsAffine a ∧
+        (∀ t : Fin g, s ≤ t.val → c t = 0) ∧
+        f = a + ∑ t : Fin g, c t • P.gateFun t := by
+  constructor
+  · intro hf
+    rw [wireSpan, Submodule.mem_sup] at hf
+    rcases hf with ⟨a, ha, b, hb, rfl⟩
+    have hb' : ∃ c : Fin g → ZMod 2, (∀ t : Fin g, s ≤ t.val → c t = 0) ∧
+        b = ∑ t : Fin g, c t • P.gateFun t := by
+      refine Submodule.span_induction ?_ ?_ ?_ ?_ hb
+      · rintro _ ⟨i, hi, rfl⟩
+        refine ⟨Pi.single i 1, fun t ht => ?_, ?_⟩
+        · have hne : t ≠ i := fun h => by subst h; omega
+          simp [hne]
+        · rw [Finset.sum_eq_single i]
+          · simp
+          · intro t _ hne; simp [hne]
+          · intro h; exact (h (Finset.mem_univ _)).elim
+      · exact ⟨0, fun _ _ => rfl, by simp⟩
+      · rintro x y _ _ ⟨cx, hcx, rfl⟩ ⟨cy, hcy, rfl⟩
+        refine ⟨cx + cy, fun t ht => by simp [hcx t ht, hcy t ht], ?_⟩
+        rw [← Finset.sum_add_distrib]
+        refine Finset.sum_congr rfl fun t _ => by simp [add_smul]
+      · rintro r x _ ⟨cx, hcx, rfl⟩
+        refine ⟨r • cx, fun t ht => by simp [hcx t ht], ?_⟩
+        rw [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun t _ => by simp [smul_smul]
+    rcases hb' with ⟨c, hc, rfl⟩
+    exact ⟨a, c, ha, hc, rfl⟩
+  · rintro ⟨a, c, ha, hc, rfl⟩
+    refine Submodule.add_mem _ (Submodule.mem_sup_left ha) (Submodule.mem_sup_right ?_)
+    refine Submodule.sum_mem _ fun t _ => ?_
+    by_cases ht : t.val < s
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, ht, rfl⟩)
+    · rw [hc t (by omega), zero_smul]; exact Submodule.zero_mem _
+
+lemma wireSpan_mono {n g : ℕ} (P : MCProgram n g) {s₁ s₂ : ℕ} (h : s₁ ≤ s₂) :
+    wireSpan P s₁ ≤ wireSpan P s₂ := by
+  refine sup_le le_sup_left ?_
+  rw [Submodule.span_le]
+  rintro f ⟨i, hi, rfl⟩
+  exact Submodule.mem_sup_right (Submodule.subset_span ⟨i, lt_of_lt_of_le hi h, rfl⟩)
+
+lemma gateFun_mem_wireSpan_succ {n g : ℕ} (P : MCProgram n g) (t : Fin g) :
+    P.gateFun t ∈ wireSpan P (t.val + 1) :=
+  Submodule.mem_sup_right (Submodule.subset_span ⟨t, Nat.lt_succ_self _, rfl⟩)
+
+/-- **Nuclear Lemma (`aff_mul_eq_quad_rank_le_2`):**
+If `ℓ` is a nonconstant affine function, `R` is an *arbitrary* Boolean function (any degree!),
+and `ℓ * R` is quadratic, then `quadRank (ℓ * R) ≤ 2`! -/
+theorem aff_mul_eq_quad_rank_le_2 {n : ℕ} {L R : BFun n}
+    (hL : IsAffine L) (hnc : ∀ c : ZMod 2, L ≠ fun _ => c) (hQ : IsQuad (L * R)) :
+    quadRank (L * R) ≤ 2 := by
+  rcases hL with ⟨c₀, u, hLu⟩
+  have hu : u ≠ 0 := by
+    intro h0; apply hnc c₀; ext x; simp [hLu x, h0]
+  have hx0 : ∃ x₀ : Vec n, L x₀ = 0 := by
+    have hex : ∃ i : Fin n, u i ≠ 0 := by
+      by_contra h; push Not at h; exact hu (funext h)
+    rcases hex with ⟨i, hi⟩
+    have hi1 : u i = 1 := by rcases zmod2_eq_zero_or_one (u i) with h | h; exact (hi h).elim; exact h
+    by_cases hc : c₀ = 0
+    · exact ⟨0, by simp [hLu, hc]⟩
+    · have hc1 : c₀ = 1 := by rcases zmod2_eq_zero_or_one c₀ with h | h; exact (hc h).elim; exact h
+      refine ⟨Pi.single i 1, ?_⟩
+      simp [hLu, hc1, dotProduct, Pi.single_apply, hi1, zmod2_add_self]
+  rcases hx0 with ⟨x₀, hx0⟩
+  let φ : Vec n →ₗ[ZMod 2] ZMod 2 :=
+    { toFun := fun v => dotProduct u v
+      map_add' := fun x y => dotProduct_add u x y
+      map_smul' := fun r x => by simp [dotProduct_smul] }
+  -- For any v, w ∈ ker φ, polarForm (L * R) v w = 0!
+  have hvanish : ∀ v w : Vec n, φ v = 0 → φ w = 0 → polarForm (L * R) v w = 0 := by
+    intro v w hv hw
+    rw [polarForm_eq_dotProduct_polarMat hQ, ← quad_second_diff_eq_polar hQ x₀ v w]
+    have hL0 : L x₀ = 0 := hx0
+    have hLv : L (x₀ + v) = 0 := by
+      rw [hLu, dotProduct_add, show dotProduct u v = 0 from hv, add_zero]; exact hLu x₀ ▸ hL0
+    have hLw : L (x₀ + w) = 0 := by
+      rw [hLu, dotProduct_add, show dotProduct u w = 0 from hw, add_zero]; exact hLu x₀ ▸ hL0
+    have hLvw : L (x₀ + v + w) = 0 := by
+      rw [hLu, dotProduct_add, dotProduct_add, show dotProduct u v = 0 from hv,
+          show dotProduct u w = 0 from hw, add_zero, add_zero]; exact hLu x₀ ▸ hL0
+    simp only [Pi.mul_apply, hL0, hLv, hLw, hLvw, zero_mul, add_zero]
+  -- Hence for every v ∈ ker φ, (polarMat (L * R)).mulVec v ∈ span {u}!
+  set M := polarMat (L * R)
+  have hMv_orth : ∀ v : Vec n, φ v = 0 → ∀ w : Vec n, φ w = 0 → dotProduct w (M.mulVec v) = 0 := by
+    intro v hv w hw
+    have h1 := polarForm_eq_dotProduct_polarMat hQ w v
+    rw [hvanish w v hw hv] at h1
+    exact h1.symm
+  -- Any vector z orthogonal to ker φ lies in span {u} (dim ≤ 1)!
+  have horth_span : ∀ z : Vec n, (∀ w : Vec n, φ w = 0 → dotProduct w z = 0) →
+      z ∈ Submodule.span (ZMod 2) ({u} : Set (Vec n)) := by
+    intro z hz
+    -- Pick e with φ e = 1!
+    have hex : ∃ e : Vec n, φ e = 1 := by
+      have : ∃ i : Fin n, u i ≠ 0 := by by_contra h; push Not at h; exact hu (funext h)
+      rcases this with ⟨i, hi⟩
+      have hi1 : u i = 1 := by rcases zmod2_eq_zero_or_one (u i) with h | h; exact (hi h).elim; exact h
+      exact ⟨Pi.single i 1, by simp [φ, dotProduct, Pi.single_apply, hi1]⟩
+    rcases hex with ⟨e, he⟩
+    let c := dotProduct e z
+    have hzeq : z = c • u := by
+      ext j
+      -- w_j = e_j + (u j) • e lies in ker φ!
+      let w : Vec n := Pi.single j 1 + (u j) • e
+      have hw : φ w = 0 := by
+        simp only [φ, LinearMap.coe_mk, AddHom.coe_mk, w, dotProduct_add, dotProduct_smul,
+          smul_eq_mul]
+        have h1 : dotProduct u (Pi.single j 1) = u j := by simp [dotProduct, Pi.single_apply]
+        have h2 : dotProduct u e = 1 := he
+        rw [h1, h2, mul_one, zmod2_add_self]
+      have h0 := hz w hw
+      simp only [w, add_dotProduct, smul_dotProduct, smul_eq_mul, single_dotProduct, one_mul] at h0
+      simp only [Pi.smul_apply, smul_eq_mul, c]
+      calc z j = z j + (u j * dotProduct e z + u j * dotProduct e z) := by rw [zmod2_add_self, add_zero]
+        _ = (z j + u j * dotProduct e z) + u j * dotProduct e z := by ring
+        _ = 0 + u j * dotProduct e z := by rw [h0]
+        _ = dotProduct e z * u j := by rw [zero_add, mul_comm]
+    rw [hzeq]
+    exact Submodule.smul_mem _ c (Submodule.subset_span (Set.mem_singleton u))
+  -- Now range M.mulVecLin ≤ span {u} ⊔ span {M.mulVec e}!
+  have hex : ∃ e : Vec n, φ e = 1 := by
+    have : ∃ i : Fin n, u i ≠ 0 := by by_contra h; push Not at h; exact hu (funext h)
+    rcases this with ⟨i, hi⟩
+    have hi1 : u i = 1 := by rcases zmod2_eq_zero_or_one (u i) with h | h; exact (hi h).elim; exact h
+    exact ⟨Pi.single i 1, by simp [φ, dotProduct, Pi.single_apply, hi1]⟩
+  rcases hex with ⟨e, he⟩
+  have hle : LinearMap.range M.mulVecLin ≤
+      Submodule.span (ZMod 2) ({u, M.mulVec e} : Set (Vec n)) := by
+    rintro _ ⟨x, rfl⟩
+    let v : Vec n := x + (φ x) • e
+    have hv : φ v = 0 := by
+      simp only [v, map_add, map_smul, smul_eq_mul, he, mul_one, zmod2_add_self]
+    have hx : x = v + (φ x) • e := by
+      ext i; simp only [v, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      calc x i = x i + (φ x * e i + φ x * e i) := by rw [zmod2_add_self, add_zero]
+        _ = x i + φ x * e i + φ x * e i := by ring
+    rw [Matrix.mulVecLin_apply, hx, Matrix.mulVec_add, Matrix.mulVec_smul]
+    refine Submodule.add_mem _ ?_ ?_
+    · have h1 := horth_span (M.mulVec v) (hMv_orth v hv)
+      exact Submodule.span_mono (by intro y hy; simp_all) h1
+    · exact Submodule.smul_mem _ _ (Submodule.subset_span (by simp))
+  calc M.rank
+      ≤ Module.finrank (ZMod 2) (Submodule.span (ZMod 2) ({u, M.mulVec e} : Set (Vec n))) :=
+        Submodule.finrank_mono hle
+    _ ≤ ({u, M.mulVec e} : Finset (Vec n)).card := by
+        simpa [Set.toFinset_insert, Set.toFinset_singleton] using
+          finrank_span_le_card (R := ZMod 2) ({u, M.mulVec e} : Set (Vec n))
+    _ ≤ 2 := Finset.card_le_two
+
+/-- Any linear combination of three pairwise wedges `u₁∧u₂, u₁∧u₃, u₂∧u₃` on 3 vectors
+factors as a SINGLE wedge and hence has rank `≤ 2`! -/
+lemma span3_wedge_rank_le_two {n : ℕ} (u₁ u₂ u₃ : Vec n) (c₁₂ c₁₃ c₂₃ : ZMod 2) :
+    (c₁₂ • wedgeMat u₁ u₂ + c₁₃ • wedgeMat u₁ u₃ + c₂₃ • wedgeMat u₂ u₃).rank ≤ 2 := by
+  have heq : ∃ p q : Vec n,
+      c₁₂ • wedgeMat u₁ u₂ + c₁₃ • wedgeMat u₁ u₃ + c₂₃ • wedgeMat u₂ u₃ = wedgeMat p q := by
+    rcases zmod2_eq_zero_or_one c₁₂ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one c₁₃ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one c₂₃ with rfl | rfl
+    · exact ⟨0, 0, by ext i j; simp [wedgeMat]⟩
+    · exact ⟨u₂, u₃, by ext i j; simp [wedgeMat]⟩
+    · exact ⟨u₁, u₃, by ext i j; simp [wedgeMat]⟩
+    · exact ⟨u₁ + u₂, u₃, by ext i j; simp [wedgeMat]; ring⟩
+    · exact ⟨u₁, u₂, by ext i j; simp [wedgeMat]⟩
+    · exact ⟨u₁ + u₃, u₂, by ext i j; simp [wedgeMat]; ring⟩
+    · exact ⟨u₁, u₂ + u₃, by ext i j; simp [wedgeMat]; ring⟩
+    · refine ⟨u₁ + u₂, u₂ + u₃, ?_⟩
+      ext i j; simp only [Matrix.add_apply, one_smul, wedgeMat, Pi.add_apply]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc u₁ i * u₂ j + u₂ i * u₁ j + (u₁ i * u₃ j + u₃ i * u₁ j) + (u₂ i * u₃ j + u₃ i * u₂ j)
+          = u₁ i * u₂ j + u₂ i * u₁ j + (u₁ i * u₃ j + u₃ i * u₁ j) + (u₂ i * u₃ j + u₃ i * u₂ j) +
+            2 * (u₂ i * u₂ j) := by rw [h2, zero_mul, add_zero]
+        _ = (u₁ i + u₂ i) * (u₂ j + u₃ j) + (u₂ i + u₃ i) * (u₁ j + u₂ j) := by ring
+  rcases heq with ⟨p, q, hpq⟩
+  rw [hpq]
+  exact wedgeMat_rank_le_two p q
+
+/-- **2-AND Derivative Rank Bound:** Every directional derivative of a 2-AND Boolean function
+is quadratic with polar rank `≤ 2`! -/
+theorem mc2_deriv_rank_le_two {n : ℕ} {f : BFun n} (C : MCCircuit n 1)
+    (hC : C.computes (fun _ => f)) (hsz : C.mcSize ≤ 2) (h : Vec n) :
+    IsQuad (f2Deriv h f) ∧ quadRank (f2Deriv h f) ≤ 2 := by
+  have hf_mem : f ∈ wireSpan C.program C.mcSize := by
+    have hcomp : f = fun x => (C.outputs 0).eval (C.program.allWires x) :=
+      funext fun x => (hC x 0).symm
+    rw [hcomp]
+    exact affine_eval_mem_wireSpan C.program (C.outputs 0)
+  rw [wireSpan_mem_iff_exists_comb] at hf_mem
+  rcases hf_mem with ⟨a, c, ha, _, hfeq⟩
+  have h0_le : C.mcSize = 0 ∨ C.mcSize = 1 ∨ C.mcSize = 2 := by omega
+  rcases h0_le with h0 | h1 | h2
+  · have hfa : IsAffine f := by
+      have : f = a := by rw [hfeq]; ext x; simp [h0]
+      rw [this]; exact ha
+    rcases f2Deriv_of_isAffine hfa h with ⟨d, hd⟩
+    rw [hd]; exact ⟨isQuad_const d, by rw [(quadRank_eq_zero_iff (isQuad_const d)).mpr (isAffine_const d)]; omega⟩
+  · -- 1 gate: f is quadratic, so f2Deriv h f is affine (rank 0 ≤ 2)!
+    have hfq : IsQuad f := by
+      rw [hfeq]
+      refine isQuad_add (isQuad_of_isAffine ha) ?_
+      have hg0 : ∀ t : Fin C.mcSize, IsQuad (C.program.gateFun t) := by
+        intro t
+        have ht0 : t.val = 0 := by omega
+        have hl := gateLhs_mem_wireSpan C.program t
+        have hr := gateRhs_mem_wireSpan C.program t
+        rw [ht0] at hl hr
+        have hwa : ∀ g ∈ wireSpan C.program 0, IsAffine g := by
+          intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+          rcases hg with ⟨a', c', ha', hc', rfl⟩
+          have : ∑ i : Fin C.mcSize, c' i • C.program.gateFun i = 0 :=
+            Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+          rw [this, add_zero]; exact ha'
+        rw [C.program.gateFun_eq_mul t]
+        exact isAffine_mul_isQuad (hwa _ hl) (hwa _ hr)
+      have hsum : ∀ (s : Finset (Fin C.mcSize)), IsQuad (∑ t ∈ s, c t • C.program.gateFun t) := by
+        intro s; induction s using Finset.induction with
+        | empty => simp [isQuad_zero]
+        | @insert t s hts ih => rw [Finset.sum_insert hts]; exact isQuad_add (isQuad_smul _ (hg0 t)) ih
+      exact hsum Finset.univ
+    have haff := isQuad_f2Deriv_isAffine hfq h
+    exact ⟨isQuad_of_isAffine haff, by rw [quadRank_eq_zero_iff (isQuad_of_isAffine haff) |>.mpr haff]; omega⟩
+  · -- 2 gates: g0 is quad (u0 * v0), g1 = (a1 g0 + l1)(b1 g0 + r1) = m1 * g0 + l1 * r1!
+    let t0 : Fin C.mcSize := ⟨0, by omega⟩
+    let t1 : Fin C.mcSize := ⟨1, by omega⟩
+    have hwa0 : ∀ g ∈ wireSpan C.program 0, IsAffine g := by
+      intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+      rcases hg with ⟨a', c', ha', hc', rfl⟩
+      have : ∑ i : Fin C.mcSize, c' i • C.program.gateFun i = 0 :=
+        Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+      rw [this, add_zero]; exact ha'
+    have hL0 : IsAffine (C.program.gateLhs t0) := hwa0 _ (gateLhs_mem_wireSpan C.program t0)
+    have hR0 : IsAffine (C.program.gateRhs t0) := hwa0 _ (gateRhs_mem_wireSpan C.program t0)
+    have hg0_eq : C.program.gateFun t0 = C.program.gateLhs t0 * C.program.gateRhs t0 :=
+      C.program.gateFun_eq_mul t0
+    have hg0_q : IsQuad (C.program.gateFun t0) := hg0_eq ▸ isAffine_mul_isQuad hL0 hR0
+    have hwa1 : ∀ g ∈ wireSpan C.program 1, ∃ (a' : BFun n) (d : ZMod 2), IsAffine a' ∧
+        g = a' + d • C.program.gateFun t0 := by
+      intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+      rcases hg with ⟨a', c', ha', hc', rfl⟩
+      refine ⟨a', c' t0, ha', ?_⟩
+      congr 1
+      rw [Finset.sum_eq_single t0]
+      · intro i _ hne; have hi : 1 ≤ i.val := by
+          have : i.val ≠ 0 := fun h0' => hne (Fin.ext h0'); omega
+        rw [hc' i hi, zero_smul]
+      · intro h'; exact (h' (Finset.mem_univ _)).elim
+    rcases hwa1 _ (gateLhs_mem_wireSpan C.program t1) with ⟨l1, d1, hl1, hL1⟩
+    rcases hwa1 _ (gateRhs_mem_wireSpan C.program t1) with ⟨r1, d2, hr1, hR1⟩
+    -- Notice g1 = (l1 + d1 g0)(r1 + d2 g0) = (d1*r1 + d2*l1 + d1*d2) * g0 + l1 * r1!
+    let m1 : BFun n := fun x => d1 * r1 x + d2 * l1 x + d1 * d2
+    have hm1 : IsAffine m1 := by
+      have h1 : IsAffine (d1 • r1) := isAffine_smul d1 hr1
+      have h2' : IsAffine (d2 • l1) := isAffine_smul d2 hl1
+      have h3 : IsAffine (fun _ : Vec n => d1 * d2) := isAffine_const (d1 * d2)
+      have heq : m1 = d1 • r1 + d2 • l1 + (fun _ => d1 * d2) := by ext x; simp [m1]
+      rw [heq]; exact isAffine_add (isAffine_add h1 h2') h3
+    have hg1_eq : C.program.gateFun t1 = m1 * C.program.gateFun t0 + l1 * r1 := by
+      rw [C.program.gateFun_eq_mul t1, hL1, hR1]
+      ext x; simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, m1]
+      have hgsq : C.program.gateFun t0 x * C.program.gateFun t0 x = C.program.gateFun t0 x :=
+        zmod2_mul_self _
+      have hd1sq : d1 * d1 = d1 := zmod2_mul_self d1
+      have hd2sq : d2 * d2 = d2 := zmod2_mul_self d2
+      calc (l1 x + d1 * C.program.gateFun t0 x) * (r1 x + d2 * C.program.gateFun t0 x)
+          = l1 x * r1 x + (d1 * r1 x + d2 * l1 x) * C.program.gateFun t0 x +
+            (d1 * d2) * (C.program.gateFun t0 x * C.program.gateFun t0 x) := by ring
+        _ = (d1 * r1 x + d2 * l1 x + d1 * d2) * C.program.gateFun t0 x + l1 x * r1 x := by
+            rw [hgsq]; ring
+    have hf_eq : f = a + c t0 • C.program.gateFun t0 + c t1 • C.program.gateFun t1 := by
+      rw [hfeq]
+      have hsum : ∑ t : Fin C.mcSize, c t • C.program.gateFun t =
+          c t0 • C.program.gateFun t0 + c t1 • C.program.gateFun t1 := by
+        have huniv : (Finset.univ : Finset (Fin C.mcSize)) = {t0, t1} := by
+          ext i; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
+          have hi : i.val = 0 ∨ i.val = 1 := by omega
+          rcases hi with h0' | h1'
+          · left; exact Fin.ext h0'
+          · right; exact Fin.ext h1'
+        have hne : t0 ≠ t1 := by intro heq; have := congr_arg Fin.val heq; simp [t0, t1] at this
+        rw [huniv, Finset.sum_pair hne]
+      rw [hsum, add_assoc]
+    -- Now f = (c t1 • m1) * g0 + Q, where Q is quadratic!
+    let Q : BFun n := a + c t0 • C.program.gateFun t0 + c t1 • (l1 * r1)
+    have hQq : IsQuad Q :=
+      isQuad_add (isQuad_add (isQuad_of_isAffine ha) (isQuad_smul _ hg0_q))
+        (isQuad_smul _ (isAffine_mul_isQuad hl1 hr1))
+    have hf_split : f = (c t1 • m1) * C.program.gateFun t0 + Q := by
+      rw [hf_eq, hg1_eq]; ext x; simp [Q]; ring
+    -- Compute f2Deriv h f = f2Deriv h ((c t1 • m1) * g0) + f2Deriv h Q!
+    -- Since f2Deriv h Q is affine, polarMat (f2Deriv h f) = polarMat (f2Deriv h ((c t1 • m1) * g0))!
+    -- And (c t1 • m1) * g0 = M * L0 * R0 where M, L0, R0 are all AFFINE!
+    rcases isAffine_smul (c t1) hm1 with ⟨cm, um, hMu⟩
+    rcases hL0 with ⟨cl, ul, hLu⟩
+    rcases hR0 with ⟨cr, ur, hRu⟩
+    have hderiv_eq : f2Deriv h ((c t1 • m1) * C.program.gateFun t0) =
+        (fun x => (dotProduct um h) * (dotProduct ul x * dotProduct ur x) +
+                  (dotProduct ul h) * (dotProduct um x * dotProduct ur x) +
+                  (dotProduct ur h) * (dotProduct um x * dotProduct ul x)) +
+        (fun x =>
+          let a0 := cm + dotProduct um x
+          let b0 := cl + dotProduct ul x
+          let c0 := cr + dotProduct ur x
+          let da := dotProduct um h
+          let db := dotProduct ul h
+          let dc := dotProduct ur h
+          (da * (cl * cr + cl * dotProduct ur x + cr * dotProduct ul x) +
+           db * (cm * cr + cm * dotProduct ur x + cr * dotProduct um x) +
+           dc * (cm * cl + cm * dotProduct ul x + cl * dotProduct um x) +
+           da * db * c0 + da * dc * b0 + db * dc * a0 + da * db * dc)) := by
+      ext x
+      simp only [f2Deriv, Pi.mul_apply, Pi.add_apply, hg0_eq, hMu, hLu, hRu, dotProduct_add]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc (cm + (dotProduct um x + dotProduct um h)) *
+            ((cl + (dotProduct ul x + dotProduct ul h)) * (cr + (dotProduct ur x + dotProduct ur h))) +
+            (cm + dotProduct um x) * ((cl + dotProduct ul x) * (cr + dotProduct ur x))
+          = (dotProduct um h * (dotProduct ul x * dotProduct ur x) +
+             dotProduct ul h * (dotProduct um x * dotProduct ur x) +
+             dotProduct ur h * (dotProduct um x * dotProduct ul x)) +
+            (dotProduct um h * (cl * cr + cl * dotProduct ur x + cr * dotProduct ul x) +
+             dotProduct ul h * (cm * cr + cm * dotProduct ur x + cr * dotProduct um x) +
+             dotProduct ur h * (cm * cl + cm * dotProduct ul x + cl * dotProduct um x) +
+             dotProduct um h * dotProduct ul h * (cr + dotProduct ur x) +
+             dotProduct um h * dotProduct ur h * (cl + dotProduct ul x) +
+             dotProduct ul h * dotProduct ur h * (cm + dotProduct um x) +
+             dotProduct um h * dotProduct ul h * dotProduct ur h) +
+            2 * ((cm + dotProduct um x) * (cl + dotProduct ul x) * (cr + dotProduct ur x)) := by ring
+        _ = _ := by rw [h2, zero_mul, add_zero]
+    -- The second part is affine!
+    have hrem_aff : IsAffine (fun x : Vec n =>
+        let a0 := cm + dotProduct um x
+        let b0 := cl + dotProduct ul x
+        let c0 := cr + dotProduct ur x
+        let da := dotProduct um h
+        let db := dotProduct ul h
+        let dc := dotProduct ur h
+        (da * (cl * cr + cl * dotProduct ur x + cr * dotProduct ul x) +
+         db * (cm * cr + cm * dotProduct ur x + cr * dotProduct um x) +
+         dc * (cm * cl + cm * dotProduct ul x + cl * dotProduct um x) +
+         da * db * c0 + da * dc * b0 + db * dc * a0 + da * db * dc)) := by
+      let da := dotProduct um h
+      let db := dotProduct ul h
+      let dc := dotProduct ur h
+      refine ⟨da * cl * cr + db * cm * cr + dc * cm * cl + da * db * cr + da * dc * cl + db * dc * cm + da * db * dc,
+              (db * cr + dc * cl + db * dc) • um + (da * cr + dc * cm + da * dc) • ul + (da * cl + db * cm + da * db) • ur,
+              fun x => ?_⟩
+      simp only [add_dotProduct, smul_dotProduct, smul_eq_mul]; ring
+    let p_quad : BFun n := fun x =>
+      (dotProduct um h) * (dotProduct ul x * dotProduct ur x) +
+      (dotProduct ul h) * (dotProduct um x * dotProduct ur x) +
+      (dotProduct ur h) * (dotProduct um x * dotProduct ul x)
+    have hp_quad : IsQuad p_quad := by
+      have hlin : ∀ v : Vec n, IsAffine (fun x => dotProduct v x) := fun v => ⟨0, v, fun x => by simp⟩
+      exact isQuad_add (isQuad_add
+        (isQuad_smul _ (isAffine_mul_isQuad (hlin ul) (hlin ur)))
+        (isQuad_smul _ (isAffine_mul_isQuad (hlin um) (hlin ur))))
+        (isQuad_smul _ (isAffine_mul_isQuad (hlin um) (hlin ul)))
+    have htot_aff : IsAffine ((fun x : Vec n =>
+        let a0 := cm + dotProduct um x
+        let b0 := cl + dotProduct ul x
+        let c0 := cr + dotProduct ur x
+        let da := dotProduct um h
+        let db := dotProduct ul h
+        let dc := dotProduct ur h
+        (da * (cl * cr + cl * dotProduct ur x + cr * dotProduct ul x) +
+         db * (cm * cr + cm * dotProduct ur x + cr * dotProduct um x) +
+         dc * (cm * cl + cm * dotProduct ul x + cl * dotProduct um x) +
+         da * db * c0 + da * dc * b0 + db * dc * a0 + da * db * dc)) + f2Deriv h Q) :=
+      isAffine_add hrem_aff (isQuad_f2Deriv_isAffine hQq h)
+    have hfeq' : f2Deriv h f = p_quad + ((fun x : Vec n =>
+        let a0 := cm + dotProduct um x
+        let b0 := cl + dotProduct ul x
+        let c0 := cr + dotProduct ur x
+        let da := dotProduct um h
+        let db := dotProduct ul h
+        let dc := dotProduct ur h
+        (da * (cl * cr + cl * dotProduct ur x + cr * dotProduct ul x) +
+         db * (cm * cr + cm * dotProduct ur x + cr * dotProduct um x) +
+         dc * (cm * cl + cm * dotProduct ul x + cl * dotProduct um x) +
+         da * db * c0 + da * dc * b0 + db * dc * a0 + da * db * dc)) + f2Deriv h Q) := by
+      rw [hf_split, f2Deriv_add, hderiv_eq, add_assoc]
+    refine ⟨hfeq' ▸ isQuad_add hp_quad (isQuad_of_isAffine htot_aff), ?_⟩
+    rw [hfeq', quadRank_add_affine _ _ htot_aff]
+    have hpm : polarMat p_quad =
+        (dotProduct um h) • wedgeMat ul ur +
+        (dotProduct ul h) • wedgeMat um ur +
+        (dotProduct ur h) • wedgeMat um ul := by
+      have hm : ∀ (v₁ v₂ : Vec n), polarMat (fun x => dotProduct v₁ x * dotProduct v₂ x) = wedgeMat v₁ v₂ := by
+        intro v₁ v₂
+        have := polarMat_aff_mul 0 0 v₁ v₂
+        simpa using this
+      change polarMat ((dotProduct um h) • (fun x => dotProduct ul x * dotProduct ur x) +
+        (dotProduct ul h) • (fun x => dotProduct um x * dotProduct ur x) +
+        (dotProduct ur h) • (fun x => dotProduct um x * dotProduct ul x)) = _
+      rw [polarMat_add, polarMat_add, polarMat_smul, polarMat_smul, polarMat_smul, hm, hm, hm]
+    unfold quadRank
+    rw [hpm]
+    have hswap : (dotProduct um h) • wedgeMat ul ur + (dotProduct ul h) • wedgeMat um ur +
+        (dotProduct ur h) • wedgeMat um ul =
+        (dotProduct ur h) • wedgeMat um ul + (dotProduct ul h) • wedgeMat um ur +
+        (dotProduct um h) • wedgeMat ul ur := by abel
+    rw [hswap]
+    exact span3_wedge_rank_le_two um ul ur _ _ _
+
+/-- Immediate corollary: if `∃ h, 4 ≤ quadRank (f2Deriv h f)`, then `3 ≤ C.mcSize`. -/
+theorem mc_ge_3_of_deriv_rank_ge_4 {n : ℕ} {f : BFun n} (h : Vec n)
+    (hrk : 4 ≤ quadRank (f2Deriv h f)) (C : MCCircuit n 1) (hC : C.computes (fun _ => f)) :
+    3 ≤ C.mcSize := by
+  by_contra hlt
+  have hle : C.mcSize ≤ 2 := by omega
+  have h2 := (mc2_deriv_rank_le_two C hC hle h).2
+  omega
+
+/-- **Prefix Kernel Theorem (`exists_prefix_kernel`):**
+For any `MCProgram n g` and `s ≤ g`, there is a subspace `K ≤ Vec n` of codimension `≤ 2s`
+(`n ≤ finrank K + 2s`) on which all prefix gates `< s` are invariant. -/
+theorem exists_prefix_kernel {n g : ℕ} (P : MCProgram n g) :
+    ∀ s : ℕ, s ≤ g →
+      ∃ K : Submodule (ZMod 2) (Vec n),
+        n ≤ Module.finrank (ZMod 2) K + 2 * s ∧
+        ∀ t : Fin g, t.val < s → ∀ h ∈ K, Invariant (P.gateFun t) h := by
+  intro s
+  induction s with
+  | zero =>
+    intro _
+    refine ⟨⊤, ?_, fun t ht => (Nat.not_lt_zero _ ht).elim⟩
+    rw [finrank_top, Module.finrank_fin_fun]; omega
+  | succ s ih =>
+    intro hs
+    rcases ih (by omega) with ⟨K, hKdim, hKinv⟩
+    let ts : Fin g := ⟨s, hs⟩
+    -- Express gateLhs ts and gateRhs ts as affine + linear comb of gates < s!
+    have hl_mem := gateLhs_mem_wireSpan P ts
+    have hr_mem := gateRhs_mem_wireSpan P ts
+    rw [wireSpan_mem_iff_exists_comb] at hl_mem hr_mem
+    rcases hl_mem with ⟨al, cl, ⟨cal, ul, hlu⟩, hcl, hLeq⟩
+    rcases hr_mem with ⟨ar, cr, ⟨car, ur, hru⟩, hcr, hReq⟩
+    let φL : K →ₗ[ZMod 2] ZMod 2 :=
+      { toFun := fun v => dotProduct ul v.1
+        map_add' := fun x y => dotProduct_add ul x.1 y.1
+        map_smul' := fun r x => by simp [dotProduct_smul] }
+    let φR : K →ₗ[ZMod 2] ZMod 2 :=
+      { toFun := fun v => dotProduct ur v.1
+        map_add' := fun x y => dotProduct_add ur x.1 y.1
+        map_smul' := fun r x => by simp [dotProduct_smul] }
+    let φ : K →ₗ[ZMod 2] (ZMod 2 × ZMod 2) := φL.prod φR
+    let K' : Submodule (ZMod 2) (Vec n) := (LinearMap.ker φ).map K.subtype
+    have hK'le : K' ≤ K := Submodule.map_subtype_le K (LinearMap.ker φ)
+    have hfinK' : Module.finrank (ZMod 2) K' = Module.finrank (ZMod 2) (LinearMap.ker φ) :=
+      Submodule.finrank_map_subtype_eq K (LinearMap.ker φ)
+    have hrank_null := LinearMap.finrank_range_add_finrank_ker φ
+    have hrg_le : Module.finrank (ZMod 2) (LinearMap.range φ) ≤ 2 := by
+      calc Module.finrank (ZMod 2) (LinearMap.range φ)
+          ≤ Module.finrank (ZMod 2) (ZMod 2 × ZMod 2) := Submodule.finrank_le _
+        _ = 2 := by rw [Module.finrank_prod, Module.finrank_self]
+    refine ⟨K', by rw [hfinK']; omega, fun t ht h hh => ?_⟩
+    rcases Submodule.mem_map.mp hh with ⟨⟨v, hvK⟩, hvker, rfl⟩
+    have hvL : dotProduct ul v = 0 := by
+      have := congr_arg Prod.fst (LinearMap.mem_ker.mp hvker); exact this
+    have hvR : dotProduct ur v = 0 := by
+      have := congr_arg Prod.snd (LinearMap.mem_ker.mp hvker); exact this
+    by_cases hlt : t.val < s
+    · exact hKinv t hlt v hvK
+    · have hteq : t = ts := Fin.ext (show t.val = s by omega)
+      rw [hteq, P.gateFun_eq_mul ts]
+      have hsum_inv : ∀ (c : Fin g → ZMod 2), (∀ i : Fin g, s ≤ i.val → c i = 0) →
+          Invariant (∑ i : Fin g, c i • P.gateFun i) v := by
+        intro c hc x
+        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+        refine Finset.sum_congr rfl fun i _ => ?_
+        by_cases hi : i.val < s
+        · rw [hKinv i hi v hvK x]
+        · rw [hc i (by omega), zero_mul, zero_mul]
+      have hLinv : Invariant (P.gateLhs ts) v := by
+        rw [hLeq]
+        exact invariant_add (fun x => by simp [hlu, dotProduct_add, hvL]) (hsum_inv cl hcl)
+      have hRinv : Invariant (P.gateRhs ts) v := by
+        rw [hReq]
+        exact invariant_add (fun x => by simp [hru, dotProduct_add, hvR]) (hsum_inv cr hcr)
+      exact invariant_mul hLinv hRinv
+
+/-- Any subspace `K ≤ Vec n` of `finrank ≥ 2` contains two distinct nonzero vectors `h₁ ≠ h₂`. -/
+lemma exists_indep_pair_of_finrank_ge_2 {n : ℕ} (K : Submodule (ZMod 2) (Vec n))
+    (hK : 2 ≤ Module.finrank (ZMod 2) K) :
+    ∃ h₁ h₂ : Vec n, h₁ ∈ K ∧ h₂ ∈ K ∧ h₁ ≠ 0 ∧ h₂ ≠ 0 ∧ h₁ ≠ h₂ := by
+  have h1 : ∃ v₁ : K, v₁ ≠ 0 := by
+    by_contra h; push Not at h
+    have hbot : K = ⊥ := by
+      ext x; simp only [Submodule.mem_bot]
+      exact ⟨fun hx => congr_arg Subtype.val (h ⟨x, hx⟩), fun hx => hx ▸ K.zero_mem⟩
+    rw [hbot, finrank_bot] at hK; omega
+  rcases h1 with ⟨v₁, hv1⟩
+  have h2 : ∃ v₂ : K, v₂ ≠ 0 ∧ v₂ ≠ v₁ := by
+    by_contra h; push Not at h
+    have hle : (⊤ : Submodule (ZMod 2) K) ≤ Submodule.span (ZMod 2) ({v₁} : Set K) := by
+      intro x _
+      by_cases hx0 : x = 0
+      · rw [hx0]; exact Submodule.zero_mem _
+      · have hxeq : x = v₁ := h x hx0
+        rw [hxeq]; exact Submodule.subset_span (Set.mem_singleton v₁)
+    have htop := Submodule.finrank_mono hle
+    rw [finrank_top] at htop
+    have hsp : Module.finrank (ZMod 2) (Submodule.span (ZMod 2) ({v₁} : Set K)) ≤ 1 := by
+      have hset : ({v₁} : Set K) = ↑({v₁} : Finset K) := by simp
+      rw [hset]
+      exact le_trans (finrank_span_le_card _) (by simp)
+    omega
+  rcases h2 with ⟨v₂, hv2, hne⟩
+  exact ⟨v₁.1, v₂.1, v₁.2, v₂.2, fun h => hv1 (Subtype.ext h), fun h => hv2 (Subtype.ext h),
+    fun h => hne (Subtype.ext h).symm⟩
+
+/-- **Linear-Structure Half-Dimension Lower Bound:** If `HasNoLinStruct f`, then `n ≤ 2 * C.mcSize`. -/
+theorem mcSize_ge_half_of_noLinStruct {n : ℕ} {f : BFun n} (hno : HasNoLinStruct f)
+    (C : MCCircuit n 1) (hC : C.computes (fun _ => f)) : n ≤ 2 * C.mcSize := by
+  by_contra hlt
+  rcases exists_prefix_kernel C.program C.mcSize le_rfl with ⟨K, hKdim, hKinv⟩
+  have hKpos : 1 ≤ Module.finrank (ZMod 2) K := by omega
+  have hex : ∃ h : Vec n, h ∈ K ∧ h ≠ 0 := by
+    by_contra h; push Not at h
+    have hbot : K = ⊥ := by
+      ext x; simp only [Submodule.mem_bot]
+      exact ⟨fun hx => h x hx, fun hx => hx ▸ K.zero_mem⟩
+    rw [hbot, finrank_bot] at hKpos; omega
+  rcases hex with ⟨h, hhK, hhne⟩
+  have hf_mem : f ∈ wireSpan C.program C.mcSize := by
+    have hcomp : f = fun x => (C.outputs 0).eval (C.program.allWires x) :=
+      funext fun x => (hC x 0).symm
+    rw [hcomp]; exact affine_eval_mem_wireSpan C.program (C.outputs 0)
+  rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h hhK) hf_mem with ⟨c, hc⟩
+  exact hno h hhne (hc ▸ isAffine_const c)
+
+/-- **6-Variable `MC ≤ 3` Obstruction (`mc3_6var_obstruction`):**
+Every 6-variable cubic Boolean function with `HasNoLinStruct f` and `MC(f) ≤ 3` MUST admit a
+2-plane `P = {0, h₁, h₂, h₁+h₂}` with:
+1. `∀ x, f2Deriv h₂ (f2Deriv h₁ f) x = 1`,
+2. `min(quadRank D_{h₁}, quadRank D_{h₂}, quadRank D_{h₁+h₂}) ≤ 2` and all three `≤ 4`,
+3. `∃ c₁ c₂, IsQuad (fun x => f x + (f2Deriv h₁ f x + c₁) * (f2Deriv h₂ f x + c₂))`. -/
+theorem mc3_6var_obstruction {f : BFun 6} (hcub : IsCubic f) (hno : HasNoLinStruct f)
+    (C : MCCircuit 6 1) (hC : C.computes (fun _ => f)) (hsz : C.mcSize ≤ 3) :
+    ∃ h₁ h₂ : Vec 6, h₁ ≠ 0 ∧ h₂ ≠ 0 ∧ h₁ ≠ h₂ ∧
+      (∀ x, f2Deriv h₂ (f2Deriv h₁ f) x = 1) ∧
+      (quadRank (f2Deriv h₁ f) ≤ 2 ∨ quadRank (f2Deriv h₂ f) ≤ 2 ∨ quadRank (f2Deriv (h₁ + h₂) f) ≤ 2) ∧
+      quadRank (f2Deriv h₁ f) ≤ 4 ∧ quadRank (f2Deriv h₂ f) ≤ 4 ∧ quadRank (f2Deriv (h₁ + h₂) f) ≤ 4 ∧
+      ∃ c₁ c₂ : ZMod 2, IsQuad (fun x => f x + (f2Deriv h₁ f x + c₁) * (f2Deriv h₂ f x + c₂)) := by
+  have hge3 : 3 ≤ C.mcSize := by have := mcSize_ge_half_of_noLinStruct hno C hC; omega
+  have hsz3 : C.mcSize = 3 := by omega
+  rcases exists_prefix_kernel C.program 2 (by omega) with ⟨K, hKdim, hKinv⟩
+  rcases exists_indep_pair_of_finrank_ge_2 K (by omega) with ⟨u₁, u₂, hu1K, hu2K, hu1ne, hu2ne, hu12ne⟩
+  have hf_mem : f ∈ wireSpan C.program 3 := by
+    have hcomp : f = fun x => (C.outputs 0).eval (C.program.allWires x) :=
+      funext fun x => (hC x 0).symm
+    rw [hcomp, ← hsz3]; exact affine_eval_mem_wireSpan C.program (C.outputs 0)
+  let t0 : Fin C.mcSize := ⟨0, by omega⟩
+  let t1 : Fin C.mcSize := ⟨1, by omega⟩
+  let t2 : Fin C.mcSize := ⟨2, by omega⟩
+  have hws3 : ∀ g ∈ wireSpan C.program 3, ∃ q ∈ wireSpan C.program 2, ∃ α : ZMod 2,
+      g = q + α • C.program.gateFun t2 := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a, c, ha, _, rfl⟩
+    refine ⟨a + c t0 • C.program.gateFun t0 + c t1 • C.program.gateFun t1, ?_, c t2, ?_⟩
+    · refine Submodule.add_mem _ (Submodule.add_mem _ (Submodule.mem_sup_left ha) ?_) ?_
+      · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨t0, by simp [t0], rfl⟩))
+      · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨t1, by simp [t1], rfl⟩))
+    · have huniv : (Finset.univ : Finset (Fin C.mcSize)) = {t0, t1, t2} := by
+        ext i; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
+        have hi : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 := by omega
+        rcases hi with h0 | h1 | h2
+        · left; exact Fin.ext h0
+        · right; left; exact Fin.ext h1
+        · right; right; exact Fin.ext h2
+      have h01 : t0 ≠ t1 := by intro h; have := congr_arg Fin.val h; simp [t0, t1] at this
+      have h02 : t0 ≠ t2 := by intro h; have := congr_arg Fin.val h; simp [t0, t2] at this
+      have h12 : t1 ≠ t2 := by intro h; have := congr_arg Fin.val h; simp [t1, t2] at this
+      rw [huniv, Finset.sum_insert (by simp [h01, h02]), Finset.sum_pair h12]; abel
+  rcases hws3 f hf_mem with ⟨Q₀, hQ₀, α, hfeq⟩
+  set L₂ := C.program.gateLhs t2
+  set R₂ := C.program.gateRhs t2
+  have hL₂ : L₂ ∈ wireSpan C.program 2 := gateLhs_mem_wireSpan C.program t2
+  have hR₂ : R₂ ∈ wireSpan C.program 2 := gateRhs_mem_wireSpan C.program t2
+  have hg2 : C.program.gateFun t2 = L₂ * R₂ := C.program.gateFun_eq_mul t2
+  have hα : α = 1 := by
+    rcases zmod2_eq_zero_or_one α with rfl | rfl
+    · exfalso
+      have hf2 : f ∈ wireSpan C.program 2 := by simpa [hfeq] using hQ₀
+      rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht u₁ hu1K) hf2 with ⟨c, hc⟩
+      exact hno u₁ hu1ne (hc ▸ isAffine_const c)
+    · rfl
+  rw [hα, one_smul, hg2] at hfeq
+  -- For any h ∈ K, f2Deriv h L₂, R₂, Q₀ are constants!
+  have hderiv_K : ∀ h ∈ K, ∃ a b r : ZMod 2,
+      (f2Deriv h L₂ = fun _ => a) ∧ (f2Deriv h R₂ = fun _ => b) ∧ (f2Deriv h Q₀ = fun _ => r) := by
+    intro h hh
+    rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h hh) hL₂ with ⟨a, ha⟩
+    rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h hh) hR₂ with ⟨b, hb⟩
+    rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h hh) hQ₀ with ⟨r, hr⟩
+    exact ⟨a, b, r, ha, hb, hr⟩
+  rcases hderiv_K u₁ hu1K with ⟨a₁, b₁, r₁, ha₁, hb₁, hr₁⟩
+  rcases hderiv_K u₂ hu2K with ⟨a₂, b₂, r₂, ha₂, hb₂, hr₂⟩
+  have hderiv_formula : ∀ (h : Vec 6) (a b r : ZMod 2),
+      (f2Deriv h L₂ = fun _ => a) → (f2Deriv h R₂ = fun _ => b) → (f2Deriv h Q₀ = fun _ => r) →
+      ∀ x, f2Deriv h f x = a * R₂ x + b * L₂ x + (r + a * b) := by
+    intro h a b r ha hb hr x
+    rw [hfeq, f2Deriv_add, Pi.add_apply, f2Deriv_mul, ha, hb, hr]
+    ring
+  -- Check that (a₁, b₁) and (a₂, b₂) are linearly independent over F2!
+  have hdet : a₁ * b₂ + b₁ * a₂ = 1 := by
+    by_contra hne
+    have h0 : a₁ * b₂ + b₁ * a₂ = 0 := by
+      rcases zmod2_eq_zero_or_one (a₁ * b₂ + b₁ * a₂) with h | h; exact h; exact (hne h).elim
+    have hkill : ∃ h ∈ K, h ≠ 0 ∧ f2Deriv h L₂ = 0 ∧ f2Deriv h R₂ = 0 := by
+      rcases zmod2_eq_zero_or_one a₁ with rfl | rfl <;>
+      rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
+      rcases zmod2_eq_zero_or_one a₂ with rfl | rfl <;>
+      rcases zmod2_eq_zero_or_one b₂ with rfl | rfl
+      all_goals try (exfalso; revert h0; decide)
+      · exact ⟨u₁, hu1K, hu1ne, ha₁, hb₁⟩
+      · exact ⟨u₁, hu1K, hu1ne, ha₁, hb₁⟩
+      · exact ⟨u₁, hu1K, hu1ne, ha₁, hb₁⟩
+      · exact ⟨u₁, hu1K, hu1ne, ha₁, hb₁⟩
+      · exact ⟨u₂, hu2K, hu2ne, ha₂, hb₂⟩
+      · refine ⟨u₁ + u₂, K.add_mem hu1K hu2K, ?_, ?_, ?_⟩
+        · intro h; apply hu12ne
+          calc u₁ = u₁ + (u₂ + u₂) := by rw [vec_add_self, add_zero]
+            _ = (u₁ + u₂) + u₂ := by rw [add_assoc]
+            _ = u₂ := by rw [h, zero_add]
+        · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv]
+        · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv, zmod2_add_self]
+      · exact ⟨u₂, hu2K, hu2ne, ha₂, hb₂⟩
+      · refine ⟨u₁ + u₂, K.add_mem hu1K hu2K, ?_, ?_, ?_⟩
+        · intro h; apply hu12ne
+          calc u₁ = u₁ + (u₂ + u₂) := by rw [vec_add_self, add_zero]
+            _ = (u₁ + u₂) + u₂ := by rw [add_assoc]
+            _ = u₂ := by rw [h, zero_add]
+        · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv, zmod2_add_self]
+        · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv]
+      · exact ⟨u₂, hu2K, hu2ne, ha₂, hb₂⟩
+      · refine ⟨u₁ + u₂, K.add_mem hu1K hu2K, ?_, ?_, ?_⟩
+        · intro h; apply hu12ne
+          calc u₁ = u₁ + (u₂ + u₂) := by rw [vec_add_self, add_zero]
+            _ = (u₁ + u₂) + u₂ := by rw [add_assoc]
+            _ = u₂ := by rw [h, zero_add]
+        · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv, zmod2_add_self]
+        · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv, zmod2_add_self]
+    rcases hkill with ⟨h, hhK, hhne, hL0, hR0⟩
+    rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h hhK) hQ₀ with ⟨r, hr⟩
+    have hfh : f2Deriv h f = fun _ => r := funext fun x => by
+      have := hderiv_formula h 0 0 r hL0 hR0 hr x; simpa using this
+    exact hno h hhne (hfh ▸ isAffine_const r)
+  -- Find basis (h₁, h₂) of span(u₁, u₂) with (D_{h₁} L₂, D_{h₁} R₂) = (1, 0) and (D_{h₂} L₂, D_{h₂} R₂) = (0, 1)!
+  let h₁ : Vec 6 := b₂ • u₁ + b₁ • u₂
+  let h₂ : Vec 6 := a₂ • u₁ + a₁ • u₂
+  have hh1K : h₁ ∈ K := K.add_mem (K.smul_mem _ hu1K) (K.smul_mem _ hu2K)
+  have hh2K : h₂ ∈ K := K.add_mem (K.smul_mem _ hu1K) (K.smul_mem _ hu2K)
+  have hlin_comb : ∀ (p q : ZMod 2) (g : BFun 6) (c₁ c₂ : ZMod 2),
+      (f2Deriv u₁ g = fun _ => c₁) → (f2Deriv u₂ g = fun _ => c₂) →
+      f2Deriv (p • u₁ + q • u₂) g = fun _ => p * c₁ + q * c₂ := by
+    intro p q g c₁ c₂ h1 h2
+    rcases zmod2_eq_zero_or_one p with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one q with rfl | rfl
+    · ext x; simp [f2Deriv_zero_dir]
+    · simp [h2]
+    · simp [h1]
+    · ext x; simp only [one_smul, one_mul, f2Deriv_add_dir, h1, h2]
+      have : f2Deriv u₁ (fun _ : Vec 6 => c₂) x = 0 := by simp [f2Deriv_const]
+      rw [this, add_zero]
+  have h1L : f2Deriv h₁ L₂ = fun _ => 1 := by
+    have := hlin_comb b₂ b₁ L₂ a₁ a₂ ha₁ ha₂
+    have heq : b₂ * a₁ + b₁ * a₂ = 1 := by rw [mul_comm b₂ a₁]; exact hdet
+    simpa [h₁, heq] using this
+  have h1R : f2Deriv h₁ R₂ = fun _ => 0 := by
+    have := hlin_comb b₂ b₁ R₂ b₁ b₂ hb₁ hb₂
+    have heq : b₂ * b₁ + b₁ * b₂ = 0 := by rw [mul_comm b₂ b₁, zmod2_add_self]
+    simpa [h₁, heq] using this
+  have h2L : f2Deriv h₂ L₂ = fun _ => 0 := by
+    have := hlin_comb a₂ a₁ L₂ a₁ a₂ ha₁ ha₂
+    have heq : a₂ * a₁ + a₁ * a₂ = 0 := by rw [mul_comm a₂ a₁, zmod2_add_self]
+    simpa [h₂, heq] using this
+  have h2R : f2Deriv h₂ R₂ = fun _ => 1 := by
+    have := hlin_comb a₂ a₁ R₂ b₁ b₂ hb₁ hb₂
+    have heq : a₂ * b₁ + a₁ * b₂ = 1 := by rw [add_comm, mul_comm a₂ b₁]; exact hdet
+    simpa [h₂, heq] using this
+  have hh1ne : h₁ ≠ 0 := by
+    intro h0; rw [h0, f2Deriv_zero_dir] at h1L
+    exact one_ne_zero (congr_fun h1L 0).symm
+  have hh2ne : h₂ ≠ 0 := by
+    intro h0; rw [h0, f2Deriv_zero_dir] at h2R
+    exact one_ne_zero (congr_fun h2R 0).symm
+  have hh12ne : h₁ ≠ h₂ := by
+    intro heq; rw [heq, h2L] at h1L
+    exact one_ne_zero (congr_fun h1L 0).symm
+  rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h₁ hh1K) hQ₀ with ⟨c₁, hc₁⟩
+  rcases invariant_wireSpan_deriv_const (fun t ht => hKinv t ht h₂ hh2K) hQ₀ with ⟨c₂, hc₂⟩
+  have hDf1 : ∀ x, f2Deriv h₁ f x = R₂ x + c₁ := fun x => by
+    have := hderiv_formula h₁ 1 0 c₁ h1L h1R hc₁ x; simpa using this
+  have hDf2 : ∀ x, f2Deriv h₂ f x = L₂ x + c₂ := fun x => by
+    have := hderiv_formula h₂ 0 1 c₂ h2L h2R hc₂ x; simpa using this
+  have hD12 : ∀ x, f2Deriv h₂ (f2Deriv h₁ f) x = 1 := by
+    intro x
+    have hEq : f2Deriv h₁ f = fun y => R₂ y + c₁ := funext hDf1
+    rw [hEq]
+    change (R₂ (x + h₂) + c₁) + (R₂ x + c₁) = 1
+    have hR := congr_fun h2R x
+    simp only [f2Deriv] at hR
+    calc (R₂ (x + h₂) + c₁) + (R₂ x + c₁) = (R₂ (x + h₂) + R₂ x) + (c₁ + c₁) := by ring
+      _ = 1 + 0 := by rw [hR, zmod2_add_self]
+      _ = 1 := add_zero 1
+  -- Since f is cubic, D_{h₁} f = R₂ + c₁ and D_{h₂} f = L₂ + c₂ are BOTH quadratic!
+  have hR2q : IsQuad R₂ := by
+    have hEq : R₂ = f2Deriv h₁ f + (fun _ => c₁) := by
+      ext x; rw [Pi.add_apply, hDf1 x]; calc R₂ x = R₂ x + (c₁ + c₁) := by rw [zmod2_add_self, add_zero]
+        _ = R₂ x + c₁ + c₁ := by ring
+    rw [hEq]; exact isQuad_add (hcub h₁) (isQuad_const c₁)
+  have hL2q : IsQuad L₂ := by
+    have hEq : L₂ = f2Deriv h₂ f + (fun _ => c₂) := by
+      ext x; rw [Pi.add_apply, hDf2 x]; calc L₂ x = L₂ x + (c₂ + c₂) := by rw [zmod2_add_self, add_zero]
+        _ = L₂ x + c₂ + c₂ := by ring
+    rw [hEq]; exact isQuad_add (hcub h₂) (isQuad_const c₂)
+  -- Express wireSpan C.program 2 elements as a + α₀ g₀ + α₁ g₁!
+  have hwa0 : ∀ g ∈ wireSpan C.program 0, IsAffine g := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    have : ∑ i : Fin C.mcSize, c' i • C.program.gateFun i = 0 :=
+      Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+    rw [this, add_zero]; exact ha'
+  have hg0_q : IsQuad (C.program.gateFun t0) := by
+    rw [C.program.gateFun_eq_mul t0]
+    exact isAffine_mul_isQuad (hwa0 _ (gateLhs_mem_wireSpan C.program t0))
+      (hwa0 _ (gateRhs_mem_wireSpan C.program t0))
+  have hg0_rk : quadRank (C.program.gateFun t0) ≤ 2 := by
+    rw [C.program.gateFun_eq_mul t0]
+    exact quadRank_aff_mul_le_two (hwa0 _ (gateLhs_mem_wireSpan C.program t0))
+      (hwa0 _ (gateRhs_mem_wireSpan C.program t0))
+  have hws2 : ∀ g ∈ wireSpan C.program 2, ∃ (a' : BFun 6) (b₀ b₁ : ZMod 2),
+      IsAffine a' ∧ g = a' + b₀ • C.program.gateFun t0 + b₁ • C.program.gateFun t1 := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    refine ⟨a', c' t0, c' t1, ha', ?_⟩
+    have huniv : (Finset.univ : Finset (Fin C.mcSize)) = {t0, t1, t2} := by
+      ext i; simp only [Finset.mem_univ, Finset.mem_insert, Finset.mem_singleton, true_iff]
+      have hi : i.val = 0 ∨ i.val = 1 ∨ i.val = 2 := by omega
+      rcases hi with h0 | h1 | h2
+      · left; exact Fin.ext h0
+      · right; left; exact Fin.ext h1
+      · right; right; exact Fin.ext h2
+    have h01 : t0 ≠ t1 := by intro h; have := congr_arg Fin.val h; simp [t0, t1] at this
+    have h02 : t0 ≠ t2 := by intro h; have := congr_arg Fin.val h; simp [t0, t2] at this
+    have h12 : t1 ≠ t2 := by intro h; have := congr_arg Fin.val h; simp [t1, t2] at this
+    rw [huniv, Finset.sum_insert (by simp [h01, h02]), Finset.sum_pair h12, hc' t2 (by simp [t2]),
+      zero_smul, add_zero, add_assoc]
+  rcases hws2 R₂ hR₂ with ⟨aR, r₀, r₁', haR, hR₂eq⟩
+  rcases hws2 L₂ hL₂ with ⟨aL, l₀, l₁', haL, hL₂eq⟩
+  -- Key: g₁ MUST be quadratic! Otherwise r₁' = l₁' = 0, so R₂, L₂ ∈ span(aff, g₀), contradicting HasNoLinStruct!
+  have hg1_q : IsQuad (C.program.gateFun t1) := by
+    by_contra hnq
+    have hr10 : r₁' = 0 := by
+      rcases zmod2_eq_zero_or_one r₁' with h | h; exact h
+      exfalso; apply hnq
+      have heq : C.program.gateFun t1 = R₂ + (aR + r₀ • C.program.gateFun t0) := by
+        rw [hR₂eq, h, one_smul]; ext x; simp only [Pi.add_apply]
+        calc C.program.gateFun t1 x
+            = (aR x + (r₀ • C.program.gateFun t0) x + C.program.gateFun t1 x) +
+              (aR x + (r₀ • C.program.gateFun t0) x) := by
+                have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+                calc C.program.gateFun t1 x
+                    = C.program.gateFun t1 x + 2 * (aR x + (r₀ • C.program.gateFun t0) x) := by rw [h2, zero_mul, add_zero]
+                  _ = _ := by ring
+          _ = _ := rfl
+      rw [heq]
+      exact isQuad_add hR2q (isQuad_add (isQuad_of_isAffine haR) (isQuad_smul _ hg0_q))
+    have hl10 : l₁' = 0 := by
+      rcases zmod2_eq_zero_or_one l₁' with h | h; exact h
+      exfalso; apply hnq
+      have heq : C.program.gateFun t1 = L₂ + (aL + l₀ • C.program.gateFun t0) := by
+        rw [hL₂eq, h, one_smul]; ext x; simp only [Pi.add_apply]
+        have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+        calc C.program.gateFun t1 x
+            = C.program.gateFun t1 x + 2 * (aL x + (l₀ • C.program.gateFun t0) x) := by rw [h2, zero_mul, add_zero]
+          _ = _ := by ring
+      rw [heq]
+      exact isQuad_add hL2q (isQuad_add (isQuad_of_isAffine haL) (isQuad_smul _ hg0_q))
+    -- Now R₂ = aR + r₀ g₀ and L₂ = aL + l₀ g₀, so one of D_{h₁}, D_{h₂}, D_{h₁+h₂} is affine!
+    rcases zmod2_eq_zero_or_one r₀ with hr0 | hr0
+    · apply hno h₁ hh1ne
+      have heq : f2Deriv h₁ f = aR + fun _ => c₁ := by
+        ext x; rw [hDf1, hR₂eq, hr0, hr10]; simp
+      rw [heq]; exact isAffine_add haR (isAffine_const c₁)
+    · rcases zmod2_eq_zero_or_one l₀ with hl0 | hl0
+      · apply hno h₂ hh2ne
+        have heq : f2Deriv h₂ f = aL + fun _ => c₂ := by
+          ext x; rw [hDf2, hL₂eq, hl0, hl10]; simp
+        rw [heq]; exact isAffine_add haL (isAffine_const c₂)
+      · have hh12 : h₁ + h₂ ≠ 0 := by
+          intro h; apply hh12ne
+          calc h₁ = h₁ + (h₂ + h₂) := by rw [vec_add_self, add_zero]
+            _ = (h₁ + h₂) + h₂ := (add_assoc h₁ h₂ h₂).symm
+            _ = h₂ := by rw [h, zero_add]
+        apply hno (h₁ + h₂) hh12
+        have heq : f2Deriv (h₁ + h₂) f = aR + aL + fun _ => (c₁ + c₂ + 1) := by
+          ext x; rw [f2Deriv_add_dir, f2Deriv_comm h₁ h₂, hDf1, hDf2, hD12, hR₂eq, hL₂eq, hr0, hl0, hr10, hl10]
+          simp only [Pi.add_apply, one_smul, zero_smul, Pi.zero_apply, add_zero]
+          have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+          calc aR x + C.program.gateFun t0 x + c₁ + (aL x + C.program.gateFun t0 x + c₂) + 1
+              = aR x + aL x + (c₁ + c₂ + 1) + 2 * C.program.gateFun t0 x := by ring
+            _ = _ := by rw [h2, zero_mul, add_zero]
+        rw [heq]; exact isAffine_add (isAffine_add haR haL) (isAffine_const _)
+  -- Now BOTH g₀ and g₁ are quadratic! By deg2_product_polar_rank_le_2, g₁' = g₁ + d • g₀ has quadRank ≤ 2!
+  have hg1_rk_adj : ∃ d : ZMod 2, quadRank (C.program.gateFun t1 + d • C.program.gateFun t0) ≤ 2 := by
+    have hwa1 : ∀ g ∈ wireSpan C.program 1, ∃ (a' : BFun 6) (d : ZMod 2), IsAffine a' ∧
+        g = a' + d • C.program.gateFun t0 := by
+      intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+      rcases hg with ⟨a', c', ha', hc', rfl⟩
+      refine ⟨a', c' t0, ha', ?_⟩
+      congr 1; rw [Finset.sum_eq_single t0]
+      · intro i _ hne
+        have hi : 1 ≤ i.val := by have : i.val ≠ 0 := fun h0 => hne (Fin.ext h0); omega
+        rw [hc' i hi, zero_smul]
+      · intro h'; exact (h' (Finset.mem_univ _)).elim
+    rcases hwa1 _ (gateLhs_mem_wireSpan C.program t1) with ⟨a1, d1, ha1, hL1⟩
+    rcases hwa1 _ (gateRhs_mem_wireSpan C.program t1) with ⟨b1, d2, hb1, hR1⟩
+    have hL1q : IsQuad (C.program.gateLhs t1) := hL1 ▸ isQuad_add (isQuad_of_isAffine ha1) (isQuad_smul _ hg0_q)
+    have hR1q : IsQuad (C.program.gateRhs t1) := hR1 ▸ isQuad_add (isQuad_of_isAffine hb1) (isQuad_smul _ hg0_q)
+    have hmulq : IsQuad (C.program.gateLhs t1 * C.program.gateRhs t1) :=
+      (C.program.gateFun_eq_mul t1) ▸ hg1_q
+    rcases deg2_product_polar_rank_le_2 hL1q hR1q hmulq with ⟨p, q, hpq⟩
+    refine ⟨p * d1 + q * d2, ?_⟩
+    have heq : C.program.gateLhs t1 * C.program.gateRhs t1 +
+        p • C.program.gateLhs t1 + q • C.program.gateRhs t1 =
+        (C.program.gateFun t1 + (p * d1 + q * d2) • C.program.gateFun t0) + (p • a1 + q • b1) := by
+      rw [C.program.gateFun_eq_mul t1, hL1, hR1]; ext x; simp; ring
+    rw [heq, quadRank_add_affine _ _ (isAffine_add (isAffine_smul _ ha1) (isAffine_smul _ hb1))] at hpq
+    exact hpq
+  rcases hg1_rk_adj with ⟨d_adj, hg1'_rk⟩
+  let g1' : BFun 6 := C.program.gateFun t1 + d_adj • C.program.gateFun t0
+  -- All three polarMats lie in span(g₀, g1')!
+  have hQ₀q : IsQuad Q₀ := by
+    rcases hws2 Q₀ hQ₀ with ⟨aQ, q0, q1, haQ, rfl⟩
+    exact isQuad_add (isQuad_add (isQuad_of_isAffine haQ) (isQuad_smul _ hg0_q)) (isQuad_smul _ hg1_q)
+  have hquad_rem : IsQuad (fun x => f x + (f2Deriv h₁ f x + c₁) * (f2Deriv h₂ f x + c₂)) := by
+    have heq : (fun x => f x + (f2Deriv h₁ f x + c₁) * (f2Deriv h₂ f x + c₂)) = Q₀ := by
+      ext x
+      rw [hDf1 x, hDf2 x, hfeq, Pi.add_apply, Pi.mul_apply]
+      have hc1 : R₂ x + c₁ + c₁ = R₂ x := by rw [add_assoc, zmod2_add_self, add_zero]
+      have hc2 : L₂ x + c₂ + c₂ = L₂ x := by rw [add_assoc, zmod2_add_self, add_zero]
+      rw [hc1, hc2, mul_comm (R₂ x) (L₂ x), add_assoc, zmod2_add_self, add_zero]
+    rw [heq]; exact hQ₀q
+  have hrk_comb : ∀ (e₀ e₁ : ZMod 2),
+      quadRank (e₀ • C.program.gateFun t0 + e₁ • g1') ≤ 4 := fun e₀ e₁ =>
+    le_trans (quadRank_add_le _ _)
+      (Nat.add_le_add (le_trans (quadRank_smul_le _ _) hg0_rk) (le_trans (quadRank_smul_le _ _) hg1'_rk))
+  have hD1_eq : ∃ e₀ e₁ : ZMod 2, ∃ aff : BFun 6, IsAffine aff ∧
+      f2Deriv h₁ f = e₀ • C.program.gateFun t0 + e₁ • g1' + aff := by
+    refine ⟨r₀ + r₁' * d_adj, r₁', aR + fun _ => c₁, isAffine_add haR (isAffine_const c₁), ?_⟩
+    ext x; rw [hDf1 x, hR₂eq]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, g1']
+    have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+    calc aR x + r₀ * C.program.gateFun t0 x + r₁' * C.program.gateFun t1 x + c₁
+        = aR x + r₀ * C.program.gateFun t0 x + r₁' * C.program.gateFun t1 x + c₁ +
+          2 * (r₁' * d_adj * C.program.gateFun t0 x) := by rw [h2, zero_mul, add_zero]
+      _ = (r₀ + r₁' * d_adj) * C.program.gateFun t0 x +
+          r₁' * (C.program.gateFun t1 x + d_adj * C.program.gateFun t0 x) + (aR x + c₁) := by ring
+  have hD2_eq : ∃ e₀ e₁ : ZMod 2, ∃ aff : BFun 6, IsAffine aff ∧
+      f2Deriv h₂ f = e₀ • C.program.gateFun t0 + e₁ • g1' + aff := by
+    refine ⟨l₀ + l₁' * d_adj, l₁', aL + fun _ => c₂, isAffine_add haL (isAffine_const c₂), ?_⟩
+    ext x; rw [hDf2 x, hL₂eq]
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, g1']
+    have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+    calc aL x + l₀ * C.program.gateFun t0 x + l₁' * C.program.gateFun t1 x + c₂
+        = aL x + l₀ * C.program.gateFun t0 x + l₁' * C.program.gateFun t1 x + c₂ +
+          2 * (l₁' * d_adj * C.program.gateFun t0 x) := by rw [h2, zero_mul, add_zero]
+      _ = (l₀ + l₁' * d_adj) * C.program.gateFun t0 x +
+          l₁' * (C.program.gateFun t1 x + d_adj * C.program.gateFun t0 x) + (aL x + c₂) := by ring
+  rcases hD1_eq with ⟨u₀, u₁', aff1, haff1, hD1⟩
+  rcases hD2_eq with ⟨v₀, v₁', aff2, haff2, hD2⟩
+  have hD3 : f2Deriv (h₁ + h₂) f = (u₀ + v₀) • C.program.gateFun t0 + (u₁' + v₁') • g1' +
+      (aff1 + aff2 + fun _ => 1) := by
+    ext x; rw [f2Deriv_add_dir, f2Deriv_comm h₁ h₂, hD12, hD1, hD2]; simp [add_smul]; ring
+  have haff3 : IsAffine (aff1 + aff2 + fun _ => 1) :=
+    isAffine_add (isAffine_add haff1 haff2) (isAffine_const 1)
+  have hle1 : quadRank (f2Deriv h₁ f) ≤ 4 := by
+    rw [hD1, quadRank_add_affine _ _ haff1]; exact hrk_comb u₀ u₁'
+  have hle2 : quadRank (f2Deriv h₂ f) ≤ 4 := by
+    rw [hD2, quadRank_add_affine _ _ haff2]; exact hrk_comb v₀ v₁'
+  have hle3 : quadRank (f2Deriv (h₁ + h₂) f) ≤ 4 := by
+    rw [hD3, quadRank_add_affine _ _ haff3]; exact hrk_comb (u₀ + v₀) (u₁' + v₁')
+  have hmin2 : quadRank (f2Deriv h₁ f) ≤ 2 ∨ quadRank (f2Deriv h₂ f) ≤ 2 ∨
+      quadRank (f2Deriv (h₁ + h₂) f) ≤ 2 := by
+    have hrk_wt1 : ∀ p q : ZMod 2, (p = 0 ∨ q = 0) →
+        quadRank (p • C.program.gateFun t0 + q • g1') ≤ 2 := by
+      intro p q hpq
+      rcases hpq with rfl | rfl
+      · simpa using le_trans (quadRank_smul_le q g1') hg1'_rk
+      · simpa using le_trans (quadRank_smul_le p (C.program.gateFun t0)) hg0_rk
+    by_cases h1 : u₀ = 0 ∨ u₁' = 0
+    · left; rw [hD1, quadRank_add_affine _ _ haff1]; exact hrk_wt1 u₀ u₁' h1
+    · by_cases h2 : v₀ = 0 ∨ v₁' = 0
+      · right; left; rw [hD2, quadRank_add_affine _ _ haff2]; exact hrk_wt1 v₀ v₁' h2
+      · right; right; rw [hD3, quadRank_add_affine _ _ haff3]
+        have hu0 : u₀ = 1 := by rcases zmod2_eq_zero_or_one u₀ with h | h; exact (h1 (Or.inl h)).elim; exact h
+        have hv0 : v₀ = 1 := by rcases zmod2_eq_zero_or_one v₀ with h | h; exact (h2 (Or.inl h)).elim; exact h
+        exact hrk_wt1 (u₀ + v₀) (u₁' + v₁') (Or.inl (by rw [hu0, hv0, zmod2_add_self]))
+  exact ⟨h₁, h₂, hh1ne, hh2ne, hh12ne, hD12, hmin2, hle1, hle2, hle3, c₁, c₂, hquad_rem⟩
+
+/-- **Universal Dual-Witness Quadratic Refutation:**
+If a finite list `S` of points inside `{x | P x}` annihilates all monomials of degree `≤ 2`
+(`1`, `x_i`, `x_i * x_j`) while summing `f` to `1`, then `f` CANNOT agree with ANY quadratic
+function on `{x | P x}`! -/
+theorem dual_witness_refutes_quad_on {n : ℕ} (P : Vec n → Prop) (f : BFun n)
+    (S : List (Vec n))
+    (hmem : ∀ x ∈ S, P x)
+    (h0 : (S.map (fun _ => (1 : ZMod 2))).sum = 0)
+    (h1 : ∀ i : Fin n, (S.map (fun x => x i)).sum = 0)
+    (h2 : ∀ i j : Fin n, (S.map (fun x => x i * x j)).sum = 0)
+    (hf : (S.map f).sum = 1) :
+    ¬ ∃ Q : BFun n, IsQuad Q ∧ ∀ x, P x → f x = Q x := by
+  rintro ⟨Q, hQq, hQeq⟩
+  -- Every quadratic Q on Vec n equals Q 0 + ∑ i, (Q e_i + Q 0) x_i + ∑_{i < j} polarMat Q i j * x_i * x_j!
+  have hQ_anf : ∀ x : Vec n,
+      Q x = Q 0 + (∑ i : Fin n, (Q (Pi.single i 1) + Q 0) * x i) +
+            ∑ i : Fin n, ∑ j ∈ Finset.univ.filter (fun j : Fin n => i < j),
+              polarMat Q i j * (x i * x j) := by
+    intro x
+    -- Induction on Finset.univ of coordinates where x is supported, using polarForm_add_left!
+    have hsplit : ∀ (s : Finset (Fin n)),
+        Q (∑ i ∈ s, x i • Pi.single i 1) =
+          Q 0 + (∑ i ∈ s, (Q (Pi.single i 1) + Q 0) * x i) +
+          ∑ i ∈ s, ∑ j ∈ s.filter (fun j : Fin n => i < j), polarMat Q i j * (x i * x j) := by
+      intro s
+      induction s using Finset.induction with
+      | empty => simp
+      | @insert a s has ih =>
+        rw [Finset.sum_insert has]
+        have hpf : Q (x a • Pi.single a 1 + ∑ i ∈ s, x i • Pi.single i 1) =
+            Q (x a • Pi.single a 1) + Q (∑ i ∈ s, x i • Pi.single i 1) + Q 0 +
+            polarForm Q (x a • Pi.single a 1) (∑ i ∈ s, x i • Pi.single i 1) := by
+          unfold polarForm
+          have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+          calc Q (x a • Pi.single a 1 + ∑ i ∈ s, x i • Pi.single i 1)
+              = Q (x a • Pi.single a 1 + ∑ i ∈ s, x i • Pi.single i 1) +
+                2 * (Q (x a • Pi.single a 1) + Q (∑ i ∈ s, x i • Pi.single i 1) + Q 0) := by rw [h2, zero_mul, add_zero]
+            _ = _ := by ring
+        rw [hpf, ih, polarForm_sum_right hQq]
+        have hqa : Q (x a • Pi.single a 1) + Q 0 = (Q (Pi.single a 1) + Q 0) * x a := by
+          rcases zmod2_eq_zero_or_one (x a) with h | h
+          · simp [h, zmod2_add_self]
+          · simp [h]
+        have hsum_pf : ∑ i ∈ s, polarForm Q (x a • Pi.single a 1) (x i • Pi.single i 1) =
+            ∑ i ∈ s, polarMat Q a i * (x a * x i) := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [polarForm_smul_left, polarForm_smul_right]; simp only [polarMat]; ring
+        rw [hsum_pf, Finset.sum_insert has, Finset.sum_insert has]
+        -- Partition s into {i ∈ s | a < i} and {i ∈ s | i < a}!
+        have hpart : ∑ i ∈ s, polarMat Q a i * (x a * x i) =
+            (∑ j ∈ s.filter (fun j => a < j), polarMat Q a j * (x a * x j)) +
+            (∑ i ∈ s.filter (fun i => i < a), polarMat Q i a * (x i * x a)) := by
+          rw [← Finset.sum_filter_add_sum_filter_not s (fun j => a < j)]
+          congr 1
+          have hfilt : s.filter (fun j => ¬ a < j) = s.filter (fun i => i < a) := by
+            ext i; simp only [Finset.mem_filter, not_lt]
+            refine ⟨fun ⟨hi, hle⟩ => ⟨hi, lt_of_le_of_ne hle (fun h => has (h ▸ hi))⟩,
+                    fun ⟨hi, hlt⟩ => ⟨hi, le_of_lt hlt⟩⟩
+          rw [hfilt]
+          refine Finset.sum_congr rfl fun i _ => ?_
+          have hsym : polarMat Q a i = polarMat Q i a := polarForm_symm Q _ _
+          rw [hsym]; ring
+        have hfilt_a : (insert a s).filter (fun j => a < j) = s.filter (fun j => a < j) := by
+          ext j; simp only [Finset.mem_filter, Finset.mem_insert]
+          exact ⟨fun ⟨hj, hlt⟩ => ⟨hj.resolve_left (ne_of_gt hlt), hlt⟩, fun ⟨hj, hlt⟩ => ⟨Or.inr hj, hlt⟩⟩
+        have hsum_s : ∑ i ∈ s, ∑ j ∈ (insert a s).filter (fun j => i < j), polarMat Q i j * (x i * x j) =
+            (∑ i ∈ s, ∑ j ∈ s.filter (fun j => i < j), polarMat Q i j * (x i * x j)) +
+            (∑ i ∈ s.filter (fun i => i < a), polarMat Q i a * (x i * x a)) := by
+          have hinner : ∀ i ∈ s,
+              (∑ j ∈ (insert a s).filter (fun j => i < j), polarMat Q i j * (x i * x j)) =
+              (∑ j ∈ s.filter (fun j => i < j), polarMat Q i j * (x i * x j)) +
+              (if i < a then polarMat Q i a * (x i * x a) else 0) := by
+            intro i _
+            by_cases hia : i < a
+            · have hf : (insert a s).filter (fun j => i < j) = insert a (s.filter (fun j => i < j)) := by
+                ext j; simp only [Finset.mem_filter, Finset.mem_insert]
+                exact ⟨fun ⟨h, hlt⟩ => h.imp id (fun hs => ⟨hs, hlt⟩),
+                       fun h => h.elim (fun h1 => ⟨Or.inl h1, h1 ▸ hia⟩) (fun ⟨hs, hlt⟩ => ⟨Or.inr hs, hlt⟩)⟩
+              rw [hf, Finset.sum_insert (fun h => has (Finset.mem_filter.mp h).1), add_comm]
+              simp only [hia, ↓reduceIte]
+            · have hf : (insert a s).filter (fun j => i < j) = s.filter (fun j => i < j) := by
+                ext j; simp only [Finset.mem_filter, Finset.mem_insert]
+                exact ⟨fun ⟨h, hlt⟩ => ⟨h.resolve_left (fun he => hia (he ▸ hlt)), hlt⟩,
+                       fun ⟨hs, hlt⟩ => ⟨Or.inr hs, hlt⟩⟩
+              rw [hf]; simp only [hia, ↓reduceIte, add_zero]
+          rw [Finset.sum_congr rfl hinner, Finset.sum_add_distrib, ← Finset.sum_filter]
+        rw [hfilt_a, hsum_s, hpart]
+        have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+        have hqa' : Q (x a • Pi.single a 1) = (Q (Pi.single a 1) + Q 0) * x a + Q 0 := by
+          calc Q (x a • Pi.single a 1) = (Q (x a • Pi.single a 1) + Q 0) + Q 0 := by rw [add_assoc, zmod2_add_self, add_zero]
+            _ = _ := by rw [hqa]
+        rw [hqa']
+        calc (Q (Pi.single a 1) + Q 0) * x a + Q 0 +
+              (Q 0 + ∑ i ∈ s, (Q (Pi.single i 1) + Q 0) * x i +
+               ∑ i ∈ s, ∑ j ∈ s.filter (fun j => i < j), polarMat Q i j * (x i * x j)) +
+              Q 0 +
+              ((∑ j ∈ s.filter (fun j => a < j), polarMat Q a j * (x a * x j)) +
+               ∑ i ∈ s.filter (fun i => i < a), polarMat Q i a * (x i * x a))
+            = Q 0 + ((Q (Pi.single a 1) + Q 0) * x a + ∑ i ∈ s, (Q (Pi.single i 1) + Q 0) * x i) +
+              ((∑ j ∈ s.filter (fun j => a < j), polarMat Q a j * (x a * x j)) +
+               ((∑ i ∈ s, ∑ j ∈ s.filter (fun j => i < j), polarMat Q i j * (x i * x j)) +
+                ∑ i ∈ s.filter (fun i => i < a), polarMat Q i a * (x i * x a))) +
+              2 * Q 0 := by ring
+          _ = _ := by rw [h2, zero_mul, add_zero]
+    simpa [← vec_eq_sum_single x] using hsplit Finset.univ
+  have hlist_sum_add : ∀ (g₁ g₂ : BFun n) (L : List (Vec n)),
+      (L.map (fun x => g₁ x + g₂ x)).sum = (L.map g₁).sum + (L.map g₂).sum := by
+    intro g₁ g₂ L; induction L with
+    | nil => simp
+    | cons a t ih => simp [ih]; ring
+  have hlist_sum_mul_const : ∀ (c : ZMod 2) (g : BFun n) (L : List (Vec n)),
+      (L.map (fun x => c * g x)).sum = c * (L.map g).sum := by
+    intro c g L; induction L with
+    | nil => simp
+    | cons a t ih => simp [ih, mul_add]
+  have hlist_sum_finset : ∀ (s : Finset (Fin n)) (g : Fin n → BFun n) (L : List (Vec n)),
+      (L.map (fun x => ∑ i ∈ s, g i x)).sum = ∑ i ∈ s, (L.map (g i)).sum := by
+    intro s g L; induction L with
+    | nil => simp
+    | cons a t ih => simp [ih, Finset.sum_add_distrib]
+  have hSQ : (S.map Q).sum = 0 := by
+    have hmap : S.map Q = S.map (fun x => Q 0 * 1 +
+        (∑ i ∈ (Finset.univ : Finset (Fin n)), (Q (Pi.single i 1) + Q 0) * x i) +
+        ∑ i ∈ (Finset.univ : Finset (Fin n)), ∑ j ∈ Finset.univ.filter (fun j : Fin n => i < j),
+          polarMat Q i j * (x i * x j)) :=
+      List.map_congr_left fun x _ => by simpa [mul_one] using hQ_anf x
+    rw [hmap, hlist_sum_add, hlist_sum_add, hlist_sum_mul_const, h0, mul_zero, zero_add]
+    rw [hlist_sum_finset Finset.univ (fun i x => (Q (Pi.single i 1) + Q 0) * x i) S,
+        Finset.sum_eq_zero (fun i _ => by rw [hlist_sum_mul_const, h1 i, mul_zero]), zero_add]
+    rw [hlist_sum_finset Finset.univ (fun i x => ∑ j ∈ Finset.univ.filter (fun j : Fin n => i < j),
+        polarMat Q i j * (x i * x j)) S]
+    refine Finset.sum_eq_zero fun i _ => ?_
+    rw [hlist_sum_finset (Finset.univ.filter (fun j : Fin n => i < j)) (fun j x => polarMat Q i j * (x i * x j)) S]
+    refine Finset.sum_eq_zero fun j _ => ?_
+    rw [hlist_sum_mul_const, h2 i j, mul_zero]
+  have hSf : (S.map f).sum = (S.map Q).sum :=
+    congr_arg List.sum (List.map_congr_left fun x hx => hQeq x (hmem x hx))
+  rw [hf, hSQ] at hSf
+  exact one_ne_zero hSf
+
+/-- **Rank-4 Middle-Wedge Range Containment (`rank4_pair_middle_wedge`):**
+If `A, B, A + B` all have rank `4`, and `A, B ∈ span(W₁, W₂, W₃)` with `W_i.rank ≤ 2`,
+then there is a single rank-`≤ 2` matrix `W` (one of `W₁, W₂, W₃`) such that:
+- `(A + W).rank ≤ 2` AND `(B + W).rank ≤ 2`,
+- `LinearMap.range W.mulVecLin ≤ LinearMap.range A.mulVecLin ⊓ LinearMap.range B.mulVecLin`! -/
+theorem rank4_pair_middle_wedge {n : ℕ} {A B W₁ W₂ W₃ : Matrix (Fin n) (Fin n) (ZMod 2)}
+    (hA : 4 ≤ A.rank) (hB : 4 ≤ B.rank) (hAB : 4 ≤ (A + B).rank)
+    (hr1 : W₁.rank ≤ 2) (hr2 : W₂.rank ≤ 2) (hr3 : W₃.rank ≤ 2)
+    (hA_sp : ∃ a₁ a₂ a₃ : ZMod 2, A = a₁ • W₁ + a₂ • W₂ + a₃ • W₃)
+    (hB_sp : ∃ b₁ b₂ b₃ : ZMod 2, B = b₁ • W₁ + b₂ • W₂ + b₃ • W₃) :
+    ∃ W : Matrix (Fin n) (Fin n) (ZMod 2),
+      (W = W₁ ∨ W = W₂ ∨ W = W₃) ∧
+      A.rank ≤ 4 ∧ B.rank ≤ 4 ∧ (A + B).rank ≤ 4 ∧
+      (A + W).rank ≤ 2 ∧ (B + W).rank ≤ 2 ∧
+      LinearMap.range W.mulVecLin ≤ LinearMap.range A.mulVecLin ⊓ LinearMap.range B.mulVecLin ∧
+      (∀ c₁ c₂ c₃ : ZMod 2, ∃ d₁ d₂ d₃ : ZMod 2,
+        c₁ • W₁ + c₂ • W₂ + c₃ • W₃ = d₁ • W + d₂ • (A + W) + d₃ • (B + W)) := by
+  have hrange_sub : ∀ (M W : Matrix (Fin n) (Fin n) (ZMod 2)),
+      4 ≤ M.rank → W.rank ≤ 2 → (M + W).rank ≤ 2 →
+      LinearMap.range W.mulVecLin ≤ LinearMap.range M.mulVecLin := by
+    intro M W hM hW hMW
+    have hM_le : LinearMap.range M.mulVecLin ≤
+        LinearMap.range (M + W).mulVecLin ⊔ LinearMap.range W.mulVecLin := by
+      rintro _ ⟨x, rfl⟩
+      have hEq : M.mulVec x = (M + W).mulVec x + W.mulVec x := by
+        rw [Matrix.add_mulVec, add_assoc]
+        have : W.mulVec x + W.mulVec x = 0 := vec_add_self _
+        rw [this, add_zero]
+      rw [Matrix.mulVecLin_apply, hEq]
+      exact Submodule.add_mem_sup (LinearMap.mem_range_self _ x) (LinearMap.mem_range_self _ x)
+    have hsup := Submodule.finrank_sup_add_finrank_inf_eq
+      (LinearMap.range (M + W).mulVecLin) (LinearMap.range W.mulVecLin)
+    have hmono := Submodule.finrank_mono hM_le
+    simp only [Matrix.rank] at hM hW hMW
+    have heq_sub : LinearMap.range M.mulVecLin =
+        LinearMap.range (M + W).mulVecLin ⊔ LinearMap.range W.mulVecLin :=
+      Submodule.eq_of_le_of_finrank_le hM_le (by omega)
+    rw [heq_sub]
+    exact le_sup_right
+  have hsum_rk : ∀ (c₁ c₂ c₃ : ZMod 2),
+      4 ≤ (c₁ • W₁ + c₂ • W₂ + c₃ • W₃).rank →
+      (c₁ = 1 ∧ c₂ = 1) ∨ (c₁ = 1 ∧ c₃ = 1) ∨ (c₂ = 1 ∧ c₃ = 1) := by
+    intro c₁ c₂ c₃ h4
+    rcases zmod2_eq_zero_or_one c₁ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one c₂ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one c₃ with rfl | rfl
+    · exfalso; simp only [zero_smul, add_zero] at h4
+      have h0 : (0 : Matrix (Fin n) (Fin n) (ZMod 2)).rank = 0 := by
+        have hrg : (Matrix.mulVecLin (0 : Matrix (Fin n) (Fin n) (ZMod 2))).range = ⊥ := by
+          ext v; simp only [LinearMap.mem_range, Matrix.mulVecLin_apply, Matrix.zero_mulVec,
+            Submodule.mem_bot, exists_const]; exact eq_comm
+        rw [Matrix.rank, hrg, finrank_bot]
+      omega
+    · exfalso; simp only [zero_smul, one_smul, zero_add] at h4; omega
+    · exfalso; simp only [zero_smul, one_smul, zero_add, add_zero] at h4; omega
+    · exact Or.inr (Or.inr ⟨rfl, rfl⟩)
+    · exfalso; simp only [zero_smul, one_smul, add_zero] at h4; omega
+    · exact Or.inr (Or.inl ⟨rfl, rfl⟩)
+    · exact Or.inl ⟨rfl, rfl⟩
+    · exact Or.inl ⟨rfl, rfl⟩
+  rcases hA_sp with ⟨a₁, a₂, a₃, hAeq⟩
+  rcases hB_sp with ⟨b₁, b₂, b₃, hBeq⟩
+  have hABeq : A + B = (a₁ + b₁) • W₁ + (a₂ + b₂) • W₂ + (a₃ + b₃) • W₃ := by
+    rw [hAeq, hBeq]; ext i j; simp; ring
+  have hA_wt := hsum_rk a₁ a₂ a₃ (hAeq ▸ hA)
+  have hB_wt := hsum_rk b₁ b₂ b₃ (hBeq ▸ hB)
+  have hAB_wt := hsum_rk (a₁ + b₁) (a₂ + b₂) (a₃ + b₃) (hABeq ▸ hAB)
+  -- Check all 64 (a₁,a₂,a₃,b₁,b₂,b₃) combinations: only the 6 permutations of (1,1,0)+(0,1,1) survive!
+  have hcase : (A = W₁ + W₂ ∧ B = W₂ + W₃) ∨ (A = W₁ + W₂ ∧ B = W₁ + W₃) ∨
+               (A = W₁ + W₃ ∧ B = W₁ + W₂) ∨ (A = W₁ + W₃ ∧ B = W₂ + W₃) ∨
+               (A = W₂ + W₃ ∧ B = W₁ + W₂) ∨ (A = W₂ + W₃ ∧ B = W₁ + W₃) := by
+    rcases zmod2_eq_zero_or_one a₁ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one a₂ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one a₃ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one b₂ with rfl | rfl <;>
+    rcases zmod2_eq_zero_or_one b₃ with rfl | rfl
+    all_goals try (exfalso; revert hA_wt hB_wt hAB_wt; decide)
+    · right; right; right; right; right; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+    · right; right; right; right; left; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+    · right; right; right; left; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+    · right; right; left; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+    · left; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+    · right; left; exact ⟨by simpa using hAeq, by simpa using hBeq⟩
+  have hfin : ∀ (X Y Z : Matrix (Fin n) (Fin n) (ZMod 2)),
+      (X = W₁ ∨ X = W₂ ∨ X = W₃) →
+      (∀ c₁ c₂ c₃ : ZMod 2, ∃ d₁ d₂ d₃ : ZMod 2, c₁ • W₁ + c₂ • W₂ + c₃ • W₃ = d₁ • X + d₂ • Y + d₃ • Z) →
+      X.rank ≤ 2 → Y.rank ≤ 2 → Z.rank ≤ 2 →
+      A = Y + X → B = X + Z →
+      ∃ W, (W = W₁ ∨ W = W₂ ∨ W = W₃) ∧
+        A.rank ≤ 4 ∧ B.rank ≤ 4 ∧ (A + B).rank ≤ 4 ∧
+        (A + W).rank ≤ 2 ∧ (B + W).rank ≤ 2 ∧
+        LinearMap.range W.mulVecLin ≤ LinearMap.range A.mulVecLin ⊓ LinearMap.range B.mulVecLin ∧
+        (∀ c₁ c₂ c₃ : ZMod 2, ∃ d₁ d₂ d₃ : ZMod 2,
+          c₁ • W₁ + c₂ • W₂ + c₃ • W₃ = d₁ • W + d₂ • (A + W) + d₃ • (B + W)) := by
+    intro X Y Z hXm hsp hXr hYr hZr hAX hBX
+    have hAX' : A + X = Y := by
+      rw [hAX, add_assoc]; ext i j; simp [zmod2_add_self]
+    have hBX' : B + X = Z := by
+      rw [hBX, add_comm X Z, add_assoc]; ext i j; simp [zmod2_add_self]
+    have hAB' : A + B = Y + Z := by
+      rw [hAX, hBX]; ext i j; simp only [Matrix.add_apply]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc Y i j + X i j + (X i j + Z i j) = Y i j + Z i j + 2 * X i j := by ring
+        _ = Y i j + Z i j := by rw [h2, zero_mul, add_zero]
+    have hAr : A.rank ≤ 4 := by
+      rw [hAX]; exact le_trans (matrix_rank_add_le _ _) (Nat.add_le_add hYr hXr)
+    have hBr : B.rank ≤ 4 := by
+      rw [hBX]; exact le_trans (matrix_rank_add_le _ _) (Nat.add_le_add hXr hZr)
+    have hABr : (A + B).rank ≤ 4 := by
+      rw [hAB']; exact le_trans (matrix_rank_add_le _ _) (Nat.add_le_add hYr hZr)
+    refine ⟨X, hXm, hAr, hBr, hABr, hAX' ▸ hYr, hBX' ▸ hZr, le_inf ?_ ?_, ?_⟩
+    · exact hrange_sub A X hA hXr (hAX' ▸ hYr)
+    · exact hrange_sub B X hB hXr (hBX' ▸ hZr)
+    · intro c₁ c₂ c₃; rcases hsp c₁ c₂ c₃ with ⟨d₁, d₂, d₃, hd⟩
+      exact ⟨d₁, d₂, d₃, by rw [hAX', hBX']; exact hd⟩
+  rcases hcase with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩
+  · exact hfin W₂ W₁ W₃ (Or.inr (Or.inl rfl)) (fun c₁ c₂ c₃ => ⟨c₂, c₁, c₃, by abel⟩) hr2 hr1 hr3 h1 h2
+  · exact hfin W₁ W₂ W₃ (Or.inl rfl) (fun c₁ c₂ c₃ => ⟨c₁, c₂, c₃, by abel⟩) hr1 hr2 hr3 (by rw [h1, add_comm]) h2
+  · exact hfin W₁ W₃ W₂ (Or.inl rfl) (fun c₁ c₂ c₃ => ⟨c₁, c₃, c₂, by abel⟩) hr1 hr3 hr2 (by rw [h1, add_comm]) h2
+  · exact hfin W₃ W₁ W₂ (Or.inr (Or.inr rfl)) (fun c₁ c₂ c₃ => ⟨c₃, c₁, c₂, by abel⟩) hr3 hr1 hr2 h1 (by rw [h2, add_comm])
+  · exact hfin W₂ W₃ W₁ (Or.inr (Or.inl rfl)) (fun c₁ c₂ c₃ => ⟨c₂, c₃, c₁, by abel⟩) hr2 hr3 hr1 (by rw [h1, add_comm]) (by rw [h2, add_comm])
+  · exact hfin W₃ W₂ W₁ (Or.inr (Or.inr rfl)) (fun c₁ c₂ c₃ => ⟨c₃, c₂, c₁, by abel⟩) hr3 hr2 hr1 h1 (by rw [h2, add_comm])
+
+/-- **3-Gate Prefix Quadraticity Structure (`three_gate_quad_structure`):**
+For any 3-gate `MCProgram n 3`, EITHER:
+1. **All-Quad:** All 3 gates are quadratic, and there exist three rank-`≤ 2` quadratics `B₀, B₁, B₂`
+   (each `K`-invariant if `P3` is `K`-invariant) whose polar matrices span `polarMat Q` for every `Q ∈ wireSpan P3 3`, OR
+2. **Non-Quad:** Not all 3 gates are quadratic; then:
+   - Every quadratic `Q ∈ wireSpan P3 3` has `quadRank Q ≤ 4` (never `6`!),
+   - There exist two quadratic functions `B₀, Q₁` with `quadRank B₀ ≤ 2` such that `polarMat Q ∈ span {polarMat B₀, polarMat Q₁}` for every quadratic `Q ∈ wireSpan P3 3`, AND
+   - For every `F ∈ wireSpan P3 3` and every quadratic `Q ∈ wireSpan P3 3` with `quadRank Q = 4` and `c : ZMod 2`,
+     there exist `K`-invariant `m₁` (affine) and `B₀` (`IsQuad`, `quadRank B₀ ≤ 2`), plus `Q'` (`IsQuad`),
+     such that `∀ x, Q x = c → F x = m₁ x * B₀ x + Q' x`! -/
+lemma three_gate_all_quad_span3 {n : ℕ} (P : MCProgram n 3)
+    (hq0 : IsQuad (P.gateFun 0)) (hq1 : IsQuad (P.gateFun 1)) (hq2 : IsQuad (P.gateFun 2)) :
+    ∃ B₀ B₁ B₂ : BFun n,
+      IsQuad B₀ ∧ IsQuad B₁ ∧ IsQuad B₂ ∧
+      quadRank B₀ ≤ 2 ∧ quadRank B₁ ≤ 2 ∧ quadRank B₂ ≤ 2 ∧
+      (∀ Q ∈ wireSpan P 3, ∃ c₀ c₁ c₂ : ZMod 2,
+        polarMat Q = c₀ • polarMat B₀ + c₁ • polarMat B₁ + c₂ • polarMat B₂) ∧
+      (∀ h : Vec n, (∀ t : Fin 3, Invariant (P.gateFun t) h) →
+        (polarMat B₀).mulVec h = 0 ∧ (polarMat B₁).mulVec h = 0 ∧ (polarMat B₂).mulVec h = 0) := by
+  have hwa0 : ∀ g ∈ wireSpan P 0, IsAffine g := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    have : ∑ i : Fin 3, c' i • P.gateFun i = 0 :=
+      Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+    rw [this, add_zero]; exact ha'
+  have hws_q : ∀ s ≤ 3, ∀ g ∈ wireSpan P s, IsQuad g := by
+    intro s _ g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', _, rfl⟩
+    refine isQuad_add (isQuad_of_isAffine ha') ?_
+    have hsum : ∀ t : Fin 3, IsQuad (c' t • P.gateFun t) := fun t => by
+      fin_cases t
+      · exact isQuad_smul _ hq0
+      · exact isQuad_smul _ hq1
+      · exact isQuad_smul _ hq2
+    rw [Fin.sum_univ_three]
+    exact isQuad_add (isQuad_add (hsum 0) (hsum 1)) (hsum 2)
+  have h0rk : quadRank (P.gateFun 0) ≤ 2 := by
+    rw [P.gateFun_eq_mul 0]
+    exact quadRank_aff_mul_le_two (hwa0 _ (gateLhs_mem_wireSpan P 0)) (hwa0 _ (gateRhs_mem_wireSpan P 0))
+  rcases deg2_product_polar_rank_le_2 (hws_q 1 (by omega) _ (gateLhs_mem_wireSpan P 1))
+      (hws_q 1 (by omega) _ (gateRhs_mem_wireSpan P 1)) ((P.gateFun_eq_mul 1) ▸ hq1) with ⟨a1, b1, hr1⟩
+  rcases deg2_product_polar_rank_le_2 (hws_q 2 (by omega) _ (gateLhs_mem_wireSpan P 2))
+      (hws_q 2 (by omega) _ (gateRhs_mem_wireSpan P 2)) ((P.gateFun_eq_mul 2) ▸ hq2) with ⟨a2, b2, hr2⟩
+  let B₀ : BFun n := P.gateFun 0
+  let B₁ : BFun n := P.gateFun 1 + a1 • P.gateLhs 1 + b1 • P.gateRhs 1
+  let B₂ : BFun n := P.gateFun 2 + a2 • P.gateLhs 2 + b2 • P.gateRhs 2
+  have hB0q : IsQuad B₀ := hq0
+  have hB1q : IsQuad B₁ :=
+    isQuad_add (isQuad_add hq1 (isQuad_smul _ (hws_q 1 (by omega) _ (gateLhs_mem_wireSpan P 1))))
+      (isQuad_smul _ (hws_q 1 (by omega) _ (gateRhs_mem_wireSpan P 1)))
+  have hB2q : IsQuad B₂ :=
+    isQuad_add (isQuad_add hq2 (isQuad_smul _ (hws_q 2 (by omega) _ (gateLhs_mem_wireSpan P 2))))
+      (isQuad_smul _ (hws_q 2 (by omega) _ (gateRhs_mem_wireSpan P 2)))
+  have hB1r : quadRank B₁ ≤ 2 := by simpa [B₁, P.gateFun_eq_mul 1] using hr1
+  have hB2r : quadRank B₂ ≤ 2 := by simpa [B₂, P.gateFun_eq_mul 2] using hr2
+  have hB1_mem : B₁ ∈ wireSpan P 2 :=
+    Submodule.add_mem _ (Submodule.add_mem _ (gateFun_mem_wireSpan_succ P 1)
+      (Submodule.smul_mem _ _ (wireSpan_mono P (by omega) (gateLhs_mem_wireSpan P 1))))
+      (Submodule.smul_mem _ _ (wireSpan_mono P (by omega) (gateRhs_mem_wireSpan P 1)))
+  have hB2_mem : B₂ ∈ wireSpan P 3 :=
+    Submodule.add_mem _ (Submodule.add_mem _ (gateFun_mem_wireSpan_succ P 2)
+      (Submodule.smul_mem _ _ (wireSpan_mono P (by omega) (gateLhs_mem_wireSpan P 2))))
+      (Submodule.smul_mem _ _ (wireSpan_mono P (by omega) (gateRhs_mem_wireSpan P 2)))
+  -- Express g1 in terms of B₁, B₀ mod affine, and g2 in terms of B₂, B₁, B₀ mod affine!
+  have hg1_sp : ∃ d₀ : ZMod 2, polarMat (P.gateFun 1) = polarMat B₁ + d₀ • polarMat B₀ := by
+    have hL1 := gateLhs_mem_wireSpan P 1
+    have hR1 := gateRhs_mem_wireSpan P 1
+    have hsub : a1 • P.gateLhs 1 + b1 • P.gateRhs 1 ∈ wireSpan P 1 :=
+      Submodule.add_mem _ (Submodule.smul_mem _ _ hL1) (Submodule.smul_mem _ _ hR1)
+    rw [wireSpan_mem_iff_exists_comb] at hsub
+    rcases hsub with ⟨a', c', ha', hc', hsubeq⟩
+    refine ⟨c' 0, ?_⟩
+    have heq : P.gateFun 1 = B₁ + (a' + c' 0 • B₀) := by
+      have hsum : ∑ t : Fin 3, c' t • P.gateFun t = c' 0 • B₀ := by
+        rw [Fin.sum_univ_three, hc' 1 (by decide), hc' 2 (by decide), zero_smul, zero_smul, add_zero, add_zero]
+      rw [← hsum, ← hsubeq]
+      dsimp only [B₁]; ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc P.gateFun 1 x = P.gateFun 1 x + 2 * (a1 * P.gateLhs 1 x + b1 * P.gateRhs 1 x) := by rw [h2, zero_mul, add_zero]
+        _ = _ := by ring
+    have hpm_add : polarMat (a' + c' 0 • B₀) = c' 0 • polarMat B₀ := by
+      rw [polarMat_add, (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add, polarMat_smul]
+    rw [heq, polarMat_add, hpm_add]
+  rcases hg1_sp with ⟨d10, hg1_pm⟩
+  have hg2_sp : ∃ d₀ d₁ : ZMod 2,
+      polarMat (P.gateFun 2) = polarMat B₂ + d₁ • polarMat B₁ + d₀ • polarMat B₀ := by
+    have hsub : a2 • P.gateLhs 2 + b2 • P.gateRhs 2 ∈ wireSpan P 2 :=
+      Submodule.add_mem _ (Submodule.smul_mem _ _ (gateLhs_mem_wireSpan P 2))
+        (Submodule.smul_mem _ _ (gateRhs_mem_wireSpan P 2))
+    rw [wireSpan_mem_iff_exists_comb] at hsub
+    rcases hsub with ⟨a', c', ha', hc', hsubeq⟩
+    refine ⟨c' 0 + c' 1 * d10, c' 1, ?_⟩
+    have heq : P.gateFun 2 = B₂ + (a' + (c' 0 • B₀ + c' 1 • P.gateFun 1)) := by
+      have hsum : ∑ t : Fin 3, c' t • P.gateFun t = c' 0 • B₀ + c' 1 • P.gateFun 1 := by
+        rw [Fin.sum_univ_three, hc' 2 (by decide), zero_smul, add_zero]
+      rw [← hsum, ← hsubeq]
+      dsimp only [B₂]; ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc P.gateFun 2 x = P.gateFun 2 x + 2 * (a2 * P.gateLhs 2 x + b2 * P.gateRhs 2 x) := by rw [h2, zero_mul, add_zero]
+        _ = _ := by ring
+    have hpm_add : polarMat (a' + (c' 0 • B₀ + c' 1 • P.gateFun 1)) =
+        c' 0 • polarMat B₀ + c' 1 • polarMat (P.gateFun 1) := by
+      rw [polarMat_add, (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add,
+          polarMat_add, polarMat_smul, polarMat_smul]
+    rw [heq, polarMat_add, hpm_add, hg1_pm]
+    ext i j; simp; ring
+  rcases hg2_sp with ⟨d20, d21, hg2_pm⟩
+  have hmul_zero : ∀ {q : BFun n}, IsQuad q → q ∈ wireSpan P 3 →
+      ∀ h : Vec n, (∀ t : Fin 3, Invariant (P.gateFun t) h) → (polarMat q).mulVec h = 0 := by
+    intro q hqq hqm h hinv
+    rcases invariant_wireSpan_deriv_const (fun t _ => hinv t) hqm with ⟨c, hc⟩
+    ext i
+    have hdot : dotProduct (Pi.single i 1) ((polarMat q).mulVec h) = (polarMat q).mulVec h i := by
+      simp [dotProduct, Pi.single_apply]
+    rw [← hdot, ← polarForm_eq_dotProduct_polarMat hqq (Pi.single i 1) h]
+    unfold polarForm
+    have h1 := congr_fun hc (Pi.single i 1)
+    have h0 := congr_fun hc 0
+    simp only [f2Deriv, zero_add] at h1 h0
+    calc q (Pi.single i 1 + h) + q (Pi.single i 1) + q h + q 0
+        = (q (Pi.single i 1 + h) + q (Pi.single i 1)) + (q h + q 0) := by ring
+      _ = c + c := by rw [h1, h0]
+      _ = 0 := zmod2_add_self c
+  refine ⟨B₀, B₁, B₂, hB0q, hB1q, hB2q, h0rk, hB1r, hB2r, ?_, ?_⟩
+  · intro Q hQ
+    rw [wireSpan_mem_iff_exists_comb] at hQ
+    rcases hQ with ⟨a', c', ha', _, rfl⟩
+    rw [Fin.sum_univ_three, polarMat_add, (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2,
+        zero_add, polarMat_add, polarMat_add, polarMat_smul, polarMat_smul, polarMat_smul,
+        hg1_pm, hg2_pm]
+    refine ⟨c' 0 + c' 1 * d10 + c' 2 * d20, c' 1 + c' 2 * d21, c' 2, ?_⟩
+    ext i j; simp [B₀]; ring
+  · intro h hinv
+    exact ⟨hmul_zero hB0q (wireSpan_mono P (by omega) (gateFun_mem_wireSpan_succ P 0)) h hinv,
+           hmul_zero hB1q (wireSpan_mono P (by omega) hB1_mem) h hinv,
+           hmul_zero hB2q hB2_mem h hinv⟩
+
+/-- **Non-Quad 3-Gate Prefix Structure (`three_gate_nonquad_structure`):**
+If `P : MCProgram n 3` has at least one non-quadratic gate (`¬ IsQuad g₁ ∨ ¬ IsQuad g₂`), then:
+1. Every quadratic `Q ∈ wireSpan P 3` has `quadRank Q ≤ 4` (never `6`!),
+2. There exist a rank-`≤ 2` quadratic `B₀ = P.gateFun 0` and a quadratic `B₁` such that
+   `polarMat Q ∈ span {polarMat B₀, polarMat B₁}` for EVERY quadratic `Q ∈ wireSpan P 3`,
+3. If `Q ∈ wireSpan P 3` is quadratic with `quadRank Q = 4`, then for every `F ∈ wireSpan P 3`
+   and `c : ZMod 2`, there exist `m` (`IsAffine`), `B` (`IsQuad`, `quadRank B ≤ 2`), and `Q'` (`IsQuad`),
+   with `m` and `B` invariant under any `h` fixing all 3 gates (modulo constants for `m`, and `polarMat B * h = 0`),
+   such that `∀ x, Q x = c → F x = m x * B x + Q' x`! -/
+lemma three_gate_nonquad_structure {n : ℕ} (P : MCProgram n 3)
+    (hnq : ¬ (IsQuad (P.gateFun 1) ∧ IsQuad (P.gateFun 2))) :
+    let g0 := P.gateFun 0
+    IsQuad g0 ∧ quadRank g0 ≤ 2 ∧
+    (∃ Q1 : BFun n, IsQuad Q1 ∧ quadRank Q1 ≤ 4 ∧
+      (∀ Q ∈ wireSpan P 3, IsQuad Q → ∃ a b : ZMod 2,
+        polarMat Q = a • polarMat g0 + b • polarMat Q1) ∧
+      (∀ Q ∈ wireSpan P 3, IsQuad Q → quadRank Q ≤ 4)) := by
+  have hwa0 : ∀ g ∈ wireSpan P 0, IsAffine g := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    have : ∑ i : Fin 3, c' i • P.gateFun i = 0 :=
+      Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+    rw [this, add_zero]; exact ha'
+  have hg0q : IsQuad (P.gateFun 0) := by
+    rw [P.gateFun_eq_mul 0]
+    exact isAffine_mul_isQuad (hwa0 _ (gateLhs_mem_wireSpan P 0)) (hwa0 _ (gateRhs_mem_wireSpan P 0))
+  have hg0rk : quadRank (P.gateFun 0) ≤ 2 := by
+    rw [P.gateFun_eq_mul 0]
+    exact quadRank_aff_mul_le_two (hwa0 _ (gateLhs_mem_wireSpan P 0)) (hwa0 _ (gateRhs_mem_wireSpan P 0))
+  have hws1 : ∀ g ∈ wireSpan P 1, ∃ (a' : BFun n) (d : ZMod 2), IsAffine a' ∧ g = a' + d • P.gateFun 0 := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    refine ⟨a', c' 0, ha', ?_⟩
+    rw [Fin.sum_univ_three, hc' 1 (by decide), hc' 2 (by decide), zero_smul, zero_smul, add_zero, add_zero]
+  have hws1_q : ∀ g ∈ wireSpan P 1, IsQuad g := by
+    intro g hg; rcases hws1 g hg with ⟨a', d, ha', rfl⟩
+    exact isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q)
+  refine ⟨hg0q, hg0rk, ?_⟩
+  by_cases hq1 : IsQuad (P.gateFun 1)
+  · -- Case 1: IsQuad g1, ¬ IsQuad g2! Any quad Q ∈ wireSpan P 3 cannot use g2!
+    have hnq2 : ¬ IsQuad (P.gateFun 2) := fun h => hnq ⟨hq1, h⟩
+    rcases deg2_product_polar_rank_le_2 (hws1_q _ (gateLhs_mem_wireSpan P 1))
+        (hws1_q _ (gateRhs_mem_wireSpan P 1)) ((P.gateFun_eq_mul 1) ▸ hq1) with ⟨a1, b1, hr1⟩
+    let Q1 := P.gateFun 1 + a1 • P.gateLhs 1 + b1 • P.gateRhs 1
+    have hQ1q : IsQuad Q1 :=
+      isQuad_add (isQuad_add hq1 (isQuad_smul _ (hws1_q _ (gateLhs_mem_wireSpan P 1))))
+        (isQuad_smul _ (hws1_q _ (gateRhs_mem_wireSpan P 1)))
+    have hQ1r2 : quadRank Q1 ≤ 2 := by simpa [Q1, P.gateFun_eq_mul 1] using hr1
+    rcases hws1 _ (gateLhs_mem_wireSpan P 1) with ⟨al1, dl1, hal1, hL1eq⟩
+    rcases hws1 _ (gateRhs_mem_wireSpan P 1) with ⟨ar1, dr1, har1, hR1eq⟩
+    have hg1_pm : polarMat (P.gateFun 1) = polarMat Q1 + (a1 * dl1 + b1 * dr1) • polarMat (P.gateFun 0) := by
+      have heq : P.gateFun 1 = Q1 + (a1 • al1 + b1 • ar1) + (a1 * dl1 + b1 * dr1) • P.gateFun 0 := by
+        dsimp only [Q1]; rw [hL1eq, hR1eq]; ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+        have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+        calc P.gateFun 1 x
+            = P.gateFun 1 x + 2 * (a1 * (al1 x + dl1 * P.gateFun 0 x) + b1 * (ar1 x + dr1 * P.gateFun 0 x)) := by
+                rw [h2, zero_mul, add_zero]
+          _ = _ := by ring
+      rw [heq, polarMat_add, polarMat_add,
+          (isAffine_iff_isQuad_polarMat_zero _).mp (isAffine_add (isAffine_smul _ hal1) (isAffine_smul _ har1)) |>.2,
+          add_zero, polarMat_smul]
+    refine ⟨Q1, hQ1q, le_trans hQ1r2 (by omega), ?_, ?_⟩
+    · intro Q hQ hQq
+      rw [wireSpan_mem_iff_exists_comb] at hQ
+      rcases hQ with ⟨a', c', ha', _, rfl⟩
+      have hc2 : c' 2 = 0 := by
+        rcases zmod2_eq_zero_or_one (c' 2) with h | h; exact h
+        exfalso; apply hnq2
+        have heq : P.gateFun 2 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) +
+            (a' + c' 0 • P.gateFun 0 + c' 1 • P.gateFun 1) := by
+          rw [Fin.sum_univ_three, h, one_smul]; ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+          have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+          calc P.gateFun 2 x = P.gateFun 2 x + 2 * (a' x + c' 0 * P.gateFun 0 x + c' 1 * P.gateFun 1 x) := by
+                rw [h2, zero_mul, add_zero]
+            _ = _ := by ring
+        rw [heq]
+        exact isQuad_add hQq (isQuad_add (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q)) (isQuad_smul _ hq1))
+      rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, polarMat_add,
+          (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add, polarMat_add,
+          polarMat_smul, polarMat_smul, hg1_pm]
+      refine ⟨c' 0 + c' 1 * (a1 * dl1 + b1 * dr1), c' 1, ?_⟩
+      ext i j; simp; ring
+    · intro Q hQ hQq
+      rw [wireSpan_mem_iff_exists_comb] at hQ
+      rcases hQ with ⟨a', c', ha', _, rfl⟩
+      have hc2 : c' 2 = 0 := by
+        rcases zmod2_eq_zero_or_one (c' 2) with h | h; exact h
+        exfalso; apply hnq2
+        have heq : P.gateFun 2 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) +
+            (a' + c' 0 • P.gateFun 0 + c' 1 • P.gateFun 1) := by
+          rw [Fin.sum_univ_three, h, one_smul]; ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+          have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+          calc P.gateFun 2 x = P.gateFun 2 x + 2 * (a' x + c' 0 * P.gateFun 0 x + c' 1 * P.gateFun 1 x) := by
+                rw [h2, zero_mul, add_zero]
+            _ = _ := by ring
+        rw [heq]
+        exact isQuad_add hQq (isQuad_add (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q)) (isQuad_smul _ hq1))
+      rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, add_comm a', quadRank_add_affine _ _ ha']
+      unfold quadRank
+      rw [polarMat_add, polarMat_smul, polarMat_smul, hg1_pm]
+      have hrew : c' 0 • polarMat (P.gateFun 0) + c' 1 • (polarMat Q1 + (a1 * dl1 + b1 * dr1) • polarMat (P.gateFun 0)) =
+          (c' 0 + c' 1 * (a1 * dl1 + b1 * dr1)) • polarMat (P.gateFun 0) + c' 1 • polarMat Q1 := by
+        ext i j; simp; ring
+      rw [hrew]
+      calc ((c' 0 + c' 1 * (a1 * dl1 + b1 * dr1)) • polarMat (P.gateFun 0) + c' 1 • polarMat Q1).rank
+          ≤ ((c' 0 + c' 1 * (a1 * dl1 + b1 * dr1)) • polarMat (P.gateFun 0)).rank + (c' 1 • polarMat Q1).rank :=
+            matrix_rank_add_le _ _
+        _ ≤ 2 + 2 := Nat.add_le_add (by simpa [quadRank, polarMat_smul] using le_trans (quadRank_smul_le _ (P.gateFun 0)) hg0rk)
+            (by simpa [quadRank, polarMat_smul] using le_trans (quadRank_smul_le _ Q1) hQ1r2)
+        _ = 4 := rfl
+  · -- Case 2: ¬ IsQuad g1!
+    -- Any quadratic Q = a' + c0 g0 + c1 g1 + c2 g2 with c2 = 0 MUST have c1 = 0!
+    -- If there is NO γ ∈ ZMod 2 with IsQuad (g2 + γ • g1), then ALL quads in wireSpan P 3 lie in span(aff, g0)!
+    by_cases hex : ∃ γ : ZMod 2, IsQuad (P.gateFun 2 + γ • P.gateFun 1)
+    · rcases hex with ⟨γ, hγq⟩
+      -- Note γ is UNIQUE (since ¬ IsQuad g1)!
+      have hγ_uniq : ∀ δ : ZMod 2, IsQuad (P.gateFun 2 + δ • P.gateFun 1) → δ = γ := by
+        intro δ hδq
+        by_contra hne
+        have hsum : (γ + δ) = 1 := by
+          rcases zmod2_eq_zero_or_one γ with rfl | rfl <;> rcases zmod2_eq_zero_or_one δ with rfl | rfl
+          · exact (hne rfl).elim
+          · decide
+          · decide
+          · exact (hne rfl).elim
+        apply hq1
+        have heq : P.gateFun 1 = (P.gateFun 2 + γ • P.gateFun 1) + (P.gateFun 2 + δ • P.gateFun 1) := by
+          ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+          calc P.gateFun 1 x = 1 * P.gateFun 1 x + 0 := by ring
+            _ = (γ + δ) * P.gateFun 1 x + (P.gateFun 2 x + P.gateFun 2 x) := by rw [hsum, zmod2_add_self]
+            _ = _ := by ring
+        rw [heq]; exact isQuad_add hγq hδq
+      -- Now prove quadRank (g2 + γ g1 + c0 g0) ≤ 4 for ALL c0!
+      -- Express L₂ = α g1 + A, R₂ = β g1 + B with A, B ∈ wireSpan P 1 (IsQuad)!
+      have hws2 : ∀ g ∈ wireSpan P 2, ∃ A ∈ wireSpan P 1, ∃ α : ZMod 2, g = α • P.gateFun 1 + A := by
+        intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+        rcases hg with ⟨a', c', ha', hc', rfl⟩
+        refine ⟨a' + c' 0 • P.gateFun 0, ?_, c' 1, ?_⟩
+        · exact Submodule.add_mem _ (Submodule.mem_sup_left ha')
+            (Submodule.smul_mem _ _ (gateFun_mem_wireSpan_succ P 0))
+        · rw [Fin.sum_univ_three, hc' 2 (by decide), zero_smul, add_zero]; abel
+      rcases hws2 _ (gateLhs_mem_wireSpan P 2) with ⟨A, hA, α, hL2eq⟩
+      rcases hws2 _ (gateRhs_mem_wireSpan P 2) with ⟨B, hB, β, hR2eq⟩
+      have hAq : IsQuad A := hws1_q A hA
+      have hBq : IsQuad B := hws1_q B hB
+      have hquad_le4 : ∀ c0 : ZMod 2, quadRank (P.gateFun 2 + γ • P.gateFun 1 + c0 • P.gateFun 0) ≤ 4 := by
+        intro c0
+        by_cases hαβ : α ≠ 0 ∨ β ≠ 0
+        · -- Subcase 2b: g2 uses g1! Apply nested_depth2_all_variants directly!
+          have hL1q := hws1_q _ (gateLhs_mem_wireSpan P 1)
+          have hR1q := hws1_q _ (gateRhs_mem_wireSpan P 1)
+          have hcomb : IsQuad ((α • (P.gateLhs 1 * P.gateRhs 1) + A) * (β • (P.gateLhs 1 * P.gateRhs 1) + B) +
+              γ • (P.gateLhs 1 * P.gateRhs 1)) := by
+            rw [← P.gateFun_eq_mul 1, ← hL2eq, ← hR2eq, ← P.gateFun_eq_mul 2]; exact hγq
+          rcases nested_depth2_all_variants hL1q hR1q hAq hBq α β γ hαβ hcomb with ⟨k1, k2, k3, k4, hrk2⟩
+          rw [← P.gateFun_eq_mul 1, ← hL2eq, ← hR2eq, ← P.gateFun_eq_mul 2] at hrk2
+          -- k1 L1 + k2 R1 + k3 A + k4 B ∈ wireSpan P 1, so it equals aff + d • g0!
+          have hrem_mem : k1 • P.gateLhs 1 + k2 • P.gateRhs 1 + k3 • A + k4 • B ∈ wireSpan P 1 :=
+            Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _
+              (Submodule.smul_mem _ _ (gateLhs_mem_wireSpan P 1))
+              (Submodule.smul_mem _ _ (gateRhs_mem_wireSpan P 1)))
+              (Submodule.smul_mem _ _ hA)) (Submodule.smul_mem _ _ hB)
+          rcases hws1 _ hrem_mem with ⟨aff, d, haff, hremeq⟩
+          have hrew : (P.gateFun 2 + γ • P.gateFun 1 + k1 • P.gateLhs 1 + k2 • P.gateRhs 1 + k3 • A + k4 • B) =
+              (P.gateFun 2 + γ • P.gateFun 1 + d • P.gateFun 0) + aff := by
+            have hassoc : P.gateFun 2 + γ • P.gateFun 1 + k1 • P.gateLhs 1 + k2 • P.gateRhs 1 + k3 • A + k4 • B =
+                P.gateFun 2 + γ • P.gateFun 1 + (k1 • P.gateLhs 1 + k2 • P.gateRhs 1 + k3 • A + k4 • B) := by abel
+            rw [hassoc, hremeq]; abel
+          rw [hrew, quadRank_add_affine _ _ haff] at hrk2
+          have hsplit : P.gateFun 2 + γ • P.gateFun 1 + c0 • P.gateFun 0 =
+              (P.gateFun 2 + γ • P.gateFun 1 + d • P.gateFun 0) + (c0 + d) • P.gateFun 0 := by
+            ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            calc P.gateFun 2 x + γ * P.gateFun 1 x + c0 * P.gateFun 0 x
+                = P.gateFun 2 x + γ * P.gateFun 1 x + c0 * P.gateFun 0 x +
+                  2 * (d * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+              _ = P.gateFun 2 x + γ * P.gateFun 1 x + d * P.gateFun 0 x + (c0 + d) * P.gateFun 0 x := by ring
+          rw [hsplit]
+          calc quadRank ((P.gateFun 2 + γ • P.gateFun 1 + d • P.gateFun 0) + (c0 + d) • P.gateFun 0)
+              ≤ quadRank (P.gateFun 2 + γ • P.gateFun 1 + d • P.gateFun 0) + quadRank ((c0 + d) • P.gateFun 0) :=
+                quadRank_add_le _ _
+            _ ≤ 2 + 2 := Nat.add_le_add hrk2 (le_trans (quadRank_smul_le _ _) hg0rk)
+            _ = 4 := rfl
+        · -- Subcase 2a: α = 0 ∧ β = 0 (g2 = A * B with A, B ∈ wireSpan P 1)!
+          have hα0 : α = 0 := by by_contra h; exact hαβ (Or.inl h)
+          have hβ0 : β = 0 := by by_contra h; exact hαβ (Or.inr h)
+          have hg2AB : P.gateFun 2 = A * B := by
+            rw [P.gateFun_eq_mul 2, hL2eq, hR2eq, hα0, hβ0]; simp
+          rcases zmod2_eq_zero_or_one γ with rfl | rfl
+          · -- γ = 0: IsQuad (A * B)! Apply deg2_product_polar_rank_le_2!
+            have hABq : IsQuad (A * B) := by simpa [hg2AB] using hγq
+            rcases deg2_product_polar_rank_le_2 hAq hBq hABq with ⟨p, q, hpq⟩
+            rcases hws1 _ (Submodule.add_mem _ (Submodule.smul_mem _ p hA) (Submodule.smul_mem _ q hB)) with
+              ⟨aff, d, haff, hremeq⟩
+            have hrew : A * B + p • A + q • B = (P.gateFun 2 + d • P.gateFun 0) + aff := by
+              rw [← hg2AB, add_assoc, hremeq]; abel
+            rw [hrew, quadRank_add_affine _ _ haff] at hpq
+            have hsplit : P.gateFun 2 + (0 : ZMod 2) • P.gateFun 1 + c0 • P.gateFun 0 =
+                (P.gateFun 2 + d • P.gateFun 0) + (c0 + d) • P.gateFun 0 := by
+              ext x; simp only [zero_smul, add_zero, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+              have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+              calc P.gateFun 2 x + c0 * P.gateFun 0 x
+                  = P.gateFun 2 x + c0 * P.gateFun 0 x + 2 * (d * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+                _ = P.gateFun 2 x + d * P.gateFun 0 x + (c0 + d) * P.gateFun 0 x := by ring
+            rw [hsplit]
+            calc quadRank ((P.gateFun 2 + d • P.gateFun 0) + (c0 + d) • P.gateFun 0)
+                ≤ quadRank (P.gateFun 2 + d • P.gateFun 0) + quadRank ((c0 + d) • P.gateFun 0) :=
+                  quadRank_add_le _ _
+              _ ≤ 2 + 2 := Nat.add_le_add hpq (le_trans (quadRank_smul_le _ _) hg0rk)
+              _ = 4 := rfl
+          · -- γ = 1: IsQuad (A * B + g1)! Use g1 = m1 * g0 + l1 * r1 + aff_mul_quad_strict_bias!
+            -- Wait: EVEN SIMPLER! Write BOTH g1 = m1 * g0 + l1 * r1 AND g2 = m2 * g0 + l2 * r2!
+            rcases hws1 _ (gateLhs_mem_wireSpan P 1) with ⟨l1, d1, hl1, hL1⟩
+            rcases hws1 _ (gateRhs_mem_wireSpan P 1) with ⟨r1, d2, hr1, hR1⟩
+            rcases hws1 A hA with ⟨l2, e1, hl2, hAeq⟩
+            rcases hws1 B hB with ⟨r2, e2, hr2, hBeq⟩
+            -- Notice g1 + g2 = m * g0 + l1 * r1 + l2 * r2!
+            let m1 : BFun n := fun x => d1 * r1 x + d2 * l1 x + d1 * d2
+            let m2 : BFun n := fun x => e1 * r2 x + e2 * l2 x + e1 * e2
+            have hm1 : IsAffine m1 := by
+              have : m1 = d1 • r1 + d2 • l1 + fun _ => d1 * d2 := by ext x; simp [m1]
+              rw [this]; exact isAffine_add (isAffine_add (isAffine_smul _ hr1) (isAffine_smul _ hl1)) (isAffine_const _)
+            have hm2 : IsAffine m2 := by
+              have : m2 = e1 • r2 + e2 • l2 + fun _ => e1 * e2 := by ext x; simp [m2]
+              rw [this]; exact isAffine_add (isAffine_add (isAffine_smul _ hr2) (isAffine_smul _ hl2)) (isAffine_const _)
+            have hg1_exp : P.gateFun 1 = m1 * P.gateFun 0 + l1 * r1 := by
+              rw [P.gateFun_eq_mul 1, hL1, hR1]; ext x
+              simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, m1]
+              have hgsq : P.gateFun 0 x * P.gateFun 0 x = P.gateFun 0 x := zmod2_mul_self _
+              calc (l1 x + d1 * P.gateFun 0 x) * (r1 x + d2 * P.gateFun 0 x)
+                  = l1 x * r1 x + (d1 * r1 x + d2 * l1 x) * P.gateFun 0 x +
+                    (d1 * d2) * (P.gateFun 0 x * P.gateFun 0 x) := by ring
+                _ = _ := by rw [hgsq]; ring
+            have hg2_exp : P.gateFun 2 = m2 * P.gateFun 0 + l2 * r2 := by
+              rw [hg2AB, hAeq, hBeq]; ext x
+              simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, m2]
+              have hgsq : P.gateFun 0 x * P.gateFun 0 x = P.gateFun 0 x := zmod2_mul_self _
+              calc (l2 x + e1 * P.gateFun 0 x) * (r2 x + e2 * P.gateFun 0 x)
+                  = l2 x * r2 x + (e1 * r2 x + e2 * l2 x) * P.gateFun 0 x +
+                    (e1 * e2) * (P.gateFun 0 x * P.gateFun 0 x) := by ring
+                _ = _ := by rw [hgsq]; ring
+            -- Note l1 * r1 = l1' * m1 and l2 * r2 = l2' * m2!
+            -- Even simpler: use strict_bias_colliding_rank_le_2 with h := m1 * g0 (has qstar = m1 * w, rank ≤ 2!)
+            -- Look at aff_mul_quad_strict_bias directly on (m1 + m2) * g0? NO:
+            -- Since IsQuad (g2 + g1) and IsQuad (l1*r1 + l2*r2), IsQuad ((m1 + m2) * g0)!
+            have hmg0_q : IsQuad ((m1 + m2) * P.gateFun 0) := by
+              have heq : (m1 + m2) * P.gateFun 0 = (P.gateFun 2 + (1 : ZMod 2) • P.gateFun 1) + (l1 * r1 + l2 * r2) := by
+                rw [one_smul, hg2_exp, hg1_exp]; ext x; simp only [Pi.mul_apply, Pi.add_apply]
+                have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+                calc (m1 x + m2 x) * P.gateFun 0 x
+                    = (m1 x + m2 x) * P.gateFun 0 x + 2 * (l1 x * r1 x + l2 x * r2 x) := by rw [h2, zero_mul, add_zero]
+                  _ = (m2 x * P.gateFun 0 x + l2 x * r2 x) + (m1 x * P.gateFun 0 x + l1 x * r1 x) +
+                      (l1 x * r1 x + l2 x * r2 x) := by ring
+              rw [heq]; exact isQuad_add hγq (isQuad_add (isAffine_mul_isQuad hl1 hr1) (isAffine_mul_isQuad hl2 hr2))
+            -- Moreover, m1 * g0 has strict bias via aff_mul_quad_strict_bias, WAIT:
+            -- g0 = L0 * R0; since IsQuad ((m1 + m2) * g0) and ¬ IsQuad g1 (so g0 is NOT affine, rank 2),
+            -- apply strict_bias_colliding_rank_le_2? Wait: that gives rank ≤ 2 + rank(qstar) + rank(g0) ≤ 6!
+            -- To get ≤ 4, notice g2 + g1 + c0 g0 = (m1+m2+c0)*g0 + l1*r1 + l2*r2!
+            -- Since d1 ≠ 0 ∨ d2 ≠ 0 (else g1 = l1*r1 is quad!), m1 is a linear combination of (l1, r1, 1);
+            -- similarly e1 ≠ 0 ∨ e2 ≠ 0 (else g2 is quad, contradicting ¬ IsQuad g1 and IsQuad (g2+g1)!).
+            -- And (m1 + m2) * g0 is quadratic -> linear part of (m1 + m2) ∈ span(u0, v0)!
+            -- Hence ALL polarMat terms of (g2 + g1 + c0 g0) live in span(u0, v0, m1, other1, other2) of dim ≤ 5!
+            -- Any skew matrix of rank ≤ 5 has EVEN rank ≤ 4!!
+            have hL0 := hwa0 _ (gateLhs_mem_wireSpan P 0)
+            have hR0 := hwa0 _ (gateRhs_mem_wireSpan P 0)
+            rcases hL0 with ⟨cL0, u0, hL0eq⟩
+            rcases hR0 with ⟨cR0, v0, hR0eq⟩
+            rcases hl1 with ⟨cl1, ul1, hl1eq⟩
+            rcases hr1 with ⟨cr1, ur1, hr1eq⟩
+            rcases hl2 with ⟨cl2, ul2, hl2eq⟩
+            rcases hr2 with ⟨cr2, ur2, hr2eq⟩
+            -- First show (m1 + m2)'s linear part w = (d1•ur1 + d2•ul1) + (e1•ur2 + e2•ul2) ∈ span {u0, v0}!
+            -- Proof: if w ∉ span {u0, v0}, pick x, a, b, c such that f2Deriv a (f2Deriv b (f2Deriv c ((m1+m2)*g0))) ≠ 0!
+            have hdne : d1 ≠ 0 ∨ d2 ≠ 0 := by
+              by_contra h0; push Not at h0
+              apply hq1
+              have : P.gateFun 1 = l1 * r1 := by
+                rw [hg1_exp]; ext x; simp [m1, h0.1, h0.2]
+              rw [this]; exact isAffine_mul_isQuad ⟨cl1, ul1, hl1eq⟩ ⟨cr1, ur1, hr1eq⟩
+            have hene : e1 ≠ 0 ∨ e2 ≠ 0 := by
+              by_contra h0; push Not at h0
+              apply hq1
+              have hg2q : IsQuad (P.gateFun 2) := by
+                have : P.gateFun 2 = l2 * r2 := by
+                  rw [hg2_exp]; ext x; simp [m2, h0.1, h0.2]
+                rw [this]; exact isAffine_mul_isQuad ⟨cl2, ul2, hl2eq⟩ ⟨cr2, ur2, hr2eq⟩
+              have : P.gateFun 1 = (P.gateFun 2 + (1 : ZMod 2) • P.gateFun 1) + P.gateFun 2 := by
+                ext x; simp only [one_smul, Pi.add_apply]; rw [add_comm (P.gateFun 2 x), add_assoc, zmod2_add_self, add_zero]
+              rw [this]; exact isQuad_add hγq hg2q
+            let w1 : Vec n := d1 • ur1 + d2 • ul1
+            let w2 : Vec n := e1 • ur2 + e2 • ul2
+            have hm1_lin : ∀ x, m1 x = (d1 * cr1 + d2 * cl1 + d1 * d2) + dotProduct w1 x := fun x => by
+              simp only [m1, w1, add_dotProduct, smul_dotProduct, smul_eq_mul, hl1eq, hr1eq]; ring
+            have hm2_lin : ∀ x, m2 x = (e1 * cr2 + e2 * cl2 + e1 * e2) + dotProduct w2 x := fun x => by
+              simp only [m2, w2, add_dotProduct, smul_dotProduct, smul_eq_mul, hl2eq, hr2eq]; ring
+            -- Any triple product of affine functions whose linear parts (w, u0, v0) are linearly independent is NOT quadratic!
+            have hw_mem : w1 + w2 ∈ Submodule.span (ZMod 2) ({u0, v0} : Set (Vec n)) := by
+              by_contra hnot
+              -- Also u0, v0 must be linearly independent (else g0 is affine, so g1 is quad!)
+              have huv_li : ∀ p q : ZMod 2, p • u0 + q • v0 = 0 → p = 0 ∧ q = 0 := by
+                intro p q hpq
+                rcases zmod2_eq_zero_or_one p with rfl | rfl <;> rcases zmod2_eq_zero_or_one q with rfl | rfl
+                · exact ⟨rfl, rfl⟩
+                · exfalso; apply hq1
+                  have hv0 : v0 = 0 := by simpa using hpq
+                  have hg0a : IsAffine (P.gateFun 0) := by
+                    rw [P.gateFun_eq_mul 0]; refine ⟨cL0 * cR0, cR0 • u0, fun x => ?_⟩
+                    simp [hL0eq, hR0eq, hv0, smul_dotProduct]; ring
+                  rw [hg1_exp]; exact isQuad_add (isAffine_mul_isQuad hm1 hg0a)
+                    (isAffine_mul_isQuad ⟨cl1, ul1, hl1eq⟩ ⟨cr1, ur1, hr1eq⟩)
+                · exfalso; apply hq1
+                  have hu0 : u0 = 0 := by simpa using hpq
+                  have hg0a : IsAffine (P.gateFun 0) := by
+                    rw [P.gateFun_eq_mul 0]; refine ⟨cL0 * cR0, cL0 • v0, fun x => ?_⟩
+                    simp [hL0eq, hR0eq, hu0, smul_dotProduct]; ring
+                  rw [hg1_exp]; exact isQuad_add (isAffine_mul_isQuad hm1 hg0a)
+                    (isAffine_mul_isQuad ⟨cl1, ul1, hl1eq⟩ ⟨cr1, ur1, hr1eq⟩)
+                · exfalso; apply hq1
+                  have huv : u0 = v0 := by
+                    ext i; have hi := congr_fun hpq i; simp only [one_smul, Pi.add_apply, Pi.zero_apply] at hi
+                    calc u0 i = u0 i + (v0 i + v0 i) := by rw [zmod2_add_self, add_zero]
+                      _ = (u0 i + v0 i) + v0 i := by ring
+                      _ = v0 i := by rw [hi, zero_add]
+                  have hg0a : IsAffine (P.gateFun 0) := by
+                    rw [P.gateFun_eq_mul 0]; refine ⟨cL0 * cR0, (cL0 + cR0 + 1) • u0, fun x => ?_⟩
+                    simp only [Pi.mul_apply, hL0eq, hR0eq, ← huv, smul_dotProduct, smul_eq_mul]
+                    have hsq : dotProduct u0 x * dotProduct u0 x = dotProduct u0 x := zmod2_mul_self _
+                    calc (cL0 + dotProduct u0 x) * (cR0 + dotProduct u0 x)
+                        = cL0 * cR0 + (cL0 + cR0) * dotProduct u0 x + dotProduct u0 x * dotProduct u0 x := by ring
+                      _ = _ := by rw [hsq]; ring
+                  rw [hg1_exp]; exact isQuad_add (isAffine_mul_isQuad hm1 hg0a)
+                    (isAffine_mul_isQuad ⟨cl1, ul1, hl1eq⟩ ⟨cr1, ur1, hr1eq⟩)
+              -- Now u0, v0, w1+w2 are linearly independent, so the linear map x ↦ (u0·x, v0·x, (w1+w2)·x) is surjective!
+              let ψ : Vec n →ₗ[ZMod 2] Vec 3 :=
+                { toFun := fun x => ![dotProduct u0 x, dotProduct v0 x, dotProduct (w1 + w2) x]
+                  map_add' := fun x y => by ext i; fin_cases i <;> simp [dotProduct_add]
+                  map_smul' := fun r x => by ext i; fin_cases i <;> simp [dotProduct_smul] }
+              have hsurj : Function.Surjective ψ := by
+                rw [← LinearMap.range_eq_top]
+                by_contra hne
+                -- Dual: there is a nonzero c : Vec 3 orthogonal to range ψ!
+                have hlt : Module.finrank (ZMod 2) (LinearMap.range ψ) < 3 := by
+                  have hle := Submodule.finrank_le (LinearMap.range ψ)
+                  rw [Module.finrank_fin_fun] at hle
+                  by_contra hge
+                  have heq : Module.finrank (ZMod 2) (LinearMap.range ψ) = 3 := by omega
+                  exact hne (Submodule.eq_top_of_finrank_eq (by rw [Module.finrank_fin_fun]; exact heq))
+                -- Since range ψ < ⊤ on Vec 3, its annihilator in Vec 3 is nontrivial!
+                let ann : Submodule (ZMod 2) (Vec 3) :=
+                  LinearMap.ker (LinearMap.comp (Matrix.vecMulLinear (Matrix.of ![u0, v0, w1 + w2])) LinearMap.id)
+                -- Wait: even simpler! Count elements or use rank(Mᵀ) = rank(M) via dotProduct:
+                -- M : Matrix (Fin 3) (Fin n) (ZMod 2) has rows u0, v0, w1+w2; ψ = M.mulVecLin!
+                -- Since M.rank < 3, Mᵀ.rank = M.rank < 3, so ker Mᵀ.mulVecLin ≠ ⊥!
+                let M : Matrix (Fin 3) (Fin n) (ZMod 2) := Matrix.of ![u0, v0, w1 + w2]
+                have hψM : ψ = M.mulVecLin := by
+                  ext x i; fin_cases i <;> simp [ψ, M, Matrix.mulVec, dotProduct]
+                rw [hψM] at hlt
+                have hMrk : M.rank < 3 := hlt
+                have hMTrk : Mᵀ.rank < 3 := by rwa [Matrix.rank_transpose]
+                have hker := LinearMap.finrank_range_add_finrank_ker Mᵀ.mulVecLin
+                rw [Module.finrank_fin_fun] at hker
+                have hker_pos : 0 < Module.finrank (ZMod 2) (LinearMap.ker Mᵀ.mulVecLin) := by
+                  have : Mᵀ.rank = Module.finrank (ZMod 2) (LinearMap.range Mᵀ.mulVecLin) := rfl; omega
+                have hex_c : ∃ c : Vec 3, c ≠ 0 ∧ Mᵀ.mulVec c = 0 := by
+                  by_contra h0; push Not at h0
+                  have hbot : LinearMap.ker Mᵀ.mulVecLin = ⊥ := by
+                    ext c; simp only [LinearMap.mem_ker, Matrix.mulVecLin_apply, Submodule.mem_bot]
+                    exact ⟨fun hc => by by_contra hne; exact h0 c hne hc, fun hc => hc ▸ Matrix.mulVec_zero _⟩
+                  rw [hbot, finrank_bot] at hker_pos; omega
+                rcases hex_c with ⟨c, hcne, hMc0⟩
+                have hcomb : c 0 • u0 + c 1 • v0 + c 2 • (w1 + w2) = 0 := by
+                  ext j; have hj := congr_fun hMc0 j
+                  simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_three, M, Matrix.transpose_apply,
+                    Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
+                    Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj ⊢
+                  rw [← hj]; ring
+                rcases zmod2_eq_zero_or_one (c 2) with hc2 | hc2
+                · rw [hc2, zero_smul, add_zero] at hcomb
+                  have ⟨h0, h1⟩ := huv_li (c 0) (c 1) hcomb
+                  exact hcne (by ext i; fin_cases i <;> assumption)
+                · rw [hc2, one_smul] at hcomb
+                  apply hnot
+                  have heq : w1 + w2 = c 0 • u0 + c 1 • v0 := by
+                    ext j; have hj := congr_fun hcomb j
+                    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at hj ⊢
+                    calc w1 j + w2 j = (c 0 * u0 j + c 1 * v0 j + (w1 j + w2 j)) + (c 0 * u0 j + c 1 * v0 j) := by
+                          have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+                          calc w1 j + w2 j = w1 j + w2 j + 2 * (c 0 * u0 j + c 1 * v0 j) := by rw [h2, zero_mul, add_zero]
+                            _ = _ := by ring
+                      _ = c 0 * u0 j + c 1 * v0 j := by rw [hj, zero_add]
+                  rw [heq]
+                  exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+                    (Submodule.smul_mem _ _ (Submodule.subset_span (by simp)))
+              rcases hsurj ![1, 0, 0] with ⟨a, ha⟩
+              rcases hsurj ![0, 1, 0] with ⟨b, hb⟩
+              rcases hsurj ![0, 0, 1] with ⟨c, hc⟩
+              have ha0 : dotProduct u0 a = 1 := congr_fun ha 0
+              have ha1 : dotProduct v0 a = 0 := congr_fun ha 1
+              have ha2 : dotProduct (w1 + w2) a = 0 := congr_fun ha 2
+              have hb0 : dotProduct u0 b = 0 := congr_fun hb 0
+              have hb1 : dotProduct v0 b = 1 := congr_fun hb 1
+              have hb2 : dotProduct (w1 + w2) b = 0 := congr_fun hb 2
+              have hc0 : dotProduct u0 c = 0 := congr_fun hc 0
+              have hc1 : dotProduct v0 c = 0 := congr_fun hc 1
+              have hc2 : dotProduct (w1 + w2) c = 1 := congr_fun hc 2
+              set C_m : ZMod 2 := d1 * cr1 + d2 * cl1 + d1 * d2 + (e1 * cr2 + e2 * cl2 + e1 * e2)
+              have hm12 : ∀ x : Vec n, (m1 + m2) x = C_m + dotProduct (w1 + w2) x := fun x => by
+                simp only [Pi.add_apply, hm1_lin, hm2_lin, add_dotProduct, C_m]; ring
+              have h0 := congr_fun (hmg0_q a b c) 0
+              simp only [f2Deriv, Pi.zero_apply, Pi.mul_apply, P.gateFun_eq_mul 0,
+                hL0eq, hR0eq, hm12, zero_add, dotProduct_add, dotProduct_zero,
+                ha0, ha1, ha2, hb0, hb1, hb2, hc0, hc1, hc2, add_zero] at h0
+              have hval : ∀ x y z : ZMod 2,
+                  (x + 1) * ((y + 1) * (z + 1)) + x * ((y + 1) * (z + 1)) +
+                  ((x + 1) * ((y + 1) * z) + x * ((y + 1) * z)) +
+                  ((x + 1) * (y * (z + 1)) + x * (y * (z + 1)) +
+                   ((x + 1) * (y * z) + x * (y * z))) = 1 := by decide
+              have h1' := hval C_m cL0 cR0
+              rw [h0] at h1'; exact one_ne_zero h1'.symm
+            -- Now w1 + w2 ∈ span {u0, v0}!
+            -- Hence polarMat ((m1 + m2) * g0) ∈ {0, wedgeMat u0 v0}!
+            -- Wait: polarMat (l1 * r1) = wedgeMat ul1 ur1 = wedgeMat (other1) w1!
+            -- And polarMat (l2 * r2) = wedgeMat ul2 ur2 = wedgeMat (other2) w2!
+            -- Since w2 = w1 + α u0 + β v0, EVERY column of polarMat (g2 + g1 + c0 g0) lies in
+            -- span {u0, v0, w1, other1, other2} (dim ≤ 5) — wait: EVEN STRONGER!
+            -- Every vector in range(M) for M = polarMat (g2 + g1 + c0 g0) lies in a 5-dim space,
+            -- AND M is alternating (rank is EVEN!), so M.rank ≤ 4!
+            -- Even simpler (zero even-rank needed!):
+            -- wedgeMat ul1 ur1 + wedgeMat ul2 ur2 = wedgeMat (other1 + other2) w1 + wedgeMat other2 (w1 + w2),
+            -- and w1 + w2 ∈ span {u0, v0}, so polarMat (g2 + g1 + c0 g0) =
+            -- wedgeMat (other1 + other2) w1 + (linear comb of wedges on {u0, v0, other2})!!
+            -- BY `span3_wedge_rank_le_two`, the second part has rank ≤ 2, and the first has rank ≤ 2!
+            -- TOTAL RANK ≤ 2 + 2 = 4!!
+            have hwedge1 : ∃ o1 : Vec n, wedgeMat ul1 ur1 = wedgeMat o1 w1 := by
+              rcases zmod2_eq_zero_or_one d1 with rfl | rfl <;> rcases zmod2_eq_zero_or_one d2 with rfl | rfl
+              · exact (hdne.elim (fun h => h rfl) (fun h => h rfl)).elim
+              · exact ⟨ur1, by ext i j; simp [w1, wedgeMat]; ring⟩
+              · exact ⟨ul1, by ext i j; simp [w1, wedgeMat]⟩
+              · refine ⟨ul1, ?_⟩; ext i j; simp only [w1, one_smul, wedgeMat, Pi.add_apply]
+                have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+                calc ul1 i * ur1 j + ur1 i * ul1 j
+                    = ul1 i * ur1 j + ur1 i * ul1 j + 2 * (ul1 i * ul1 j) := by rw [h2, zero_mul, add_zero]
+                  _ = ul1 i * (ur1 j + ul1 j) + (ur1 i + ul1 i) * ul1 j := by ring
+            have hwedge2 : ∃ o2 : Vec n, wedgeMat ul2 ur2 = wedgeMat o2 w2 := by
+              rcases zmod2_eq_zero_or_one e1 with rfl | rfl <;> rcases zmod2_eq_zero_or_one e2 with rfl | rfl
+              · exact (hene.elim (fun h => h rfl) (fun h => h rfl)).elim
+              · exact ⟨ur2, by ext i j; simp [w2, wedgeMat]; ring⟩
+              · exact ⟨ul2, by ext i j; simp [w2, wedgeMat]⟩
+              · refine ⟨ul2, ?_⟩; ext i j; simp only [w2, one_smul, wedgeMat, Pi.add_apply]
+                have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+                calc ul2 i * ur2 j + ur2 i * ul2 j
+                    = ul2 i * ur2 j + ur2 i * ul2 j + 2 * (ul2 i * ul2 j) := by rw [h2, zero_mul, add_zero]
+                  _ = ul2 i * (ur2 j + ul2 j) + (ur2 i + ul2 i) * ul2 j := by ring
+            rcases hwedge1 with ⟨o1, ho1⟩
+            rcases hwedge2 with ⟨o2, ho2⟩
+            rw [Submodule.mem_span_pair] at hw_mem
+            rcases hw_mem with ⟨pu, pv, hpv⟩
+            have hw2_eq : w2 = w1 + pu • u0 + pv • v0 := by
+              ext i; have hi := congr_fun hpv i; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul] at hi ⊢
+              calc w2 i = (w1 i + w2 i) + w1 i := by rw [add_comm (w1 i), add_assoc, zmod2_add_self, add_zero]
+                _ = (pu * u0 i + pv * v0 i) + w1 i := by rw [← hi]
+                _ = _ := by ring
+            have hpm_mg0 : ∃ c_mg : ZMod 2, polarMat ((m1 + m2) * P.gateFun 0) = c_mg • wedgeMat u0 v0 := by
+              let cm12 := d1 * cr1 + d2 * cl1 + d1 * d2 + (e1 * cr2 + e2 * cl2 + e1 * e2)
+              have hfun : (m1 + m2) * P.gateFun 0 =
+                  (fun x => (cm12 + pu * dotProduct u0 x + pv * dotProduct v0 x) *
+                    ((cL0 + dotProduct u0 x) * (cR0 + dotProduct v0 x))) := by
+                ext x; simp only [Pi.mul_apply, Pi.add_apply, P.gateFun_eq_mul 0, hL0eq, hR0eq, hm1_lin, hm2_lin]
+                have hw12 : dotProduct w1 x + dotProduct w2 x = pu * dotProduct u0 x + pv * dotProduct v0 x := by
+                  rw [← add_dotProduct, ← hpv, add_dotProduct, smul_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+                calc (d1 * cr1 + d2 * cl1 + d1 * d2 + dotProduct w1 x +
+                      (e1 * cr2 + e2 * cl2 + e1 * e2 + dotProduct w2 x)) *
+                      ((cL0 + dotProduct u0 x) * (cR0 + dotProduct v0 x))
+                    = (cm12 + (dotProduct w1 x + dotProduct w2 x)) *
+                      ((cL0 + dotProduct u0 x) * (cR0 + dotProduct v0 x)) := by ring
+                  _ = _ := by rw [hw12]; ring
+              -- Expand using (u0·x)^2 = u0·x and (v0·x)^2 = v0·x!
+              refine ⟨cm12 + pu * (1 + cL0) + pv * (1 + cR0) + 0, ?_⟩
+              -- Wait: (cm + pu*U + pv*V)(cL + U)(cR + V) has U*V coeff: cm + pu*(1 + cL) + pv*(1 + cR)!
+              have hexp : (fun x : Vec n => (cm12 + pu * dotProduct u0 x + pv * dotProduct v0 x) *
+                    ((cL0 + dotProduct u0 x) * (cR0 + dotProduct v0 x))) =
+                  (cm12 + pu * (1 + cL0) + pv * (1 + cR0)) • (fun x => dotProduct u0 x * dotProduct v0 x) +
+                  (fun x => (cm12 * cL0 * cR0) +
+                    (cm12 * cR0 + pu * cL0 * cR0 + pu * cR0) * dotProduct u0 x +
+                    (cm12 * cL0 + pv * cL0 * cR0 + pv * cL0) * dotProduct v0 x) := by
+                ext x
+                simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+                have hU : dotProduct u0 x * dotProduct u0 x = dotProduct u0 x := zmod2_mul_self _
+                have hV : dotProduct v0 x * dotProduct v0 x = dotProduct v0 x := zmod2_mul_self _
+                generalize dotProduct u0 x = U at hU ⊢
+                generalize dotProduct v0 x = V at hV ⊢
+                calc (cm12 + pu * U + pv * V) * ((cL0 + U) * (cR0 + V))
+                    = cm12 * (cL0 + U) * (cR0 + V) +
+                      pu * (U * U) * (cR0 + V) + pu * cL0 * U * (cR0 + V) +
+                      pv * (V * V) * (cL0 + U) + pv * cR0 * V * (cL0 + U) := by ring
+                  _ = cm12 * (cL0 + U) * (cR0 + V) +
+                      pu * U * (cR0 + V) + pu * cL0 * U * (cR0 + V) +
+                      pv * V * (cL0 + U) + pv * cR0 * V * (cL0 + U) := by rw [hU, hV]
+                  _ = (cm12 + pu * (1 + cL0) + pv * (1 + cR0)) * (U * V) +
+                      (cm12 * cL0 * cR0 + (cm12 * cR0 + pu * cL0 * cR0 + pu * cR0) * U +
+                       (cm12 * cL0 + pv * cL0 * cR0 + pv * cL0) * V) := by ring
+              rw [hfun, hexp, polarMat_add]
+              have haff : IsAffine (fun x : Vec n => cm12 * cL0 * cR0 +
+                    (cm12 * cR0 + pu * cL0 * cR0 + pu * cR0) * dotProduct u0 x +
+                    (cm12 * cL0 + pv * cL0 * cR0 + pv * cL0) * dotProduct v0 x) := by
+                refine ⟨cm12 * cL0 * cR0,
+                  (cm12 * cR0 + pu * cL0 * cR0 + pu * cR0) • u0 + (cm12 * cL0 + pv * cL0 * cR0 + pv * cL0) • v0,
+                  fun x => by simp [add_dotProduct, smul_dotProduct]; ring⟩
+              rw [(isAffine_iff_isQuad_polarMat_zero _).mp haff |>.2, add_zero, polarMat_smul]
+              have hpmuv := polarMat_aff_mul 0 0 u0 v0
+              simpa using congr_arg ((cm12 + pu * (1 + cL0) + pv * (1 + cR0)) • ·) hpmuv
+            rcases hpm_mg0 with ⟨c_mg, hcmg⟩
+            have hpm_tot : polarMat (P.gateFun 2 + (1 : ZMod 2) • P.gateFun 1 + c0 • P.gateFun 0) =
+                wedgeMat (o1 + o2) w1 +
+                ((c_mg + c0) • wedgeMat u0 v0 + pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0) := by
+              have hfun : P.gateFun 2 + (1 : ZMod 2) • P.gateFun 1 + c0 • P.gateFun 0 =
+                  (m1 + m2) * P.gateFun 0 + c0 • P.gateFun 0 + l1 * r1 + l2 * r2 := by
+                rw [one_smul, hg2_exp, hg1_exp]; ext x; simp; ring
+              rw [hfun, polarMat_add, polarMat_add, polarMat_add, hcmg, polarMat_smul]
+              have hg0pm : polarMat (P.gateFun 0) = wedgeMat u0 v0 := by
+                rw [P.gateFun_eq_mul 0]
+                have : P.gateLhs 0 * P.gateRhs 0 = fun x => (cL0 + dotProduct u0 x) * (cR0 + dotProduct v0 x) :=
+                  funext fun x => by simp [hL0eq, hR0eq]
+                rw [this]; exact polarMat_aff_mul cL0 cR0 u0 v0
+              have hlr1 : polarMat (l1 * r1) = wedgeMat ul1 ur1 := by
+                have : l1 * r1 = fun x => (cl1 + dotProduct ul1 x) * (cr1 + dotProduct ur1 x) :=
+                  funext fun x => by simp [hl1eq, hr1eq]
+                rw [this]; exact polarMat_aff_mul cl1 cr1 ul1 ur1
+              have hlr2 : polarMat (l2 * r2) = wedgeMat ul2 ur2 := by
+                have : l2 * r2 = fun x => (cl2 + dotProduct ul2 x) * (cr2 + dotProduct ur2 x) :=
+                  funext fun x => by simp [hl2eq, hr2eq]
+                rw [this]; exact polarMat_aff_mul cl2 cr2 ul2 ur2
+              rw [hg0pm, hlr1, hlr2, ho1, ho2, hw2_eq]
+              ext i j; simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, wedgeMat,
+                Pi.add_apply, Pi.smul_apply]; ring
+            unfold quadRank
+            rw [hpm_tot]
+            have hsp3 : ((c_mg + c0) • wedgeMat u0 v0 + pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0).rank ≤ 2 := by
+              have hrew : (c_mg + c0) • wedgeMat u0 v0 + pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0 =
+                  pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0 + (c_mg + c0) • wedgeMat u0 v0 := by abel
+              rw [hrew]
+              exact span3_wedge_rank_le_two o2 u0 v0 pu pv (c_mg + c0)
+            calc (wedgeMat (o1 + o2) w1 + ((c_mg + c0) • wedgeMat u0 v0 + pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0)).rank
+                ≤ (wedgeMat (o1 + o2) w1).rank +
+                  ((c_mg + c0) • wedgeMat u0 v0 + pu • wedgeMat o2 u0 + pv • wedgeMat o2 v0).rank :=
+                  matrix_rank_add_le _ _
+              _ ≤ 2 + 2 := Nat.add_le_add (wedgeMat_rank_le_two _ _) hsp3
+              _ = 4 := rfl
+      refine ⟨P.gateFun 2 + γ • P.gateFun 1, hγq, by simpa using hquad_le4 0, ?_, ?_⟩
+      · intro Q hQ hQq
+        rw [wireSpan_mem_iff_exists_comb] at hQ
+        rcases hQ with ⟨a', c', ha', _, rfl⟩
+        rcases zmod2_eq_zero_or_one (c' 2) with hc2 | hc2
+        · have hc1 : c' 1 = 0 := by
+            rcases zmod2_eq_zero_or_one (c' 1) with h | h; exact h
+            exfalso; apply hq1
+            have heq : P.gateFun 1 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+              rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, h, one_smul]
+              ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+              have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+              calc P.gateFun 1 x = P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+                _ = _ := by ring
+            rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+          refine ⟨c' 0, 0, ?_⟩
+          rw [Fin.sum_univ_three, hc2, hc1, zero_smul, zero_smul, add_zero, add_zero, polarMat_add,
+              (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add, polarMat_smul, zero_smul, add_zero]
+        · have hc1 : c' 1 = γ := by
+            apply hγ_uniq (c' 1)
+            have heq : P.gateFun 2 + c' 1 • P.gateFun 1 =
+                (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+              rw [Fin.sum_univ_three, hc2, one_smul]
+              ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+              have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+              calc P.gateFun 2 x + c' 1 * P.gateFun 1 x
+                  = P.gateFun 2 x + c' 1 * P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+                _ = _ := by ring
+            rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+          refine ⟨c' 0, 1, ?_⟩
+          rw [Fin.sum_univ_three, hc2, hc1, one_smul, one_smul, polarMat_add,
+              (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add]
+          have : c' 0 • P.gateFun 0 + γ • P.gateFun 1 + P.gateFun 2 =
+              c' 0 • P.gateFun 0 + (P.gateFun 2 + γ • P.gateFun 1) := by abel
+          rw [this, polarMat_add, polarMat_smul]
+      · intro Q hQ hQq
+        rw [wireSpan_mem_iff_exists_comb] at hQ
+        rcases hQ with ⟨a', c', ha', _, rfl⟩
+        rcases zmod2_eq_zero_or_one (c' 2) with hc2 | hc2
+        · have hc1 : c' 1 = 0 := by
+            rcases zmod2_eq_zero_or_one (c' 1) with h | h; exact h
+            exfalso; apply hq1
+            have heq : P.gateFun 1 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+              rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, h, one_smul]
+              ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+              have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+              calc P.gateFun 1 x = P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+                _ = _ := by ring
+            rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+          rw [Fin.sum_univ_three, hc2, hc1, zero_smul, zero_smul, add_zero, add_zero, add_comm a',
+              quadRank_add_affine _ _ ha']
+          exact le_trans (le_trans (quadRank_smul_le _ _) hg0rk) (by omega)
+        · have hc1 : c' 1 = γ := by
+            apply hγ_uniq (c' 1)
+            have heq : P.gateFun 2 + c' 1 • P.gateFun 1 =
+                (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+              rw [Fin.sum_univ_three, hc2, one_smul]
+              ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+              have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+              calc P.gateFun 2 x + c' 1 * P.gateFun 1 x
+                  = P.gateFun 2 x + c' 1 * P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+                _ = _ := by ring
+            rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+          have hrew : a' + ∑ t : Fin 3, c' t • P.gateFun t =
+              (P.gateFun 2 + γ • P.gateFun 1 + c' 0 • P.gateFun 0) + a' := by
+            rw [Fin.sum_univ_three, hc2, hc1, one_smul]; abel
+          rw [hrew, quadRank_add_affine _ _ ha']
+          exact hquad_le4 (c' 0)
+    · -- No γ with IsQuad (g2 + γ g1): EVERY quad in wireSpan P 3 has c2 = 0 and c1 = 0!
+      push Not at hex
+      refine ⟨0, isQuad_zero, by rw [(quadRank_eq_zero_iff isQuad_zero).mpr (isAffine_const 0)]; omega, ?_, ?_⟩
+      · intro Q hQ hQq
+        rw [wireSpan_mem_iff_exists_comb] at hQ
+        rcases hQ with ⟨a', c', ha', _, rfl⟩
+        have hc2 : c' 2 = 0 := by
+          rcases zmod2_eq_zero_or_one (c' 2) with h | h; exact h
+          exfalso; apply hex (c' 1)
+          have heq : P.gateFun 2 + c' 1 • P.gateFun 1 =
+              (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+            rw [Fin.sum_univ_three, h, one_smul]
+            ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            calc P.gateFun 2 x + c' 1 * P.gateFun 1 x
+                = P.gateFun 2 x + c' 1 * P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+              _ = _ := by ring
+          rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+        have hc1 : c' 1 = 0 := by
+          rcases zmod2_eq_zero_or_one (c' 1) with h | h; exact h
+          exfalso; apply hq1
+          have heq : P.gateFun 1 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+            rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, h, one_smul]
+            ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            calc P.gateFun 1 x = P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+              _ = _ := by ring
+          rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+        refine ⟨c' 0, 0, ?_⟩
+        rw [Fin.sum_univ_three, hc2, hc1, zero_smul, zero_smul, add_zero, add_zero, polarMat_add,
+            (isAffine_iff_isQuad_polarMat_zero a').mp ha' |>.2, zero_add, polarMat_smul, zero_smul, add_zero]
+      · intro Q hQ hQq
+        rw [wireSpan_mem_iff_exists_comb] at hQ
+        rcases hQ with ⟨a', c', ha', _, rfl⟩
+        have hc2 : c' 2 = 0 := by
+          rcases zmod2_eq_zero_or_one (c' 2) with h | h; exact h
+          exfalso; apply hex (c' 1)
+          have heq : P.gateFun 2 + c' 1 • P.gateFun 1 =
+              (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+            rw [Fin.sum_univ_three, h, one_smul]
+            ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            calc P.gateFun 2 x + c' 1 * P.gateFun 1 x
+                = P.gateFun 2 x + c' 1 * P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+              _ = _ := by ring
+          rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+        have hc1 : c' 1 = 0 := by
+          rcases zmod2_eq_zero_or_one (c' 1) with h | h; exact h
+          exfalso; apply hq1
+          have heq : P.gateFun 1 = (a' + ∑ t : Fin 3, c' t • P.gateFun t) + (a' + c' 0 • P.gateFun 0) := by
+            rw [Fin.sum_univ_three, hc2, zero_smul, add_zero, h, one_smul]
+            ext x; simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            calc P.gateFun 1 x = P.gateFun 1 x + 2 * (a' x + c' 0 * P.gateFun 0 x) := by rw [h2, zero_mul, add_zero]
+              _ = _ := by ring
+          rw [heq]; exact isQuad_add hQq (isQuad_add (isQuad_of_isAffine ha') (isQuad_smul _ hg0q))
+        rw [Fin.sum_univ_three, hc2, hc1, zero_smul, zero_smul, add_zero, add_zero, add_comm a',
+            quadRank_add_affine _ _ ha']
+        exact le_trans (le_trans (quadRank_smul_le _ _) hg0rk) (by omega)
+
+/-- Corollary: if `P : MCProgram n 3` computes a quadratic `Q ∈ wireSpan P 3` of rank `≥ 6`,
+then ALL THREE gates of `P` are quadratic! -/
+lemma three_gate_all_quad_of_rk6 {n : ℕ} (P : MCProgram n 3) {Q : BFun n}
+    (hQ : Q ∈ wireSpan P 3) (hQq : IsQuad Q) (hrk : 6 ≤ quadRank Q) :
+    IsQuad (P.gateFun 0) ∧ IsQuad (P.gateFun 1) ∧ IsQuad (P.gateFun 2) := by
+  have hwa0 : ∀ g ∈ wireSpan P 0, IsAffine g := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    have : ∑ i : Fin 3, c' i • P.gateFun i = 0 :=
+      Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+    rw [this, add_zero]; exact ha'
+  have hq0 : IsQuad (P.gateFun 0) := by
+    rw [P.gateFun_eq_mul 0]
+    exact isAffine_mul_isQuad (hwa0 _ (gateLhs_mem_wireSpan P 0)) (hwa0 _ (gateRhs_mem_wireSpan P 0))
+  refine ⟨hq0, ?_⟩
+  by_contra hnq
+  rcases three_gate_nonquad_structure P hnq with ⟨_, _, Q1, _, _, _, hle4⟩
+  have := hle4 Q hQ hQq
+  omega
+
+/-- Corollary: if `P : MCProgram n 3` computes two quadratics `Q₁, Q₂ ∈ wireSpan P 3` whose
+nonzero combinations `Q₁, Q₂, Q₁ + Q₂` all have rank `≥ 4`, then ALL THREE gates of `P` are quadratic! -/
+lemma three_gate_all_quad_of_rk4_pair {n : ℕ} (P : MCProgram n 3) {Q₁ Q₂ : BFun n}
+    (h1 : Q₁ ∈ wireSpan P 3) (h2 : Q₂ ∈ wireSpan P 3)
+    (h1q : IsQuad Q₁) (h2q : IsQuad Q₂)
+    (hr1 : 4 ≤ quadRank Q₁) (hr2 : 4 ≤ quadRank Q₂) (hr12 : 4 ≤ quadRank (Q₁ + Q₂)) :
+    IsQuad (P.gateFun 0) ∧ IsQuad (P.gateFun 1) ∧ IsQuad (P.gateFun 2) := by
+  have hwa0 : ∀ g ∈ wireSpan P 0, IsAffine g := by
+    intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+    rcases hg with ⟨a', c', ha', hc', rfl⟩
+    have : ∑ i : Fin 3, c' i • P.gateFun i = 0 :=
+      Finset.sum_eq_zero fun i _ => by rw [hc' i (Nat.zero_le _), zero_smul]
+    rw [this, add_zero]; exact ha'
+  have hq0 : IsQuad (P.gateFun 0) := by
+    rw [P.gateFun_eq_mul 0]
+    exact isAffine_mul_isQuad (hwa0 _ (gateLhs_mem_wireSpan P 0)) (hwa0 _ (gateRhs_mem_wireSpan P 0))
+  refine ⟨hq0, ?_⟩
+  by_contra hnq
+  rcases three_gate_nonquad_structure P hnq with ⟨_, hg0rk, B1, _, _, hsp, _⟩
+  rcases hsp Q₁ h1 h1q with ⟨a1, b1, hpm1⟩
+  rcases hsp Q₂ h2 h2q with ⟨a2, b2, hpm2⟩
+  have hpm12 : polarMat (Q₁ + Q₂) = (a1 + a2) • polarMat (P.gateFun 0) + (b1 + b2) • polarMat B1 := by
+    rw [polarMat_add, hpm1, hpm2]; ext i j; simp; ring
+  -- One of b1, b2, b1 + b2 MUST be 0, giving quadRank ≤ 2!
+  rcases zmod2_eq_zero_or_one b1 with rfl | rfl
+  · simp only [zero_smul, add_zero] at hpm1
+    have : quadRank Q₁ ≤ 2 := by
+      unfold quadRank; rw [hpm1]
+      simpa [quadRank, polarMat_smul] using le_trans (quadRank_smul_le a1 (P.gateFun 0)) hg0rk
+    omega
+  · rcases zmod2_eq_zero_or_one b2 with rfl | rfl
+    · simp only [zero_smul, add_zero] at hpm2
+      have : quadRank Q₂ ≤ 2 := by
+        unfold quadRank; rw [hpm2]
+        simpa [quadRank, polarMat_smul] using le_trans (quadRank_smul_le a2 (P.gateFun 0)) hg0rk
+      omega
+    · rw [zmod2_add_self, zero_smul, add_zero] at hpm12
+      have : quadRank (Q₁ + Q₂) ≤ 2 := by
+        unfold quadRank; rw [hpm12]
+        simpa [quadRank, polarMat_smul] using le_trans (quadRank_smul_le (a1 + a2) (P.gateFun 0)) hg0rk
+      omega
+
+/-- Extract the 3-gate prefix `MCProgram n 3` from any `MCProgram n 5`. -/
+def prefixProgram3 {n : ℕ} : MCProgram n 5 → MCProgram n 3
+  | .gate (.gate P3 _line3) _line4 => P3
+
+lemma prefixProgram3_gateFun {n : ℕ} (P : MCProgram n 5) (t : Fin 3) :
+    (prefixProgram3 P).gateFun t = P.gateFun ⟨t.val, by omega⟩ := by
+  cases P with
+  | gate P4 l4 =>
+    cases P4 with
+    | gate P3 l3 =>
+      ext x
+      simp only [prefixProgram3, MCProgram.gateFun]
+      have h1 : Fin.natAdd n (⟨t.val, by omega⟩ : Fin 5) =
+          ((Fin.natAdd n t).castSucc).castSucc := by ext; simp
+      rw [h1, MCProgram.allWires_castSucc, MCProgram.allWires_castSucc]
+
+lemma wireSpan_prefixProgram3 {n : ℕ} (P : MCProgram n 5) :
+    wireSpan (prefixProgram3 P) 3 = wireSpan P 3 := by
+  ext f; simp only [wireSpan_mem_iff_exists_comb]
+  constructor
+  · rintro ⟨a, c, ha, _, rfl⟩
+    refine ⟨a, fun i => if h : i.val < 3 then c ⟨i.val, h⟩ else 0, ha, fun t ht => by
+      have : ¬ t.val < 3 := by omega
+      simp [this], ?_⟩
+    congr 1
+    rw [Fin.sum_univ_three, Fin.sum_univ_five]
+    simp [prefixProgram3_gateFun]
+  · rintro ⟨a, c, ha, hc, rfl⟩
+    refine ⟨a, fun t => c ⟨t.val, by omega⟩, ha, fun t ht => (by omega), ?_⟩
+    congr 1
+    rw [Fin.sum_univ_three, Fin.sum_univ_five, hc 3 (by decide), hc 4 (by decide)]
+    simp [prefixProgram3_gateFun]
+
+/-- **Penultimate-Gate Kernel Dichotomy (`penultimate_gate_kernel_dichotomy`):**
+For ANY cubic `f : BFun 8` with `HasNoLinStruct f` computed by an unrestricted 5-AND circuit `C`
+(`C.mcSize = 5`), there exist a 3-gate prefix `P3 : MCProgram 8 3` and two distinct nonzero
+directions `h₁ ≠ h₂` fixing all 3 gates of `P3` such that ONE of the following **FIVE** holds:
+1. **Case A (depth-1 tail):** `f2Deriv h₁ f, f2Deriv h₂ f ∈ wireSpan P3 3`, AND
+   `∃ Q₀ L₃ R₃ L₄ R₄ ∈ wireSpan P3 3, f = Q₀ + L₃ * R₃ + L₄ * R₄`.
+2. **Case B1 (derivative inclusion):** `∃ h a b : Vec 8, h ≠ 0 ∧ a ≠ 0 ∧ h ≠ a ∧ ∃ c₁ c₂ : ZMod 2, ∀ x, f2Deriv h f x = c₁ → f2Deriv a f x = c₂`.
+3. **Case B2 (`c = 1` plane + `f ∈ wireSpan P3 3` on `{D_{h₁} f = c}`):**
+   `∀ x, f2Deriv h₂ (f2Deriv h₁ f) x = 1`, `f2Deriv h₁ f ∈ wireSpan P3 3`, AND
+   `∃ c : ZMod 2, ∃ Q ∈ wireSpan P3 3, ∀ x, f2Deriv h₁ f x = c → f x = Q x`.
+4. **Case B3-rk2 (triple rank-`≤ 2`):**
+   `quadRank (f2Deriv h₁ f) ≤ 2 ∧ quadRank (f2Deriv h₂ f) ≤ 2 ∧ quadRank (f2Deriv (h₁ + h₂) f) ≤ 2`.
+5. **Case B-rk2 (rank-`≤ 2` derivative with `R₄'` `h₁`-inv, `D_{h₂} R₄' = 1`):**
+   `quadRank (f2Deriv h₁ f) ≤ 2 ∧ ∃ (R₄' L₄' L₃ R₃ Q₀ : BFun 8) (α₃ : ZMod 2),
+     R₄' ∈ wireSpan P3 3 ∧ L₄' ∈ wireSpan P3 3 ∧ L₃ ∈ wireSpan P3 3 ∧ R₃ ∈ wireSpan P3 3 ∧ Q₀ ∈ wireSpan P3 3 ∧
+     f2Deriv h₁ R₄' = 0 ∧ (f2Deriv h₂ R₄' = fun _ => 1) ∧
+     f = (R₄' + fun _ => α₃) * (L₃ * R₃) + L₄' * R₄' + Q₀`. -/
+theorem penultimate_gate_kernel_dichotomy {f : BFun 8} (hcub : IsCubic f) (hno : HasNoLinStruct f)
+    (C : MCCircuit 8 1) (hC : C.computes (fun _ => f)) (hsz : C.mcSize = 5) :
+    ∃ (P3 : MCProgram 8 3) (h₁ h₂ : Vec 8),
+      h₁ ≠ 0 ∧ h₂ ≠ 0 ∧ h₁ ≠ h₂ ∧
+      (∀ t : Fin 3, Invariant (P3.gateFun t) h₁ ∧ Invariant (P3.gateFun t) h₂) ∧
+      ( -- (1) Case A
+        (f2Deriv h₁ f ∈ wireSpan P3 3 ∧ f2Deriv h₂ f ∈ wireSpan P3 3 ∧
+         ∃ Q₀ L₃ R₃ L₄ R₄, Q₀ ∈ wireSpan P3 3 ∧ L₃ ∈ wireSpan P3 3 ∧ R₃ ∈ wireSpan P3 3 ∧
+           L₄ ∈ wireSpan P3 3 ∧ R₄ ∈ wireSpan P3 3 ∧ f = Q₀ + L₃ * R₃ + L₄ * R₄)
+      ∨ -- (2) Case B1
+        (∃ a b : Vec 8, a ≠ 0 ∧ b ≠ 0 ∧ a ≠ b ∧ ∃ c₁ c₂ : ZMod 2,
+          ∀ x, f2Deriv a f x = c₁ → f2Deriv b f x = c₂)
+      ∨ -- (3) Case B2
+        ((∀ x, f2Deriv h₂ (f2Deriv h₁ f) x = 1) ∧ f2Deriv h₁ f ∈ wireSpan P3 3 ∧
+         ∃ c : ZMod 2, ∃ Q ∈ wireSpan P3 3, ∀ x, f2Deriv h₁ f x = c → f x = Q x)
+      ∨ -- (4) Case B3-rk2
+        (quadRank (f2Deriv h₁ f) ≤ 2 ∧ quadRank (f2Deriv h₂ f) ≤ 2 ∧ quadRank (f2Deriv (h₁ + h₂) f) ≤ 2)
+      ∨ -- (5) Case B-rk2
+        (quadRank (f2Deriv h₁ f) ≤ 2 ∧
+         ∃ (R₄' L₄' L₃ R₃ Q₀ : BFun 8) (α₃ : ZMod 2),
+           R₄' ∈ wireSpan P3 3 ∧ L₄' ∈ wireSpan P3 3 ∧ L₃ ∈ wireSpan P3 3 ∧
+           R₃ ∈ wireSpan P3 3 ∧ Q₀ ∈ wireSpan P3 3 ∧
+           f2Deriv h₁ R₄' = 0 ∧ (f2Deriv h₂ R₄' = fun _ => 1) ∧
+           f = (R₄' + fun _ => α₃) * (L₃ * R₃) + L₄' * R₄' + Q₀) ) := by
+  cases C with
+  | mk mcSize prog outputs =>
+    dsimp only at hsz
+    subst hsz
+    let P3 : MCProgram 8 3 := prefixProgram3 prog
+    have hws_eq : wireSpan P3 3 = wireSpan prog 3 := wireSpan_prefixProgram3 prog
+    rcases exists_prefix_kernel prog 3 (by omega) with ⟨K, hKdim, hKinv⟩
+    rcases exists_indep_pair_of_finrank_ge_2 K (by omega) with ⟨u₁, u₂, hu1K, hu2K, hu1ne, hu2ne, hu12ne⟩
+    have hP3inv : ∀ h ∈ K, ∀ t : Fin 3, Invariant (P3.gateFun t) h := fun h hh t => by
+      rw [prefixProgram3_gateFun]; exact hKinv ⟨t.val, by omega⟩ t.isLt h hh
+    have hf_mem : f ∈ wireSpan prog 5 := by
+      have hcomp : f = fun x => (outputs 0).eval (prog.allWires x) :=
+        funext fun x => (hC x 0).symm
+      rw [hcomp]; exact affine_eval_mem_wireSpan prog (outputs 0)
+    -- Express f = Q₀ + α₃ g₃ + α₄ g₄!
+    have hws5 : ∀ g ∈ wireSpan prog 5, ∃ Q ∈ wireSpan P3 3, ∃ α₃ α₄ : ZMod 2,
+        g = Q + α₃ • prog.gateFun 3 + α₄ • prog.gateFun 4 := by
+      intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+      rcases hg with ⟨a, c, ha, _, rfl⟩
+      refine ⟨a + c 0 • prog.gateFun 0 + c 1 • prog.gateFun 1 + c 2 • prog.gateFun 2, ?_, c 3, c 4, ?_⟩
+      · rw [hws_eq]
+        refine Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _ (Submodule.mem_sup_left ha) ?_) ?_) ?_
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨0, by decide, rfl⟩))
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨1, by decide, rfl⟩))
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨2, by decide, rfl⟩))
+      · rw [Fin.sum_univ_five]; abel
+    have hws4 : ∀ g ∈ wireSpan prog 4, ∃ Q ∈ wireSpan P3 3, ∃ δ : ZMod 2,
+        g = Q + δ • prog.gateFun 3 := by
+      intro g hg; rw [wireSpan_mem_iff_exists_comb] at hg
+      rcases hg with ⟨a, c, ha, hc, rfl⟩
+      refine ⟨a + c 0 • prog.gateFun 0 + c 1 • prog.gateFun 1 + c 2 • prog.gateFun 2, ?_, c 3, ?_⟩
+      · rw [hws_eq]
+        refine Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _ (Submodule.mem_sup_left ha) ?_) ?_) ?_
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨0, by decide, rfl⟩))
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨1, by decide, rfl⟩))
+        · exact Submodule.smul_mem _ _ (Submodule.mem_sup_right (Submodule.subset_span ⟨2, by decide, rfl⟩))
+      · rw [Fin.sum_univ_five, hc 4 (by decide), zero_smul, add_zero]; abel
+    rcases hws5 f hf_mem with ⟨Q₀, hQ₀, α₃, α₄, hfeq⟩
+    set L₃ := prog.gateLhs 3
+    set R₃ := prog.gateRhs 3
+    have hL₃ : L₃ ∈ wireSpan P3 3 := hws_eq ▸ gateLhs_mem_wireSpan prog 3
+    have hR₃ : R₃ ∈ wireSpan P3 3 := hws_eq ▸ gateRhs_mem_wireSpan prog 3
+    have hg3 : prog.gateFun 3 = L₃ * R₃ := prog.gateFun_eq_mul 3
+    rcases hws4 _ (gateLhs_mem_wireSpan prog 4) with ⟨A₄, hA₄, δL, hL4eq⟩
+    rcases hws4 _ (gateRhs_mem_wireSpan prog 4) with ⟨B₄, hB₄, δR, hR4eq⟩
+    have hg4 : prog.gateFun 4 = prog.gateLhs 4 * prog.gateRhs 4 := prog.gateFun_eq_mul 4
+    -- Helper: if f = Q + U₁ * V₁ + U₂ * V₂ with all 5 in wireSpan P3 3, that's Case A!
+    have hCaseA : ∀ (Q U₁ V₁ U₂ V₂ : BFun 8),
+        Q ∈ wireSpan P3 3 → U₁ ∈ wireSpan P3 3 → V₁ ∈ wireSpan P3 3 →
+        U₂ ∈ wireSpan P3 3 → V₂ ∈ wireSpan P3 3 →
+        f = Q + U₁ * V₁ + U₂ * V₂ →
+        (f2Deriv u₁ f ∈ wireSpan P3 3 ∧ f2Deriv u₂ f ∈ wireSpan P3 3 ∧
+         ∃ Q₀ L₃ R₃ L₄ R₄, Q₀ ∈ wireSpan P3 3 ∧ L₃ ∈ wireSpan P3 3 ∧ R₃ ∈ wireSpan P3 3 ∧
+           L₄ ∈ wireSpan P3 3 ∧ R₄ ∈ wireSpan P3 3 ∧ f = Q₀ + L₃ * R₃ + L₄ * R₄) := by
+      intro Q U₁ V₁ U₂ V₂ hQ hU₁ hV₁ hU₂ hV₂ hfeqA
+      have hd_mem : ∀ h ∈ K, f2Deriv h f ∈ wireSpan P3 3 := by
+        intro h hh
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hQ with ⟨cq, hcq⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hU₁ with ⟨cu1, hcu1⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hV₁ with ⟨cv1, hcv1⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hU₂ with ⟨cu2, hcu2⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hV₂ with ⟨cv2, hcv2⟩
+        have heq : f2Deriv h f = (fun _ => cq + cu1 * cv1 + cu2 * cv2) +
+            cu1 • V₁ + cv1 • U₁ + cu2 • V₂ + cv2 • U₂ := by
+          ext x; rw [hfeqA, f2Deriv_add, f2Deriv_add, Pi.add_apply, Pi.add_apply,
+            f2Deriv_mul, f2Deriv_mul, hcq, hcu1, hcv1, hcu2, hcv2]; simp; ring
+        rw [heq]
+        exact Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _ (Submodule.add_mem _
+          (Submodule.mem_sup_left (isAffine_const _))
+          (Submodule.smul_mem _ _ hV₁)) (Submodule.smul_mem _ _ hU₁))
+          (Submodule.smul_mem _ _ hV₂)) (Submodule.smul_mem _ _ hU₂)
+      exact ⟨hd_mem u₁ hu1K, hd_mem u₂ hu2K, Q, U₁, V₁, U₂, V₂, hQ, hU₁, hV₁, hU₂, hV₂, hfeqA⟩
+    -- Check if Case A applies directly (α₄ = 0 OR (δL = 0 ∧ δR = 0))!
+    by_cases hA_cond : α₄ = 0 ∨ (δL = 0 ∧ δR = 0)
+    · refine ⟨P3, u₁, u₂, hu1ne, hu2ne, hu12ne, fun t => ⟨hP3inv u₁ hu1K t, hP3inv u₂ hu2K t⟩, Or.inl ?_⟩
+      rcases hA_cond with hα4 | ⟨hδL, hδR⟩
+      · exact hCaseA Q₀ (α₃ • L₃) R₃ 0 0 hQ₀ (Submodule.smul_mem _ _ hL₃) hR₃
+          (Submodule.zero_mem _) (Submodule.zero_mem _)
+          (by rw [hfeq, hα4, zero_smul, add_zero, hg3]; ext x; simp)
+      · exact hCaseA Q₀ (α₃ • L₃) R₃ (α₄ • A₄) B₄ hQ₀ (Submodule.smul_mem _ _ hL₃) hR₃
+          (Submodule.smul_mem _ _ hA₄) hB₄
+          (by rw [hfeq, hg3, hg4, hL4eq, hR4eq, hδL, hδR]; ext x; simp)
+    · -- Case B: α₄ = 1 AND (δL = 1 ∨ δR = 1)!
+      push Not at hA_cond
+      have hα4 : α₄ = 1 := by rcases zmod2_eq_zero_or_one α₄ with h | h; exact (hA_cond.1 h).elim; exact h
+      -- Reduce g₄ = (A₄ + δL g₃)(B₄ + δR g₃) to (g₃ + L₄') * R₄' + L₄''!
+      -- Wait: check all 3 cases of (δL, δR) ≠ (0, 0):
+      --   (1, 0): (g₃ + A₄) * B₄  =>  L₄' = A₄, R₄' = B₄!
+      --   (0, 1): A₄ * (g₃ + B₄)  =>  L₄' = B₄, R₄' = A₄!
+      --   (1, 1): (g₃ + A₄)(g₃ + B₄) = g₃*(1 + A₄ + B₄) + A₄*B₄ = (g₃ + A₄)*(1 + A₄ + B₄) + A₄*(1 + A₄)
+      --           WAIT: (g₃ + A₄)(1 + A₄ + B₄) = g₃(1 + A₄ + B₄) + A₄ + A₄ + A₄ B₄ = g₃(1+A₄+B₄) + A₄ B₄!!
+      --           EXACTLY!! L₄' = A₄, R₄' = 1 + A₄ + B₄!!
+      have hnorm : ∃ L₄' R₄' : BFun 8, L₄' ∈ wireSpan P3 3 ∧ R₄' ∈ wireSpan P3 3 ∧
+          prog.gateFun 4 = (prog.gateFun 3 + L₄') * R₄' := by
+        rcases zmod2_eq_zero_or_one δL with hL | hL <;> rcases zmod2_eq_zero_or_one δR with hR | hR
+        · exact (hA_cond.2 hL hR).elim
+        · refine ⟨B₄, A₄, hB₄, hA₄, ?_⟩
+          rw [hg4, hL4eq, hR4eq, hL, hR]; ext x
+          simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, one_mul, zero_mul, add_zero]; ring
+        · refine ⟨A₄, B₄, hA₄, hB₄, ?_⟩
+          rw [hg4, hL4eq, hR4eq, hL, hR]; ext x
+          simp only [Pi.mul_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul, one_mul, zero_mul, add_zero]; ring
+        · refine ⟨A₄, (fun _ => 1) + A₄ + B₄, hA₄,
+            Submodule.add_mem _ (Submodule.add_mem _ (Submodule.mem_sup_left (isAffine_const 1)) hA₄) hB₄, ?_⟩
+          rw [hg4, hL4eq, hR4eq, hL, hR]; ext x
+          simp only [one_smul, Pi.mul_apply, Pi.add_apply]
+          have hgsq : prog.gateFun 3 x * prog.gateFun 3 x = prog.gateFun 3 x := zmod2_mul_self _
+          have hAsq : A₄ x * A₄ x = A₄ x := zmod2_mul_self _
+          calc (A₄ x + prog.gateFun 3 x) * (B₄ x + prog.gateFun 3 x)
+              = prog.gateFun 3 x * prog.gateFun 3 x + prog.gateFun 3 x * (A₄ x + B₄ x) + A₄ x * B₄ x := by ring
+            _ = prog.gateFun 3 x * (1 + A₄ x + B₄ x) + A₄ x * B₄ x := by rw [hgsq]; ring
+            _ = prog.gateFun 3 x * (1 + A₄ x + B₄ x) + A₄ x * B₄ x + (A₄ x * A₄ x + A₄ x) := by
+                rw [hAsq, zmod2_add_self, add_zero]
+            _ = (prog.gateFun 3 x + A₄ x) * (1 + A₄ x + B₄ x) := by ring
+      rcases hnorm with ⟨L₄', R₄', hL₄', hR₄', hg4eq⟩
+      let R : BFun 8 := R₄' + fun _ => α₃
+      have hR : R ∈ wireSpan P3 3 := Submodule.add_mem _ hR₄' (Submodule.mem_sup_left (isAffine_const α₃))
+      have hfeqB : f = R * (L₃ * R₃) + L₄' * R₄' + Q₀ := by
+        rw [hfeq, hα4, one_smul, hg4eq, hg3]; ext x; simp [R]; ring
+      -- For any h ∈ K, define constant derivatives (a_h, b_h, p_h, q_h, r_h) of (L₃, R₃, L₄', R₄', Q₀)!
+      have hconst_K : ∀ h ∈ K, ∃ ah bh ph qh rh : ZMod 2,
+          (f2Deriv h L₃ = fun _ => ah) ∧ (f2Deriv h R₃ = fun _ => bh) ∧
+          (f2Deriv h L₄' = fun _ => ph) ∧ (f2Deriv h R₄' = fun _ => qh) ∧ (f2Deriv h Q₀ = fun _ => rh) := by
+        intro h hh
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hL₃ with ⟨a, ha⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hR₃ with ⟨b, hb⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hL₄' with ⟨p, hp⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hR₄' with ⟨q, hq⟩
+        rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv h hh t) hQ₀ with ⟨r, hr⟩
+        exact ⟨a, b, p, q, r, ha, hb, hp, hq, hr⟩
+      -- Pick a basis (h₁, h₂) of span(u₁, u₂) ⊆ K such that f2Deriv h₁ R₄' = 0!
+      rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv u₁ hu1K t) hR₄' with ⟨q1, hq1⟩
+      rcases invariant_wireSpan_deriv_const (fun t _ => hP3inv u₂ hu2K t) hR₄' with ⟨q2, hq2⟩
+      have hex_basis : ∃ h₁ h₂ : Vec 8, h₁ ∈ K ∧ h₂ ∈ K ∧ h₁ ≠ 0 ∧ h₂ ≠ 0 ∧ h₁ ≠ h₂ ∧
+          f2Deriv h₁ R₄' = 0 := by
+        rcases zmod2_eq_zero_or_one q1 with rfl | rfl
+        · exact ⟨u₁, u₂, hu1K, hu2K, hu1ne, hu2ne, hu12ne, hq1⟩
+        · rcases zmod2_eq_zero_or_one q2 with rfl | rfl
+          · exact ⟨u₂, u₁, hu2K, hu1K, hu2ne, hu1ne, hu12ne.symm, hq2⟩
+          · refine ⟨u₁ + u₂, u₂, K.add_mem hu1K hu2K, hu2K, ?_, hu2ne, ?_, ?_⟩
+            · intro h; apply hu12ne
+              calc u₁ = (u₁ + u₂) + u₂ := by rw [add_assoc, vec_add_self, add_zero]
+                _ = u₂ := by rw [h, zero_add]
+            · intro h; apply hu1ne
+              calc u₁ = (u₁ + u₂) + u₂ := by rw [add_assoc, vec_add_self, add_zero]
+                _ = u₂ + u₂ := by rw [h]
+                _ = 0 := vec_add_self _
+            · ext x; rw [f2Deriv_add_dir, hq1, hq2]
+              have : f2Deriv u₁ (fun _ : Vec 8 => (1 : ZMod 2)) x = 0 := by simp [f2Deriv_const]
+              rw [this, add_zero, zmod2_add_self]; rfl
+      rcases hex_basis with ⟨h₁, h₂, hh1K, hh2K, hh1ne, hh2ne, hh12ne, hq1_zero⟩
+      rcases hconst_K h₁ hh1K with ⟨a₁, b₁, p₁, q₁', r₁, ha₁, hb₁, hp₁, hq₁', hr₁⟩
+      rcases hconst_K h₂ hh2K with ⟨a₂, b₂, p₂, c₅, r₂, ha₂, hb₂, hp₂, hq₂, hr₂⟩
+      have hq1_0 : q₁' = 0 := by
+        have := congr_fun (hq₁'.symm.trans hq1_zero) 0; exact this
+      -- Helper: derivative of f along any h ∈ K with q_h = 0!
+      have hDf_q0 : ∀ (h : Vec 8) (ah bh ph rh : ZMod 2),
+          (f2Deriv h L₃ = fun _ => ah) → (f2Deriv h R₃ = fun _ => bh) →
+          (f2Deriv h L₄' = fun _ => ph) → (f2Deriv h R₄' = 0) → (f2Deriv h Q₀ = fun _ => rh) →
+          ∀ x, f2Deriv h f x = (ah * R₃ x + bh * L₃ x + ah * bh + ph) * R x + (ph * α₃ + rh) := by
+        intro h ah bh ph rh ha hb hp hq hr x
+        have hRq : f2Deriv h R = 0 := by
+          ext y; simp only [R, f2Deriv_add, Pi.add_apply, hq, f2Deriv_const, Pi.zero_apply, add_zero]
+        have hDg3 : f2Deriv h (L₃ * R₃) x = ah * R₃ x + bh * L₃ x + ah * bh := by
+          rw [f2Deriv_mul, ha, hb]; ring
+        rw [hfeqB, f2Deriv_add, f2Deriv_add, Pi.add_apply, Pi.add_apply,
+            f2Deriv_mul, hRq, hDg3, f2Deriv_mul, hq, hp, hr]
+        simp only [R, Pi.add_apply, Pi.zero_apply, zero_mul, mul_zero, zero_add, add_zero]
+        have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+        calc (R₄' x + α₃) * (ah * R₃ x + bh * L₃ x + ah * bh) + ph * R₄' x + rh
+            = (R₄' x + α₃) * (ah * R₃ x + bh * L₃ x + ah * bh) + ph * R₄' x + rh +
+              2 * (ph * α₃) := by rw [h2, zero_mul, add_zero]
+          _ = (ah * R₃ x + bh * L₃ x + ah * bh + ph) * (R₄' x + α₃) + (ph * α₃ + rh) := by ring
+      let M₃ : BFun 8 := fun x => a₁ * R₃ x + b₁ * L₃ x + a₁ * b₁
+      have hM3_mem : M₃ ∈ wireSpan P3 3 := by
+        have : M₃ = a₁ • R₃ + b₁ • L₃ + fun _ => a₁ * b₁ := by ext x; simp [M₃]
+        rw [this]
+        exact Submodule.add_mem _ (Submodule.add_mem _ (Submodule.smul_mem _ _ hR₃) (Submodule.smul_mem _ _ hL₃))
+          (Submodule.mem_sup_left (isAffine_const _))
+      have hDf1 : ∀ x, f2Deriv h₁ f x = (M₃ x + p₁) * R x + (p₁ * α₃ + r₁) :=
+        hDf_q0 h₁ a₁ b₁ p₁ r₁ ha₁ hb₁ hp₁ hq1_zero hr₁
+      have hDM3_h2 : f2Deriv h₂ M₃ = fun _ => a₁ * b₂ + b₁ * a₂ := by
+        ext x
+        have : M₃ = a₁ • R₃ + b₁ • L₃ + fun _ => a₁ * b₁ := by ext y; simp [M₃]
+        rw [this, f2Deriv_add, f2Deriv_add, f2Deriv_smul, f2Deriv_smul, f2Deriv_const, ha₂, hb₂]
+        simp
+      let c₄ : ZMod 2 := a₁ * b₂ + b₁ * a₂
+      -- Helper: if R₄' = D_h f + const and f2Deriv h' R₄' = 1, we get Case B2!
+      have hB2_from_R : ∀ (u v : Vec 8) (huK : u ∈ K) (hvK : v ∈ K)
+          (hune : u ≠ 0) (hvne : v ≠ 0) (huvne : u ≠ v)
+          (huq : f2Deriv u R₄' = 0) (hvq : f2Deriv v R₄' = fun _ => 1)
+          (c0 : ZMod 2) (hDu : ∀ x, f2Deriv u f x = R x + c0),
+          ∃ (P3' : MCProgram 8 3) (ha hb : Vec 8),
+            ha ≠ 0 ∧ hb ≠ 0 ∧ ha ≠ hb ∧
+            (∀ t : Fin 3, Invariant (P3'.gateFun t) ha ∧ Invariant (P3'.gateFun t) hb) ∧
+            ((∀ x, f2Deriv hb (f2Deriv ha f) x = 1) ∧ f2Deriv ha f ∈ wireSpan P3' 3 ∧
+             ∃ c : ZMod 2, ∃ Q ∈ wireSpan P3' 3, ∀ x, f2Deriv ha f x = c → f x = Q x) := by
+        intro u v huK hvK hune hvne huvne huq hvq c0 hDu
+        refine ⟨P3, u, v, hune, hvne, huvne, fun t => ⟨hP3inv u huK t, hP3inv v hvK t⟩, ?_, ?_, c0,
+          α₃ • L₄' + Q₀, Submodule.add_mem _ (Submodule.smul_mem _ _ hL₄') hQ₀, ?_⟩
+        · intro x
+          have heq : f2Deriv u f = R + fun _ => c0 := funext hDu
+          rw [heq, f2Deriv_add, f2Deriv_const, add_zero]
+          change f2Deriv v (R₄' + fun _ => α₃) x = 1
+          rw [f2Deriv_add, f2Deriv_const, hvq]; simp
+        · have heq : f2Deriv u f = R + fun _ => c0 := funext hDu
+          rw [heq]; exact Submodule.add_mem _ hR (Submodule.mem_sup_left (isAffine_const c0))
+        · intro x hx
+          have hRx : R x = 0 := by
+            have := hDu x; rw [hx] at this
+            calc R x = (R x + c0) + c0 := by rw [add_assoc, zmod2_add_self, add_zero]
+              _ = c0 + c0 := by rw [← this]
+              _ = 0 := zmod2_add_self c0
+          have hR4x : R₄' x = α₃ := by
+            simp only [R, Pi.add_apply] at hRx
+            calc R₄' x = (R₄' x + α₃) + α₃ := by rw [add_assoc, zmod2_add_self, add_zero]
+              _ = α₃ := by rw [hRx, zero_add]
+          rw [hfeqB]; simp [hRx, hR4x, mul_comm]
+      -- Now split into the 4 clean branches (c₄, c₅) ∈ {0, 1} × {0, 1}!
+      rcases zmod2_eq_zero_or_one c₅ with hc5 | hc5
+      · -- c₅ = 0: R₄' is invariant under BOTH h₁ and h₂!
+        have hq2_zero : f2Deriv h₂ R₄' = 0 := by rw [hq₂, hc5]; rfl
+        rcases zmod2_eq_zero_or_one c₄ with hc4 | hc4
+        · -- Branch 1 (c₄ = 0, c₅ = 0): ALWAYS gives Case B1!
+          -- Find nonzero h ∈ {h₁, h₂, h₁+h₂} with a_h = b_h = 0, and another h' ≠ h in {h₁, h₂, h₁+h₂}!
+          have hex_kill : ∃ u v : Vec 8, u ∈ K ∧ v ∈ K ∧ u ≠ 0 ∧ v ≠ 0 ∧ u ≠ v ∧
+              f2Deriv u L₃ = 0 ∧ f2Deriv u R₃ = 0 ∧ f2Deriv u R₄' = 0 ∧ f2Deriv v R₄' = 0 := by
+            rcases zmod2_eq_zero_or_one a₁ with rfl | rfl <;>
+            rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
+            rcases zmod2_eq_zero_or_one a₂ with rfl | rfl <;>
+            rcases zmod2_eq_zero_or_one b₂ with rfl | rfl
+            all_goals try (exfalso; simp only [c₄] at hc4; revert hc4; decide)
+            · exact ⟨h₁, h₂, hh1K, hh2K, hh1ne, hh2ne, hh12ne, ha₁, hb₁, hq1_zero, hq2_zero⟩
+            · exact ⟨h₁, h₂, hh1K, hh2K, hh1ne, hh2ne, hh12ne, ha₁, hb₁, hq1_zero, hq2_zero⟩
+            · exact ⟨h₁, h₂, hh1K, hh2K, hh1ne, hh2ne, hh12ne, ha₁, hb₁, hq1_zero, hq2_zero⟩
+            · exact ⟨h₁, h₂, hh1K, hh2K, hh1ne, hh2ne, hh12ne, ha₁, hb₁, hq1_zero, hq2_zero⟩
+            · exact ⟨h₂, h₁, hh2K, hh1K, hh2ne, hh1ne, hh12ne.symm, ha₂, hb₂, hq2_zero, hq1_zero⟩
+            · refine ⟨h₁ + h₂, h₁, K.add_mem hh1K hh2K, hh1K, ?_, hh1ne, ?_, ?_, ?_, ?_, hq1_zero⟩
+              · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                  _ = h₂ := by rw [h, zero_add]
+              · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                  _ = h₁ + h₁ := by rw [h]
+                  _ = 0 := vec_add_self _
+              · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const]
+              · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const, zmod2_add_self]
+              · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_zero]; simp [f2Deriv]
+            · exact ⟨h₂, h₁, hh2K, hh1K, hh2ne, hh1ne, hh12ne.symm, ha₂, hb₂, hq2_zero, hq1_zero⟩
+            · refine ⟨h₁ + h₂, h₁, K.add_mem hh1K hh2K, hh1K, ?_, hh1ne, ?_, ?_, ?_, ?_, hq1_zero⟩
+              · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                  _ = h₂ := by rw [h, zero_add]
+              · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                  _ = h₁ + h₁ := by rw [h]
+                  _ = 0 := vec_add_self _
+              · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const, zmod2_add_self]
+              · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const]
+              · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_zero]; simp [f2Deriv]
+            · exact ⟨h₂, h₁, hh2K, hh1K, hh2ne, hh1ne, hh12ne.symm, ha₂, hb₂, hq2_zero, hq1_zero⟩
+            · refine ⟨h₁ + h₂, h₁, K.add_mem hh1K hh2K, hh1K, ?_, hh1ne, ?_, ?_, ?_, ?_, hq1_zero⟩
+              · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                  _ = h₂ := by rw [h, zero_add]
+              · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                  _ = h₁ + h₁ := by rw [h]
+                  _ = 0 := vec_add_self _
+              · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const, zmod2_add_self]
+              · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const, zmod2_add_self]
+              · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_zero]; simp [f2Deriv]
+          rcases hex_kill with ⟨u, v, huK, hvK, hune, hvne, huvne, huL, huR, huq, hvq⟩
+          rcases hconst_K u huK with ⟨au, bu, pu, qu, ru, hau, hbu, hpu, hqu, hru⟩
+          rcases hconst_K v hvK with ⟨av, bv, pv, qv, rv, hav, hbv, hpv, hqv, hrv⟩
+          have hDu := hDf_q0 u 0 0 pu ru huL huR hpu huq hru
+          have hDv := hDf_q0 v av bv pv rv hav hbv hpv hvq hrv
+          have hpu1 : pu = 1 := by
+            rcases zmod2_eq_zero_or_one pu with rfl | rfl
+            · exfalso; apply hno u hune
+              have heq : f2Deriv u f = fun _ => ru := funext fun x => by simpa using hDu x
+              rw [heq]; exact isAffine_const ru
+            · rfl
+          refine ⟨P3, u, v, hune, hvne, huvne, fun t => ⟨hP3inv u huK t, hP3inv v hvK t⟩,
+            Or.inr (Or.inl ⟨u, v, hune, hvne, huvne, α₃ + ru, pv * α₃ + rv, fun x hx => ?_⟩)⟩
+          have hRx : R x = 0 := by
+            have h1 := hDu x; rw [hpu1, hx] at h1
+            simp only [zero_mul, add_zero, zero_add, one_mul] at h1
+            calc R x = (R x + (α₃ + ru)) + (α₃ + ru) := by rw [add_assoc, zmod2_add_self, add_zero]
+              _ = (α₃ + ru) + (α₃ + ru) := by rw [← h1]
+              _ = 0 := zmod2_add_self _
+          rw [hDv x, hRx, mul_zero, zero_add]
+        · -- Branch 3 (c₄ = 1, c₅ = 0): D_{h₁} D_{h₂} f = R => R is affine!
+          -- Constant R => Case A; Nonconstant affine R => triple rank ≤ 2 (Case B3-rk2)!
+          have hD12_eq_R : f2Deriv h₂ (f2Deriv h₁ f) = R := by
+            ext x
+            have h1 : f2Deriv h₁ f = (M₃ + fun _ => p₁) * R + fun _ => (p₁ * α₃ + r₁) :=
+              funext fun y => by simpa using hDf1 y
+            have hRq2 : f2Deriv h₂ R = 0 := by
+              ext y; simp only [R, f2Deriv_add, Pi.add_apply, hq2_zero, f2Deriv_const, Pi.zero_apply, add_zero]
+            rw [h1, f2Deriv_add, Pi.add_apply, f2Deriv_const, Pi.zero_apply, add_zero, f2Deriv_mul, hRq2]
+            have hDM : f2Deriv h₂ (M₃ + fun _ => p₁) x = 1 := by
+              rw [f2Deriv_add, Pi.add_apply, f2Deriv_const, Pi.zero_apply, add_zero, hDM3_h2]; exact hc4
+            rw [hDM]; simp
+          have hR_aff : IsAffine R := hD12_eq_R ▸ isCubic_isQuad_second_deriv_isAffine hcub h₁ h₂
+          by_cases hRconst : ∃ c : ZMod 2, R = fun _ => c
+          · -- Constant R: reduces to Case A!
+            rcases hRconst with ⟨c, hRc⟩
+            refine ⟨P3, u₁, u₂, hu1ne, hu2ne, hu12ne, fun t => ⟨hP3inv u₁ hu1K t, hP3inv u₂ hu2K t⟩, Or.inl ?_⟩
+            have hR4c : R₄' = fun _ => c + α₃ := by
+              ext x; have hx := congr_fun hRc x; simp only [R, Pi.add_apply] at hx
+              calc R₄' x = (R₄' x + α₃) + α₃ := by rw [add_assoc, zmod2_add_self, add_zero]
+                _ = c + α₃ := by rw [hx]
+            exact hCaseA (Q₀ + (c + α₃) • L₄') (c • L₃) R₃ 0 0
+              (Submodule.add_mem _ hQ₀ (Submodule.smul_mem _ _ hL₄'))
+              (Submodule.smul_mem _ _ hL₃) hR₃ (Submodule.zero_mem _) (Submodule.zero_mem _)
+              (by rw [hfeqB, hRc, hR4c]; ext x; simp; ring)
+          · -- Nonconstant affine R: ALL THREE h ∈ {h₁, h₂, h₁+h₂} have quadRank (f2Deriv h f) ≤ 2!
+            push Not at hRconst
+            have hrk_q0 : ∀ h ∈ K, f2Deriv h R₄' = 0 → quadRank (f2Deriv h f) ≤ 2 := by
+              intro h hh hhq
+              rcases hconst_K h hh with ⟨ah, bh, ph, _, rh, ha, hb, hp, _, hr⟩
+              have hDh := hDf_q0 h ah bh ph rh ha hb hp hhq hr
+              have heq : f2Deriv h f = R * (fun x => ah * R₃ x + bh * L₃ x + ah * bh + ph) +
+                  fun _ => (ph * α₃ + rh) := funext fun x => by rw [hDh x, mul_comm]; rfl
+              rw [heq, quadRank_add_affine _ _ (isAffine_const _)]
+              have hq_mul : IsQuad (R * (fun x => ah * R₃ x + bh * L₃ x + ah * bh + ph)) := by
+                have h2eq : R * (fun x => ah * R₃ x + bh * L₃ x + ah * bh + ph) =
+                    f2Deriv h f + fun _ => (ph * α₃ + rh) := by
+                  rw [heq, add_assoc]; ext x; simp [zmod2_add_self]
+                rw [h2eq]; exact isQuad_add (hcub h) (isQuad_const _)
+              exact aff_mul_eq_quad_rank_le_2 hR_aff hRconst hq_mul
+            have hq12_zero : f2Deriv (h₁ + h₂) R₄' = 0 := by
+              ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_zero]; simp [f2Deriv]
+            refine ⟨P3, h₁, h₂, hh1ne, hh2ne, hh12ne, fun t => ⟨hP3inv h₁ hh1K t, hP3inv h₂ hh2K t⟩,
+              Or.inr (Or.inr (Or.inr (Or.inl ⟨hrk_q0 h₁ hh1K hq1_zero, hrk_q0 h₂ hh2K hq2_zero,
+                hrk_q0 (h₁ + h₂) (K.add_mem hh1K hh2K) hq12_zero⟩)))⟩
+      · -- c₅ = 1: f2Deriv h₂ R₄' = 1!
+        have hq2_one : f2Deriv h₂ R₄' = fun _ => 1 := by rw [hq₂, hc5]
+        rcases zmod2_eq_zero_or_one c₄ with hc4 | hc4
+        · -- Branch 2 (c₄ = 0, c₅ = 1): either Case B2 or Case B-rk2!
+          by_cases hab1 : a₁ = 0 ∧ b₁ = 0
+          · -- Sub-branch 2a: a₁ = b₁ = 0 => M₃ = 0 => D_{h₁} f = p₁ * R + const!
+            have hM30 : M₃ = 0 := by ext x; simp [M₃, hab1.1, hab1.2]
+            have hp1_1 : p₁ = 1 := by
+              rcases zmod2_eq_zero_or_one p₁ with rfl | rfl
+              · exfalso; apply hno h₁ hh1ne
+                have heq : f2Deriv h₁ f = fun _ => r₁ := funext fun x => by simpa [hM30] using hDf1 x
+                rw [heq]; exact isAffine_const r₁
+              · rfl
+            have hDu : ∀ x, f2Deriv h₁ f x = R x + (α₃ + r₁) := fun x => by
+              have := hDf1 x; simp [hM30, hp1_1] at this; exact this
+            rcases hB2_from_R h₁ h₂ hh1K hh2K hh1ne hh2ne hh12ne hq1_zero hq2_one (α₃ + r₁) hDu with
+              ⟨P3', ha, hb, hane, hbne, habne, hinv', hB2⟩
+            exact ⟨P3', ha, hb, hane, hbne, habne, hinv', Or.inr (Or.inr (Or.inl hB2))⟩
+          · -- Sub-branch 2b: (a₁, b₁) ≠ (0, 0) and a₁ b₂ + b₁ a₂ = 0!
+            -- Pick λ ∈ {0, 1} so h₂' = h₂ + λ • h₁ has a_{h₂'} = b_{h₂'} = 0 and STILL q_{h₂'} = 1!
+            have hex_h2' : ∃ h₂' : Vec 8, h₂' ∈ K ∧ h₂' ≠ 0 ∧ h₁ ≠ h₂' ∧
+                f2Deriv h₂' L₃ = 0 ∧ f2Deriv h₂' R₃ = 0 ∧ f2Deriv h₂' R₄' = fun _ => 1 := by
+              rcases zmod2_eq_zero_or_one a₁ with rfl | rfl <;>
+              rcases zmod2_eq_zero_or_one b₁ with rfl | rfl <;>
+              rcases zmod2_eq_zero_or_one a₂ with rfl | rfl <;>
+              rcases zmod2_eq_zero_or_one b₂ with rfl | rfl
+              all_goals try (exfalso; exact hab1 ⟨rfl, rfl⟩)
+              all_goals try (exfalso; simp only [c₄] at hc4; revert hc4; decide)
+              · exact ⟨h₂, hh2K, hh2ne, hh12ne, ha₂, hb₂, hq2_one⟩
+              · refine ⟨h₁ + h₂, K.add_mem hh1K hh2K, ?_, ?_, ?_, ?_, ?_⟩
+                · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                    _ = h₂ := by rw [h, zero_add]
+                · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                    _ = h₁ + h₁ := by rw [← h]
+                    _ = 0 := vec_add_self _
+                · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const]
+                · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const, zmod2_add_self]
+                · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_one]; simp [f2Deriv_const]
+              · exact ⟨h₂, hh2K, hh2ne, hh12ne, ha₂, hb₂, hq2_one⟩
+              · refine ⟨h₁ + h₂, K.add_mem hh1K hh2K, ?_, ?_, ?_, ?_, ?_⟩
+                · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                    _ = h₂ := by rw [h, zero_add]
+                · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                    _ = h₁ + h₁ := by rw [← h]
+                    _ = 0 := vec_add_self _
+                · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const, zmod2_add_self]
+                · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const]
+                · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_one]; simp [f2Deriv_const]
+              · exact ⟨h₂, hh2K, hh2ne, hh12ne, ha₂, hb₂, hq2_one⟩
+              · refine ⟨h₁ + h₂, K.add_mem hh1K hh2K, ?_, ?_, ?_, ?_, ?_⟩
+                · intro h; apply hh12ne; calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+                    _ = h₂ := by rw [h, zero_add]
+                · intro h; apply hh2ne; calc h₂ = h₁ + (h₁ + h₂) := by rw [← add_assoc, vec_add_self, zero_add]
+                    _ = h₁ + h₁ := by rw [← h]
+                    _ = 0 := vec_add_self _
+                · ext x; rw [f2Deriv_add_dir, ha₁, ha₂]; simp [f2Deriv_const, zmod2_add_self]
+                · ext x; rw [f2Deriv_add_dir, hb₁, hb₂]; simp [f2Deriv_const, zmod2_add_self]
+                · ext x; rw [f2Deriv_add_dir, hq1_zero, hq2_one]; simp [f2Deriv_const]
+            rcases hex_h2' with ⟨h₂', hh2'K, hh2'ne, hh12'ne, ha2', hb2', hq2'⟩
+            -- Compute D_{h₁}(D_{h₂'} f): since g₃ is h₂'-invariant and D_{h₂'} R₄' = 1,
+            -- D_{h₂'} f = g₃ + p₂'(R₄'+1) + L₄' + r₂', so D_{h₁}(D_{h₂'} f) = M₃ + p₁!
+            rcases hconst_K h₂' hh2'K with ⟨_, _, p₂', _, r₂', _, _, hp2', _, hr2'⟩
+            have hD12' : f2Deriv h₁ (f2Deriv h₂' f) = M₃ + fun _ => p₁ := by
+              have hDg3_0 : f2Deriv h₂' (L₃ * R₃) = 0 := by
+                ext x; rw [f2Deriv_mul, ha2', hb2']; simp
+              have hDR2' : f2Deriv h₂' R = fun _ => 1 := by
+                ext x; simp only [R, f2Deriv_add, Pi.add_apply, hq2', f2Deriv_const, Pi.zero_apply, add_zero]
+              have hDf2' : f2Deriv h₂' f = L₃ * R₃ + p₂' • R₄' + L₄' + fun _ => (p₂' + r₂') := by
+                ext x; rw [hfeqB, f2Deriv_add, f2Deriv_add, Pi.add_apply, Pi.add_apply,
+                  f2Deriv_mul, hDg3_0, hDR2', f2Deriv_mul, hq2', hp2', hr2']; simp; ring
+              rw [hDf2']
+              ext x
+              rw [f2Deriv_add, f2Deriv_add, f2Deriv_add, Pi.add_apply, Pi.add_apply, Pi.add_apply,
+                  f2Deriv_smul, Pi.smul_apply, hq1_zero, hp₁, f2Deriv_const, f2Deriv_mul, ha₁, hb₁]
+              simp [M₃]; ring
+            have hM3p1_aff : IsAffine (M₃ + fun _ => p₁) :=
+              hD12' ▸ isCubic_isQuad_second_deriv_isAffine hcub h₂' h₁
+            by_cases hconst : ∃ c : ZMod 2, (M₃ + fun _ => p₁) = fun _ => c
+            · rcases hconst with ⟨c, hc⟩
+              rcases zmod2_eq_zero_or_one c with rfl | rfl
+              · exfalso; apply hno h₁ hh1ne
+                have heq : f2Deriv h₁ f = fun _ => (p₁ * α₃ + r₁) := funext fun x => by
+                  have hx := congr_fun hc x; simp only [Pi.add_apply] at hx
+                  rw [hDf1 x, hx, zero_mul, zero_add]
+                rw [heq]; exact isAffine_const _
+              · have hDu : ∀ x, f2Deriv h₁ f x = R x + (p₁ * α₃ + r₁) := fun x => by
+                  have hx := congr_fun hc x; simp only [Pi.add_apply] at hx
+                  rw [hDf1 x, hx, one_mul]
+                rcases hB2_from_R h₁ h₂' hh1K hh2'K hh1ne hh2'ne hh12'ne hq1_zero hq2' (p₁ * α₃ + r₁) hDu with
+                  ⟨P3', ha, hb, hane, hbne, habne, hinv', hB2⟩
+                exact ⟨P3', ha, hb, hane, hbne, habne, hinv', Or.inr (Or.inr (Or.inl hB2))⟩
+            · push Not at hconst
+              have hrk1 : quadRank (f2Deriv h₁ f) ≤ 2 := by
+                have heq : f2Deriv h₁ f = (M₃ + fun _ => p₁) * R + fun _ => (p₁ * α₃ + r₁) :=
+                  funext fun x => by simpa using hDf1 x
+                rw [heq, quadRank_add_affine _ _ (isAffine_const _)]
+                have hqm : IsQuad ((M₃ + fun _ => p₁) * R) := by
+                  have : (M₃ + fun _ => p₁) * R = f2Deriv h₁ f + fun _ => (p₁ * α₃ + r₁) := by
+                    rw [heq, add_assoc]; ext x; simp [zmod2_add_self]
+                  rw [this]; exact isQuad_add (hcub h₁) (isQuad_const _)
+                exact aff_mul_eq_quad_rank_le_2 hM3p1_aff hconst hqm
+              exact ⟨P3, h₁, h₂', hh1ne, hh2'ne, hh12'ne, fun t => ⟨hP3inv h₁ hh1K t, hP3inv h₂' hh2'K t⟩,
+                Or.inr (Or.inr (Or.inr (Or.inr ⟨hrk1, R₄', L₄', L₃, R₃, Q₀, α₃,
+                  hR₄', hL₄', hL₃, hR₃, hQ₀, hq1_zero, hq2', hfeqB⟩)))⟩
+        · -- Branch 4 (c₄ = 1, c₅ = 1): D_{h₂}(D_{h₁} f) = M₃ + R + const => M₃ + R affine!
+          have hDR2 : f2Deriv h₂ R = fun _ => 1 := by
+            ext x; simp only [R, f2Deriv_add, Pi.add_apply, hq2_one, f2Deriv_const, Pi.zero_apply, add_zero]
+          have hD12 : f2Deriv h₂ (f2Deriv h₁ f) = (M₃ + fun _ => p₁) + R + fun _ => 1 := by
+            have h1 : f2Deriv h₁ f = (M₃ + fun _ => p₁) * R + fun _ => (p₁ * α₃ + r₁) :=
+              funext fun y => by simpa using hDf1 y
+            have hDM : f2Deriv h₂ (M₃ + fun _ => p₁) = fun _ => 1 := by
+              ext x; rw [f2Deriv_add, Pi.add_apply, f2Deriv_const, Pi.zero_apply, add_zero, hDM3_h2]; exact hc4
+            ext x; rw [h1, f2Deriv_add, Pi.add_apply, f2Deriv_const, Pi.zero_apply, add_zero,
+              f2Deriv_mul, hDM, hDR2]; simp; ring
+          let L' : BFun 8 := (M₃ + fun _ => p₁) + R
+          have hL'_aff : IsAffine L' := by
+            have heq : L' = f2Deriv h₂ (f2Deriv h₁ f) + fun _ => 1 := by
+              rw [hD12, add_assoc]; ext x; simp [L', zmod2_add_self]
+            rw [heq]; exact isAffine_add (isCubic_isQuad_second_deriv_isAffine hcub h₁ h₂) (isAffine_const 1)
+          have hDf1_L' : ∀ x, f2Deriv h₁ f x = (L' x + 1) * R x + (p₁ * α₃ + r₁) := by
+            intro x
+            rw [hDf1 x]
+            have hRsq : R x * R x = R x := zmod2_mul_self (R x)
+            have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+            simp only [L', Pi.add_apply]
+            calc (M₃ x + p₁) * R x + (p₁ * α₃ + r₁)
+                = (M₃ x + p₁) * R x + (p₁ * α₃ + r₁) + (R x * R x + R x) := by rw [hRsq, zmod2_add_self, add_zero]
+              _ = (M₃ x + p₁ + R x + 1) * R x + (p₁ * α₃ + r₁) := by ring
+          let L'' : BFun 8 := L' + fun _ => 1
+          have hL''_aff : IsAffine L'' := isAffine_add hL'_aff (isAffine_const 1)
+          by_cases hconst : ∃ c : ZMod 2, L'' = fun _ => c
+          · rcases hconst with ⟨c, hc⟩
+            rcases zmod2_eq_zero_or_one c with rfl | rfl
+            · exfalso; apply hno h₁ hh1ne
+              have heq : f2Deriv h₁ f = fun _ => (p₁ * α₃ + r₁) := funext fun x => by
+                have hx := congr_fun hc x; simp only [L'', Pi.add_apply] at hx
+                rw [hDf1_L' x, hx, zero_mul, zero_add]
+              rw [heq]; exact isAffine_const _
+            · have hDu : ∀ x, f2Deriv h₁ f x = R x + (p₁ * α₃ + r₁) := fun x => by
+                have hx := congr_fun hc x; simp only [L'', Pi.add_apply] at hx
+                rw [hDf1_L' x, hx, one_mul]
+              rcases hB2_from_R h₁ h₂ hh1K hh2K hh1ne hh2ne hh12ne hq1_zero hq2_one (p₁ * α₃ + r₁) hDu with
+                ⟨P3', ha, hb, hane, hbne, habne, hinv', hB2⟩
+              exact ⟨P3', ha, hb, hane, hbne, habne, hinv', Or.inr (Or.inr (Or.inl hB2))⟩
+          · push Not at hconst
+            have hrk1 : quadRank (f2Deriv h₁ f) ≤ 2 := by
+              have heq : f2Deriv h₁ f = L'' * R + fun _ => (p₁ * α₃ + r₁) :=
+                funext fun x => by simpa [L''] using hDf1_L' x
+              rw [heq, quadRank_add_affine _ _ (isAffine_const _)]
+              have hqm : IsQuad (L'' * R) := by
+                have : L'' * R = f2Deriv h₁ f + fun _ => (p₁ * α₃ + r₁) := by
+                  rw [heq, add_assoc]; ext x; simp [zmod2_add_self]
+                rw [this]; exact isQuad_add (hcub h₁) (isQuad_const _)
+              exact aff_mul_eq_quad_rank_le_2 hL''_aff hconst hqm
+            exact ⟨P3, h₁, h₂, hh1ne, hh2ne, hh12ne, fun t => ⟨hP3inv h₁ hh1K t, hP3inv h₂ hh2K t⟩,
+              Or.inr (Or.inr (Or.inr (Or.inr ⟨hrk1, R₄', L₄', L₃, R₃, Q₀, α₃,
+                hR₄', hL₄', hL₃, hR₃, hQ₀, hq1_zero, hq2_one, hfeqB⟩)))⟩
+
+/-! ## Section 4.0: Shared Stage 4 Utilities (`Fin 256 ↔ Vec 8`, Padding, Submatrix Rank, Symmetry Transport) -/
+
+/-- Pad any circuit with one dummy `0 * 0` gate, increasing `mcSize` by `1` while computing the same `F`. -/
+lemma MCCircuit.padOne {n m : ℕ} (C : MCCircuit n m) :
+    ∃ C' : MCCircuit n m, C'.mcSize = C.mcSize + 1 ∧ ∀ F, C.computes F → C'.computes F := by
+  let zeroAff : MCAffine (n + C.mcSize) := ⟨0, fun _ => 0⟩
+  let prog' : MCProgram n (C.mcSize + 1) := MCProgram.gate C.program ⟨zeroAff, zeroAff⟩
+  let liftAff : MCAffine (n + C.mcSize) → MCAffine (n + (C.mcSize + 1)) := fun a =>
+    ⟨a.const, Fin.lastCases 0 a.mask⟩
+  refine ⟨⟨C.mcSize + 1, prog', fun j => liftAff (C.outputs j)⟩, rfl, ?_⟩
+  intro F hC x j
+  have hev : (liftAff (C.outputs j)).eval (prog'.allWires x) =
+      (C.outputs j).eval (C.program.allWires x) := by
+    simp only [MCAffine.eval, liftAff]
+    congr 1
+    change ∑ i : Fin ((n + C.mcSize) + 1), Fin.lastCases 0 (C.outputs j).mask i * prog'.allWires x i = _
+    rw [Fin.sum_univ_castSucc, Fin.lastCases_last, zero_mul, add_zero]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    simp [prog', MCProgram.allWires, Fin.snoc_castSucc]
+  exact hev.trans (hC x j)
+
+/-- Rectangular left-inverse rank lower bound: if an `k×k` principal/selected submatrix of `M`
+has a left inverse `Minv`, then `k ≤ M.rank`. -/
+lemma matrix_rank_ge_of_submatrix_left_inv {n k : ℕ} (M : Matrix (Fin n) (Fin n) (ZMod 2))
+    (idx : Fin k → Fin n) (Minv : Matrix (Fin k) (Fin k) (ZMod 2))
+    (hinv : Minv * Matrix.of (fun i j => M (idx i) (idx j)) = 1) : k ≤ M.rank := by
+  let Msub : Matrix (Fin k) (Fin k) (ZMod 2) := Matrix.of fun i j => M (idx i) (idx j)
+  have hli : LinearIndependent (ZMod 2)
+      (fun j : Fin k => (⟨M.mulVec (Pi.single (idx j) 1), LinearMap.mem_range_self M.mulVecLin _⟩ :
+        LinearMap.range M.mulVecLin)) := by
+    rw [Fintype.linearIndependent_iff]; intro w hw
+    have hmv : Msub.mulVec w = 0 := by
+      have h := congr_arg Subtype.val hw
+      ext r
+      have hr := congr_fun h (idx r)
+      simpa [Msub, Matrix.mulVec, dotProduct, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+        Pi.single_apply, mul_comm] using hr
+    have hw0 : w = 0 := by
+      calc w = (1 : Matrix (Fin k) (Fin k) (ZMod 2)).mulVec w := (Matrix.one_mulVec w).symm
+        _ = (Minv * Msub).mulVec w := by rw [hinv]
+        _ = Minv.mulVec (Msub.mulVec w) := (Matrix.mulVec_mulVec w Minv Msub).symm
+        _ = Minv.mulVec 0 := by rw [hmv]
+        _ = 0 := Matrix.mulVec_zero Minv
+    intro j; exact congr_fun hw0 j
+  have hcard := LinearIndependent.fintype_card_le_finrank hli
+  simpa [Matrix.rank, Fintype.card_fin] using hcard
+
+/-- Any alternating polar matrix `W = polarMat B` whose column space lies in `span {u, v}`
+(where `u, v` admit dual vectors `e₁, e₂`) MUST be either `0` or `wedgeMat u v`! -/
+lemma alt_matrix_range_le_span2 {n : ℕ} {B : BFun n} (hBq : IsQuad B)
+    (u v e₁ e₂ : Vec n)
+    (h11 : dotProduct u e₁ = 1) (h12 : dotProduct v e₁ = 0)
+    (h21 : dotProduct u e₂ = 0) (h22 : dotProduct v e₂ = 1)
+    (hle : LinearMap.range (polarMat B).mulVecLin ≤ Submodule.span (ZMod 2) ({u, v} : Set (Vec n))) :
+    polarMat B = 0 ∨ polarMat B = wedgeMat u v := by
+  set W := polarMat B
+  have horth : ∀ x : Vec n, dotProduct u x = 0 → dotProduct v x = 0 → W.mulVec x = 0 := by
+    intro x hux hvx
+    ext i
+    have h1 : dotProduct (Pi.single i 1) (W.mulVec x) = W.mulVec x i := by simp [dotProduct, Pi.single_apply]
+    rw [← h1, ← polarForm_eq_dotProduct_polarMat hBq, polarForm_symm, polarForm_eq_dotProduct_polarMat hBq]
+    have hmem : W.mulVec (Pi.single i 1) ∈ Submodule.span (ZMod 2) ({u, v} : Set (Vec n)) :=
+      hle (LinearMap.mem_range_self W.mulVecLin (Pi.single i 1))
+    rw [Submodule.mem_span_pair] at hmem
+    rcases hmem with ⟨a, b, hab⟩
+    rw [← hab, dotProduct_add, dotProduct_smul, dotProduct_smul, dotProduct_comm x u,
+      dotProduct_comm x v, hux, hvx]; simp
+  have hdiag : ∀ z : Vec n, dotProduct z (W.mulVec z) = 0 := fun z => by
+    rw [← polarForm_eq_dotProduct_polarMat hBq, polarForm_self]
+  have hsym : ∀ x y : Vec n, dotProduct x (W.mulVec y) = dotProduct y (W.mulVec x) := fun x y => by
+    rw [← polarForm_eq_dotProduct_polarMat hBq, polarForm_symm, polarForm_eq_dotProduct_polarMat hBq]
+  let c : ZMod 2 := dotProduct e₁ (W.mulVec e₂)
+  have hWeq : W = c • wedgeMat u v := by
+    ext i j
+    let x : Vec n := Pi.single i 1
+    let y : Vec n := Pi.single j 1
+    have hEntry : W i j = dotProduct x (W.mulVec y) := by
+      simp [x, y, Matrix.mulVec, dotProduct, Pi.single_apply]
+    rw [hEntry]
+    let xk : Vec n := x + dotProduct u x • e₁ + dotProduct v x • e₂
+    let yk : Vec n := y + dotProduct u y • e₁ + dotProduct v y • e₂
+    have hxk_u : dotProduct u xk = 0 := by
+      simp only [xk, dotProduct_add, dotProduct_smul, smul_eq_mul, h11, h21, mul_one, mul_zero, add_zero, zmod2_add_self]
+    have hxk_v : dotProduct v xk = 0 := by
+      simp only [xk, dotProduct_add, dotProduct_smul, smul_eq_mul, h12, h22, mul_one, mul_zero, add_zero]
+      exact zmod2_add_self _
+    have hyk_u : dotProduct u yk = 0 := by
+      simp only [yk, dotProduct_add, dotProduct_smul, smul_eq_mul, h11, h21, mul_one, mul_zero, add_zero, zmod2_add_self]
+    have hyk_v : dotProduct v yk = 0 := by
+      simp only [yk, dotProduct_add, dotProduct_smul, smul_eq_mul, h12, h22, mul_one, mul_zero, add_zero]
+      exact zmod2_add_self _
+    have hx_dec : x = xk + dotProduct u x • e₁ + dotProduct v x • e₂ := by
+      ext t; simp only [xk, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc x t = x t + 2 * (dotProduct u x * e₁ t + dotProduct v x * e₂ t) := by rw [h2, zero_mul, add_zero]
+        _ = _ := by ring
+    have hy_dec : y = yk + dotProduct u y • e₁ + dotProduct v y • e₂ := by
+      ext t; simp only [yk, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+      have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc y t = y t + 2 * (dotProduct u y * e₁ t + dotProduct v y * e₂ t) := by rw [h2, zero_mul, add_zero]
+        _ = _ := by ring
+    have hWy : W.mulVec y = dotProduct u y • W.mulVec e₁ + dotProduct v y • W.mulVec e₂ := by
+      conv_lhs => rw [hy_dec]
+      rw [Matrix.mulVec_add, Matrix.mulVec_add, horth yk hyk_u hyk_v, zero_add,
+        Matrix.mulVec_smul, Matrix.mulVec_smul]
+    have hxk_zero : dotProduct xk (W.mulVec e₁) = 0 ∧ dotProduct xk (W.mulVec e₂) = 0 :=
+      ⟨by rw [hsym, horth xk hxk_u hxk_v, dotProduct_zero],
+       by rw [hsym, horth xk hxk_u hxk_v, dotProduct_zero]⟩
+    rw [hWy]
+    conv_lhs => rw [hx_dec]
+    rw [add_dotProduct, add_dotProduct, dotProduct_add, dotProduct_add, dotProduct_add,
+      dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul, dotProduct_smul,
+      smul_dotProduct, smul_dotProduct, smul_dotProduct, smul_dotProduct,
+      hxk_zero.1, hxk_zero.2, hdiag e₁, hdiag e₂, hsym e₂ e₁]
+    have hux : dotProduct u x = u i := by simp [x, dotProduct, Pi.single_apply]
+    have hvx : dotProduct v x = v i := by simp [x, dotProduct, Pi.single_apply]
+    have huy : dotProduct u y = u j := by simp [y, dotProduct, Pi.single_apply]
+    have hvy : dotProduct v y = v j := by simp [y, dotProduct, Pi.single_apply]
+    simp only [hux, hvx, huy, hvy, Matrix.smul_apply, smul_eq_mul, wedgeMat, c, mul_zero, add_zero, zero_add]
+    ring
+  rcases zmod2_eq_zero_or_one c with hc | hc
+  · left; rw [hWeq, hc, zero_smul]
+  · right; rw [hWeq, hc, one_smul]
+
+/-- `MCProgram.substAffine` preserves `wireSpan` membership! -/
+lemma MCProgram.substAffine_wireSpan {n n' g : ℕ} (P : MCProgram n' g)
+    (x₀ : Vec n') (ι : Vec n →ₗ[ZMod 2] Vec n') {s : ℕ} {f : BFun n'}
+    (hf : f ∈ wireSpan P s) :
+    (fun y => f (x₀ + ι y)) ∈ wireSpan (P.substAffine x₀ ι) s := by
+  rw [wireSpan_mem_iff_exists_comb] at hf ⊢
+  rcases hf with ⟨a, c, ha, hc, rfl⟩
+  refine ⟨fun y => a (x₀ + ι y), c, isAffine_comp_affine x₀ ι ha, hc, ?_⟩
+  ext y
+  simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, MCProgram.gateFun]
+  congr 1
+  refine Finset.sum_congr rfl fun t _ => ?_
+  rw [P.substAffine_allWires_gate x₀ ι y t]
+
+/-- `quadRank` is preserved under invertible affine change of variables! -/
+lemma quadRank_comp_affine_eq {n : ℕ} {f : BFun n} (hf : IsQuad f)
+    (x₀ : Vec n) (ι ιinv : Vec n →ₗ[ZMod 2] Vec n)
+    (_hL : ∀ x, ιinv (ι x) = x) (hR : ∀ x, ι (ιinv x) = x) :
+    quadRank (fun y => f (x₀ + ι y)) = quadRank f := by
+  have hle1 : quadRank (fun y => f (x₀ + ι y)) ≤ quadRank f := by
+    unfold quadRank
+    rw [polarMat_comp_affine x₀ ι hf]
+    exact le_trans (Matrix.rank_mul_le_left _ _) (Matrix.rank_mul_le_right _ _)
+  have hle2 : quadRank f ≤ quadRank (fun y => f (x₀ + ι y)) := by
+    let g : BFun n := fun y => f (x₀ + ι y)
+    have hgq : IsQuad g := isQuad_comp_affine x₀ ι hf
+    have hfeq : f = fun z => g (ιinv x₀ + ιinv z) := by
+      ext z; simp only [g, map_add, hR, ← add_assoc, vec_add_self, zero_add]
+    change quadRank f ≤ quadRank g
+    conv_lhs => rw [hfeq]
+    unfold quadRank
+    rw [polarMat_comp_affine (ιinv x₀) ιinv hgq]
+    exact le_trans (Matrix.rank_mul_le_left _ _) (Matrix.rank_mul_le_right _ _)
+  exact le_antisymm hle1 hle2
+
+/-! ### Fast `Fin 256 ↔ Vec 8` and `Bool ↔ ZMod 2` Bridge -/
+
+def boolToZ2 (b : Bool) : ZMod 2 := if b then 1 else 0
+
+lemma boolToZ2_xor (a b : Bool) : boolToZ2 (xor a b) = boolToZ2 a + boolToZ2 b := by
+  cases a <;> cases b <;> decide
+
+lemma boolToZ2_and (a b : Bool) : boolToZ2 (and a b) = boolToZ2 a * boolToZ2 b := by
+  cases a <;> cases b <;> decide
+
+lemma zmod2_eq_boolToZ2 (a : ZMod 2) : a = boolToZ2 (a == 1) := by
+  rcases zmod2_eq_zero_or_one a with rfl | rfl <;> decide
+
+def bit8 (m i : Nat) : Bool := m.testBit i
+
+lemma forall_fin256_of_16x16 (P : Fin 256 → Prop)
+    (h : ∀ (hi lo : Fin 16), P ⟨hi.val * 16 + lo.val, by omega⟩) : ∀ m : Fin 256, P m := fun m => by
+  have heq : m = ⟨(m.val / 16) * 16 + m.val % 16, by omega⟩ := Fin.ext (by dsimp; omega)
+  rw [heq]; exact h ⟨m.val / 16, by omega⟩ ⟨m.val % 16, by omega⟩
+
+def allFin256 (p : Fin 256 → Bool) : Bool :=
+  (List.finRange 16).all fun hi => (List.finRange 16).all fun lo => p ⟨hi.val * 16 + lo.val, by omega⟩
+
+lemma allFin256_eq_true (p : Fin 256 → Bool) :
+    allFin256 p = true ↔ ∀ m : Fin 256, p m = true := by
+  constructor
+  · intro h m
+    have heq : m = ⟨(m.val / 16) * 16 + m.val % 16, by omega⟩ := Fin.ext (by dsimp; omega)
+    rw [heq]
+    have h1 := List.all_eq_true.mp h ⟨m.val / 16, by omega⟩ (List.mem_finRange _)
+    exact List.all_eq_true.mp h1 ⟨m.val % 16, by omega⟩ (List.mem_finRange _)
+  · intro h
+    rw [allFin256, List.all_eq_true]
+    intro hi _
+    rw [List.all_eq_true]
+    intro lo _
+    exact h ⟨hi.val * 16 + lo.val, by omega⟩
+
+def fin256ToVec (m : Fin 256) : Vec 8 := fun i => boolToZ2 (bit8 m.val i.val)
+
+def vecToFin256 (v : Vec 8) : Fin 256 :=
+  ⟨∑ i : Fin 8, if v i = 1 then 2 ^ i.val else 0, by
+    have h : ∑ i : Fin 8, (if v i = 1 then 2 ^ i.val else 0) ≤ ∑ i : Fin 8, 2 ^ i.val :=
+      Finset.sum_le_sum fun i _ => by by_cases hv : v i = 1 <;> simp [hv]
+    have hsum : ∑ i : Fin 8, 2 ^ i.val = 255 := by decide
+    omega⟩
+
+lemma vecToFin256_bit8 (v : Vec 8) (i : Fin 8) :
+    boolToZ2 (bit8 (vecToFin256 v).val i.val) = v i := by
+  have hdec : ∀ (b0 b1 b2 b3 b4 b5 b6 b7 : ZMod 2) (i : Fin 8),
+      let val := (if b0 = 1 then 1 else 0) + (if b1 = 1 then 2 else 0) +
+                 (if b2 = 1 then 4 else 0) + (if b3 = 1 then 8 else 0) +
+                 (if b4 = 1 then 16 else 0) + (if b5 = 1 then 32 else 0) +
+                 (if b6 = 1 then 64 else 0) + (if b7 = 1 then 128 else 0)
+      boolToZ2 (bit8 val i.val) = ![b0, b1, b2, b3, b4, b5, b6, b7] i := by decide
+  have hsum : (vecToFin256 v).val =
+      (if v 0 = 1 then 1 else 0) + (if v 1 = 1 then 2 else 0) +
+      (if v 2 = 1 then 4 else 0) + (if v 3 = 1 then 8 else 0) +
+      (if v 4 = 1 then 16 else 0) + (if v 5 = 1 then 32 else 0) +
+      (if v 6 = 1 then 64 else 0) + (if v 7 = 1 then 128 else 0) := by
+    simp only [vecToFin256, Fin.sum_univ_eight]; rfl
+  rw [hsum, hdec (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6) (v 7) i]
+  fin_cases i <;> rfl
+
+lemma fin256ToVec_vecToFin256 (v : Vec 8) : fin256ToVec (vecToFin256 v) = v :=
+  funext fun i => vecToFin256_bit8 v i
+
+lemma vecToFin256_fin256ToVec (m : Fin 256) : vecToFin256 (fin256ToVec m) = m := by
+  have hdec : ∀ m : Fin 256,
+      (if bit8 m.val 0 then 1 else 0) + (if bit8 m.val 1 then 2 else 0) +
+      (if bit8 m.val 2 then 4 else 0) + (if bit8 m.val 3 then 8 else 0) +
+      (if bit8 m.val 4 then 16 else 0) + (if bit8 m.val 5 then 32 else 0) +
+      (if bit8 m.val 6 then 64 else 0) + (if bit8 m.val 7 then 128 else 0) = m.val :=
+    forall_fin256_of_16x16 _ (by decide)
+  apply Fin.ext
+  have h1 : ∀ i : Fin 8, (if fin256ToVec m i = 1 then 2 ^ i.val else 0) =
+      if bit8 m.val i.val then 2 ^ i.val else 0 := fun i => by
+    by_cases h : bit8 m.val i.val = true <;> simp [fin256ToVec, boolToZ2, h]
+  simp only [vecToFin256, h1, Fin.sum_univ_eight]
+  exact hdec m
+
+lemma vecToFin256_eq_zero_iff (v : Vec 8) : vecToFin256 v = 0 ↔ v = 0 := by
+  constructor
+  · intro h; rw [← fin256ToVec_vecToFin256 v, h]; ext i; fin_cases i <;> decide
+  · rintro rfl; apply Fin.ext; decide
+
+lemma vecToFin256_injective : Function.Injective vecToFin256 := fun a b h => by
+  rw [← fin256ToVec_vecToFin256 a, ← fin256ToVec_vecToFin256 b, h]
+
+def fin256Xor (a b : Fin 256) : Fin 256 :=
+  ⟨a.val ^^^ b.val, Nat.xor_lt_two_pow (n := 8) a.isLt b.isLt⟩
+
+lemma fin256ToVec_xor (a b : Fin 256) :
+    fin256ToVec (fin256Xor a b) = fin256ToVec a + fin256ToVec b := by
+  ext i; simp only [fin256ToVec, fin256Xor, bit8, Pi.add_apply, Nat.testBit_xor, boolToZ2_xor]
+
+lemma vecToFin256_add (u v : Vec 8) :
+    vecToFin256 (u + v) = fin256Xor (vecToFin256 u) (vecToFin256 v) := by
+  have h1 := fin256ToVec_xor (vecToFin256 u) (vecToFin256 v)
+  rw [fin256ToVec_vecToFin256, fin256ToVec_vecToFin256] at h1
+  rw [← h1, vecToFin256_fin256ToVec]
+
+/-! ## Section 4.1: Orbit 3 Lower Bound (`MC(det₃|_{tr=0}) ≥ 6`) -/
+
+def tr0Bool (m : Nat) : Bool :=
+  let a := bit8 m 0; let b := bit8 m 1; let c := bit8 m 2; let d := bit8 m 3
+  let e := bit8 m 4; let f := bit8 m 5; let g := bit8 m 6; let h := bit8 m 7
+  xor (and a (and f h))
+    (xor (and b (xor (and d (xor a e)) (and f g)))
+         (and c (xor (and d h) (and e g))))
+
+lemma det3_rk3_tr0_eq_tr0Bool (x : Vec 8) :
+    det3_rk3_tr0 x = boolToZ2 (tr0Bool (vecToFin256 x).val) := by
+  have hb0 : boolToZ2 (bit8 (vecToFin256 x).val 0) = x 0 := vecToFin256_bit8 x 0
+  have hb1 : boolToZ2 (bit8 (vecToFin256 x).val 1) = x 1 := vecToFin256_bit8 x 1
+  have hb2 : boolToZ2 (bit8 (vecToFin256 x).val 2) = x 2 := vecToFin256_bit8 x 2
+  have hb3 : boolToZ2 (bit8 (vecToFin256 x).val 3) = x 3 := vecToFin256_bit8 x 3
+  have hb4 : boolToZ2 (bit8 (vecToFin256 x).val 4) = x 4 := vecToFin256_bit8 x 4
+  have hb5 : boolToZ2 (bit8 (vecToFin256 x).val 5) = x 5 := vecToFin256_bit8 x 5
+  have hb6 : boolToZ2 (bit8 (vecToFin256 x).val 6) = x 6 := vecToFin256_bit8 x 6
+  have hb7 : boolToZ2 (bit8 (vecToFin256 x).val 7) = x 7 := vecToFin256_bit8 x 7
+  simp only [tr0Bool, boolToZ2_xor, boolToZ2_and]
+  rw [hb0, hb1, hb2, hb3, hb4, hb5, hb6, hb7]
+  simp only [det3_rk3_tr0]
+  have ha : x 0 * x 0 = x 0 := zmod2_mul_self _
+  have he : x 4 * x 4 = x 4 := zmod2_mul_self _
+  have h04 : x 0 * (x 4 * (x 0 + x 4)) = 0 := by
+    calc x 0 * (x 4 * (x 0 + x 4)) = (x 0 * x 0) * x 4 + x 0 * (x 4 * x 4) := by ring
+      _ = x 0 * x 4 + x 0 * x 4 := by rw [ha, he]
+      _ = 0 := zmod2_add_self _
+  calc x 0 * (x 4 * (x 0 + x 4) + x 5 * x 7) + x 1 * (x 3 * (x 0 + x 4) + x 5 * x 6) +
+        x 2 * (x 3 * x 7 + x 4 * x 6)
+      = x 0 * (x 4 * (x 0 + x 4)) + x 0 * (x 5 * x 7) + x 1 * (x 3 * (x 0 + x 4) + x 5 * x 6) +
+        x 2 * (x 3 * x 7 + x 4 * x 6) := by ring
+    _ = _ := by rw [h04, zero_add]; ring
+
+def tr0DerivBool (h x : Nat) : Bool := xor (tr0Bool (x ^^^ h)) (tr0Bool x)
+
+lemma tr0_f2Deriv_eq_bool (h x : Vec 8) :
+    f2Deriv h det3_rk3_tr0 x = boolToZ2 (tr0DerivBool (vecToFin256 h).val (vecToFin256 x).val) := by
+  have hadd : vecToFin256 (x + h) = fin256Xor (vecToFin256 x) (vecToFin256 h) := by
+    have h1 := fin256ToVec_xor (vecToFin256 x) (vecToFin256 h)
+    rw [fin256ToVec_vecToFin256, fin256ToVec_vecToFin256] at h1
+    rw [← h1, vecToFin256_fin256ToVec]
+  simp only [f2Deriv, tr0DerivBool, boolToZ2_xor, det3_rk3_tr0_eq_tr0Bool, hadd, fin256Xor]
+
+/-- Four linear involution generators of `Aut(det3_rk3_tr0)` (order 336). -/
+def tr0GenFun (g : Fin 4) (x : Vec 8) : Vec 8 :=
+  match g.val with
+  | 0 => ![x 4, x 3, x 5, x 1, x 0, x 2, x 7, x 6]
+  | 1 => ![x 0, x 2, x 1, x 6, x 0 + x 4, x 7, x 3, x 5]
+  | 2 => ![x 0 + x 3, x 0 + x 1 + x 3 + x 4, x 2 + x 5, x 3, x 3 + x 4, x 5, x 6, x 6 + x 7]
+  | _ => ![x 0, x 3, x 6, x 1, x 4, x 7, x 2, x 5]
+
+def tr0GenLin (g : Fin 4) : Vec 8 →ₗ[ZMod 2] Vec 8 where
+  toFun := tr0GenFun g
+  map_add' x y := by
+    fin_cases g <;> (ext i; fin_cases i <;> simp [tr0GenFun] <;> ring)
+  map_smul' r x := by
+    fin_cases g <;> (ext i; fin_cases i <;> simp [tr0GenFun] <;> ring)
+
+lemma tr0GenLin_invol (g : Fin 4) (x : Vec 8) : tr0GenLin g (tr0GenLin g x) = x := by
+  fin_cases g
+  · ext i; fin_cases i <;> simp [tr0GenLin, tr0GenFun]
+  · ext i; fin_cases i <;> simp [tr0GenLin, tr0GenFun]
+    rw [← add_assoc, zmod2_add_self, zero_add]
+  · ext i; fin_cases i <;> simp [tr0GenLin, tr0GenFun]
+    · rw [add_assoc, zmod2_add_self, add_zero]
+    · have h2 : (2 : ZMod 2) = 0 := two_eq_zero_zmod2
+      calc x 0 + x 3 + (x 0 + x 1 + x 3 + x 4) + x 3 + (x 3 + x 4)
+          = x 1 + 2 * (x 0 + 2 * x 3 + x 4) := by ring
+        _ = x 1 := by rw [h2, zero_mul, add_zero]
+    · rw [add_assoc, zmod2_add_self, add_zero]
+    · rw [← add_assoc, zmod2_add_self, zero_add]
+    · rw [← add_assoc, zmod2_add_self, zero_add]
+  · ext i; fin_cases i <;> simp [tr0GenLin, tr0GenFun]
+
+def pack8 (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) : Fin 256 :=
+  ⟨(if b0 then 1 else 0) + (if b1 then 2 else 0) + (if b2 then 4 else 0) +
+   (if b3 then 8 else 0) + (if b4 then 16 else 0) + (if b5 then 32 else 0) +
+   (if b6 then 64 else 0) + (if b7 then 128 else 0), by
+     cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;>
+     cases b4 <;> cases b5 <;> cases b6 <;> cases b7 <;> decide⟩
+
+lemma fin256ToVec_pack8 (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) :
+    fin256ToVec (pack8 b0 b1 b2 b3 b4 b5 b6 b7) =
+      ![boolToZ2 b0, boolToZ2 b1, boolToZ2 b2, boolToZ2 b3,
+        boolToZ2 b4, boolToZ2 b5, boolToZ2 b6, boolToZ2 b7] := by
+  have hdec : ∀ (b0 b1 b2 b3 b4 b5 b6 b7 : Bool) (i : Fin 8),
+      bit8 (pack8 b0 b1 b2 b3 b4 b5 b6 b7).val i.val = ![b0, b1, b2, b3, b4, b5, b6, b7] i := by
+    decide
+  ext i; simp only [fin256ToVec, hdec]
+  fin_cases i <;> rfl
+
+def tr0GenFin (g : Fin 4) (m : Fin 256) : Fin 256 :=
+  let b0 := bit8 m.val 0; let b1 := bit8 m.val 1; let b2 := bit8 m.val 2; let b3 := bit8 m.val 3
+  let b4 := bit8 m.val 4; let b5 := bit8 m.val 5; let b6 := bit8 m.val 6; let b7 := bit8 m.val 7
+  match g.val with
+  | 0 => pack8 b4 b3 b5 b1 b0 b2 b7 b6
+  | 1 => pack8 b0 b2 b1 b6 (xor b0 b4) b7 b3 b5
+  | 2 => pack8 (xor b0 b3) (xor (xor (xor b0 b1) b3) b4) (xor b2 b5) b3 (xor b3 b4) b5 b6 (xor b6 b7)
+  | _ => pack8 b0 b3 b6 b1 b4 b7 b2 b5
+
+lemma tr0GenLin_fin256ToVec (g : Fin 4) (m : Fin 256) :
+    tr0GenLin g (fin256ToVec m) = fin256ToVec (tr0GenFin g m) := by
+  fin_cases g <;>
+    (simp only [tr0GenLin, LinearMap.coe_mk, AddHom.coe_mk, tr0GenFun, tr0GenFin,
+      fin256ToVec_pack8, boolToZ2_xor]
+     ext i; fin_cases i <;> simp [fin256ToVec])
+
+lemma tr0GenLin_preserves (g : Fin 4) (x : Vec 8) :
+    det3_rk3_tr0 (tr0GenLin g x) = det3_rk3_tr0 x := by
+  have hdec : ∀ (g : Fin 4), ∀ m : Fin 256, tr0Bool (tr0GenFin g m).val = tr0Bool m.val :=
+    fun g => forall_fin256_of_16x16 _ (by revert g; decide)
+  rw [← fin256ToVec_vecToFin256 x, tr0GenLin_fin256ToVec, det3_rk3_tr0_eq_tr0Bool,
+    det3_rk3_tr0_eq_tr0Bool, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec, hdec g]
+
+def tr0ApplyWordFin (w : List (Fin 4)) (m : Fin 256) : Fin 256 :=
+  w.foldl (fun acc g => tr0GenFin g acc) m
+
+def tr0ApplyWordLin (w : List (Fin 4)) : Vec 8 →ₗ[ZMod 2] Vec 8 :=
+  w.foldl (fun acc g => (tr0GenLin g).comp acc) LinearMap.id
+
+lemma tr0ApplyWordLin_nil : tr0ApplyWordLin [] = LinearMap.id := rfl
+
+lemma tr0ApplyWordLin_append (w₁ w₂ : List (Fin 4)) (x : Vec 8) :
+    tr0ApplyWordLin (w₁ ++ w₂) x = tr0ApplyWordLin w₂ (tr0ApplyWordLin w₁ x) := by
+  have haux : ∀ (w : List (Fin 4)) (A : Vec 8 →ₗ[ZMod 2] Vec 8) (y : Vec 8),
+      (w.foldl (fun acc g => (tr0GenLin g).comp acc) A) y = tr0ApplyWordLin w (A y) := by
+    intro w; induction w with
+    | nil => intro A y; rfl
+    | cons g rest ih =>
+      intro A y
+      simp only [tr0ApplyWordLin, List.foldl_cons]
+      rw [ih ((tr0GenLin g).comp A) y, ih ((tr0GenLin g).comp LinearMap.id) (A y)]
+      rfl
+  simp only [tr0ApplyWordLin, List.foldl_append]
+  exact haux w₂ (w₁.foldl (fun acc g => (tr0GenLin g).comp acc) LinearMap.id) x
+
+lemma tr0ApplyWordLin_cons (g : Fin 4) (w : List (Fin 4)) (x : Vec 8) :
+    tr0ApplyWordLin (g :: w) x = tr0ApplyWordLin w (tr0GenLin g x) := by
+  simpa [tr0ApplyWordLin] using tr0ApplyWordLin_append [g] w x
+
+lemma tr0ApplyWordLin_preserves (w : List (Fin 4)) (x : Vec 8) :
+    det3_rk3_tr0 (tr0ApplyWordLin w x) = det3_rk3_tr0 x := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons g rest ih => rw [tr0ApplyWordLin_cons, ih, tr0GenLin_preserves]
+
+lemma tr0ApplyWordLin_inv (w : List (Fin 4)) (x : Vec 8) :
+    tr0ApplyWordLin w.reverse (tr0ApplyWordLin w x) = x := by
+  induction w generalizing x with
+  | nil => rfl
+  | cons g rest ih =>
+    rw [List.reverse_cons, tr0ApplyWordLin_cons, tr0ApplyWordLin_append, ih]
+    exact tr0GenLin_invol g x
+
+lemma tr0ApplyWordLin_fin256ToVec (w : List (Fin 4)) (m : Fin 256) :
+    tr0ApplyWordLin w (fin256ToVec m) = fin256ToVec (tr0ApplyWordFin w m) := by
+  induction w generalizing m with
+  | nil => rfl
+  | cons g rest ih =>
+    rw [tr0ApplyWordLin_cons, tr0GenLin_fin256ToVec, ih]
+    rfl
+
+def tr0NormWord (m : Fin 256) : List (Fin 4) :=
+  match m.val with
+  | 0 => [] | 1 => [] | 2 => [] | 3 => [2]
+  | 4 => [1] | 5 => [] | 6 => [0, 1, 2, 1, 0] | 7 => [2]
+  | 8 => [0] | 9 => [3, 2] | 10 => [2, 0, 1] | 11 => []
+  | 12 => [] | 13 => [0, 2, 1, 2, 1, 0] | 14 => [0, 2, 1, 2, 3] | 15 => [2, 0, 1, 2, 1]
+  | 16 => [0] | 17 => [1] | 18 => [2, 0] | 19 => [1]
+  | 20 => [1, 2, 0] | 21 => [1, 2] | 22 => [2, 1, 2, 0] | 23 => [1, 2]
+  | 24 => [0, 2] | 25 => [0, 1] | 26 => [0] | 27 => [2, 0]
+  | 28 => [1, 2, 1, 0, 2] | 29 => [3, 2, 1, 0, 2, 0] | 30 => [0, 1, 2, 1] | 31 => [2]
+  | 32 => [0, 1] | 33 => [0, 1, 2, 0] | 34 => [0] | 35 => [2, 0, 1, 2, 1, 0]
+  | 36 => [2, 0, 1] | 37 => [0, 1, 2, 1, 0] | 38 => [2, 0] | 39 => [2, 0, 1, 2, 0]
+  | 40 => [1, 2, 1, 0] | 41 => [0, 2, 1, 2, 0] | 42 => [2, 1, 2, 3] | 43 => [1, 2, 1]
+  | 44 => [0, 2, 0] | 45 => [0, 2, 0] | 46 => [2, 0, 1, 2] | 47 => [0, 1, 2, 1, 0]
+  | 48 => [0] | 49 => [0, 1, 2] | 50 => [2, 1, 2, 1, 0] | 51 => [2, 0, 1, 2, 3]
+  | 52 => [1, 2, 1, 0] | 53 => [2, 0, 1, 2] | 54 => [2, 0] | 55 => [0, 1, 2, 3]
+  | 56 => [0, 2] | 57 => [0, 1, 2] | 58 => [2, 0, 1, 2, 1, 0] | 59 => [0, 2]
+  | 60 => [1, 2, 1, 0, 2] | 61 => [1, 2, 3] | 62 => [1, 2, 1, 0] | 63 => [2, 1, 2, 1, 0]
+  | 64 => [1, 0] | 65 => [3] | 66 => [1] | 67 => [2, 0, 1, 0, 2]
+  | 68 => [1, 2, 0, 1] | 69 => [1, 2, 0] | 70 => [2, 1, 2, 0, 1, 2] | 71 => [1, 2]
+  | 72 => [0, 1, 2, 0, 1] | 73 => [3, 2] | 74 => [2, 0, 1, 0, 2, 0] | 75 => [2, 3, 1, 2, 1, 0]
+  | 76 => [1, 2, 0, 1, 0, 2, 0] | 77 => [3, 1, 2] | 78 => [0, 1, 2, 0, 1, 0] | 79 => []
+  | 80 => [1, 0, 2] | 81 => [3, 1, 2] | 82 => [2, 1, 0, 2] | 83 => [2, 1, 0, 2, 0]
+  | 84 => [1, 0] | 85 => [1] | 86 => [0, 1, 0, 2, 1] | 87 => [1, 2, 0, 1, 2, 1]
+  | 88 => [3, 2, 1, 2, 0] | 89 => [3, 1, 2] | 90 => [3, 0, 1, 2, 1] | 91 => [3, 2]
+  | 92 => [0, 1, 2, 0, 1] | 93 => [0, 2, 1, 2, 0, 1, 0] | 94 => [2, 0, 1, 2, 0, 1, 2, 0] | 95 => [1]
+  | 96 => [0, 1, 0] | 97 => [0, 2, 1, 2, 0] | 98 => [2, 1, 0, 2, 1, 0, 2, 1, 0] | 99 => [2, 0, 1, 0]
+  | 100 => [3, 2, 1, 2, 0, 1] | 101 => [1, 2, 3, 0] | 102 => [3, 2, 1] | 103 => [0, 2, 1, 0, 2, 1]
+  | 104 => [0, 1, 2, 0] | 105 => [0, 1, 2, 0] | 106 => [1, 2, 1] | 107 => [0, 1, 2, 0, 1, 0, 2]
+  | 108 => [1, 2, 3, 1, 2] | 109 => [3, 2, 1, 2, 0] | 110 => [2, 1, 0, 2, 1, 0] | 111 => [2, 1, 2, 0, 1, 2, 0]
+  | 112 => [3, 2, 1, 2, 0] | 113 => [1, 0, 2, 1, 0, 2] | 114 => [2, 1, 0] | 115 => [2, 1, 2, 0]
+  | 116 => [0, 2, 1, 2, 0, 1] | 117 => [3, 2, 1] | 118 => [2, 0, 1, 0, 2] | 119 => [2, 1, 2, 0, 1, 2]
+  | 120 => [3, 1, 2, 0] | 121 => [1, 0, 2, 1, 0, 2] | 122 => [1, 2, 3, 1, 2] | 123 => [1, 2, 0, 1, 2, 0, 1]
+  | 124 => [3, 2, 1, 0] | 125 => [0, 1, 2, 0, 1, 0] | 126 => [1, 2] | 127 => [2, 0, 1, 2, 0, 1, 2]
+  | 128 => [0, 1, 0] | 129 => [0, 1, 0, 2] | 130 => [1, 2, 0, 1] | 131 => [2, 0, 1, 0, 2]
+  | 132 => [1, 0] | 133 => [2, 3, 0, 1, 2, 0] | 134 => [1, 2, 0] | 135 => [3, 0, 1, 2, 0]
+  | 136 => [3, 0] | 137 => [0, 2, 1, 0, 2] | 138 => [3, 2, 1, 2, 3] | 139 => [3, 1, 2, 1]
+  | 140 => [2, 1, 0, 2, 1, 0, 2, 1] | 141 => [0, 2, 1, 0] | 142 => [0, 1, 2, 1] | 143 => [0, 1, 2, 3, 1, 2]
+  | 144 => [1, 0] | 145 => [3, 0, 1, 2] | 146 => [2, 1, 0] | 147 => [3, 0, 1, 2]
+  | 148 => [2, 1, 2, 0] | 149 => [1, 2, 0, 1, 2, 1, 0] | 150 => [1, 2, 0] | 151 => [1, 2, 0, 1, 2, 0]
+  | 152 => [3, 2, 1, 2, 1, 0] | 153 => [0, 2, 1, 0, 2, 0] | 154 => [2, 3, 1, 2, 1] | 155 => [2, 3, 0]
+  | 156 => [1, 2, 1, 0] | 157 => [1, 2, 0, 1, 0] | 158 => [1, 2, 0, 1, 0, 2] | 159 => [1, 0, 2, 1, 0, 2, 1]
+  | 160 => [0, 1, 2, 0, 1] | 161 => [0, 1, 0] | 162 => [1, 2, 0, 1, 2, 0, 1] | 163 => [1, 2, 0, 1]
+  | 164 => [2, 0, 1, 2, 0, 1] | 165 => [2, 1, 2, 0, 1] | 166 => [0, 1, 2, 3, 1, 2] | 167 => [2, 0, 1, 0]
+  | 168 => [1, 0, 2, 1, 2, 0, 1] | 169 => [1, 0, 2, 1] | 170 => [1, 2, 0, 1, 0] | 171 => [2, 3, 1, 2, 0, 1, 2, 0]
+  | 172 => [2, 0, 1] | 173 => [2, 0, 1, 2] | 174 => [0, 2, 1, 0, 2, 1, 0] | 175 => [2, 0]
+  | 176 => [0, 1, 2, 0] | 177 => [0, 1] | 178 => [3, 0, 1, 2] | 179 => [2, 1, 2, 0, 1, 0]
+  | 180 => [0, 1, 2, 3, 0] | 181 => [2, 0, 1] | 182 => [2, 0, 1, 2, 0] | 183 => [1, 2, 0, 1, 0]
+  | 184 => [0, 1, 2] | 185 => [3, 2, 1, 2, 0, 1, 0] | 186 => [0] | 187 => [0, 1]
+  | 188 => [2, 1, 0, 2, 1] | 189 => [2, 1, 2, 0, 1, 0] | 190 => [3, 1, 2, 0, 1, 2, 0] | 191 => [1, 0, 2, 0, 1, 2, 0]
+  | 192 => [2, 1, 0] | 193 => [0, 1, 0, 2] | 194 => [2, 1] | 195 => [2, 3]
+  | 196 => [2, 1, 2, 0, 1] | 197 => [1, 0, 2] | 198 => [1, 2, 0, 1, 2] | 199 => [2, 1, 2, 0]
+  | 200 => [3, 2, 0] | 201 => [0, 2, 1, 0, 2] | 202 => [2, 3, 1, 2] | 203 => [3, 0, 1, 2, 1, 0]
+  | 204 => [2, 1] | 205 => [2, 0, 1, 2, 0, 1] | 206 => [1, 2, 1, 0, 2, 1, 0] | 207 => [0, 1, 2, 0, 1, 2, 0]
+  | 208 => [1, 0, 2] | 209 => [2, 3, 1, 2] | 210 => [2, 1, 0, 2] | 211 => [1, 0, 2, 0]
+  | 212 => [2, 0, 1, 0, 2, 1] | 213 => [2, 1] | 214 => [2, 1, 0] | 215 => [0, 1, 0, 2, 1, 0]
+  | 216 => [3, 2, 0] | 217 => [0, 1, 0, 2, 0] | 218 => [3, 1, 2, 1, 0] | 219 => [3, 2, 1, 2, 1, 0]
+  | 220 => [2, 3, 1, 2] | 221 => [0, 1, 2, 0, 1, 2] | 222 => [2] | 223 => [0, 1, 2, 3, 1, 2, 0]
+  | 224 => [0, 2, 1, 2, 0, 1] | 225 => [3, 2, 1, 2, 0, 1] | 226 => [0, 2, 1] | 227 => [2, 1, 2, 3, 0]
+  | 228 => [2, 0, 1, 0] | 229 => [0, 1, 0] | 230 => [1, 0, 2, 1, 0, 2, 1, 0] | 231 => [0, 2, 0, 1, 2, 0]
+  | 232 => [0, 1, 2, 0, 1, 2] | 233 => [0, 2, 1, 0] | 234 => [2, 0, 1, 2, 0, 1, 0] | 235 => [0, 2]
+  | 236 => [1, 2, 0, 1, 2, 0, 1, 0] | 237 => [2, 3, 1, 2, 0] | 238 => [2, 1, 0, 2, 1, 0, 2] | 239 => [1, 2, 0, 1, 2, 0]
+  | 240 => [0, 1, 0, 2] | 241 => [0, 2, 1] | 242 => [1, 2, 1, 0, 2, 1] | 243 => [1, 2, 0, 1, 2]
+  | 244 => [1, 0] | 245 => [2, 1, 0, 2, 1, 0, 2] | 246 => [3, 2, 0, 1, 2, 0] | 247 => [1, 2, 0]
+  | 248 => [0, 2, 1, 2, 0] | 249 => [1, 0, 2, 1, 0] | 250 => [1, 2, 0, 1, 2, 0] | 251 => [1, 2, 3, 1, 2, 0]
+  | 252 => [2, 0, 1, 2, 0] | 253 => [1, 0, 2] | 254 => [0, 1, 2, 0, 1, 2, 0] | _ => [2, 0, 1, 2, 0]
+
+lemma tr0NormWord_spec : ∀ m : Fin 256, m ≠ 0 →
+    let r := tr0ApplyWordFin (tr0NormWord m) m
+    r = 1 ∨ r = 2 ∨ r = 5 ∨ r = 11 ∨ r = 12 ∨ r = 79 :=
+  forall_fin256_of_16x16 _ (by decide)
+
+/-- Every cubic monomial `x_i * x_j * x_k` is `IsCubic` (helper for all orbits!). -/
+lemma isCubic_coord_mul3 {n : ℕ} (i j k : Fin n) :
+    IsCubic (fun x : Vec n => x i * x j * x k) := by
+  intro h a b c; ext x
+  have hlin : ∀ (u v : Vec n) (t : Fin n), (u + v) t = u t + v t := fun _ _ _ => rfl
+  simp only [f2Deriv, Pi.zero_apply, hlin]
+  have hpoly : ∀ (xi ai bi ci hi xj aj bj cj hj xk ak bk ck hk : ZMod 2),
+      (((xi + ai + bi + ci + hi) * (xj + aj + bj + cj + hj) * (xk + ak + bk + ck + hk) +
+        (xi + ai + bi + ci) * (xj + aj + bj + cj) * (xk + ak + bk + ck)) +
+       ((xi + ai + bi + hi) * (xj + aj + bj + hj) * (xk + ak + bk + hk) +
+        (xi + ai + bi) * (xj + aj + bj) * (xk + ak + bk))) +
+      (((xi + ai + ci + hi) * (xj + aj + cj + hj) * (xk + ak + ck + hk) +
+        (xi + ai + ci) * (xj + aj + cj) * (xk + ak + ck)) +
+       ((xi + ai + hi) * (xj + aj + hj) * (xk + ak + hk) +
+        (xi + ai) * (xj + aj) * (xk + ak))) +
+      ((((xi + bi + ci + hi) * (xj + bj + cj + hj) * (xk + bk + ck + hk) +
+         (xi + bi + ci) * (xj + bj + cj) * (xk + bk + ck)) +
+        ((xi + bi + hi) * (xj + bj + hj) * (xk + bk + hk) +
+         (xi + bi) * (xj + bj) * (xk + bk))) +
+       (((xi + ci + hi) * (xj + cj + hj) * (xk + ck + hk) +
+         (xi + ci) * (xj + cj) * (xk + ck)) +
+        ((xi + hi) * (xj + hj) * (xk + hk) + xi * xj * xk))) = 0 := by
+    intro xi ai bi ci hi xj aj bj cj hj xk ak bk ck hk
+    have hneg : ∀ z : ZMod 2, -z = z := by decide
+    have halt :
+        (((xi + ai + bi + ci + hi) * (xj + aj + bj + cj + hj) * (xk + ak + bk + ck + hk) -
+          (xi + ai + bi + ci) * (xj + aj + bj + cj) * (xk + ak + bk + ck)) -
+         ((xi + ai + bi + hi) * (xj + aj + bj + hj) * (xk + ak + bk + hk) -
+          (xi + ai + bi) * (xj + aj + bj) * (xk + ak + bk))) -
+        (((xi + ai + ci + hi) * (xj + aj + cj + hj) * (xk + ak + ck + hk) -
+          (xi + ai + ci) * (xj + aj + cj) * (xk + ak + ck)) -
+         ((xi + ai + hi) * (xj + aj + hj) * (xk + ak + hk) -
+          (xi + ai) * (xj + aj) * (xk + ak))) -
+        ((((xi + bi + ci + hi) * (xj + bj + cj + hj) * (xk + bk + ck + hk) -
+           (xi + bi + ci) * (xj + bj + cj) * (xk + bk + ck)) -
+          ((xi + bi + hi) * (xj + bj + hj) * (xk + bk + hk) -
+           (xi + bi) * (xj + bj) * (xk + bk))) -
+         (((xi + ci + hi) * (xj + cj + hj) * (xk + ck + hk) -
+           (xi + ci) * (xj + cj) * (xk + ck)) -
+          ((xi + hi) * (xj + hj) * (xk + hk) - xi * xj * xk))) = 0 := by ring
+    simpa [sub_eq_add_neg, hneg] using halt
+  exact hpoly _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+lemma isCubic_det3_rk3_tr0 : IsCubic det3_rk3_tr0 := by
+  have heq : det3_rk3_tr0 =
+      (fun x : Vec 8 => x 0 * x 5 * x 7) + (fun x => x 1 * x 3 * x 0) +
+      (fun x => x 1 * x 3 * x 4) + (fun x => x 1 * x 5 * x 6) +
+      (fun x => x 2 * x 3 * x 7) + (fun x => x 2 * x 4 * x 6) := by
+    ext x; simp only [det3_rk3_tr0, Pi.add_apply]
+    have h04 : x 0 * (x 4 * (x 0 + x 4)) = 0 := by
+      calc x 0 * (x 4 * (x 0 + x 4)) = (x 0 * x 0) * x 4 + x 0 * (x 4 * x 4) := by ring
+        _ = x 0 * x 4 + x 0 * x 4 := by rw [zmod2_mul_self, zmod2_mul_self]
+        _ = 0 := zmod2_add_self _
+    calc x 0 * (x 4 * (x 0 + x 4) + x 5 * x 7) + x 1 * (x 3 * (x 0 + x 4) + x 5 * x 6) +
+          x 2 * (x 3 * x 7 + x 4 * x 6)
+        = x 0 * (x 4 * (x 0 + x 4)) + (x 0 * x 5 * x 7 + x 1 * x 3 * x 0 + x 1 * x 3 * x 4 +
+          x 1 * x 5 * x 6 + x 2 * x 3 * x 7 + x 2 * x 4 * x 6) := by ring
+      _ = _ := by rw [h04, zero_add]
+  rw [heq]
+  exact isCubic_add (isCubic_add (isCubic_add (isCubic_add (isCubic_add
+    (isCubic_coord_mul3 0 5 7) (isCubic_coord_mul3 1 3 0))
+    (isCubic_coord_mul3 1 3 4)) (isCubic_coord_mul3 1 5 6))
+    (isCubic_coord_mul3 2 3 7)) (isCubic_coord_mul3 2 4 6)
+
+/-- Polar matrix entry of `f2Deriv (fin256ToVec h) det3_rk3_tr0` computed in `Bool`! -/
+def tr0DerivPolarBool (h : Fin 256) (i j : Fin 8) : Bool :=
+  xor (xor (tr0DerivBool h.val ((1 <<< i.val) ^^^ (1 <<< j.val))) (tr0DerivBool h.val (1 <<< i.val)))
+      (xor (tr0DerivBool h.val (1 <<< j.val)) (tr0DerivBool h.val 0))
+
+lemma tr0_polarMat_eq_bool (h : Fin 256) (i j : Fin 8) :
+    polarMat (f2Deriv (fin256ToVec h) det3_rk3_tr0) i j = boolToZ2 (tr0DerivPolarBool h i j) := by
+  have hsingle : ∀ k : Fin 8, (vecToFin256 (Pi.single k 1)).val = 1 <<< k.val := fun k => by
+    fin_cases k <;> decide
+  have hzero : (vecToFin256 0).val = 0 := by decide
+  have hadd : (vecToFin256 (Pi.single i 1 + Pi.single j 1)).val = (1 <<< i.val) ^^^ (1 <<< j.val) := by
+    have h1 := fin256ToVec_xor (vecToFin256 (Pi.single i 1)) (vecToFin256 (Pi.single j 1))
+    rw [fin256ToVec_vecToFin256, fin256ToVec_vecToFin256] at h1
+    have h2 : vecToFin256 (Pi.single i 1 + Pi.single j 1) =
+        fin256Xor (vecToFin256 (Pi.single i 1)) (vecToFin256 (Pi.single j 1)) := by
+      rw [← h1, vecToFin256_fin256ToVec]
+    rw [h2]; simp only [fin256Xor, hsingle]
+  simp only [polarMat, polarForm, tr0_f2Deriv_eq_bool, vecToFin256_fin256ToVec, hsingle, hzero,
+    hadd, tr0DerivPolarBool, boolToZ2_xor]
+  ring
+
+/-- `quadRank (f2Deriv r det3_rk3_tr0) ≥ 4` for all 6 orbit reps `{1, 2, 5, 11, 12, 79}`! -/
+lemma tr0_rep_rank_ge_4 (r : Fin 256) (hr : r = 1 ∨ r = 2 ∨ r = 5 ∨ r = 11 ∨ r = 12 ∨ r = 79) :
+    4 ≤ quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) := by
+  have hpf : ∀ (r : Fin 256) (i j k l : Fin 8),
+      (xor (xor (and (tr0DerivPolarBool r i j) (tr0DerivPolarBool r k l))
+                (and (tr0DerivPolarBool r i k) (tr0DerivPolarBool r j l)))
+           (and (tr0DerivPolarBool r i l) (tr0DerivPolarBool r j k)) = true) →
+      4 ≤ quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) := by
+    intro r i j k l hdec
+    refine pf4_eq_one_imp_rank_ge_4 (polarMat (f2Deriv (fin256ToVec r) det3_rk3_tr0))
+      (fun a => polarForm_self _ _) (fun a b => polarForm_symm _ _ _) i j k l ?_
+    simp only [pf4, tr0_polarMat_eq_bool, ← boolToZ2_and, ← boolToZ2_xor, hdec]; rfl
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact hpf 1 1 3 5 7 (by decide)
+  · exact hpf 2 0 3 5 6 (by decide)
+  · exact hpf 5 1 3 4 6 (by decide)
+  · exact hpf 11 0 1 2 7 (by decide)
+  · exact hpf 12 0 1 2 7 (by decide)
+  · exact hpf 79 0 1 2 4 (by decide)
+
+/-- `quadRank (f2Deriv h det3_rk3_tr0) ≥ 4` for EVERY nonzero `h : Vec 8`! -/
+lemma tr0_all_deriv_rank_ge_4 (h : Vec 8) (hh : h ≠ 0) :
+    4 ≤ quadRank (f2Deriv h det3_rk3_tr0) := by
+  let m := vecToFin256 h
+  have hm : m ≠ 0 := fun h0 => hh ((vecToFin256_eq_zero_iff h).mp h0)
+  let w := tr0NormWord m
+  let r := tr0ApplyWordFin w m
+  have hr := tr0NormWord_spec m hm
+  have h4 := tr0_rep_rank_ge_4 r hr
+  have heq : f2Deriv (fin256ToVec r) det3_rk3_tr0 =
+      fun y => f2Deriv h det3_rk3_tr0 (tr0ApplyWordLin w.reverse y) := by
+    ext y
+    have hr_vec : fin256ToVec r = tr0ApplyWordLin w h := by
+      simp only [r, ← tr0ApplyWordLin_fin256ToVec, m, fin256ToVec_vecToFin256]
+    simp only [f2Deriv, hr_vec]
+    have h1 : det3_rk3_tr0 (y + tr0ApplyWordLin w h) =
+        det3_rk3_tr0 (tr0ApplyWordLin w.reverse y + h) := by
+      rw [← tr0ApplyWordLin_preserves w.reverse (y + tr0ApplyWordLin w h), map_add,
+        tr0ApplyWordLin_inv w h]
+    have h2 : det3_rk3_tr0 y = det3_rk3_tr0 (tr0ApplyWordLin w.reverse y) :=
+      (tr0ApplyWordLin_preserves w.reverse y).symm
+    rw [h1, h2]
+  have hqr : quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) = quadRank (f2Deriv h det3_rk3_tr0) := by
+    rw [heq]
+    simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 h) 0
+      (tr0ApplyWordLin w.reverse) (tr0ApplyWordLin w)
+      (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv w.reverse x)
+      (tr0ApplyWordLin_inv w)
+  omega
+
+lemma hasNoLinStruct_det3_rk3_tr0 : HasNoLinStruct det3_rk3_tr0 := by
+  intro h hh haff
+  have h4 := tr0_all_deriv_rank_ge_4 h hh
+  have h0 : quadRank (f2Deriv h det3_rk3_tr0) = 0 :=
+    (quadRank_eq_zero_iff (isCubic_det3_rk3_tr0 h)).mpr haff
+  omega
+
+/-- Helper to certify `quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) ≥ 6` from a `6×6` Bool inverse. -/
+lemma tr0_rep_rank_ge_6_of_inv (r : Fin 256) (idx : Fin 6 → Fin 8)
+    (invB : Fin 6 → Fin 6 → Bool)
+    (hdec : ∀ a b : Fin 6,
+      (List.finRange 6).foldl (fun acc k => xor acc (and (invB a k) (tr0DerivPolarBool r (idx k) (idx b)))) false =
+        (a == b)) :
+    6 ≤ quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) := by
+  let Minv : Matrix (Fin 6) (Fin 6) (ZMod 2) := Matrix.of fun i j => boolToZ2 (invB i j)
+  refine matrix_rank_ge_of_submatrix_left_inv (polarMat (f2Deriv (fin256ToVec r) det3_rk3_tr0)) idx Minv ?_
+  ext a b
+  rw [Matrix.mul_apply]
+  simp only [Minv, Matrix.of_apply, tr0_polarMat_eq_bool, Matrix.one_apply]
+  have hfold : ∀ (l : List (Fin 6)) (f : Fin 6 → Bool) (init : Bool),
+      boolToZ2 (l.foldl (fun acc k => xor acc (f k)) init) =
+      boolToZ2 init + (l.map (fun k => boolToZ2 (f k))).sum := by
+    intro l f; induction l with
+    | nil => intro init; simp
+    | cons x xs ih =>
+      intro init; simp only [List.foldl_cons, List.map_cons, List.sum_cons, ih, boolToZ2_xor]; ring
+  have hsum : ∑ k : Fin 6, boolToZ2 (invB a k) * boolToZ2 (tr0DerivPolarBool r (idx k) (idx b)) =
+      boolToZ2 ((List.finRange 6).foldl (fun acc k => xor acc (and (invB a k) (tr0DerivPolarBool r (idx k) (idx b)))) false) := by
+    rw [hfold]
+    simp only [boolToZ2, Bool.false_eq_true, ↓reduceIte, zero_add]
+    have hfr : List.finRange 6 = [0, 1, 2, 3, 4, 5] := by decide
+    rw [hfr, Fin.sum_univ_six]
+    simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
+    have hand : ∀ u v : Bool, (if (u && v) = true then (1 : ZMod 2) else 0) =
+        (if u = true then 1 else 0) * (if v = true then 1 else 0) := fun u v => by cases u <;> cases v <;> decide
+    simp only [hand]; ring
+  rw [hsum, hdec a b]
+  by_cases hab : a = b <;> simp [hab, boolToZ2]
+
+lemma tr0_rep_rank_ge_6 (r : Fin 256) (hr : r = 5 ∨ r = 11 ∨ r = 12 ∨ r = 79) :
+    6 ≤ quadRank (f2Deriv (fin256ToVec r) det3_rk3_tr0) := by
+  rcases hr with rfl | rfl | rfl | rfl
+  · exact tr0_rep_rank_ge_6_of_inv 5
+      (fun i => match i.val with | 0 => 1 | 1 => 3 | 2 => 4 | 3 => 5 | 4 => 6 | _ => 7)
+      (fun r c => match r.val, c.val with
+        | 0, 1 | 0, 3 | 1, 0 | 2, 4 | 3, 0 | 3, 5 | 4, 2 | 5, 3 => true | _, _ => false)
+      (by decide)
+  · exact tr0_rep_rank_ge_6_of_inv 11
+      (fun i => match i.val with | 0 => 2 | 1 => 3 | 2 => 4 | 3 => 5 | 4 => 6 | _ => 7)
+      (fun r c => match r.val, c.val with
+        | 0, 4 | 0, 5 | 1, 2 | 2, 1 | 3, 4 | 4, 0 | 4, 3 | 5, 0 => true | _, _ => false)
+      (by decide)
+  · exact tr0_rep_rank_ge_6_of_inv 12
+      (fun i => match i.val with | 0 => 0 | 1 => 1 | 2 => 3 | 3 => 4 | 4 => 6 | _ => 7)
+      (fun r c => match r.val, c.val with
+        | 0, 1 | 0, 4 | 1, 0 | 2, 5 | 3, 4 | 4, 0 | 4, 3 | 5, 2 => true | _, _ => false)
+      (by decide)
+  · exact tr0_rep_rank_ge_6_of_inv 79
+      (fun i => match i.val with | 0 => 1 | 1 => 3 | 2 => 4 | 3 => 5 | 4 => 6 | _ => 7)
+      (fun r c => match r.val, c.val with
+        | 0, 1 | 0, 2 | 0, 3 | 0, 4 | 0, 5
+        | 1, 0 | 1, 4
+        | 2, 0 | 2, 5
+        | 3, 0 | 3, 4 | 3, 5
+        | 4, 0 | 4, 1 | 4, 3 | 4, 5
+        | 5, 0 | 5, 2 | 5, 3 | 5, 4 => true | _, _ => false)
+      (by decide)
+
+/-- Fast 2-level Bool witness finder for Case B1 on `tr0` (max recursion depth 16, checks `x < 128`). -/
+def tr0B1Step (r b x : Nat) (st : Bool × Bool × Bool × Bool) : Bool × Bool × Bool × Bool :=
+  let (s00, s01, s10, s11) := st
+  if s00 && s01 && s10 && s11 then st
+  else
+    let d1 := tr0DerivBool r x
+    let d2 := tr0DerivBool b x
+    (s00 || (!d1 && !d2), s01 || (!d1 && d2), s10 || (d1 && !d2), s11 || (d1 && d2))
+
+def tr0B1PairOk (r b : Nat) : Bool :=
+  let st := (List.finRange 8).foldl (fun acc hi =>
+    if acc.1 && acc.2.1 && acc.2.2.1 && acc.2.2.2 then acc
+    else (List.finRange 16).foldl (fun acc2 lo => tr0B1Step r b (hi.val * 16 + lo.val) acc2) acc)
+    (false, false, false, false)
+  st.1 && st.2.1 && st.2.2.1 && st.2.2.2
+
+lemma tr0B1PairOk_sound (r b : Nat) (hok : tr0B1PairOk r b = true) (c1 c2 : Bool) :
+    ∃ x : Fin 256, tr0DerivBool r x.val = c1 ∧ tr0DerivBool b x.val = c2 := by
+  let flag : Bool × Bool × Bool × Bool → Bool := fun st =>
+    match c1, c2 with
+    | false, false => st.1
+    | false, true => st.2.1
+    | true, false => st.2.2.1
+    | true, true => st.2.2.2
+  have hstep : ∀ (x : Nat), x < 256 → ∀ st, flag (tr0B1Step r b x st) = true →
+      flag st = true ∨ (tr0DerivBool r x = c1 ∧ tr0DerivBool b x = c2) := by
+    intro x _ ⟨s00, s01, s10, s11⟩ h
+    unfold tr0B1Step at h
+    by_cases hall : (s00 && s01 && s10 && s11) = true
+    · left; cases c1 <;> cases c2 <;> simp_all [flag]
+    · simp only [hall, Bool.false_eq_true, ↓reduceIte] at h
+      by_cases hhit : tr0DerivBool r x = c1 ∧ tr0DerivBool b x = c2
+      · exact Or.inr hhit
+      · left
+        cases c1 <;> cases c2 <;> cases hd1 : tr0DerivBool r x <;> cases hd2 : tr0DerivBool b x <;>
+          simp_all [flag]
+  have hlo : ∀ (l : List (Fin 16)) (hi : Fin 8) (st : Bool × Bool × Bool × Bool),
+      flag (l.foldl (fun acc2 lo => tr0B1Step r b (hi.val * 16 + lo.val) acc2) st) = true →
+      flag st = true ∨ ∃ x : Fin 256, tr0DerivBool r x.val = c1 ∧ tr0DerivBool b x.val = c2 := by
+    intro l hi; induction l with
+    | nil => intro st h; exact Or.inl h
+    | cons lo rest ih =>
+      intro st h; simp only [List.foldl_cons] at h
+      rcases ih _ h with h1 | hex
+      · rcases hstep (hi.val * 16 + lo.val) (by omega) st h1 with hst | hhit
+        · exact Or.inl hst
+        · exact Or.inr ⟨⟨hi.val * 16 + lo.val, by omega⟩, hhit⟩
+      · exact Or.inr hex
+  have h4 : ∀ st : Bool × Bool × Bool × Bool, (st.1 && st.2.1 && st.2.2.1 && st.2.2.2) = true → flag st = true := by
+    rintro ⟨a, b, c, d⟩ h; cases c1 <;> cases c2 <;> simp_all [flag]
+  have hhi : ∀ (l : List (Fin 8)) (st : Bool × Bool × Bool × Bool),
+      flag (l.foldl (fun acc hi =>
+        if acc.1 && acc.2.1 && acc.2.2.1 && acc.2.2.2 then acc
+        else (List.finRange 16).foldl (fun acc2 lo => tr0B1Step r b (hi.val * 16 + lo.val) acc2) acc) st) = true →
+      flag st = true ∨ ∃ x : Fin 256, tr0DerivBool r x.val = c1 ∧ tr0DerivBool b x.val = c2 := by
+    intro l; induction l with
+    | nil => intro st h; exact Or.inl h
+    | cons hi rest ih =>
+      intro st h; simp only [List.foldl_cons] at h
+      rcases ih _ h with h1 | hex
+      · by_cases hall : (st.1 && st.2.1 && st.2.2.1 && st.2.2.2) = true
+        · exact Or.inl (h4 st hall)
+        · simp only [hall, Bool.false_eq_true, ↓reduceIte] at h1
+          exact hlo (List.finRange 16) hi st h1
+      · exact Or.inr hex
+  unfold tr0B1PairOk at hok
+  have hflag : flag ((List.finRange 8).foldl (fun acc hi =>
+      if acc.1 && acc.2.1 && acc.2.2.1 && acc.2.2.2 then acc
+      else (List.finRange 16).foldl (fun acc2 lo => tr0B1Step r b (hi.val * 16 + lo.val) acc2) acc)
+      (false, false, false, false)) = true := h4 _ hok
+  rcases hhi (List.finRange 8) (false, false, false, false) hflag with hfalse | hex
+  · cases c1 <;> cases c2 <;> simp [flag] at hfalse
+  · exact hex
+
+lemma tr0_B1_all_ok :
+    ∀ r ∈ ([1, 2, 5, 11, 12, 79] : List (Fin 256)),
+    ∀ b : Fin 256, b ≠ 0 → b ≠ r → tr0B1PairOk r.val b.val = true := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl | rfl
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+
+/-- Fast 9-point check whether affine `D_{h₁} D_{h₂} det3_rk3_tr0` equals `c` on `{0, e₀..e₇}`! -/
+def tr0SecondDerivConst (h1 h2 : Nat) (c : Bool) : Bool :=
+  ([0, 1, 2, 4, 8, 16, 32, 64, 128] : List (Fin 256)).all fun x =>
+    xor (tr0DerivBool h1 (x.val ^^^ h2)) (tr0DerivBool h1 x.val) == c
+
+lemma tr0_c1_only_79 :
+    ∀ r ∈ ([1, 2, 5, 11, 12] : List (Fin 256)),
+    ∀ h2 : Fin 256, tr0SecondDerivConst r.val h2.val true = false := by
+  intro r hr
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hr
+  rcases hr with rfl | rfl | rfl | rfl | rfl
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+  · exact forall_fin256_of_16x16 _ (by decide)
+
+lemma tr0_rk4_planes_h1_1 :
+    ∀ h2 : Fin 256, h2 ≠ 0 → h2 ≠ 1 →
+      tr0SecondDerivConst 1 h2.val false = true →
+      (tr0ApplyWordFin (tr0NormWord h2) h2 = 1 ∨ tr0ApplyWordFin (tr0NormWord h2) h2 = 2) →
+      (tr0ApplyWordFin (tr0NormWord (fin256Xor 1 h2)) (fin256Xor 1 h2) = 1 ∨
+       tr0ApplyWordFin (tr0NormWord (fin256Xor 1 h2)) (fin256Xor 1 h2) = 2) →
+      h2 = 16 ∨ h2 = 17 ∨ h2 = 20 ∨ h2 = 21 ∨ h2 = 80 ∨ h2 = 81 :=
+  forall_fin256_of_16x16 _ (by decide)
+
+lemma tr0_rk4_planes_h1_2 :
+    ∀ h2 : Fin 256, h2 ≠ 0 → h2 ≠ 2 →
+      tr0SecondDerivConst 2 h2.val false = true →
+      (tr0ApplyWordFin (tr0NormWord h2) h2 = 1 ∨ tr0ApplyWordFin (tr0NormWord h2) h2 = 2) →
+      (tr0ApplyWordFin (tr0NormWord (fin256Xor 2 h2)) (fin256Xor 2 h2) = 1 ∨
+       tr0ApplyWordFin (tr0NormWord (fin256Xor 2 h2)) (fin256Xor 2 h2) = 2) →
+      h2 = 4 ∨ h2 = 6 ∨ h2 = 128 ∨ h2 = 130 :=
+  forall_fin256_of_16x16 _ (by decide)
+
+/-- Helper: verify a `List (Fin 256)` dual witness refutes quadratic agreement of `det3_rk3_tr0`
+on `{x | f2Deriv (fin256ToVec r) det3_rk3_tr0 x = boolToZ2 c}`! -/
+lemma tr0_dual_witness_refutes (r : Fin 256) (c : Bool) (L : List (Fin 256))
+    (hmem : L.all (fun x => tr0DerivBool r.val x.val == c) = true)
+    (h0 : L.length % 2 = 0)
+    (h1 : (List.finRange 8).all (fun i => (L.filter (fun x => bit8 x.val i.val)).length % 2 == 0) = true)
+    (h2 : (List.finRange 8).all (fun i => (List.finRange 8).all (fun j =>
+      (L.filter (fun x => bit8 x.val i.val && bit8 x.val j.val)).length % 2 == 0)) = true)
+    (hf : (L.filter (fun x => tr0Bool x.val)).length % 2 = 1) :
+    ¬ ∃ Q : BFun 8, IsQuad Q ∧ ∀ x, f2Deriv (fin256ToVec r) det3_rk3_tr0 x = boolToZ2 c →
+        det3_rk3_tr0 x = Q x := by
+  have hsum_bool : ∀ (p : Fin 256 → Bool) (S : List (Fin 256)),
+      (S.map (fun x => boolToZ2 (p x))).sum = if (S.filter p).length % 2 = 1 then 1 else 0 := by
+    intro p S; induction S with
+    | nil => simp
+    | cons a t ih =>
+      simp only [List.map_cons, List.sum_cons, List.filter_cons, ih]
+      cases hp : p a
+      · simp [boolToZ2]
+      · simp only [boolToZ2, ↓reduceIte, List.length_cons]
+        have hmod := Nat.mod_two_eq_zero_or_one (t.filter p).length
+        rcases hmod with h | h <;> simp [Nat.add_mod, h, zmod2_add_self]
+  refine dual_witness_refutes_quad_on (fun x => f2Deriv (fin256ToVec r) det3_rk3_tr0 x = boolToZ2 c)
+    det3_rk3_tr0 (L.map fin256ToVec) ?_ ?_ ?_ ?_ ?_
+  · intro x hx; rcases List.mem_map.mp hx with ⟨m, hm, rfl⟩
+    rw [tr0_f2Deriv_eq_bool, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec]
+    have hmc := List.all_eq_true.mp hmem m hm
+    simp only [beq_iff_eq] at hmc; rw [hmc]
+  · rw [List.map_map]
+    have hsum := hsum_bool (fun _ => true) L
+    have hf1 : L.filter (fun _ => true) = L := List.filter_eq_self.mpr fun _ _ => rfl
+    simp only [hf1, h0, show (0 : Nat) ≠ 1 by decide, ↓reduceIte] at hsum
+    rw [← hsum]; congr 1
+  · intro i; rw [List.map_map]
+    have hi := List.all_eq_true.mp h1 i (List.mem_finRange i)
+    simp only [beq_iff_eq] at hi
+    have hsum := hsum_bool (fun x => bit8 x.val i.val) L
+    simp only [hi, show (0 : Nat) ≠ 1 by decide, ↓reduceIte] at hsum
+    rw [← hsum]; congr 1
+  · intro i j; rw [List.map_map]
+    have hij := List.all_eq_true.mp (List.all_eq_true.mp h2 i (List.mem_finRange i)) j (List.mem_finRange j)
+    simp only [beq_iff_eq] at hij
+    have hsum := hsum_bool (fun x => bit8 x.val i.val && bit8 x.val j.val) L
+    simp only [hij, show (0 : Nat) ≠ 1 by decide, ↓reduceIte] at hsum
+    rw [← hsum]; congr 1
+    exact List.map_congr_left fun x _ => by simp [Function.comp, fin256ToVec, boolToZ2_and]
+  · rw [List.map_map]
+    have := hsum_bool (fun x => tr0Bool x.val) L
+    rw [hf] at this
+    have hmap : L.map (det3_rk3_tr0 ∘ fin256ToVec) = L.map (fun x => boolToZ2 (tr0Bool x.val)) :=
+      List.map_congr_left fun x _ => by simp [Function.comp, det3_rk3_tr0_eq_tr0Bool, vecToFin256_fin256ToVec]
+    rw [hmap]; simpa using this
+
+/-- **Headline Orbit 3 Lower Bound (`mc_det3_rk3_tr0_ge_6`):**
+Every unrestricted Boolean circuit over `𝔽₂` computing `det₃|_{a+e+i=0}` requires at least `6` AND gates! -/
+theorem mc_det3_rk3_tr0_ge_6 (C : MCCircuit 8 1)
+    (hC : C.computes (fun _ => det3_rk3_tr0)) : 6 ≤ C.mcSize := by
+  by_contra hlt
+  have hge4 : 4 ≤ C.mcSize := by
+    have := mcSize_ge_half_of_noLinStruct hasNoLinStruct_det3_rk3_tr0 C hC; omega
+  have h5 : ∃ C5 : MCCircuit 8 1, C5.mcSize = 5 ∧ C5.computes (fun _ => det3_rk3_tr0) := by
+    have h45 : C.mcSize = 4 ∨ C.mcSize = 5 := by omega
+    rcases h45 with h4 | h5
+    · rcases C.padOne with ⟨C', hsz', hcomp'⟩
+      exact ⟨C', by omega, hcomp' _ hC⟩
+    · exact ⟨C, h5, hC⟩
+  rcases h5 with ⟨C5, hsz5, hC5⟩
+  rcases penultimate_gate_kernel_dichotomy isCubic_det3_rk3_tr0 hasNoLinStruct_det3_rk3_tr0 C5 hC5 hsz5 with
+    ⟨P3, h₁, h₂, hh1ne, hh2ne, hh12ne, hinv, hcases⟩
+  -- Helper: transport (P3, h₁, h₂) along any Aut(tr0) word w!
+  have htrans : ∀ (w : List (Fin 4)) (g : BFun 8) (h : Vec 8),
+      f2Deriv (tr0ApplyWordLin w h) det3_rk3_tr0 =
+      fun y => f2Deriv h det3_rk3_tr0 (tr0ApplyWordLin w.reverse y) := fun w _ h => by
+    ext y; simp only [f2Deriv]
+    rw [← tr0ApplyWordLin_preserves w.reverse (y + tr0ApplyWordLin w h), map_add,
+      tr0ApplyWordLin_inv w h, tr0ApplyWordLin_preserves w.reverse y]
+  rcases hcases with hA | hB1 | hB2 | hB3 | hBrk2
+  · -- CASE A: f2Deriv h₁, f2Deriv h₂ ∈ wireSpan P3 3, and f = Q₀ + L₃ R₃ + L₄ R₄!
+    rcases hA with ⟨hD1_mem, hD2_mem, Q₀, L₃, R₃, L₄, R₄, hQ₀, hL₃, hR₃, hL₄, hR₄, hfeq⟩
+    have hh12_ne0 : h₁ + h₂ ≠ 0 := by
+      intro h; apply hh12ne
+      calc h₁ = (h₁ + h₂) + h₂ := by rw [add_assoc, vec_add_self, add_zero]
+        _ = h₂ := by rw [h, zero_add]
+    -- Since every nonzero derivative has rank ≥ 4, all 3 gates of P3 MUST be quadratic!
+    have hD12_const : ∃ c : ZMod 2, f2Deriv h₂ (f2Deriv h₁ det3_rk3_tr0) = fun _ => c :=
+      invariant_wireSpan_deriv_const (fun t _ => (hinv t).2) hD1_mem
+    rcases hD12_const with ⟨c12, hc12⟩
+    have hD12_eq : f2Deriv (h₁ + h₂) det3_rk3_tr0 =
+        f2Deriv h₁ det3_rk3_tr0 + f2Deriv h₂ det3_rk3_tr0 + fun _ => c12 := by
+      ext x; rw [f2Deriv_add_dir, f2Deriv_comm h₁ h₂, hc12]; rfl
+    have h4_sum : 4 ≤ quadRank (f2Deriv h₁ det3_rk3_tr0 + f2Deriv h₂ det3_rk3_tr0) := by
+      have h4 := tr0_all_deriv_rank_ge_4 (h₁ + h₂) hh12_ne0
+      rwa [hD12_eq, quadRank_add_affine _ _ (isAffine_const c12)] at h4
+    have hallq := three_gate_all_quad_of_rk4_pair P3 hD1_mem hD2_mem
+      (isCubic_det3_rk3_tr0 h₁) (isCubic_det3_rk3_tr0 h₂)
+      (tr0_all_deriv_rank_ge_4 h₁ hh1ne) (tr0_all_deriv_rank_ge_4 h₂ hh2ne) h4_sum
+    rcases three_gate_all_quad_span3 P3 hallq.1 hallq.2.1 hallq.2.2 with
+      ⟨B₀, B₁, B₂, hB0q, hB1q, hB2q, hr0, hr1, hr2, hspan3, _⟩
+    -- By rank4_pair_middle_wedge, h₁, h₂, h₁+h₂ MUST ALL have quadRank ≤ 4!
+    rcases hspan3 _ hD1_mem with ⟨a₀, a₁, a₂, hpm1⟩
+    rcases hspan3 _ hD2_mem with ⟨b₀, b₁, b₂, hpm2⟩
+    rcases rank4_pair_middle_wedge (tr0_all_deriv_rank_ge_4 h₁ hh1ne)
+      (tr0_all_deriv_rank_ge_4 h₂ hh2ne) (by simpa [quadRank, polarMat_add] using h4_sum)
+      hr0 hr1 hr2 ⟨a₀, a₁, a₂, hpm1⟩ ⟨b₀, b₁, b₂, hpm2⟩ with
+      ⟨_, _, hle4_1, hle4_2, hle4_12, _, _, _, _⟩
+    -- Normalize h₁ via w := tr0NormWord (vecToFin256 h₁) to r₁ ∈ {1, 2}!
+    let m1 := vecToFin256 h₁
+    have hm1 : m1 ≠ 0 := fun h0 => hh1ne ((vecToFin256_eq_zero_iff h₁).mp h0)
+    let w := tr0NormWord m1
+    let r1 := tr0ApplyWordFin w m1
+    let r2 := tr0ApplyWordFin w (vecToFin256 h₂)
+    -- Helper: any direction with quadRank ≤ 4 has norm rep ∈ {1, 2}!
+    have hrep12 : ∀ m : Fin 256, m ≠ 0 → quadRank (f2Deriv (fin256ToVec m) det3_rk3_tr0) ≤ 4 →
+        tr0ApplyWordFin (tr0NormWord m) m = 1 ∨ tr0ApplyWordFin (tr0NormWord m) m = 2 := by
+      intro m hm hle
+      have hspec := tr0NormWord_spec m hm
+      rcases hspec with h | h | h | h | h | h
+      · exact Or.inl h
+      · exact Or.inr h
+      · exfalso
+        have h6 := tr0_rep_rank_ge_6 (tr0ApplyWordFin (tr0NormWord m) m) (Or.inl h)
+        have hqr : quadRank (f2Deriv (fin256ToVec (tr0ApplyWordFin (tr0NormWord m) m)) det3_rk3_tr0) =
+            quadRank (f2Deriv (fin256ToVec m) det3_rk3_tr0) := by
+          rw [← tr0ApplyWordLin_fin256ToVec, htrans (tr0NormWord m) det3_rk3_tr0 (fin256ToVec m)]
+          simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 (fin256ToVec m)) 0
+            (tr0ApplyWordLin (tr0NormWord m).reverse) (tr0ApplyWordLin (tr0NormWord m))
+            (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv (tr0NormWord m).reverse x)
+            (tr0ApplyWordLin_inv (tr0NormWord m))
+        omega
+      · exfalso
+        have h6 := tr0_rep_rank_ge_6 (tr0ApplyWordFin (tr0NormWord m) m) (Or.inr (Or.inl h))
+        have hqr : quadRank (f2Deriv (fin256ToVec (tr0ApplyWordFin (tr0NormWord m) m)) det3_rk3_tr0) =
+            quadRank (f2Deriv (fin256ToVec m) det3_rk3_tr0) := by
+          rw [← tr0ApplyWordLin_fin256ToVec, htrans (tr0NormWord m) det3_rk3_tr0 (fin256ToVec m)]
+          simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 (fin256ToVec m)) 0
+            (tr0ApplyWordLin (tr0NormWord m).reverse) (tr0ApplyWordLin (tr0NormWord m))
+            (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv (tr0NormWord m).reverse x)
+            (tr0ApplyWordLin_inv (tr0NormWord m))
+        omega
+      · exfalso
+        have h6 := tr0_rep_rank_ge_6 (tr0ApplyWordFin (tr0NormWord m) m) (Or.inr (Or.inr (Or.inl h)))
+        have hqr : quadRank (f2Deriv (fin256ToVec (tr0ApplyWordFin (tr0NormWord m) m)) det3_rk3_tr0) =
+            quadRank (f2Deriv (fin256ToVec m) det3_rk3_tr0) := by
+          rw [← tr0ApplyWordLin_fin256ToVec, htrans (tr0NormWord m) det3_rk3_tr0 (fin256ToVec m)]
+          simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 (fin256ToVec m)) 0
+            (tr0ApplyWordLin (tr0NormWord m).reverse) (tr0ApplyWordLin (tr0NormWord m))
+            (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv (tr0NormWord m).reverse x)
+            (tr0ApplyWordLin_inv (tr0NormWord m))
+        omega
+      · exfalso
+        have h6 := tr0_rep_rank_ge_6 (tr0ApplyWordFin (tr0NormWord m) m) (Or.inr (Or.inr (Or.inr h)))
+        have hqr : quadRank (f2Deriv (fin256ToVec (tr0ApplyWordFin (tr0NormWord m) m)) det3_rk3_tr0) =
+            quadRank (f2Deriv (fin256ToVec m) det3_rk3_tr0) := by
+          rw [← tr0ApplyWordLin_fin256ToVec, htrans (tr0NormWord m) det3_rk3_tr0 (fin256ToVec m)]
+          simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 (fin256ToVec m)) 0
+            (tr0ApplyWordLin (tr0NormWord m).reverse) (tr0ApplyWordLin (tr0NormWord m))
+            (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv (tr0NormWord m).reverse x)
+            (tr0ApplyWordLin_inv (tr0NormWord m))
+        omega
+    have hr1_12 : r1 = 1 ∨ r1 = 2 := by
+      have hle4_1' : quadRank (f2Deriv h₁ det3_rk3_tr0) ≤ 4 := hle4_1
+      exact hrep12 m1 hm1 (by simpa [m1, fin256ToVec_vecToFin256] using hle4_1')
+    -- Transport the Case A data along any Aut(tr0) word `u`!
+    have hKillPair : ∀ (u : List (Fin 4)) (p q : Fin 256),
+        tr0ApplyWordLin u h₁ = fin256ToVec p → tr0ApplyWordLin u h₂ = fin256ToVec q →
+        (p = 1 ∧ q = 16) ∨ (p = 2 ∧ q = 4) → False := by
+      intro u p q hp hq hpq
+      let P3' := P3.substAffine 0 (tr0ApplyWordLin u.reverse)
+      have hws_tr : ∀ g ∈ wireSpan P3 3, (fun y => g (tr0ApplyWordLin u.reverse y)) ∈ wireSpan P3' 3 :=
+        fun g hg => by simpa using P3.substAffine_wireSpan 0 (tr0ApplyWordLin u.reverse) hg
+      have hDp_mem : f2Deriv (fin256ToVec p) det3_rk3_tr0 ∈ wireSpan P3' 3 := by
+        rw [← hp, htrans u det3_rk3_tr0 h₁]; exact hws_tr _ hD1_mem
+      have hDq_mem : f2Deriv (fin256ToVec q) det3_rk3_tr0 ∈ wireSpan P3' 3 := by
+        rw [← hq, htrans u det3_rk3_tr0 h₂]; exact hws_tr _ hD2_mem
+      have hq_gate : ∀ t : Fin 3, IsQuad (P3'.gateFun t) := fun t => by
+        have hgt : P3'.gateFun t = fun y => P3.gateFun t (0 + tr0ApplyWordLin u.reverse y) := by
+          ext y; simp [P3', MCProgram.gateFun, P3.substAffine_allWires_gate]
+        rw [hgt]
+        fin_cases t
+        · exact isQuad_comp_affine 0 _ hallq.1
+        · exact isQuad_comp_affine 0 _ hallq.2.1
+        · exact isQuad_comp_affine 0 _ hallq.2.2
+      rcases three_gate_all_quad_span3 P3' (hq_gate 0) (hq_gate 1) (hq_gate 2) with
+        ⟨C₀, C₁, C₂, hC0q, hC1q, hC2q, hcr0, hcr1, hcr2, hcspan, _⟩
+      rcases hcspan _ hDp_mem with ⟨x₀, x₁, x₂, hpmp⟩
+      rcases hcspan _ hDq_mem with ⟨y₀, y₁, y₂, hpmq⟩
+      have hp_ne : fin256ToVec p ≠ 0 := by rw [← hp]; intro h0; apply hh1ne; rw [← tr0ApplyWordLin_inv u h₁, h0, map_zero]
+      have hq_ne : fin256ToVec q ≠ 0 := by rw [← hq]; intro h0; apply hh2ne; rw [← tr0ApplyWordLin_inv u h₂, h0, map_zero]
+      have hpq_ne : fin256ToVec p + fin256ToVec q ≠ 0 := by
+        rw [← hp, ← hq, ← map_add]; intro h0; apply hh12_ne0; rw [← tr0ApplyWordLin_inv u (h₁ + h₂), h0, map_zero]
+      have hrk_pq : 4 ≤ (polarMat (f2Deriv (fin256ToVec p) det3_rk3_tr0) + polarMat (f2Deriv (fin256ToVec q) det3_rk3_tr0)).rank := by
+        have hDpq_const : f2Deriv (fin256ToVec q) (f2Deriv (fin256ToVec p) det3_rk3_tr0) = fun _ => c12 := by
+          ext y
+          rw [← hp, ← hq, htrans u det3_rk3_tr0 h₁]
+          have h1 : f2Deriv (tr0ApplyWordLin u h₂) (fun z => f2Deriv h₁ det3_rk3_tr0 (tr0ApplyWordLin u.reverse z)) y =
+              f2Deriv h₂ (f2Deriv h₁ det3_rk3_tr0) (tr0ApplyWordLin u.reverse y) := by
+            simp only [f2Deriv, map_add, tr0ApplyWordLin_inv]
+          rw [h1, hc12]
+        have hsum_eq : f2Deriv (fin256ToVec p + fin256ToVec q) det3_rk3_tr0 =
+            f2Deriv (fin256ToVec p) det3_rk3_tr0 + f2Deriv (fin256ToVec q) det3_rk3_tr0 + fun _ => c12 := by
+          ext x; rw [f2Deriv_add_dir, f2Deriv_comm (fin256ToVec p) (fin256ToVec q), hDpq_const]; rfl
+        have h4 := tr0_all_deriv_rank_ge_4 _ hpq_ne
+        rw [hsum_eq, quadRank_add_affine _ _ (isAffine_const c12)] at h4
+        simpa [quadRank, polarMat_add] using h4
+      rcases rank4_pair_middle_wedge (tr0_all_deriv_rank_ge_4 _ hp_ne) (tr0_all_deriv_rank_ge_4 _ hq_ne)
+        hrk_pq hcr0 hcr1 hcr2 ⟨x₀, x₁, x₂, hpmp⟩ ⟨y₀, y₁, y₂, hpmq⟩ with
+        ⟨W, hWmem, _, _, _, hAW, hBW, hWrange, hWspan⟩
+      have hWq : ∃ B : BFun 8, IsQuad B ∧ W = polarMat B := by
+        rcases hWmem with rfl | rfl | rfl
+        · exact ⟨C₀, hC0q, rfl⟩
+        · exact ⟨C₁, hC1q, rfl⟩
+        · exact ⟨C₂, hC2q, rfl⟩
+      rcases hWq with ⟨Bw, hBwq, rfl⟩
+      rcases hpq with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+      · -- (1, 16) Cartan kill!
+        -- Show range(D_1) ∩ range(D_16) ≤ span {e_1, e_3}!
+        have h1_rows : ∀ v ∈ LinearMap.range (polarMat (f2Deriv (fin256ToVec 1) det3_rk3_tr0)).mulVecLin,
+            v 0 = 0 ∧ v 2 = 0 ∧ v 4 = 0 ∧ v 6 = 0 := by
+          rintro _ ⟨x, rfl⟩
+          have hdec : ∀ (i : Fin 8), (i = 0 ∨ i = 2 ∨ i = 4 ∨ i = 6) →
+              ∀ j : Fin 8, tr0DerivPolarBool 1 i j = false := by decide
+          refine ⟨?_, ?_, ?_, ?_⟩ <;>
+            (simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+             refine Finset.sum_eq_zero fun j _ => ?_
+             rw [hdec _ (by simp) j]; simp [boolToZ2])
+        have h16_rows : ∀ v ∈ LinearMap.range (polarMat (f2Deriv (fin256ToVec 16) det3_rk3_tr0)).mulVecLin,
+            v 5 = 0 ∧ v 7 = 0 := by
+          rintro _ ⟨x, rfl⟩
+          have hdec : ∀ (i : Fin 8), (i = 5 ∨ i = 7) →
+              ∀ j : Fin 8, tr0DerivPolarBool 16 i j = false := by decide
+          refine ⟨?_, ?_⟩ <;>
+            (simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+             refine Finset.sum_eq_zero fun j _ => ?_
+             rw [hdec _ (by simp) j]; simp [boolToZ2])
+        have hle_sp : LinearMap.range (polarMat Bw).mulVecLin ≤
+            Submodule.span (ZMod 2) ({Pi.single (1 : Fin 8) (1 : ZMod 2), Pi.single 3 1} : Set (Vec 8)) := by
+          intro v hv
+          have hv1 := h1_rows v (hWrange hv).1
+          have hv16 := h16_rows v (hWrange hv).2
+          rw [Submodule.mem_span_pair]
+          refine ⟨v 1, v 3, ?_⟩
+          ext i; fin_cases i <;> simp [hv1, hv16]
+        have hW_eq := alt_matrix_range_le_span2 hBwq (Pi.single 1 1) (Pi.single 3 1)
+          (Pi.single 1 1) (Pi.single 3 1) (by decide) (by decide) (by decide) (by decide) hle_sp
+        have hW_w : polarMat Bw = wedgeMat (Pi.single 1 1) (Pi.single 3 1) := by
+          rcases hW_eq with h0 | hw
+          · exfalso; rw [h0, add_zero] at hAW; have := tr0_rep_rank_ge_4 1 (Or.inl rfl); unfold quadRank at this; omega
+          · exact hw
+        -- Restrict to the 3-var subspace ι (b, f, g) = ![0, b, 0, 0, 0, f, g, 0]!
+        let ι : Vec 3 →ₗ[ZMod 2] Vec 8 :=
+          { toFun := fun v => ![0, v 0, 0, 0, 0, v 1, v 2, 0]
+            map_add' := fun x y => by ext i; fin_cases i <;> simp
+            map_smul' := fun r x => by ext i; fin_cases i <;> simp }
+        -- On {1, 5, 6} × {1, 5, 6}, ALL THREE of polarMat Bw, D_1 + polarMat Bw, D_16 + polarMat Bw vanish!
+        have hvan : ∀ i j : Fin 8, (i = 1 ∨ i = 5 ∨ i = 6) → (j = 1 ∨ j = 5 ∨ j = 6) →
+            polarMat Bw i j = 0 ∧
+            (polarMat (f2Deriv (fin256ToVec 1) det3_rk3_tr0) + polarMat Bw) i j = 0 ∧
+            (polarMat (f2Deriv (fin256ToVec 16) det3_rk3_tr0) + polarMat Bw) i j = 0 := by
+          intro i j hi hj
+          rw [hW_w]
+          have hdec1 : ∀ i j : Fin 8, (i = 1 ∨ i = 5 ∨ i = 6) → (j = 1 ∨ j = 5 ∨ j = 6) →
+              tr0DerivPolarBool 1 i j = false ∧ tr0DerivPolarBool 16 i j = false := by decide
+          have hdec2 : ∀ i j : Fin 8, (i = 1 ∨ i = 5 ∨ i = 6) → (j = 1 ∨ j = 5 ∨ j = 6) →
+              wedgeMat (Pi.single (1 : Fin 8) (1 : ZMod 2)) (Pi.single 3 1) i j = 0 := by
+            intro a b ha hb
+            rcases ha with rfl | rfl | rfl <;> rcases hb with rfl | rfl | rfl <;>
+              simp [wedgeMat]
+          have ⟨hd1, hd16⟩ := hdec1 i j hi hj
+          have hw0 := hdec2 i j hi hj
+          refine ⟨hw0, ?_, ?_⟩
+          · simp [tr0_polarMat_eq_bool, hd1, hw0, boolToZ2]
+          · simp [tr0_polarMat_eq_bool, hd16, hw0, boolToZ2]
+        -- Therefore EVERY Q ∈ wireSpan P3' 3 has polarMat (Q ∘ ι) = 0, so Q ∘ ι is AFFINE!
+        have hws_aff : ∀ Q ∈ wireSpan P3' 3, IsAffine (fun v => Q (ι v)) := by
+          intro Q hQm
+          have hQq : IsQuad Q := by
+            rw [wireSpan_mem_iff_exists_comb] at hQm
+            rcases hQm with ⟨a', c', ha', _, rfl⟩
+            rw [Fin.sum_univ_three]
+            exact isQuad_add (isQuad_of_isAffine ha')
+              (isQuad_add (isQuad_add (isQuad_smul _ (hq_gate 0)) (isQuad_smul _ (hq_gate 1))) (isQuad_smul _ (hq_gate 2)))
+          rw [isAffine_iff_isQuad_polarMat_zero]
+          refine ⟨by simpa using isQuad_comp_affine 0 ι hQq, ?_⟩
+          rcases hcspan Q hQm with ⟨c0, c1, c2, hpmQ⟩
+          rcases hWspan c0 c1 c2 with ⟨d0, d1, d2, hdQ⟩
+          have hpmQ' : polarMat Q = d0 • polarMat Bw +
+              d1 • (polarMat (f2Deriv (fin256ToVec 1) det3_rk3_tr0) + polarMat Bw) +
+              d2 • (polarMat (f2Deriv (fin256ToVec 16) det3_rk3_tr0) + polarMat Bw) := hpmQ.trans hdQ
+          ext a b
+          have hcomp := polarMat_comp_affine 0 ι hQq
+          simp only [zero_add] at hcomp
+          rw [hcomp, hpmQ']
+          have hι_idx : ∀ k : Fin 3, ∃ idx : Fin 8, (idx = 1 ∨ idx = 5 ∨ idx = 6) ∧
+              ι (Pi.single k 1) = Pi.single idx 1 := fun k => by
+            fin_cases k
+            · exact ⟨1, Or.inl rfl, by ext t; fin_cases t <;> decide⟩
+            · exact ⟨5, Or.inr (Or.inl rfl), by ext t; fin_cases t <;> decide⟩
+            · exact ⟨6, Or.inr (Or.inr rfl), by ext t; fin_cases t <;> decide⟩
+          rcases hι_idx a with ⟨ia, hia, hia_eq⟩
+          rcases hι_idx b with ⟨ib, hib, hib_eq⟩
+          have hmul : ∀ M : Matrix (Fin 8) (Fin 8) (ZMod 2),
+              ((linMat ι)ᵀ * M * linMat ι) a b = M ia ib := fun M => by
+            simp only [Matrix.mul_apply, Matrix.transpose_apply, linMat]
+            have h1 : ∀ r : Fin 8, ι (Pi.single a 1) r = if r = ia then 1 else 0 := fun r => by
+              rw [hia_eq]; simp [Pi.single_apply]
+            have h2 : ∀ r : Fin 8, ι (Pi.single b 1) r = if r = ib then 1 else 0 := fun r => by
+              rw [hib_eq]; simp [Pi.single_apply]
+            simp only [h1, h2]
+            rw [Finset.sum_eq_single ib]
+            · simp only [↓reduceIte, mul_one]
+              rw [Finset.sum_eq_single ia]
+              · simp
+              · intro r _ hne; simp [hne]
+              · intro h; exact (h (Finset.mem_univ _)).elim
+            · intro r _ hne; simp [hne]
+            · intro h; exact (h (Finset.mem_univ _)).elim
+          rw [hmul]
+          have ⟨hv0, hv1, hv2⟩ := hvan ia ib hia hib
+          simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul] at hv1 hv2 ⊢
+          rw [hv0, add_zero] at hv1 hv2
+          simp [hv0, hv1, hv2]
+        -- Hence det3_rk3_tr0 ∘ ι is quadratic!
+        have hcomp_eq : (fun v : Vec 3 => det3_rk3_tr0 (ι v)) =
+            (fun v => Q₀ (tr0ApplyWordLin u.reverse (ι v))) +
+            (fun v => L₃ (tr0ApplyWordLin u.reverse (ι v))) * (fun v => R₃ (tr0ApplyWordLin u.reverse (ι v))) +
+            (fun v => L₄ (tr0ApplyWordLin u.reverse (ι v))) * (fun v => R₄ (tr0ApplyWordLin u.reverse (ι v))) := by
+          ext v
+          rw [← tr0ApplyWordLin_preserves u.reverse (ι v), hfeq]; rfl
+        have htr_q : IsQuad (fun v : Vec 3 => det3_rk3_tr0 (ι v)) := by
+          rw [hcomp_eq]
+          exact isQuad_add (isQuad_add (isQuad_of_isAffine (hws_aff _ (hws_tr _ hQ₀)))
+            (isAffine_mul_isQuad (hws_aff _ (hws_tr _ hL₃)) (hws_aff _ (hws_tr _ hR₃))))
+            (isAffine_mul_isQuad (hws_aff _ (hws_tr _ hL₄)) (hws_aff _ (hws_tr _ hR₄)))
+        -- Contradiction: (det3_rk3_tr0 ∘ ι) (b, f, g) = b * f * g has nonzero 3rd derivative!
+        have h0 := congr_fun (htr_q ![1, 0, 0] ![0, 1, 0] ![0, 0, 1]) 0
+        have h1 : f2Deriv ![1, 0, 0] (f2Deriv ![0, 1, 0] (f2Deriv ![0, 0, 1] (fun v : Vec 3 => det3_rk3_tr0 (ι v)))) 0 = 1 := by
+          simp [f2Deriv, det3_rk3_tr0, ι]
+        rw [h1] at h0; exact one_ne_zero h0
+      · -- (2, 4) single-pf4 kill!
+        have h2_rows : ∀ v ∈ LinearMap.range (polarMat (f2Deriv (fin256ToVec 2) det3_rk3_tr0)).mulVecLin,
+            v 1 = 0 ∧ v 2 = 0 ∧ v 7 = 0 ∧ v 0 = v 4 := by
+          rintro _ ⟨x, rfl⟩
+          have hdec0 : ∀ (i : Fin 8), (i = 1 ∨ i = 2 ∨ i = 7) →
+              ∀ j : Fin 8, tr0DerivPolarBool 2 i j = false := by decide
+          have hdec04 : ∀ j : Fin 8, tr0DerivPolarBool 2 0 j = tr0DerivPolarBool 2 4 j := by decide
+          refine ⟨?_, ?_, ?_, ?_⟩
+          · simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+            exact Finset.sum_eq_zero fun j _ => by rw [hdec0 1 (Or.inl rfl) j]; simp [boolToZ2]
+          · simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+            exact Finset.sum_eq_zero fun j _ => by rw [hdec0 2 (Or.inr (Or.inl rfl)) j]; simp [boolToZ2]
+          · simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+            exact Finset.sum_eq_zero fun j _ => by rw [hdec0 7 (Or.inr (Or.inr rfl)) j]; simp [boolToZ2]
+          · simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+            exact Finset.sum_congr rfl fun j _ => by rw [hdec04 j]
+        have h4_rows : ∀ v ∈ LinearMap.range (polarMat (f2Deriv (fin256ToVec 4) det3_rk3_tr0)).mulVecLin,
+            v 0 = 0 ∧ v 5 = 0 := by
+          rintro _ ⟨x, rfl⟩
+          have hdec : ∀ (i : Fin 8), (i = 0 ∨ i = 5) →
+              ∀ j : Fin 8, tr0DerivPolarBool 4 i j = false := by decide
+          refine ⟨?_, ?_⟩ <;>
+            (simp only [Matrix.mulVecLin_apply, Matrix.mulVec, dotProduct, tr0_polarMat_eq_bool]
+             exact Finset.sum_eq_zero fun j _ => by rw [hdec _ (by simp) j]; simp [boolToZ2])
+        have hle_sp : LinearMap.range (polarMat Bw).mulVecLin ≤
+            Submodule.span (ZMod 2) ({Pi.single (3 : Fin 8) (1 : ZMod 2), Pi.single 6 1} : Set (Vec 8)) := by
+          intro v hv
+          rcases h2_rows v (hWrange hv).1 with ⟨h1, h2, h7, h04⟩
+          rcases h4_rows v (hWrange hv).2 with ⟨h0, h5⟩
+          have h4 : v 4 = 0 := h04.symm.trans h0
+          rw [Submodule.mem_span_pair]
+          refine ⟨v 3, v 6, ?_⟩
+          ext i; fin_cases i <;> simp [h0, h1, h2, h4, h5, h7]
+        have hW_eq := alt_matrix_range_le_span2 hBwq (Pi.single 3 1) (Pi.single 6 1)
+          (Pi.single 3 1) (Pi.single 6 1) (by decide) (by decide) (by decide) (by decide) hle_sp
+        rcases hW_eq with h0 | hw
+        · rw [h0, add_zero] at hAW
+          have := tr0_rep_rank_ge_4 2 (Or.inr (Or.inl rfl)); unfold quadRank at this; omega
+        · rw [hw] at hAW
+          have h4 : 4 ≤ (polarMat (f2Deriv (fin256ToVec 2) det3_rk3_tr0) +
+              wedgeMat (Pi.single 3 1) (Pi.single 6 1)).rank := by
+            refine pf4_eq_one_imp_rank_ge_4 _
+              (fun a => by
+                simp only [Matrix.add_apply, polarMat, polarForm_self, zero_add, wedgeMat]
+                fin_cases a <;> decide)
+              (fun a b => by simp [Matrix.add_apply, polarMat, polarForm_symm, wedgeMat, mul_comm, add_comm])
+              0 3 5 6 ?_
+            simp only [pf4, Matrix.add_apply, tr0_polarMat_eq_bool, wedgeMat, Pi.single_apply]
+            decide
+          omega
+    -- Check that c12 = 0 (since r1 ∈ {1, 2} has NO c=1 partner!) and normalize (r1, r2) to (1,16) or (2,4)!
+    have hD12_tr : ∀ x : Vec 8, f2Deriv (fin256ToVec r2) (f2Deriv (fin256ToVec r1) det3_rk3_tr0) x = c12 := by
+      intro x
+      have hr1_v : fin256ToVec r1 = tr0ApplyWordLin w h₁ := by
+        simp only [r1, ← tr0ApplyWordLin_fin256ToVec, m1, fin256ToVec_vecToFin256]
+      have hr2_v : fin256ToVec r2 = tr0ApplyWordLin w h₂ := by
+        simp only [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hr1_v, hr2_v, htrans w det3_rk3_tr0 h₁]
+      have h1 : f2Deriv (tr0ApplyWordLin w h₂) (fun z => f2Deriv h₁ det3_rk3_tr0 (tr0ApplyWordLin w.reverse z)) x =
+          f2Deriv h₂ (f2Deriv h₁ det3_rk3_tr0) (tr0ApplyWordLin w.reverse x) := by
+        simp only [f2Deriv, map_add, tr0ApplyWordLin_inv]
+      rw [h1, hc12]
+    have hD12_bool : tr0SecondDerivConst r1.val r2.val (c12 == 1) = true := by
+      rw [tr0SecondDerivConst, List.all_eq_true]
+      intro x _
+      have hx := hD12_tr (fin256ToVec x)
+      have h1 : f2Deriv (fin256ToVec r2) (f2Deriv (fin256ToVec r1) det3_rk3_tr0) (fin256ToVec x) =
+          boolToZ2 (xor (tr0DerivBool r1.val (x.val ^^^ r2.val)) (tr0DerivBool r1.val x.val)) := by
+        change f2Deriv (fin256ToVec r1) det3_rk3_tr0 (fin256ToVec x + fin256ToVec r2) +
+               f2Deriv (fin256ToVec r1) det3_rk3_tr0 (fin256ToVec x) = _
+        have hadd : vecToFin256 (fin256ToVec x + fin256ToVec r2) = fin256Xor x r2 := by
+          rw [← fin256ToVec_xor, vecToFin256_fin256ToVec]
+        rw [tr0_f2Deriv_eq_bool, tr0_f2Deriv_eq_bool, hadd, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec,
+          boolToZ2_xor]; rfl
+      rw [h1, zmod2_eq_boolToZ2 c12] at hx
+      simp only [beq_iff_eq]
+      cases hL : xor (tr0DerivBool r1.val (x.val ^^^ r2.val)) (tr0DerivBool r1.val x.val) <;>
+        cases hR : (c12 == 1) <;> simp_all [boolToZ2]
+    have hc12_0 : c12 = 0 := by
+      rcases zmod2_eq_zero_or_one c12 with rfl | rfl
+      · rfl
+      · exfalso
+        have hfalse := tr0_c1_only_79 r1 (by rcases hr1_12 with h | h <;> simp [h]) r2
+        simp [hfalse] at hD12_bool
+    have hr2_ne0 : r2 ≠ 0 := by
+      intro h0
+      have hv : tr0ApplyWordLin w h₂ = 0 := by
+        calc tr0ApplyWordLin w h₂ = fin256ToVec r2 := by simp [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+          _ = 0 := by rw [h0]; ext i; fin_cases i <;> decide
+      apply hh2ne; rw [← tr0ApplyWordLin_inv w h₂, hv, map_zero]
+    have hr12_ne : r2 ≠ r1 := by
+      intro heq
+      have hv : tr0ApplyWordLin w h₁ = tr0ApplyWordLin w h₂ := by
+        calc tr0ApplyWordLin w h₁ = fin256ToVec r1 := by simp [r1, ← tr0ApplyWordLin_fin256ToVec, m1, fin256ToVec_vecToFin256]
+          _ = fin256ToVec r2 := by rw [heq]
+          _ = tr0ApplyWordLin w h₂ := by simp [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      apply hh12ne; rw [← tr0ApplyWordLin_inv w h₁, ← tr0ApplyWordLin_inv w h₂, hv]
+    have hr2_le4 : quadRank (f2Deriv (fin256ToVec r2) det3_rk3_tr0) ≤ 4 := by
+      have hv : fin256ToVec r2 = tr0ApplyWordLin w h₂ := by simp [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hv, htrans w det3_rk3_tr0 h₂]
+      have hqr : quadRank (fun y => f2Deriv h₂ det3_rk3_tr0 (tr0ApplyWordLin w.reverse y)) =
+          quadRank (f2Deriv h₂ det3_rk3_tr0) := by
+        simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 h₂) 0
+          (tr0ApplyWordLin w.reverse) (tr0ApplyWordLin w)
+          (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv w.reverse x)
+          (tr0ApplyWordLin_inv w)
+      rw [hqr]; exact hle4_2
+    have hr12_le4 : quadRank (f2Deriv (fin256ToVec (fin256Xor r1 r2)) det3_rk3_tr0) ≤ 4 := by
+      have hv : fin256ToVec (fin256Xor r1 r2) = tr0ApplyWordLin w (h₁ + h₂) := by
+        rw [fin256ToVec_xor, map_add]; simp [r1, r2, m1, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hv, htrans w det3_rk3_tr0 (h₁ + h₂)]
+      have hqr : quadRank (fun y => f2Deriv (h₁ + h₂) det3_rk3_tr0 (tr0ApplyWordLin w.reverse y)) =
+          quadRank (f2Deriv (h₁ + h₂) det3_rk3_tr0) := by
+        simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 (h₁ + h₂)) 0
+          (tr0ApplyWordLin w.reverse) (tr0ApplyWordLin w)
+          (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv w.reverse x)
+          (tr0ApplyWordLin_inv w)
+      have hle_sum : quadRank (f2Deriv (h₁ + h₂) det3_rk3_tr0) ≤ 4 := by
+        rw [hD12_eq, quadRank_add_affine _ _ (isAffine_const c12)]
+        simpa [quadRank, polarMat_add] using hle4_12
+      rw [hqr]; exact hle_sum
+    have hr12_ne0 : fin256Xor r1 r2 ≠ 0 := by
+      intro h0; apply hr12_ne
+      have := fin256ToVec_xor r1 r2; rw [h0] at this
+      have hzero : fin256ToVec 0 = 0 := by ext i; fin_cases i <;> decide
+      rw [hzero] at this
+      have heq : fin256ToVec r2 = fin256ToVec r1 := by
+        ext i; have hi := congr_fun this i; simp only [Pi.zero_apply, Pi.add_apply] at hi
+        calc fin256ToVec r2 i = (fin256ToVec r1 i + fin256ToVec r2 i) + fin256ToVec r1 i := by
+              rw [add_comm (fin256ToVec r1 i), add_assoc, zmod2_add_self, add_zero]
+          _ = fin256ToVec r1 i := by rw [← hi, zero_add]
+      rw [← vecToFin256_fin256ToVec r2, ← vecToFin256_fin256ToVec r1, heq]
+    have hD12_false : tr0SecondDerivConst r1.val r2.val false = true := by
+      have h01 : ((0 : ZMod 2) == 1) = false := by decide
+      simpa [hc12_0, h01] using hD12_bool
+    have hr1_vec : tr0ApplyWordLin w h₁ = fin256ToVec r1 := by simp [r1, m1, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+    have hr2_vec : tr0ApplyWordLin w h₂ = fin256ToVec r2 := by simp [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+    rcases hr1_12 with hr1 | hr1
+    · rw [hr1] at hD12_false hr12_ne hr12_ne0 hr12_le4 hr1_vec
+      have hcand := tr0_rk4_planes_h1_1 r2 hr2_ne0 hr12_ne hD12_false (hrep12 r2 hr2_ne0 hr2_le4)
+        (hrep12 (fin256Xor 1 r2) hr12_ne0 hr12_le4)
+      have hstab : ∀ (s : List (Fin 4)), tr0ApplyWordFin s 1 = 1 → tr0ApplyWordFin s r2 = 16 → False := by
+        intro s hs1 hs2
+        refine hKillPair (w ++ s) 1 16 ?_ ?_ (Or.inl ⟨rfl, rfl⟩)
+        · rw [tr0ApplyWordLin_append, hr1_vec, tr0ApplyWordLin_fin256ToVec, hs1]
+        · rw [tr0ApplyWordLin_append, hr2_vec, tr0ApplyWordLin_fin256ToVec, hs2]
+      rcases hcand with h | h | h | h | h | h
+      · exact hstab [] (by decide) (by rw [h]; decide)
+      · exact hstab [0, 1, 0] (by decide) (by rw [h]; decide)
+      · exact hstab [1, 2, 1] (by decide) (by rw [h]; decide)
+      · exact hstab [1, 2, 0, 1] (by decide) (by rw [h]; decide)
+      · exact hstab [1, 3, 2, 1] (by decide) (by rw [h]; decide)
+      · exact hstab [1, 0, 2, 1] (by decide) (by rw [h]; decide)
+    · rw [hr1] at hD12_false hr12_ne hr12_ne0 hr12_le4 hr1_vec
+      have hcand := tr0_rk4_planes_h1_2 r2 hr2_ne0 hr12_ne hD12_false (hrep12 r2 hr2_ne0 hr2_le4)
+        (hrep12 (fin256Xor 2 r2) hr12_ne0 hr12_le4)
+      have hstab : ∀ (s : List (Fin 4)), tr0ApplyWordFin s 2 = 2 → tr0ApplyWordFin s r2 = 4 → False := by
+        intro s hs1 hs2
+        refine hKillPair (w ++ s) 2 4 ?_ ?_ (Or.inr ⟨rfl, rfl⟩)
+        · rw [tr0ApplyWordLin_append, hr1_vec, tr0ApplyWordLin_fin256ToVec, hs1]
+        · rw [tr0ApplyWordLin_append, hr2_vec, tr0ApplyWordLin_fin256ToVec, hs2]
+      rcases hcand with h | h | h | h
+      · exact hstab [] (by decide) (by rw [h]; decide)
+      · exact hstab [0, 1, 0, 2, 0, 1, 0] (by decide) (by rw [h]; decide)
+      · exact hstab [0, 3] (by decide) (by rw [h]; decide)
+      · exact hstab [1, 2, 1, 0, 3] (by decide) (by rw [h]; decide)
+  · -- CASE B1: ∀ x, D_a f x = c1 → D_b f x = c2! Normalize a to one of the 6 reps!
+    rcases hB1 with ⟨a, b, hane, hbne, habne, c1, c2, himp⟩
+    let ma := vecToFin256 a
+    have hma : ma ≠ 0 := fun h0 => hane ((vecToFin256_eq_zero_iff a).mp h0)
+    let w := tr0NormWord ma
+    let ra := tr0ApplyWordFin w ma
+    let rb := tr0ApplyWordFin w (vecToFin256 b)
+    have hra : ra ∈ ([1, 2, 5, 11, 12, 79] : List (Fin 256)) := by
+      rcases tr0NormWord_spec ma hma with h | h | h | h | h | h <;> simp [ra, w, h]
+    have hrb0 : rb ≠ 0 := by
+      intro h0
+      have hv : tr0ApplyWordLin w b = 0 := by
+        calc tr0ApplyWordLin w b = fin256ToVec rb := by simp [rb, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+          _ = 0 := by rw [h0]; ext i; fin_cases i <;> decide
+      apply hbne; rw [← tr0ApplyWordLin_inv w b, hv, map_zero]
+    have hrba : rb ≠ ra := by
+      intro heq
+      have hv : tr0ApplyWordLin w a = tr0ApplyWordLin w b := by
+        calc tr0ApplyWordLin w a = fin256ToVec ra := by simp [ra, ma, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+          _ = fin256ToVec rb := by rw [heq]
+          _ = tr0ApplyWordLin w b := by simp [rb, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      apply habne; rw [← tr0ApplyWordLin_inv w a, ← tr0ApplyWordLin_inv w b, hv]
+    have hok := tr0_B1_all_ok ra hra rb hrb0 hrba
+    rcases tr0B1PairOk_sound ra.val rb.val hok (c1 == 1) (!(c2 == 1)) with ⟨x0, hx1, hx2⟩
+    let y0 : Vec 8 := tr0ApplyWordLin w.reverse (fin256ToVec x0)
+    have hda : f2Deriv a det3_rk3_tr0 y0 = c1 := by
+      have h1 := congr_fun (htrans w det3_rk3_tr0 a) (fin256ToVec x0)
+      have hra_v : tr0ApplyWordLin w a = fin256ToVec ra := by simp [ra, ma, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hra_v, tr0_f2Deriv_eq_bool, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec, hx1] at h1
+      rw [← h1, ← zmod2_eq_boolToZ2 c1]
+    have hdb : f2Deriv b det3_rk3_tr0 y0 = c2 + 1 := by
+      have h1 := congr_fun (htrans w det3_rk3_tr0 b) (fin256ToVec x0)
+      have hrb_v : tr0ApplyWordLin w b = fin256ToVec rb := by simp [rb, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hrb_v, tr0_f2Deriv_eq_bool, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec, hx2] at h1
+      rw [← h1]
+      rcases zmod2_eq_zero_or_one c2 with rfl | rfl <;> decide
+    have hcontra := himp y0 hda
+    rw [hdb] at hcontra
+    rcases zmod2_eq_zero_or_one c2 with rfl | rfl <;> (simp at hcontra)
+  · -- CASE B2: c = 1 plane + D_{h₁} f ∈ wireSpan P3 3 + f = Q ∈ wireSpan P3 3 on {D_{h₁} f = c}!
+    rcases hB2 with ⟨hD12, hD1_mem, c, Q, hQ_mem, hQeq⟩
+    let m1 := vecToFin256 h₁
+    have hm1 : m1 ≠ 0 := fun h0 => hh1ne ((vecToFin256_eq_zero_iff h₁).mp h0)
+    let w := tr0NormWord m1
+    let r1 := tr0ApplyWordFin w m1
+    let r2 := tr0ApplyWordFin w (vecToFin256 h₂)
+    -- Show r1 MUST be 79 (by tr0_c1_only_79)!
+    have hD12_bool : tr0SecondDerivConst r1.val r2.val true = true := by
+      rw [tr0SecondDerivConst, List.all_eq_true]
+      intro x _
+      have hr1_v : fin256ToVec r1 = tr0ApplyWordLin w h₁ := by simp [r1, m1, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      have hr2_v : fin256ToVec r2 = tr0ApplyWordLin w h₂ := by simp [r2, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      have hx : f2Deriv (fin256ToVec r2) (f2Deriv (fin256ToVec r1) det3_rk3_tr0) (fin256ToVec x) = 1 := by
+        rw [hr1_v, hr2_v, htrans w det3_rk3_tr0 h₁]
+        have h1 : f2Deriv (tr0ApplyWordLin w h₂) (fun z => f2Deriv h₁ det3_rk3_tr0 (tr0ApplyWordLin w.reverse z)) (fin256ToVec x) =
+            f2Deriv h₂ (f2Deriv h₁ det3_rk3_tr0) (tr0ApplyWordLin w.reverse (fin256ToVec x)) := by
+          simp only [f2Deriv, map_add, tr0ApplyWordLin_inv]
+        rw [h1]; exact hD12 _
+      have h1 : f2Deriv (fin256ToVec r2) (f2Deriv (fin256ToVec r1) det3_rk3_tr0) (fin256ToVec x) =
+          boolToZ2 (xor (tr0DerivBool r1.val (x.val ^^^ r2.val)) (tr0DerivBool r1.val x.val)) := by
+        change f2Deriv (fin256ToVec r1) det3_rk3_tr0 (fin256ToVec x + fin256ToVec r2) +
+               f2Deriv (fin256ToVec r1) det3_rk3_tr0 (fin256ToVec x) = _
+        have hadd : vecToFin256 (fin256ToVec x + fin256ToVec r2) = fin256Xor x r2 := by
+          rw [← fin256ToVec_xor, vecToFin256_fin256ToVec]
+        rw [tr0_f2Deriv_eq_bool, tr0_f2Deriv_eq_bool, hadd, vecToFin256_fin256ToVec, vecToFin256_fin256ToVec,
+          boolToZ2_xor]; rfl
+      rw [h1] at hx
+      simp only [beq_iff_eq]
+      cases hL : xor (tr0DerivBool r1.val (x.val ^^^ r2.val)) (tr0DerivBool r1.val x.val) <;> simp_all [boolToZ2]
+    have hr1_79 : r1 = 79 := by
+      rcases tr0NormWord_spec m1 hm1 with h | h | h | h | h | h
+      · exfalso; have := tr0_c1_only_79 r1 (by simp [r1, w, h]) r2; simp_all
+      · exfalso; have := tr0_c1_only_79 r1 (by simp [r1, w, h]) r2; simp_all
+      · exfalso; have := tr0_c1_only_79 r1 (by simp [r1, w, h]) r2; simp_all
+      · exfalso; have := tr0_c1_only_79 r1 (by simp [r1, w, h]) r2; simp_all
+      · exfalso; have := tr0_c1_only_79 r1 (by simp [r1, w, h]) r2; simp_all
+      · exact h
+    -- Since quadRank (D_79 tr0) ≥ 6, three_gate_all_quad_of_rk6 forces Q to be quadratic!
+    have hrk6 : 6 ≤ quadRank (f2Deriv h₁ det3_rk3_tr0) := by
+      have h6 := tr0_rep_rank_ge_6 79 (Or.inr (Or.inr (Or.inr rfl)))
+      have hqr : quadRank (f2Deriv (fin256ToVec 79) det3_rk3_tr0) = quadRank (f2Deriv h₁ det3_rk3_tr0) := by
+        rw [← hr1_79]
+        have hv : fin256ToVec r1 = tr0ApplyWordLin w h₁ := by simp [r1, m1, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+        rw [hv, htrans w det3_rk3_tr0 h₁]
+        simpa using quadRank_comp_affine_eq (isCubic_det3_rk3_tr0 h₁) 0
+          (tr0ApplyWordLin w.reverse) (tr0ApplyWordLin w)
+          (fun x => by simpa [List.reverse_reverse] using tr0ApplyWordLin_inv w.reverse x)
+          (tr0ApplyWordLin_inv w)
+      omega
+    have hallq := three_gate_all_quad_of_rk6 P3 hD1_mem (isCubic_det3_rk3_tr0 h₁) hrk6
+    have hQq : IsQuad Q := by
+      rw [wireSpan_mem_iff_exists_comb] at hQ_mem
+      rcases hQ_mem with ⟨a', c', ha', _, rfl⟩
+      rw [Fin.sum_univ_three]
+      exact isQuad_add (isQuad_of_isAffine ha')
+        (isQuad_add (isQuad_add (isQuad_smul _ hallq.1) (isQuad_smul _ hallq.2.1)) (isQuad_smul _ hallq.2.2))
+    let Q' : BFun 8 := fun y => Q (tr0ApplyWordLin w.reverse y)
+    have hQ'q : IsQuad Q' := by simpa [Q'] using isQuad_comp_affine 0 (tr0ApplyWordLin w.reverse) hQq
+    have hQ'eq : ∀ y : Vec 8, f2Deriv (fin256ToVec 79) det3_rk3_tr0 y = c → det3_rk3_tr0 y = Q' y := by
+      intro y hy
+      rw [← hr1_79] at hy
+      have hv : fin256ToVec r1 = tr0ApplyWordLin w h₁ := by simp [r1, m1, ← tr0ApplyWordLin_fin256ToVec, fin256ToVec_vecToFin256]
+      rw [hv, htrans w det3_rk3_tr0 h₁] at hy
+      rw [← tr0ApplyWordLin_preserves w.reverse y]
+      exact hQeq (tr0ApplyWordLin w.reverse y) hy
+    rcases zmod2_eq_zero_or_one c with rfl | rfl
+    · exact tr0_dual_witness_refutes 79 false [1, 7, 10, 12, 17, 23, 26, 28]
+        (by decide) (by decide) (by decide) (by decide) (by decide) ⟨Q', hQ'q, hQ'eq⟩
+    · exact tr0_dual_witness_refutes 79 true [0, 4, 11, 15, 16, 18, 19, 21, 24, 25, 27, 30]
+        (by decide) (by decide) (by decide) (by decide) (by decide) ⟨Q', hQ'q, hQ'eq⟩
+  · -- CASE B3-rk2: impossible since EVERY nonzero derivative of tr0 has quadRank ≥ 4!
+    have := tr0_all_deriv_rank_ge_4 h₁ hh1ne; omega
+  · -- CASE B-rk2: impossible since EVERY nonzero derivative of tr0 has quadRank ≥ 4!
+    have := tr0_all_deriv_rank_ge_4 h₁ hh1ne; omega
 
 end RhoFloor.Frontier.Track15

@@ -5751,7 +5751,7 @@ theorem lang_exact_sequence_all_m
 (Resolving `Secp256k1.n ∣ m` Completely!):**
 For EVERY `m ≥ 1` (including ALL multiples of `Secp256k1.n` and `Secp256k1.p`!) and EVERY finite
 extension `K / ZMod Secp256k1.p` of cardinality `Secp256k1.p ^ m`, `tracePt K m` is surjective
-onto `secp256k1(𝔽_p)` and `im(langPt K) = ker(tracePt K m)` with an explicit section `R`, exact
+onto `secp256k1(𝔽_p)` and `im(langPt K) = ker(tracePt K m)` with a section `R` obtained by choice, exact
 `n`-vs-`0` coset fibers, and exact all-`m` Lang-character Fourier identity! -/
 theorem secp256k1_lang_exact_sequence_all_m
     {m : ℕ} (hm : 1 ≤ m)

@@ -29,13 +29,12 @@ Expand $u \cdot v = \sum_{r, s} \mathrm{embed}(u_r v_s) \tau^{r + s}$:
 
 **Key Lemma 3 (`degInf_cancel`):** If $\mathrm{degInf}(u) = \mathrm{degInf}(v) = n$, residue separation forces both $u$ and $v$ to attain degree $n$ at the same unique coordinate $r_0$, with $\mathrm{deg}_{E_0}(u_{r_0}) = \mathrm{deg}_{E_0}(v_{r_0}) = d$. Applying `E_0.degInf_cancel` to $u_{r_0}, v_{r_0}$ gives $c \in F$ with $\mathrm{deg}_{E_0}(u_{r_0} - c \cdot v_{r_0}) < d$, while all $r \ne r_0$ remain $< n$. Thus $\mathrm{degInf}(u - c \cdot v) < n$.
 
-**Key Lemma 4 (Exact Genus $g = 2p - 1$ & Riemann–Roch):**
+**Key Lemma 4 (Exact Gap Set, Genus $g = 2p - 1$, Largest Gap $4p - 3$, & Riemann–Roch Equality):**
 The non-gaps are $S = \{p d + 3 r : d \in \mathbb{N} \setminus \{1\},\; 0 \le r < p\}$.
-Every $n \in \mathbb{N}$ has a unique $r \in \mathrm{Fin}\, p$ with $3 r \equiv n \pmod p$. Then $n \notin S$ iff $n \in \mathrm{Gaps}$, where
-$$\mathrm{Gaps} = \{p + 3r : 0 \le r < p\} \;\cup\; \{3r - p : 0 \le r < p,\; p \le 3r\} \;\cup\; \{3r - 2p : 0 \le r < p,\; 2p \le 3r\}.$$
-The three sets are pairwise disjoint (wait: check! $p + 3r \ge p$; can $3r' - p = p + 3r$? That gives $3(r' - r) = 2p \implies p \mid (r' - r)$ with $|r' - r| < p$, impossible! Can $3r' - 2p = p + 3r$? $3(r' - r) = 3p \implies r' - r = p$, impossible! Can $3r' - 2p = 3r - p$? $3(r' - r) = p$, impossible!).
-Even simpler: we only need an **UPPER BOUND** $\mathrm{Gaps}.\mathrm{card} \le 2p - 1$ for Bombieri's `hRR1` and `hRR2`, AND we get exact equality $\mathrm{Gaps}.\mathrm{card} = 2p - 1$ via the involution $r \mapsto p - r$ pairing $\{1 \le r < p : 3r < p\}$ with $\{0 \le r < p : 2p \le 3r\}$!
-Hence for ALL $m \in \mathbb{N}$, $|\mathrm{nonGaps}(m)| \ge (m + 1) - (2p - 1)$, with exact equality for all $m \ge 4p - 3$!
+Every $n \in \mathbb{N}$ has a unique $r \in \mathrm{Fin}\, p$ with $3 r \equiv n \pmod p$. We prove BOTH inclusions (`exists_degInf_eq_of_not_mem_asEllGaps` and `degInf_not_mem_asEllGaps`, combined in `asEll_nonGaps_eq_sdiff`): $n \notin S \iff n \in \mathrm{asEllGaps}\, p$, where
+$$\mathrm{asEllGaps}\, p = \{p + 3r : 0 \le r < p\} \;\cup\; \{3r - p : 0 \le r < p,\; p \le 3r\} \;\cup\; \{3r - 2p : 0 \le r < p,\; 2p \le 3r\}.$$
+The three sets are pairwise disjoint by mod-$p$ residue separation, and the involution $r \mapsto p - r$ pairs $\{1 \le r < p : 3r < p\}$ with $\{0 \le r < p : 2p \le 3r\}$, giving exact cardinality $|\mathrm{asEllGaps}\, p| = 2p - 1$ (`asEllGaps_card_eq`) and exact maximum element $4p - 3 = p + 3(p - 1) = 2g - 1$ (`asEllGaps_max_eq`).
+Hence for ALL $m \in \mathbb{N}$, $\dim_F L(m) = |\mathrm{nonGaps}(m)| \ge (m + 1) - (2p - 1)$ (`asEll_finrank_ge`), with exact equality $\dim_F L(m) = (m + 1) - (2p - 1)$ for ALL $m \ge 4p - 3$ (`asEll_finrank_eq_of_ge`)!
 
 ---
 
@@ -99,8 +98,10 @@ Define $U_{z, q}(Y) := H(Y)(H(Y)^{(q-1)/2} + 1)^2 - (z + Y^q + Y)(Y^q - Y)^2 \in
    - If $H(x)$ is a non-square: `coeff 2 = H'(x)^2 / (4 H(x)) - (z + 2 x)`.
      - If `coeff 2 = 0`: pick $W \in \overline{K}$ with $W^2 = H(x)$. Then $W^q = W H(x)^{(q-1)/2} = -W$, so $\mathrm{Frob}_q(x, W) - (x, W) = (x, -W) - (x, W) = 2(x, -W)$, whose $x$-coordinate is $(3x^2 + a)^2 / (4 H(x)) - 2x = z$. Choosing the sign of $W$ gives $\mathrm{Frob}_q(x, W) - (x, W) = (z, y_z)$!
      - If `coeff 2 ≠ 0`: $\mathrm{mult}_x \le 2$!
-3. **Pigeonhole $2q < 2q + 1$:** If the doubling case never occurs, then $\sum_{x \in K} \mathrm{mult}_x(U_{z, q}) \le 2q < 2q + 1 = \deg U_{z, q}$. Since $U_{z, q}$ splits over $\overline{K}$, there exists $Y \in \overline{K}$ with $U_{z, q}(Y) = 0$ and $Y \notin K$ (i.e., $Y^q \ne Y$). The universal algebraic identity $h R^2 = H(z) = y_z^2 \ne 0$ produces $W = y_z / R \in \overline{K}$ with $Q = (Y, W) \in W(\overline{K})$ and $\mathrm{Frob}_q(Q) - Q = (z, y_z)$!
-4. **Descent to $W(K)$:** Set $P := \mathrm{Frob}_p(Q) - Q \in W(\overline{K})$. Since $\mathrm{Frob}_p$ commutes with $\mathrm{Frob}_q = \mathrm{Frob}_p^m$ and fixes $P_0 \in W(\mathbb{F}_p)$:
+3. **Pigeonhole $2q < 2q + 1$ & Algebraic Lift (`langPt_q_surjective_over_algClosure`, requiring $y_z \ne 0$):** If the doubling case never occurs, then $\sum_{x \in K} \mathrm{mult}_x(U_{z, q}) \le 2q < 2q + 1 = \deg U_{z, q}$. Since $U_{z, q}$ splits over $\overline{K}$, there exists $Y \in \overline{K}$ with $U_{z, q}(Y) = 0$ and $Y \notin K$ (i.e., $Y^q \ne Y$). Setting (matching `Track16.lean`)
+   $$h := Y^3 + a Y + b, \qquad s := h^{(q-1)/2}, \qquad \lambda_0 := \frac{s + 1}{Y^q - Y}, \qquad R := \lambda_0 (Y^q - z) - s,$$
+   the universal algebraic identity $h R^2 = H(z) = y_z^2 \ne 0$ forces $R \ne 0$ and produces $W := y_z / R \in \overline{K}$ with $W^2 = h$, $W^q = W s$, and $Q = (Y, W) \in W(\overline{K})$ satisfying $\mathrm{Frob}_q(Q) - Q = (z, y_z)$!
+4. **Descent to $W(K)$ (for Base-Field Points $P_0 \in W(\mathbb{F}_p) \hookrightarrow W(K)$):** Now restrict to $P_0 \in \iota(W(\mathbb{F}_p)) \subseteq W(K)$ (so $\mathrm{Frob}_p(P_0) = P_0$), and set $P := \mathrm{Frob}_p(Q) - Q \in W(\overline{K})$. Since $\mathrm{Frob}_p$ commutes with $\mathrm{Frob}_q = \mathrm{Frob}_p^m$ and fixes $P_0$:
    $$\mathrm{Frob}_q(P) - P = \mathrm{Frob}_p(\mathrm{Frob}_q(Q) - Q) - (\mathrm{Frob}_q(Q) - Q) = \mathrm{Frob}_p(P_0) - P_0 = 0.$$
-   Hence $P$ is fixed by $\mathrm{Frob}_q$, so $P \in W(K)$! And $\mathrm{Tr}_m(P) = \mathrm{Frob}_q(Q) - Q = P_0$!
-5. **All-$m$ Exact Sequence:** When $|W(\mathbb{F}_p)| = n \ge 3$ is an odd prime, every nonzero $P_0 \in W(\mathbb{F}_p)$ has $y_z \ne 0$, so `im(Tr_m) = W(𝔽_p)` and `im(L) = ker(Tr_m)` for **EVERY $m \ge 1$** (including $n \mid m$ and $p \mid m$)!
+   Hence $P$ is fixed by $\mathrm{Frob}_q$, so $P \in W(K)$ (by `frob_iter_fix_iff_mem_extPt`), and $\mathrm{Tr}_m(P) = \mathrm{Frob}_q(Q) - Q = P_0$!
+5. **All-$m$ Exact Sequence (`lang_exact_sequence_all_m`):** Under smoothness ($\Delta \ne 0$) and odd prime base-curve order $|W(\mathbb{F}_p)| = n \ge 3$, every nonzero $P_0 \in W(\mathbb{F}_p)$ has $y_z \ne 0$ (no 2-torsion since $2 \nmid n$), so `im(Tr_m) = W(𝔽_p)` and `im(L) = ker(Tr_m)` for **EVERY $m \ge 1$** (including $n \mid m$ and $p \mid m$), along with a section $R$ obtained by choice, exact $n$-vs-$0$ coset fiber counts, and the all-$m$ Lang-character Fourier identity (all also exported directly for Bitcoin's `secp256k1` in `secp256k1_lang_exact_sequence_all_m`).

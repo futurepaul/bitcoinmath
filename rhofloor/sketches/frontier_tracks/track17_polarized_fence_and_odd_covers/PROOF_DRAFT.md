@@ -10,7 +10,7 @@
 Align exact definitions with `Track12.lean`:
 - `MCAffine`, `MCGate`, `MCProgram`, `MCCircuit`, `f2MMRect`, `f2MM`, `F2MMRectBilinearDecomp`, `f2MMRectTensorRank`, `f2MMTensorRank`, `f2MMTensorRank_cube_le_rect`, `deg2_mc_polarized_f2mmRect_tensor_rank_le`.
 - `matDot`, `matPerp`, `vecPerp`, `dataSubspace`, `corrSubspace`, `polarized_constraint_split`, `stepB_two_sided_correction`, `exists_outer_proj_right_inv_gen`.
-- Single-side rank-drop lemma `stepB_single_side_rank_drop`: for ANY `H ≤ Mat_n(𝔽₂)` with `dim H = 0 ∨ dim H + 1 ≤ (a1 + a2) * (b + 1)` (`a1, a2 ≤ n`), there exist `U₁, V₁ ≤ 𝔽₂^n` (`dim U₁ ≤ a1, dim V₁ ≤ a2`) such that every `M ∈ H` with `Mᵀ U₁ = 0` and `M V₁ = 0` has `rank M ≤ b`. (Much simpler than Track 12's simultaneous orthogonal-pair version because we only apply two-sided correction to **ONE** side `H_Bᵀ` — ZERO orthogonality constraint `V1A ⊥ V1B`!)
+- Single-side rank-drop lemma `stepB_single_side_rank_drop`: for ANY `H ≤ Mat_n(𝔽₂)` with `dim H = 0 ∨ dim H ≤ (a1 + a2) * (b + 1)` (`Track17.lean:1657`, zero `+ 1` slack), there exist `U₁, V₁ ≤ 𝔽₂^n` (`dim U₁ ≤ a1, dim V₁ ≤ a2`) such that every `M ∈ H` with `Mᵀ U₁ = 0` and `M V₁ = 0` has `rank M ≤ b`. (Much simpler than Track 12's simultaneous orthogonal-pair version because we only apply two-sided correction to **ONE** side `H_Bᵀ` — ZERO orthogonality constraint `V1A ⊥ V1B`!)
 
 ### 1.2 `[NEW INFRA]` Row-Filtration Projection Back-Substitution (`row_filtration_backsub_proj`)
 Given `V_A ≤ Mat_n(𝔽₂)` (`n² - dim V_A ≤ h_A`), `V_{1B}, W_B ≤ 𝔽₂^n` (`dim V_{1B} ≤ a₂, dim W_B ≤ b`):
@@ -44,20 +44,20 @@ Given `V_A ≤ Mat_n(𝔽₂)` (`n² - dim V_A ≤ h_A`), `V_{1B}, W_B ≤ 𝔽�
    By induction, `(buildA r X) (i_a) · T = X a` for all `a < r` (because `s_r(...) ∈ F (i_r)` vanishes on all rows `< i_r`, and `i_a < i_r` for `a < r`!).
    Setting `Φ_A = buildA p` and `P` the `p × n` row-selector matrix for `i_0, …, i_{p-1}` gives `P * Φ_A(X) * T = X` identically!
 
-### 1.3 `[HEADLINE A]` Hybrid Polarized Extraction (`polarized_hybrid_rect_extraction`, `polarized_hybrid_beyond_half_nsq`, `track17_deg3_mc_f2mm_beyond_quarter`)
+### 1.3 `[HEADLINE A]` Hybrid Polarized Extraction (`polarized_hybrid_rect_extraction_left`/`_right`, `polarized_hybrid_beyond_half_nsq`, `track17_subspace_deg2_hybrid_tensor_rank_le`)
 - Given `V ≤ Mat_n × Mat_n` of codimension `≤ h`, split into `(H_A, H_Bᵀ, Λ)` with `h_A + h_B ≤ h`.
 - If `h_B ≤ h_A`: apply `stepB_single_side_rank_drop` + `stepB_two_sided_correction` to `H_Bᵀ` and `row_filtration_backsub_proj` to `matPerp H_A`.
 - If `h_A < h_B`: apply the exact mirror (`stepB_single_side_rank_drop` + `stepB_two_sided_correction` to `H_A` and `row_filtration_backsub_proj` to `matPerp H_Bᵀ`, transposing `Φ_B, P, Q` cleanly so `P * (Φ_A X * Φ_B Y) * Q = X * Y`!).
 - **Pure-`ℕ` Beyond-`n²/2` Theorem (`polarized_hybrid_beyond_half_nsq`):**
   For ANY `num, den : ℕ` with `0 < den`, `num < den`, and **`num² + 16 * den² > 24 * num * den`** (exact algebraic characterization of `num / den < 12 - 8√2 ≈ 0.68629`!):
-  Explicit `g_num := min (num² + 16 * den² - 24 * num * den) (4 * den²)`, `g_den := 64 * den²`, and for ALL sufficiently large `n` (explicit `n ≥ N₀(num, den)`) and EVERY codim-`≤ h` subspace `V` with `den * h ≤ num * n²`:
-  Extracts exact polarized `MM_{p, k, q}` with `p, k, q ≥ (g_num * n) / (8 * g_den) ≥ 1` (all three `Ω(n)`!!)!
-- **Degree-3 & Affine-Stepped `MM_n` Circuit Corollary (`track17_deg3_mc_f2mm_beyond_quarter`):**
-  For any degree-3 circuit `C` computing `f2MM n` with `den * (2 * cubicSpanDim C.program) ≤ num * n²`, extracts `f2MMTensorRank (p * k * q) ≤ (2 * C.mcSize) ^ 3` with `p, k, q ≥ c(num, den) * n` — giving concrete milestone `h ≤ 2n²/3 → liminf t/n² ≥ 1/3` and arbitrary approximation `liminf t/n² ≥ 6 - 4√2 ≈ 0.3431` (under external `ω_{𝔽₂} = 9/4` and `m = o(n^{9/4})`)!
-- **Pure-`A` Theorem (`polarized_pureA_extraction_all_the_way_to_nsq`):** For ANY `h_A < n²` on `V = matPerp H_A × ⊤`, extracts `MM_{p, k, n}` with `p, k = Ω((1 - h_A/n²) n)`.
-- **Sharp Algebraic Walls (`oblivious_two_sided_pureA_wall_half_nsq`, `hybrid_balanced_parameter_wall`):**
-  - Track 12's oblivious parameter constraints `(a₁ + a₂) b ≥ h_A, a₁ + b ≤ n, a₂ + b ≤ n` force `2 * h_A ≤ n²`.
-  - Our Hybrid's balanced parameter constraints `(a₁ + a₂) b ≥ h/2, a₁ + b ≤ n, a₂ + b + h/(2n) ≤ n` force `h² + 16 n⁴ ≤ 24 h n²` (exact wall at `h = (12 - 8√2) n²`!).
+  Explicit `g_num := min (num² + 16 * den² - 24 * num * den) (2 * den²)`, `g_den := 64 * den²` (`Track17.lean:2952`), and for ALL `n` with `64 * g_den ≤ g_num * n` and EVERY codim-`≤ h` subspace `V` with `den * h ≤ num * n²`:
+  Extracts exact polarized `MM_{p, k, q}` with `p, k, q ≥ (g_num * n) / (8 * g_den) ≥ 1` (all three `Ω(n)`!).
+- **Circuit Tensor-Rank Theorem & Derived Cubic-Wire Corollary (`track17_subspace_deg2_hybrid_tensor_rank_le`, `track17_subspace_deg2_two_thirds_tensor_rank_le`):**
+  For any circuit `C` computing `f2MM n` whose wires drop to `IsDegLe 2` on a subspace `V` of codim `≤ h` with `den * h ≤ num * n²`, extracts `f2MMTensorRank (p * k * q) ≤ (2 * C.mcSize) ^ 3` with `p, k, q ≥ (g_num * n) / (8 * g_den)`. As an external derived corollary, combining with Track 12's `stepA_deg3_program_erasure` (`h = 2 * cubicSpanDim`; affine-stepped circuits use Track 12's separate reduction at `Track12.lean:6033–6038`) and external `ω_{𝔽₂} = 9/4` (which by tensor powering gives `R_{𝔽₂}(MM_N) ≥ N^{9/4}` for all `N ≥ 2`, forcing `2 m ≥ (p k q)^{3/4} = Ω(n^{9/4})`) yields `liminf t/n² ≥ 1/3` at the `2/3` milestone and `liminf t/n² ≥ 6 - 4√2 ≈ 0.3431` in the limit for `m = o(n^{9/4})`.
+- **Pure-`A` Theorem (`polarized_pureA_extraction_all_the_way_to_nsq`):** For ANY `0 < den`, `num < den`, `8 * den ≤ (den - num) * n` (`Track17.lean:2996`), and `den * dim H_A ≤ num * n²` on `V = matPerp H_A × ⊤`, extracts `MM_{p, k, n}` with `p, k ≥ ((den - num) * n) / (8 * den)`.
+- **Sharp Algebraic Parameter Walls (`oblivious_two_sided_pureA_wall_half_nsq`, `hybrid_balanced_parameter_wall`):**
+  - Track 12's oblivious parameter constraints `a₁ + b ≤ n, a₂ + b ≤ n, h_A ≤ (a₁ + a₂) b` force `2 * h_A ≤ n²`.
+  - For even `h` (`2 ∣ h`), the stated balanced Hybrid parameter constraints `a₁ + b ≤ n, n * (a₂ + b) + h / 2 ≤ n², h / 2 ≤ (a₁ + a₂) * b` force **`24 * h * n² ≤ h² + 16 * n⁴`** (`Track17.lean:3317–3322`, matching `h ≤ (12 - 8√2) n²`; note `stepB_single_side_rank_drop` uses `(a₁ + a₂)(b + 1)` at finite `n`, which agrees asymptotically up to `O(n)`).
 
 ---
 
@@ -73,7 +73,7 @@ Given `V_A ≤ Mat_n(𝔽₂)` (`n² - dim V_A ≤ h_A`), `V_{1B}, W_B ≤ 𝔽�
    - Case 2 (`char K ≠ 2`, covers `|K| = 3` and all odd char!): `X = 1` gives `A - B` diagonal; `X = diag_i(-1)` forces `A_{i,j} = B_{i,j} = 0` (`i ≠ j`), so `A, B` diagonal; `X = 1 + E_{i,j}` gives `A_{i,i} + B_{j,j} = 0`; `X = swap_{i,j}` gives `A_{i,i} - B_{j,j} = 0`; since `2 ≠ 0`, `A = B = 0`!
    - Case 3 (`3 ≤ m`, covers `K = 𝔽₂` and all fields with `m ≥ 3`!): `X = 1` gives `A_{i,j} = B_{i,j}` (`i ≠ j`); for distinct `i, j, k`, `X = 1 + E_{i,j}` gives `(A(1+E_{i,j}) - (1-E_{i,j})B)_{i,k} = A_{i,k} - (B_{i,k} - B_{j,k}) = B_{j,k} = 0`, so `A, B` diagonal; then `X = 3-cycle (i j k)` has `X_{i,j} = 1, (X⁻¹)_{i,j} = 0`, forcing `A_{i,i} = 0` (and `X⁻¹` gives `B_{i,i} = 0`)!
 3. **`matmul_square_codim2_avoiding_witness`:** For every field `K` and `m ≥ 2`, the codim-2 sheet `{X (m-1) 0 = 1 ∧ Y (m-1) 0 = 1}` avoids `T = diag(1,…,1,0)`.
-4. **`matmul_codim1_surjective_iff` & `matmul_square_exact_min_avoid_codim` & `matmul_square_sheet_cover_lb_sq`:** Full universal classification + `≥ |K|²` finite-field sheet cover bound!
+4. **`matmul_codim1_surjective_general`, `matmul_codim1_surjective_iff`, & `matmul_square_sheet_cover_lb_sq`:** Finite-field codim-1 `iff` classification, arbitrary-field sufficiency, derived exact square `minAvoidCodim(m, m, K)` corollary (combining with `matmul_f2_m2_b2_adjugate_hyperplane_wall` and `matmul_square_codim2_avoiding_witness`), and `≥ |K|²` finite-field square sheet-cover lower bound!
 5. **`affine_sheet_contains_full_row_rank` & `matmul_surjective_codim_b_sub_m_add_one_of_uncoupled`:** For every field `K` and `2 ≤ m ≤ b`, every codim-`(b - m + 1)` affine sheet with `π₁(W) ≠ ⊤ ∨ π₂(W) ≠ ⊤` is surjective onto `K^{m×m}`!
 
 ---
