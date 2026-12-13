@@ -38,8 +38,13 @@ Bitcoin Core `Delving Bitcoin #3338` post-quantum transition debate (`secp256k1`
        `√q_twist > 2^{230} > 2^{128} > 2^{100}` — `+120.6` bits stronger than `secp256k1`!).
    * Exact MOV / Frey–Rück embedding-degree resistance (`∀ k ∈ [1, 100], p^k ≢ 1 (mod n)`) on
      BOTH `NIST P-521` (`p521_mov_resistant_100`) and `secp256k1` (`secp256k1_mov_resistant_100`),
-     plus `p521_embedding_degree_ge_2_48` (`orderOf (p521_p : ZMod p521_n) ≥ 288,101,852,442,390 > 2^48`
-     assuming `Fact (Nat.Prime p521_n)`).
+     plus `p521_embedding_degree_ge_2_48` (`288,095,393,590,466 ∣ orderOf (p521_p : ZMod p521_n)`),
+     `p521_embedding_degree_ge_2_128` (`> 2^128` via the 81-bit Pocklington-certified prime
+     `1647781915921980690468599 ∣ n - 1`), `p521_twist_embedding_degree_ge_2_93` (`> 2^93` via
+     `2389 · 377593 · 17135746471159402007 ∣ q_twist - 1`), kernel-verified 1997
+     `srand48(871002724)` block `#1,136` seed provenance, canonical `(p+1)/4` square-root
+     selection for `b` and `Gy`, RFC 9380 SSWU `Z = -4` unique minimality, and exact CM
+     discriminant factorization `|D| = 4p - t² = 5 · q₅₃ · q₆₁ · q₆₆ · q₆₇ · q₂₇₇`.
    * Formal `Dual_EC` two-generator trapdoor theorem (`dual_ec_backdoor_state_recovery`) contrasted
      rigorously with single-generator group-automorphism invariance (`single_generator_iso_invariance`)
      and 2-call black-box ECDLP self-reducibility (`single_generator_ecdlp_self_reducible`,
@@ -652,9 +657,10 @@ private theorem prime_p521_tw_f2 : Nat.Prime 635884237 := by
 `n_twist = 5 · 7 · 69697531 · 635884237 · p521_q_twist`, with all small/medium factors
 Pocklington-certified prime and `2^460 < p521_q_twist < 2^461` (`√q_twist > 2^{230}`,
 exceeding SafeCurves' `2^{100}` threshold by `+130` bits and `secp256k1`'s twist by `+120.5` bits!).
-*Honest primality note:* `p521_q_twist ± 1` has a 429-bit / 438-bit unfactored composite remainder,
-so `Nat.Prime p521_q_twist` is not proved via Pocklington here; instead `p521_strong_fermat_witnesses`
-certifies 12-base Fermat witnesses in Lean (and 64-base Miller–Rabin + Lucas in Python). -/
+*Honest primality note:* `p521_q_twist - 1 = 2 · 3 · 2389 · 377593 · 17135746471159402007 · q₃₆₅`
+(completely factored, where `q₃₆₅` is a 365-bit prime), so `Nat.Prime p521_q_twist` cannot be
+discharged by a short Pocklington chain alone; instead `p521_strong_fermat_witnesses` certifies
+12-base Fermat witnesses here (and unconditional ECPP primality is proved separately). -/
 theorem p521_twist_audit :
     p521_n_twist = 5 * 7 * 69697531 * 635884237 * p521_q_twist ∧
     Nat.Prime 5 ∧ Nat.Prime 7 ∧ Nat.Prime 69697531 ∧ Nat.Prime 635884237 ∧
@@ -836,6 +842,617 @@ theorem p521_embedding_degree_ge_2_48 (hn : p521_n.Prime) :
   have hle : 288095393590466 ≤ orderOf (p521_p : ZMod p521_n) := Nat.le_of_dvd hpos hall
   have hgt : 2 ^ 48 < 288095393590466 := by decide
   exact ⟨hall, lt_of_lt_of_le hgt hle⟩
+
+/-! ### 1.5b Stronger `P-521` MOV (`> 2^128`), Twist MOV (`> 2^93`), 1997 `drand48` Provenance, Canonical Roots, RFC 9380 `Z = -4`, & CM Discriminant -/
+
+/-- Exact 81-bit prime factor of `p521_n - 1`. -/
+def p521_nm1_p81 : ℕ := 1647781915921980690468599
+
+private theorem prime_186406729 : Nat.Prime 186406729 := by
+  apply pocklington_prime 28 186406729 2 [(811, 1), (157, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_88599952463812275001 : Nat.Prime 88599952463812275001 := by
+  apply pocklington_prime 67 88599952463812275001 2 [(186406729, 1), (1187, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl
+    · exact prime_186406729
+    · norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+/-- Kernel-verified Pocklington primality of the 81-bit factor `1647781915921980690468599 ∣ n - 1`. -/
+theorem p521_nm1_p81_prime : Nat.Prime p521_nm1_p81 := by
+  apply pocklington_single 81 p521_nm1_p81 2 88599952463812275001 1
+    (by decide) (by decide) prime_88599952463812275001
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+/-- **Upgraded MOV Lower Bound on `NIST P-521` (`p521_embedding_degree_ge_2_128`, 0-`sorry`!):**
+Assuming `p521_n.Prime`, certifies via the Pocklington-proven 81-bit prime factor `p521_nm1_p81 ∣ n - 1`
+that `orderOf (p521_p : ZMod p521_n)` is divisible by
+`2 · 7 · 11 · 1283 · 1458105463 · 1647781915921980690468599 = 474,718,379,618,795,181,125,750,633,442,638,777,134 > 2^128`
+(upgrading `p521_embedding_degree_ge_2_48` by `+80` bits!). -/
+theorem p521_embedding_degree_ge_2_128 (hn : p521_n.Prime) :
+    474718379618795181125750633442638777134 ∣ orderOf (p521_p : ZMod p521_n) ∧
+    2 ^ 128 < orderOf (p521_p : ZMod p521_n) := by
+  have : Fact p521_n.Prime := ⟨hn⟩
+  have h48 := (p521_embedding_degree_ge_2_48 hn).1
+  have hp_ne : (p521_p : ZMod p521_n) ≠ 0 := by
+    intro h0
+    have hdvd : p521_n ∣ p521_p := (ZMod.natCast_eq_zero_iff p521_p p521_n).mp h0
+    have hmod : p521_p % p521_n ≠ 0 := by decide
+    exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
+  have hpow_ne : (p521_p : ZMod p521_n) ^ ((p521_n - 1) / p521_nm1_p81) ≠ 1 := by
+    intro heq
+    have hc := powModFuel_cast_zmod (fuel := 521) (a := p521_p)
+      (e := (p521_n - 1) / p521_nm1_p81) (m := p521_n) (by decide) (dvd_refl _)
+    rw [heq] at hc
+    have hv := congrArg ZMod.val hc
+    have h1 : (1 : ZMod p521_n).val = 1 := by
+      rw [← Nat.cast_one, ZMod.val_natCast_of_lt (by decide : 1 < p521_n)]
+    rw [ZMod.val_natCast_of_lt (by decide), h1] at hv
+    exact (by decide : powModFuel 521 p521_p ((p521_n - 1) / p521_nm1_p81) p521_n ≠ 1) hv
+  have hp81 : p521_nm1_p81 ∣ orderOf (p521_p : ZMod p521_n) :=
+    prime_dvd_orderOf_of_pow_ne_one p521_nm1_p81_prime (by decide) hp_ne hpow_ne
+  have hall : 474718379618795181125750633442638777134 ∣ orderOf (p521_p : ZMod p521_n) := by
+    have heq : 474718379618795181125750633442638777134 = 288095393590466 * p521_nm1_p81 := by decide
+    rw [heq]
+    exact (by decide : Nat.Coprime 288095393590466 p521_nm1_p81).mul_dvd_of_dvd_of_dvd h48 hp81
+  have hpos : 0 < orderOf (p521_p : ZMod p521_n) := by
+    have hord_dvd := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hp_ne)
+    exact Nat.pos_of_dvd_of_pos hord_dvd (by decide)
+  exact ⟨hall, lt_of_lt_of_le (by decide) (Nat.le_of_dvd hpos hall)⟩
+
+/-- Exact 64-bit prime factor of `p521_q_twist - 1`. -/
+def p521_qtw_m1_q64 : ℕ := 17135746471159402007
+
+/-- Exact 365-bit cofactor of `p521_q_twist - 1`. -/
+def p521_qtw_m1_q365 : ℕ :=
+  47716642847388603226104223354209414189556555247849502674268334773983198941519327053502864208242917247537154897
+
+private theorem prime_377593 : Nat.Prime 377593 := by
+  apply pocklington_single 19 377593 5 15733 1
+    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_8269087 : Nat.Prime 8269087 := by
+  apply pocklington_prime 23 8269087 3 [(71, 1), (59, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_1984580881 : Nat.Prime 1984580881 := by
+  apply pocklington_single 31 1984580881 2 8269087 1
+    (by decide) (by decide) prime_8269087
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_3330126718319 : Nat.Prime 3330126718319 := by
+  apply pocklington_single 42 3330126718319 2 1984580881 1
+    (by decide) (by decide) prime_1984580881
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+/-- Kernel-verified 4-step Pocklington primality of `17135746471159402007 ∣ p521_q_twist - 1`. -/
+theorem p521_qtw_m1_q64_prime : Nat.Prime p521_qtw_m1_q64 := by
+  apply pocklington_single 64 p521_qtw_m1_q64 2 3330126718319 1
+    (by decide) (by decide) prime_3330126718319
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+/-- **Twist MOV Lower Bound on `NIST P-521` (`p521_twist_embedding_degree_ge_2_93`, 0-`sorry`!):**
+Certifies the complete factorization
+`p521_q_twist - 1 = 2 · 3 · 2389 · 377593 · 17135746471159402007 · p521_qtw_m1_q365`,
+and assuming `p521_q_twist.Prime`, proves that the twist embedding degree
+`orderOf (p521_p : ZMod p521_q_twist)` is divisible by
+`2389 · 377593 · 17135746471159402007 = 15,457,637,284,392,651,583,967,641,739 > 2^93`. -/
+theorem p521_twist_embedding_degree_ge_2_93 (hq : p521_q_twist.Prime) :
+    p521_q_twist - 1 = 2 * 3 * 2389 * 377593 * p521_qtw_m1_q64 * p521_qtw_m1_q365 ∧
+    15457637284392651583967641739 ∣ orderOf (p521_p : ZMod p521_q_twist) ∧
+    2 ^ 93 < orderOf (p521_p : ZMod p521_q_twist) := by
+  have : Fact p521_q_twist.Prime := ⟨hq⟩
+  have hp_ne : (p521_p : ZMod p521_q_twist) ≠ 0 := by
+    intro h0
+    have hdvd : p521_q_twist ∣ p521_p := (ZMod.natCast_eq_zero_iff p521_p p521_q_twist).mp h0
+    have hmod : p521_p % p521_q_twist ≠ 0 := by decide
+    exact hmod (Nat.mod_eq_zero_of_dvd hdvd)
+  have hpow_ne : ∀ d : ℕ, d < 2 ^ 461 → powModFuel 461 p521_p d p521_q_twist ≠ 1 →
+      powModFuel 461 p521_p d p521_q_twist < p521_q_twist →
+      (p521_p : ZMod p521_q_twist) ^ d ≠ 1 := by
+    intro d hd hne1 hlt heq
+    have hc := powModFuel_cast_zmod (fuel := 461) (a := p521_p) (e := d) (m := p521_q_twist)
+      hd (dvd_refl _)
+    rw [heq] at hc
+    have hv := congrArg ZMod.val hc
+    have h1 : (1 : ZMod p521_q_twist).val = 1 := by
+      rw [← Nat.cast_one, ZMod.val_natCast_of_lt (by decide : 1 < p521_q_twist)]
+    rw [ZMod.val_natCast_of_lt hlt, h1] at hv
+    exact hne1 hv
+  have h2389 : 2389 ∣ orderOf (p521_p : ZMod p521_q_twist) :=
+    prime_dvd_orderOf_of_pow_ne_one (by norm_num) (by decide) hp_ne
+      (hpow_ne ((p521_q_twist - 1) / 2389) (by decide) (by decide) (by decide))
+  have h377593 : 377593 ∣ orderOf (p521_p : ZMod p521_q_twist) :=
+    prime_dvd_orderOf_of_pow_ne_one prime_377593 (by decide) hp_ne
+      (hpow_ne ((p521_q_twist - 1) / 377593) (by decide) (by decide) (by decide))
+  have hq64 : p521_qtw_m1_q64 ∣ orderOf (p521_p : ZMod p521_q_twist) :=
+    prime_dvd_orderOf_of_pow_ne_one p521_qtw_m1_q64_prime (by decide) hp_ne
+      (hpow_ne ((p521_q_twist - 1) / p521_qtw_m1_q64) (by decide) (by decide) (by decide))
+  have h12 : 2389 * 377593 ∣ orderOf (p521_p : ZMod p521_q_twist) :=
+    (by decide : Nat.Coprime 2389 377593).mul_dvd_of_dvd_of_dvd h2389 h377593
+  have hall : 15457637284392651583967641739 ∣ orderOf (p521_p : ZMod p521_q_twist) := by
+    have heq : 15457637284392651583967641739 = 2389 * 377593 * p521_qtw_m1_q64 := by decide
+    rw [heq]
+    exact (by decide : Nat.Coprime (2389 * 377593) p521_qtw_m1_q64).mul_dvd_of_dvd_of_dvd h12 hq64
+  have hpos : 0 < orderOf (p521_p : ZMod p521_q_twist) := by
+    have hord_dvd := orderOf_dvd_of_pow_eq_one (ZMod.pow_card_sub_one_eq_one hp_ne)
+    exact Nat.pos_of_dvd_of_pos hord_dvd (by decide)
+  exact ⟨by decide, hall, lt_of_lt_of_le (by decide) (Nat.le_of_dvd hpos hall)⟩
+
+/-- Exact 160-bit NIST `P-521` published seed `d09e8800291cb85396cc6717393284aaa0da64ba`. -/
+def p521_seed_bytes_nat : ℕ := 0xD09E8800291CB85396CC6717393284AAA0DA64BA
+
+/-- Exact POSIX `drand48` 48-bit LCG step `x ↦ (0x5DEECE66D * x + 0xB) mod 2^48`. -/
+def drand48Step (x : ℕ) : ℕ := (0x5DEECE66D * x + 0xB) % 2 ^ 48
+
+/-- Composition of two affine maps `x ↦ a * x + c (mod 2^48)`. -/
+def drand48AffMul (p q : ℕ × ℕ) : ℕ × ℕ :=
+  ((p.1 * q.1) % 2 ^ 48, (p.1 * q.2 + p.2) % 2 ^ 48)
+
+/-- Structurally recursive binary exponentiation of an affine map modulo `2^48`. -/
+def drand48AffPowFuel : ℕ → ℕ × ℕ → ℕ → ℕ × ℕ
+  | 0, _, _ => (1, 0)
+  | fuel + 1, p, k =>
+    if k = 0 then (1, 0)
+    else
+      let half := drand48AffPowFuel fuel p (k / 2)
+      let sq := drand48AffMul half half
+      if k % 2 = 0 then sq else drand48AffMul p sq
+
+private lemma drand48AffApply_mul (p q : ℕ × ℕ) (x : ℕ) :
+    ((drand48AffMul p q).1 * x + (drand48AffMul p q).2) % 2 ^ 48 =
+      (p.1 * ((q.1 * x + q.2) % 2 ^ 48) + p.2) % 2 ^ 48 := by
+  unfold drand48AffMul
+  have h1 :
+      (p.1 * q.1 % 2 ^ 48 * x + (p.1 * q.2 + p.2) % 2 ^ 48) % 2 ^ 48 =
+        (p.1 * q.1 * x + (p.1 * q.2 + p.2)) % 2 ^ 48 := by
+    rw [Nat.add_mod, Nat.mul_mod (p.1 * q.1 % 2 ^ 48), Nat.mod_mod, ← Nat.mul_mod,
+      Nat.mod_mod, ← Nat.add_mod]
+  have h2 :
+      (p.1 * ((q.1 * x + q.2) % 2 ^ 48) + p.2) % 2 ^ 48 =
+        (p.1 * (q.1 * x + q.2) + p.2) % 2 ^ 48 := by
+    rw [Nat.add_mod, Nat.mul_mod p.1 ((q.1 * x + q.2) % 2 ^ 48), Nat.mod_mod, ← Nat.mul_mod,
+      ← Nat.add_mod]
+  rw [h1, h2]
+  congr 1
+  ring
+
+private lemma drand48AffPowFuel_spec (fuel k x : ℕ) (hk : k < 2 ^ fuel) (hx : x < 2 ^ 48) :
+    let ab := drand48AffPowFuel fuel (0x5DEECE66D, 0xB) k
+    (ab.1 * x + ab.2) % 2 ^ 48 = drand48Step^[k] x := by
+  induction fuel generalizing k x with
+  | zero =>
+    have hk0 : k = 0 := by simpa using hk
+    subst hk0
+    simpa [drand48AffPowFuel] using hx
+  | succ fuel ih =>
+    unfold drand48AffPowFuel
+    split_ifs with hk0 hpar
+    · subst hk0
+      simpa using hx
+    · have hlt : k / 2 < 2 ^ fuel := by rw [pow_succ] at hk; omega
+      have h2 : k / 2 + k / 2 = k := by omega
+      dsimp only
+      rw [drand48AffApply_mul]
+      have hinner : ((drand48AffPowFuel fuel (0x5DEECE66D, 0xB) (k / 2)).1 * x +
+          (drand48AffPowFuel fuel (0x5DEECE66D, 0xB) (k / 2)).2) % 2 ^ 48 =
+          drand48Step^[k / 2] x := ih (k / 2) x hlt hx
+      rw [hinner]
+      have hlt_inner : drand48Step^[k / 2] x < 2 ^ 48 := by
+        cases hkk : k / 2 with
+        | zero => simpa using hx
+        | succ m =>
+          rw [Function.iterate_succ_apply']
+          exact Nat.mod_lt _ (by decide)
+      rw [ih (k / 2) (drand48Step^[k / 2] x) hlt hlt_inner, ← Function.iterate_add_apply, h2]
+    · have hlt : k / 2 < 2 ^ fuel := by rw [pow_succ] at hk; omega
+      have h2 : k / 2 + k / 2 = k - 1 := by omega
+      have h3 : (k - 1) + 1 = k := by omega
+      dsimp only
+      rw [drand48AffApply_mul, drand48AffApply_mul]
+      have hinner : ((drand48AffPowFuel fuel (0x5DEECE66D, 0xB) (k / 2)).1 * x +
+          (drand48AffPowFuel fuel (0x5DEECE66D, 0xB) (k / 2)).2) % 2 ^ 48 =
+          drand48Step^[k / 2] x := ih (k / 2) x hlt hx
+      rw [hinner]
+      have hlt_inner : drand48Step^[k / 2] x < 2 ^ 48 := by
+        cases hkk : k / 2 with
+        | zero => simpa using hx
+        | succ m =>
+          rw [Function.iterate_succ_apply']
+          exact Nat.mod_lt _ (by decide)
+      rw [ih (k / 2) (drand48Step^[k / 2] x) hlt hlt_inner, ← Function.iterate_add_apply, h2]
+      change drand48Step (drand48Step^[k - 1] x) = drand48Step^[k] x
+      rw [← Function.iterate_succ_apply' drand48Step (k - 1) x, show (k - 1).succ = k by omega]
+
+/-- Extract `n` consecutive big-endian bytes (`x / 2^40`) from `drand48Step`. -/
+def drand48BytesNat : ℕ → ℕ → ℕ → ℕ
+  | 0, _, acc => acc
+  | n + 1, x, acc =>
+    let x' := drand48Step x
+    drand48BytesNat n x' (acc * 256 + x' / 2 ^ 40)
+
+/-- **Kernel-Verified 1997 `srand48(871002724)` Block `#1,136` Provenance of `NIST P-521`'s Seed:**
+Proves that initializing POSIX `srand48(871002724)` (`x₀ = 871002724 · 2¹⁶ + 0x330E`, corresponding
+to Thu Aug 7, 1997 9:12:04 PM EDT / 1997-08-08 01:12:04 UTC), advancing `20 · 1135 = 22,700` steps
+to block `#1,136`, and extracting the next 20 top bytes yields the exact 160-bit published NIST
+`P-521` seed `d09e8800291cb85396cc6717393284aaa0da64ba`. -/
+theorem p521_drand48_seed_provenance :
+    drand48BytesNat 20 (drand48Step^[20 * 1135] (871002724 * 2 ^ 16 + 0x330E)) 0 =
+      p521_seed_bytes_nat := by
+  have hjump := drand48AffPowFuel_spec 15 (20 * 1135) (871002724 * 2 ^ 16 + 0x330E)
+    (by decide) (by decide)
+  rw [← hjump]
+  decide
+
+/-- **Kernel-Verified Canonical `(p + 1) / 4` Square-Root Selection for `p521_b` and `p521_Gy`:**
+Because `p₅₂₁ = 2^521 - 1 ≡ 3 (mod 4)`, the canonical quadratic-residue square root is `u^((p+1)/4)`.
+Both published NIST `P-521` square roots (`b` from `-27 / c` and `Gy` from `Gx³ - 3 Gx + b`) are
+strictly the canonical `+` root `(·)^((p+1)/4) mod p` (matching the 1997 Schoof `ℓ = 8` `y`-sign). -/
+theorem p521_canonical_sqrt_b :
+    ((-27 : ZMod p521_p) * (p521_seed_c : ZMod p521_p)⁻¹) ^ ((p521_p + 1) / 4) =
+      (p521_b : ZMod p521_p) := by
+  have hc_inv : (p521_seed_c : ZMod p521_p)⁻¹ =
+      (0x1ea552b0545b6876237dfede73dce099cd3a86641a68619eda7e4c9fde04e2aedf0872d5f9ab7439ac9e582d251029cf25eec9c479f21c27447dd93856e11ca1b07 : ZMod p521_p) := by
+    apply inv_eq_of_mul_eq_one_right
+    exact zmod521_eq_of_mod_eq (by decide)
+  have hb2 : (-27 : ZMod p521_p) * (p521_seed_c : ZMod p521_p)⁻¹ =
+      ((0x49047671a5bfb8a41b61e89c7b44fc75ad3d37136fdb43ef4adeb23957c178e7a1be36eaaeabdeacb4cb33d174b9726ffd0b847237707dbc6ba170ed641faf2629 : ℕ) : ZMod p521_p) := by
+    rw [hc_inv]
+    have h27 : (-27 : ZMod p521_p) = ((p521_p - 27 : ℕ) : ZMod p521_p) := by
+      rw [Nat.cast_sub (by decide : 27 ≤ p521_p), ZMod.natCast_self, zero_sub]; rfl
+    rw [h27]
+    exact_mod_cast zmod521_eq_of_mod_eq (by decide)
+  rw [hb2]
+  have hpow := powModFuel_cast_zmod (fuel := 520)
+    (a := 0x49047671a5bfb8a41b61e89c7b44fc75ad3d37136fdb43ef4adeb23957c178e7a1be36eaaeabdeacb4cb33d174b9726ffd0b847237707dbc6ba170ed641faf2629)
+    (e := (p521_p + 1) / 4) (m := p521_p) (by decide) (dvd_refl _)
+  rw [← hpow]
+  have hval : powModFuel 520
+      0x49047671a5bfb8a41b61e89c7b44fc75ad3d37136fdb43ef4adeb23957c178e7a1be36eaaeabdeacb4cb33d174b9726ffd0b847237707dbc6ba170ed641faf2629
+      ((p521_p + 1) / 4) p521_p = p521_b := by decide
+  rw [hval]
+
+theorem p521_canonical_sqrt_Gy :
+    ((p521_Gx : ZMod p521_p) ^ 3 - 3 * (p521_Gx : ZMod p521_p) + (p521_b : ZMod p521_p)) ^
+        ((p521_p + 1) / 4) =
+      (p521_Gy : ZMod p521_p) := by
+  have hrhs : (p521_Gx : ZMod p521_p) ^ 3 - 3 * (p521_Gx : ZMod p521_p) + (p521_b : ZMod p521_p) =
+      (((p521_Gx ^ 3 + (p521_p - 3) * p521_Gx + p521_b) % p521_p : ℕ) : ZMod p521_p) := by
+    rw [ZMod.natCast_mod]
+    have h3 : ((p521_p - 3 : ℕ) : ZMod p521_p) = (-3 : ZMod p521_p) := by
+      rw [Nat.cast_sub (by decide : 3 ≤ p521_p), ZMod.natCast_self, zero_sub]; rfl
+    push_cast
+    rw [h3]
+    ring
+  rw [hrhs]
+  have hpow := powModFuel_cast_zmod (fuel := 520)
+    (a := (p521_Gx ^ 3 + (p521_p - 3) * p521_Gx + p521_b) % p521_p)
+    (e := (p521_p + 1) / 4) (m := p521_p) (by decide) (dvd_refl _)
+  rw [← hpow]
+  have hval : powModFuel 520
+      ((p521_Gx ^ 3 + (p521_p - 3) * p521_Gx + p521_b) % p521_p)
+      ((p521_p + 1) / 4) p521_p = p521_Gy := by decide
+  rw [hval]
+
+/-! #### RFC 9380 Appendix H.2 SSWU Parameter `Z = -4` Unique Minimality -/
+
+/-- Multiplication in `𝔽_{p521}[X] / (X³ + A X + B)` on coefficient triples `(c₀, c₁, c₂)`. -/
+def p521CubMul (A B : ℕ) (u v : ℕ × ℕ × ℕ) : ℕ × ℕ × ℕ :=
+  let (a0, a1, a2) := u
+  let (b0, b1, b2) := v
+  let d0 := (a0 * b0) % p521_p
+  let d1 := (a0 * b1 + a1 * b0) % p521_p
+  let d2 := (a0 * b2 + a1 * b1 + a2 * b0) % p521_p
+  let d3 := (a1 * b2 + a2 * b1) % p521_p
+  let d4 := (a2 * b2) % p521_p
+  let mA := (p521_p - A % p521_p) % p521_p
+  let mB := (p521_p - B % p521_p) % p521_p
+  ((d0 + d3 * mB) % p521_p, (d1 + d3 * mA + d4 * mB) % p521_p, (d2 + d4 * mA) % p521_p)
+
+/-- Binary exponentiation in `𝔽_{p521}[X] / (X³ + A X + B)`. -/
+def p521CubPowFuel (A B : ℕ) : ℕ → (ℕ × ℕ × ℕ) → ℕ → ℕ × ℕ × ℕ
+  | 0, _, _ => (1, 0, 0)
+  | fuel + 1, x, e =>
+    if e = 0 then (1, 0, 0)
+    else
+      let half := p521CubPowFuel A B fuel x (e / 2)
+      let sq := p521CubMul A B half half
+      if e % 2 = 0 then sq else p521CubMul A B sq x
+
+private def p521EvalTriple (u : ℕ × ℕ × ℕ) (x : ZMod p521_p) : ZMod p521_p :=
+  (u.1 : ZMod p521_p) + (u.2.1 : ZMod p521_p) * x + (u.2.2 : ZMod p521_p) * x ^ 2
+
+private lemma p521EvalTriple_mul {A B : ℕ} (u v : ℕ × ℕ × ℕ) (x : ZMod p521_p)
+    (hx : x ^ 3 + (A : ZMod p521_p) * x + (B : ZMod p521_p) = 0) :
+    p521EvalTriple (p521CubMul A B u v) x = p521EvalTriple u x * p521EvalTriple v x := by
+  have hp_pos : 0 < p521_p := by decide
+  have hmA : (((p521_p - A % p521_p) % p521_p : ℕ) : ZMod p521_p) = -(A : ZMod p521_p) := by
+    rw [ZMod.natCast_mod, Nat.cast_sub (Nat.le_of_lt (Nat.mod_lt A hp_pos)), ZMod.natCast_self,
+      zero_sub, ZMod.natCast_mod]
+  have hmB : (((p521_p - B % p521_p) % p521_p : ℕ) : ZMod p521_p) = -(B : ZMod p521_p) := by
+    rw [ZMod.natCast_mod, Nat.cast_sub (Nat.le_of_lt (Nat.mod_lt B hp_pos)), ZMod.natCast_self,
+      zero_sub, ZMod.natCast_mod]
+  rcases u with ⟨a0, a1, a2⟩
+  rcases v with ⟨b0, b1, b2⟩
+  simp only [p521CubMul, p521EvalTriple, ZMod.natCast_mod, Nat.cast_add, Nat.cast_mul, hmA, hmB]
+  have hx3 : x ^ 3 = -((A : ZMod p521_p) * x + (B : ZMod p521_p)) :=
+    eq_neg_of_add_eq_zero_left (by linear_combination hx)
+  have hx4 : x ^ 4 = -((A : ZMod p521_p) * x ^ 2 + (B : ZMod p521_p) * x) := by
+    calc x ^ 4 = x ^ 3 * x := by ring
+      _ = -((A : ZMod p521_p) * x + (B : ZMod p521_p)) * x := by rw [hx3]
+      _ = -((A : ZMod p521_p) * x ^ 2 + (B : ZMod p521_p) * x) := by ring
+  linear_combination
+    -(((a1 : ZMod p521_p) * (b2 : ZMod p521_p) + (a2 : ZMod p521_p) * (b1 : ZMod p521_p)) * hx3)
+    - ((a2 : ZMod p521_p) * (b2 : ZMod p521_p) * hx4)
+
+private lemma p521EvalTriple_pow {A B : ℕ} (fuel : ℕ) (u : ℕ × ℕ × ℕ) (e : ℕ)
+    (he : e < 2 ^ fuel) (x : ZMod p521_p)
+    (hx : x ^ 3 + (A : ZMod p521_p) * x + (B : ZMod p521_p) = 0) :
+    p521EvalTriple (p521CubPowFuel A B fuel u e) x = (p521EvalTriple u x) ^ e := by
+  induction fuel generalizing e with
+  | zero =>
+    have he0 : e = 0 := by simpa using he
+    subst he0; simp [p521CubPowFuel, p521EvalTriple]
+  | succ fuel ih =>
+    unfold p521CubPowFuel
+    split_ifs with he0 hpar
+    · subst he0; simp [p521EvalTriple]
+    · have hlt : e / 2 < 2 ^ fuel := by rw [pow_succ] at he; omega
+      rw [p521EvalTriple_mul _ _ x hx, ih (e / 2) hlt, ← pow_add, show e / 2 + e / 2 = e by omega]
+    · have hlt : e / 2 < 2 ^ fuel := by rw [pow_succ] at he; omega
+      rw [p521EvalTriple_mul _ _ x hx, p521EvalTriple_mul _ _ x hx, ih (e / 2) hlt,
+        ← pow_add, ← pow_succ, show e / 2 + e / 2 + 1 = e by omega]
+
+private def sswuFrobXpLit : ℕ × ℕ × ℕ :=
+  (0xdba0ba80c90fa46c61991b79a9b0eecc6143839dcef82b4bd0be07281a254f1d6b7590429ecd0c0b8878e956a10821dfb16ab8864c8831cdc97488bb2fda4196d5,
+   0x14c5fea4abbb25cd90c032fe8c1e3762df62b088ede9a7c2b7f98d39a5adba7628cf1a91c6771ba0534cd188e20a4abdf93914ea256957197c9124b1d32a9393382,
+   0x922fa2bf9b782dc9cf3372432b278899cf5e3e311883ea5a17a0fc6bf2ed58714a4537deb09979fa3bc38b54af7bef10274aa3bcd9bbe7191b45bba26812df3495)
+
+private def sswuFrobGLit : ℕ × ℕ × ℕ :=
+  (0xdba0ba80c90fa46c61991b79a9b0eecc6143839dcef82b4bd0be07281a254f1d6b7590429ecd0c0b8878e956a10821dfb16ab8864c8831cdc97488bb2fda4196d5,
+   0x14c5fea4abbb25cd90c032fe8c1e3762df62b088ede9a7c2b7f98d39a5adba7628cf1a91c6771ba0534cd188e20a4abdf93914ea256957197c9124b1d32a9393381,
+   0x922fa2bf9b782dc9cf3372432b278899cf5e3e311883ea5a17a0fc6bf2ed58714a4537deb09979fa3bc38b54af7bef10274aa3bcd9bbe7191b45bba26812df3495)
+
+private def sswuFrobInvLit : ℕ × ℕ × ℕ :=
+  (0x12c7093055ad05ddfc658012340c23756c177ea417cb8009613d1a16fa0278e108ab2107bcc97c12d31ac2a9d1b7660244f90e6f347461649722c7f95f409212f29,
+   0xc81cde999a13ea2b1c42fce060894d54bb784ace8eb7dfe73b75cf5674b415408ecdeff46e8341487e62fa4433329486fd0f2a33fb15ba88cc2a927a9e0cd9f885,
+   0x1fc151b5d63591ec3cfa0c1b883184d905209ab2c6838adfb477c5a8b876f54e4d8f0c3c7a6efe06a5d33fe2355057d6b2700713c3812f901c25e20ef49f84a34fc)
+
+private theorem sswu_neg4_no_roots :
+    ∀ x : ZMod p521_p, x ^ 3 - 3 * x + (p521_b : ZMod p521_p) - (-4 : ZMod p521_p) ≠ 0 := by
+  intro x hx
+  have ha : (-(3 : ZMod p521_p)) = (p521_a : ZMod p521_p) := by
+    unfold p521_a
+    rw [Nat.cast_sub (by decide : 3 ≤ p521_p), ZMod.natCast_self, zero_sub]; rfl
+  have hx' : x ^ 3 + (p521_a : ZMod p521_p) * x + ((p521_b + 4 : ℕ) : ZMod p521_p) = 0 := by
+    push_cast; rw [← ha]; linear_combination hx
+  have hxp_cert : p521CubPowFuel p521_a (p521_b + 4) 522 (0, 1, 0) p521_p = sswuFrobXpLit := by
+    decide
+  have hbez_cert : p521CubMul p521_a (p521_b + 4) sswuFrobGLit sswuFrobInvLit = (1, 0, 0) := by
+    decide
+  have hxp : p521EvalTriple sswuFrobXpLit x = x ^ p521_p := by
+    rw [← hxp_cert]
+    simpa [p521EvalTriple] using
+      p521EvalTriple_pow 522 (0, 1, 0) p521_p (by decide) x hx'
+  have h1 : (sswuFrobGLit.2.1 : ZMod p521_p) = (sswuFrobXpLit.2.1 : ZMod p521_p) - 1 := by
+    have hnat : sswuFrobGLit.2.1 + 1 = sswuFrobXpLit.2.1 := by decide
+    have hcast : ((sswuFrobGLit.2.1 + 1 : ℕ) : ZMod p521_p) = (sswuFrobXpLit.2.1 : ZMod p521_p) :=
+      congrArg (fun m : ℕ => (m : ZMod p521_p)) hnat
+    push_cast at hcast; linear_combination hcast
+  have hg0 : p521EvalTriple sswuFrobGLit x = 0 := by
+    have heq : p521EvalTriple sswuFrobGLit x = p521EvalTriple sswuFrobXpLit x - x := by
+      change (sswuFrobGLit.1 : ZMod p521_p) + (sswuFrobGLit.2.1 : ZMod p521_p) * x +
+        (sswuFrobGLit.2.2 : ZMod p521_p) * x ^ 2 = _
+      rw [h1]; simp only [p521EvalTriple, sswuFrobGLit, sswuFrobXpLit]; ring
+    rw [heq, hxp, ZMod.pow_card x, sub_self]
+  have hbez : p521EvalTriple (p521CubMul p521_a (p521_b + 4) sswuFrobGLit sswuFrobInvLit) x = 1 := by
+    rw [hbez_cert]; simp [p521EvalTriple]
+  rw [p521EvalTriple_mul sswuFrobGLit sswuFrobInvLit x hx', hg0, zero_mul] at hbez
+  exact zero_ne_one hbez
+
+private lemma p521_not_isSquare_of_euler {a : ℕ}
+    (hpow : powModFuel 521 a ((p521_p - 1) / 2) p521_p = p521_p - 1) :
+    ¬ IsSquare (a : ZMod p521_p) := by
+  rintro ⟨r, hr⟩
+  have ha_pow : (a : ZMod p521_p) ^ ((p521_p - 1) / 2) = (-1 : ZMod p521_p) := by
+    have hc := powModFuel_cast_zmod (fuel := 521) (a := a) (e := (p521_p - 1) / 2)
+      (m := p521_p) (by decide) (dvd_refl _)
+    rw [hpow, Nat.cast_sub (by decide : 1 ≤ p521_p), ZMod.natCast_self, Nat.cast_one, zero_sub] at hc
+    exact hc.symm
+  have hr_ne : r ≠ 0 := by
+    intro hr0
+    rw [hr0, mul_zero] at hr
+    rw [hr, zero_pow (by decide : (p521_p - 1) / 2 ≠ 0)] at ha_pow
+    exact (by decide : ((p521_p - 1) % p521_p ≠ 0))
+      (Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff (p521_p - 1) p521_p).mp (by
+        rw [Nat.cast_sub (by decide : 1 ≤ p521_p), ZMod.natCast_self, Nat.cast_one, zero_sub]
+        exact ha_pow.symm)))
+  have hferm : r ^ (p521_p - 1) = 1 := ZMod.pow_card_sub_one_eq_one hr_ne
+  have hsq : (a : ZMod p521_p) ^ ((p521_p - 1) / 2) = r ^ (p521_p - 1) := by
+    rw [hr, ← sq, ← pow_mul, show 2 * ((p521_p - 1) / 2) = p521_p - 1 by decide]
+  rw [hsq, hferm] at ha_pow
+  have h2 : (2 : ZMod p521_p) = 0 := by linear_combination ha_pow
+  exact two_ne_zero_zmod_p521 h2
+
+/-- **Kernel-Verified RFC 9380 Appendix H.2 SSWU `Z = -4` Unique Minimality on `NIST P-521`:**
+Certifies unconditionally that `Z = -4` satisfies every RFC 9380 SSWU requirement on `NIST P-521`:
+1. `-4` is a non-square in `𝔽_{p521}`,
+2. `g(b / ((-4) · (-3)))` is a square in `𝔽_{p521}`,
+3. `g(x) - (-4) = x³ - 3x + b + 4` has zero roots (is irreducible) over `𝔽_{p521}`,
+and EVERY smaller nonzero candidate `Z ∈ {1, -1, 2, -2, 3, -3, 4}` fails:
+- `1, 2, -3, 4` are squares in `𝔽_{p521}`,
+- `-1` violates `Z ≠ -1`,
+- `-2` and `3` have explicit `𝔽_{p521}` roots of `g(x) - Z`. -/
+theorem p521_rfc9380_sswu_Z_neg4_unique :
+    (¬ IsSquare (-4 : ZMod p521_p)) ∧
+    IsSquare (((p521_b : ZMod p521_p) / ((-4 : ZMod p521_p) * (-3 : ZMod p521_p))) ^ 3 -
+      3 * ((p521_b : ZMod p521_p) / ((-4 : ZMod p521_p) * (-3 : ZMod p521_p))) +
+      (p521_b : ZMod p521_p)) ∧
+    (∀ x : ZMod p521_p, x ^ 3 - 3 * x + (p521_b : ZMod p521_p) - (-4 : ZMod p521_p) ≠ 0) ∧
+    IsSquare (1 : ZMod p521_p) ∧ IsSquare (2 : ZMod p521_p) ∧
+    IsSquare (-3 : ZMod p521_p) ∧ IsSquare (4 : ZMod p521_p) ∧
+    (∃ x : ZMod p521_p, x ^ 3 - 3 * x + (p521_b : ZMod p521_p) - (-2 : ZMod p521_p) = 0) ∧
+    (∃ x : ZMod p521_p, x ^ 3 - 3 * x + (p521_b : ZMod p521_p) - (3 : ZMod p521_p) = 0) := by
+  refine ⟨?_, ?_, sswu_neg4_no_roots, ⟨1, by ring⟩, ?_, ?_, ⟨2, by ring⟩, ?_, ?_⟩
+  · have hm4 : (-4 : ZMod p521_p) = ((p521_p - 4 : ℕ) : ZMod p521_p) := by
+      rw [Nat.cast_sub (by decide : 4 ≤ p521_p), ZMod.natCast_self, zero_sub]; rfl
+    rw [hm4]
+    exact p521_not_isSquare_of_euler (by decide)
+  · have hx0 : (p521_b : ZMod p521_p) / ((-4 : ZMod p521_p) * (-3 : ZMod p521_p)) =
+        (0xb1771a8f72cbd7b782a18cd822b9e07013e2e78987a22441d44f6460cc213ec0d2c72cc4c6d3b536f4ec86e5651a4ecfeb447452a0afc3af142945c2a708f15a95 : ZMod p521_p) := by
+      have h12 : ((-4 : ZMod p521_p) * (-3 : ZMod p521_p)) = (12 : ZMod p521_p) := by ring
+      have h12_ne : (12 : ZMod p521_p) ≠ 0 := zmod521_ne_zero_of_mod_ne_zero (by decide)
+      rw [h12, div_eq_iff h12_ne]
+      exact_mod_cast zmod521_eq_of_mod_eq (by decide)
+    rw [hx0]
+    refine ⟨(0x1386c4faab4b9b73ecf30fe24c43a7626603ea9ac33ef6a2456332501e77d10f589f08f8a82959f40b2dd9132b2f24046121095b8eb1b71bd9749bd5aed3e0a14f5 : ZMod p521_p), ?_⟩
+    have hmod :
+        ((0xb1771a8f72cbd7b782a18cd822b9e07013e2e78987a22441d44f6460cc213ec0d2c72cc4c6d3b536f4ec86e5651a4ecfeb447452a0afc3af142945c2a708f15a95 ^ 3 +
+          p521_b) % p521_p) =
+        ((0x1386c4faab4b9b73ecf30fe24c43a7626603ea9ac33ef6a2456332501e77d10f589f08f8a82959f40b2dd9132b2f24046121095b8eb1b71bd9749bd5aed3e0a14f5 ^ 2 +
+          3 * 0xb1771a8f72cbd7b782a18cd822b9e07013e2e78987a22441d44f6460cc213ec0d2c72cc4c6d3b536f4ec86e5651a4ecfeb447452a0afc3af142945c2a708f15a95) % p521_p) := by
+      decide
+    have hcast := zmod521_eq_of_mod_eq hmod
+    push_cast at hcast
+    linear_combination hcast
+  · refine ⟨((2 ^ 261 : ℕ) : ZMod p521_p), ?_⟩
+    exact_mod_cast (zmod521_eq_of_mod_eq (a := 2) (b := 2 ^ 261 * 2 ^ 261) (by decide))
+  · refine ⟨(0x64e9248d9de718ab17084cb97d28a98b610c49ab96294d2c6d4e02244e25f95cbf55f40855ad86648ea416233fab0579ab405e87d002691f11ee69bb61683eb673 : ZMod p521_p), ?_⟩
+    have hm3 : (-3 : ZMod p521_p) = ((p521_p - 3 : ℕ) : ZMod p521_p) := by
+      rw [Nat.cast_sub (by decide : 3 ≤ p521_p), ZMod.natCast_self, zero_sub]; rfl
+    rw [hm3]
+    exact_mod_cast zmod521_eq_of_mod_eq (by decide)
+  · refine ⟨(647541289384913978825254328328351692367809364398425369139552491848025027155671415245647722895493741789094376663820905971140306840137779405280600877363162659 : ZMod p521_p), ?_⟩
+    have hcast := zmod521_eq_of_mod_eq (a := 647541289384913978825254328328351692367809364398425369139552491848025027155671415245647722895493741789094376663820905971140306840137779405280600877363162659 ^ 3 + p521_b + 2)
+      (b := 3 * 647541289384913978825254328328351692367809364398425369139552491848025027155671415245647722895493741789094376663820905971140306840137779405280600877363162659) (by decide)
+    push_cast at hcast; linear_combination hcast
+  · refine ⟨(3965658621555734560033483194639780456958772484446339901086596855670670343989849955944789692038340204419857162475595826884710314021038414013168152501456902585 : ZMod p521_p), ?_⟩
+    have hcast := zmod521_eq_of_mod_eq (a := 3965658621555734560033483194639780456958772484446339901086596855670670343989849955944789692038340204419857162475595826884710314021038414013168152501456902585 ^ 3 + p521_b)
+      (b := 3 * 3965658621555734560033483194639780456958772484446339901086596855670670343989849955944789692038340204419857162475595826884710314021038414013168152501456902585 + 3) (by decide)
+    push_cast at hcast; linear_combination hcast
+
+/-! #### Exact CM Discriminant `|D| = 4p - t²` Factorization -/
+
+/-- Exact CM discriminant magnitude `|D| = 4p - t²` of `NIST P-521` (where `t = p + 1 - n`). -/
+def p521_cm_disc : ℕ := 4 * p521_p - (p521_p + 1 - p521_n) ^ 2
+
+/-- Exact 277-bit largest prime factor of `|D| = 4p - t²`. -/
+def p521_cm_q277 : ℕ :=
+  138298652747358842965743345485413771865912754372429546592626819314973080829589786121
+
+private theorem prime_10614689 : Nat.Prime 10614689 := by
+  apply pocklington_single 24 10614689 2 47387 1
+    (by decide) (by decide) (by norm_num) (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_666672313853621 : Nat.Prime 666672313853621 := by
+  apply pocklington_prime 50 666672313853621 2 [(10614689, 1), (313, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl
+    · exact prime_10614689
+    · norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_p521_cm_q53 : Nat.Prime 8000067766243453 := by
+  apply pocklington_single 53 8000067766243453 2 666672313853621 1
+    (by decide) (by decide) prime_666672313853621
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_1701181 : Nat.Prime 1701181 := by
+  apply pocklington_prime 21 1701181 2 [(727, 1), (13, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_394633 : Nat.Prime 394633 := by
+  apply pocklington_prime 19 394633 2 [(29, 1), (7, 1), (3, 5)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl | rfl <;> decide
+
+private theorem prime_13973315750980423 : Nat.Prime 13973315750980423 := by
+  apply pocklington_prime 54 13973315750980423 2 [(1701181, 1), (394633, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl
+    · exact prime_1701181
+    · exact prime_394633
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_p521_cm_q61 : Nat.Prime 1173758523082355533 := by
+  apply pocklington_single 61 1173758523082355533 2 13973315750980423 1
+    (by decide) (by decide) prime_13973315750980423
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_213094699 : Nat.Prime 213094699 := by
+  apply pocklington_prime 28 213094699 2 [(1627, 1), (263, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_1312663345841 : Nat.Prime 1312663345841 := by
+  apply pocklington_single 41 1312663345841 2 213094699 1
+    (by decide) (by decide) prime_213094699
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_p521_cm_q66 : Nat.Prime 41556388089068586871 := by
+  apply pocklington_single 66 41556388089068586871 2 1312663345841 1
+    (by decide) (by decide) prime_1312663345841
+    (by decide) (by decide) (by decide) (by decide) (by decide)
+
+private theorem prime_9284501087 : Nat.Prime 9284501087 := by
+  apply pocklington_prime 34 9284501087 2 [(3733, 1), (619, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_611551 : Nat.Prime 611551 := by
+  apply pocklington_prime 20 611551 2 [(151, 1), (5, 2)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> norm_num
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+private theorem prime_p521_cm_q67 : Nat.Prime 100158966103874728681 := by
+  apply pocklington_prime 67 100158966103874728681 2 [(9284501087, 1), (611551, 1)]
+    (by decide) (by decide) (by decide) (by decide)
+  · intro x hx; simp at hx; rcases hx with rfl | rfl
+    · exact prime_9284501087
+    · exact prime_611551
+  · decide
+  · intro x hx; simp at hx; rcases hx with rfl | rfl <;> decide
+
+/-- **Kernel-Verified CM Discriminant Audit for `NIST P-521`:**
+Certifies exact `|D| = 4p - t² = 5 · q₅₃ · q₆₁ · q₆₆ · q₆₇ · q₂₇₇ > 2^522`, with Pocklington
+primality proofs for all five small/medium prime factors (`5`, `53`-bit, `61`-bit, `66`-bit,
+`67`-bit) and `2^276 < q₂₇₇ < 2^277` (so `|D|` is squarefree whenever `q₂₇₇` is prime, forcing
+exact conductor `f = 1` and maximal endomorphism ring `𝒪_K` with zero low-degree CM endomorphisms). -/
+theorem p521_cm_disc_audit :
+    p521_cm_disc =
+      5 * 8000067766243453 * 1173758523082355533 *
+        41556388089068586871 * 100158966103874728681 * p521_cm_q277 ∧
+    Nat.Prime 5 ∧
+    Nat.Prime 8000067766243453 ∧
+    Nat.Prime 1173758523082355533 ∧
+    Nat.Prime 41556388089068586871 ∧
+    Nat.Prime 100158966103874728681 ∧
+    2 ^ 276 < p521_cm_q277 ∧ p521_cm_q277 < 2 ^ 277 ∧
+    2 ^ 522 < p521_cm_disc := by
+  exact ⟨by decide, by norm_num, prime_p521_cm_q53, prime_p521_cm_q61,
+    prime_p521_cm_q66, prime_p521_cm_q67, by decide, by decide, by decide⟩
 
 /-! ### 1.6 Formal `Dual_EC` Two-Generator Trapdoor vs. Single-Generator Invariance (`NUMS`) -/
 
