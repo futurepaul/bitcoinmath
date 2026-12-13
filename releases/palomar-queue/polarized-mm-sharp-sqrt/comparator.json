@@ -1,0 +1,20 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "PolarizedMMSharp.rect_row_filtration_sharp",
+    "PolarizedMMSharp.polarized_sharp_square_extraction",
+    "PolarizedMMSharp.polarized_sharp_square_obstruction",
+    "PolarizedMMSharp.polarized_annihilation_threshold_exact_any_field",
+    "PolarizedMMSharp.polarized_sharp_square_tensor_rank_lb_any_field",
+    "PolarizedMMSharp.track19_subspace_deg2_sharp_square_tensor_rank_le",
+    "PolarizedMMSharp.track19_subspace_deg2_sharp_linear_scale"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
