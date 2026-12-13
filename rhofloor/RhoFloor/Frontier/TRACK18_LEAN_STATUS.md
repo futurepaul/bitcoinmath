@@ -2,7 +2,7 @@
 
 **Module:** [`RhoFloor/Frontier/Track18.lean`](file:///home/futurepaul/.t3/projects/rhofloor/RhoFloor/Frontier/Track18.lean) (10,453 lines; note: for any future standalone Palomar registry export, split at the Section 2 / Section 3 boundary around L4429 to stay under Palomar's 10,000-line/file limit)  
 **Imports:** `Mathlib`, `RhoFloor.Secp256k1`, and `RhoFloor.WeilCharSumEngine` ONLY (no `FixedGenWeilTransferFloor`, no `Track11`, no `Track16`, no `.olean` rebuilds).  
-**Context:** Elementary Lean 4 formalization of the classical Weil–Bombieri additive exponential-sum upper bounds (`D = 2g - 1 + m_∞ ∈ {3, 4}`; cf. Bombieri's theorem and Cochrane–Pinner eq. (1.3); note the base-field `x`-only bound was also formalized earlier in [`Track11.lean#L1162`](file:///home/futurepaul/.t3/projects/rhofloor/RhoFloor/Frontier/Track11.lean#L1162)). Formalizes degree upper bounds (`≤ 4`, `≤ 3`) and root modulus bounds (`≤ √p`); exact degree and purity are not separately formalized.  
+**Context:** Elementary Lean 4 formalization of the classical Weil–Bombieri additive exponential-sum upper bounds (`D = 2g - 1 + m_∞ ∈ {3, 4}`; cf. Bombieri 1966; note the base-field `x`-only bound was also formalized earlier in [`Track11.lean#L1162`](file:///home/futurepaul/.t3/projects/rhofloor/RhoFloor/Frontier/Track11.lean#L1162)). Formalizes degree upper bounds (`≤ 4`, `≤ 3`) and root modulus bounds (`≤ √p`); exact degree and purity are not separately formalized.  
 **Hygiene:** `0` `sorry`, `0` `admit`, `0` custom `axiom`, `0` `native_decide`, `0` `unsafe`, `0` warnings, `0` errors.  
 **Verification Commands (both passed, exit code `0`, ~22 s):**
 - `cd /home/futurepaul/.t3/projects/rhofloor && lake env lean RhoFloor/Frontier/Track18.lean`
