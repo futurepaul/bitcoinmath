@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "EllipticWeil.elliptic_expSum_sharp_weil_eta_ne_zero",
+    "EllipticWeil.elliptic_expSum_sharp_weil_eta_eq_zero",
+    "EllipticWeil.cofactor_one_expSum_sharp_weil",
+    "EllipticWeil.nist_type_a_neg3_expSum_sharp_weil",
+    "EllipticWeil.secp256k1_expSum_sharp_weil_eta_ne_zero",
+    "EllipticWeil.secp256k1_expSum_sharp_weil_eta_eq_zero",
+    "EllipticWeil.secp256k1_expSum_sharp_weil",
+    "EllipticWeil.p521_expSum_sharp_weil"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
