@@ -36,13 +36,13 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 - **Context:** Discharging `G4` inside Lean 4 would make the `73.8M` (`G4`-only) and `85.8M` (`G4+E1`) non-generic circuit floors on `secp256k1` in `Track6.lean` completely unconditional.
 - **Goal:** Discharge Fence 1 (`L`-polynomiality) and Fence 2 (Bombieri–Stepanov on the fibered genus-4 cover) for the 4-shift sum `G4`.
 
-### 6. Exact Avoiding Codimension of Rectangular `X * Yᵀ` (`2 ≤ m < b`)
-- **Context:** [`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean) classified all square cases (`minAvoidCodim(m, m, K) = 2` except `(1, 1)` and `(2, 2, 𝔽₂)`) and proved all uncoupled codim-`(b - m + 1)` sheets are surjective. Track 20 (WIP) is attacking strictly coupled rectangular sheets.
-- **Goal:** Determine exact `minAvoidCodim(m, b, K)` for all `2 ≤ m < b` and all fields `K` (matching surjectivity proof + avoiding witness).
+### 6. Exact Avoiding Codimension of Rectangular `X * Yᵀ` (`3 ≤ m < b`)
+- **Context:** [`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean) classified all square cases (`minAvoidCodim(m, m, K) = 2` except `(1, 1)` and `(2, 2, 𝔽₂)`). [`Track20.lean`](rhofloor/RhoFloor/Frontier/Track20.lean) closed ALL codim-`(b - m + 1)` rectangular sheets (strictly coupled included!) over every field `K`, proved exact `minAvoidCodim(2, b, K) = b` for all `b ≥ 3`, and exhibited a universal sub-`b` avoiding witness of codimension `(b - m + 1)(b - m + 2)` (`6 < 7` at `(6, 7)`).
+- **Goal:** Close the remaining bracket `b - m + 2 ≤ minAvoidCodim(m, b, K) ≤ min(b, (b - m + 1)(b - m + 2))` for `3 ≤ m < b` (first open case: `(m = 3, b = 4)` where probing points to `4`).
 
 ### 7. Closing Odd-`b` Hyperbolic Zero-Fiber Covers (`Q_{2k+1}⁻¹(0)`, `b ≥ 5`)
-- **Context:** [`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean) proved `cover(Q_{2k+1}⁻¹(0)) ∈ [q^{2k} + 2, 3 · 2^{2k - 1}]` (exact `6` at `b = 3, q = 2`; `[18, 24]` at `b = 5, q = 2`). Track 20 (WIP) is probing `b = 5` and general `𝔽_q`.
-- **Goal:** Close the exact minimum cover size of `Q_5⁻¹(0)` and tighten the asymptotic odd-`b` gap beyond `[2^{2k} + 2, 3 · 2^{2k - 1}]`.
+- **Context:** [`Track20.lean`](rhofloor/RhoFloor/Frontier/Track20.lean) proved exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q` over every finite field `𝔽_q`, universal odd-`b` covers over every `𝔽_q` (`q⁴ + q² + q - 2` at `b = 5`), and asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers over `𝔽₂` (`≤ 2^{2k} + 3 · 2^k`, narrowing `b = 5` to `[18, 20]` and full cube to `[49, 51]`, with `b = 7 → 82`, `b = 9 → 274`).
+- **Goal:** Determine exact `cover(Q_5⁻¹(0), 𝔽₂) ∈ [18, 20]` (and over `𝔽_q`: `[q⁴ + 2, q⁴ + q² + q - 2]`) and pin down the exact lower-order term `cover(Q_{2k+1}⁻¹(0)) - q^{2k}` for odd `b ≥ 5`.
 
 ### 8. Semaev `S₃`/`S₄` Complexity & Non-Generic Prime-Field Bounds
 - **Context:** Ben Carman's [`SemaevS3S4Identities.lean`](rhofloor/RhoFloor/SemaevS3S4Identities.lean) establishes exact universal algebraic identities (`S₃` étale cubic trace, P-521 Waring rank-5, `S₄` Ferrari resolvent splitting & perfect-square discriminant).

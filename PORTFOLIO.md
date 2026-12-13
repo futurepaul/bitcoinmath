@@ -24,16 +24,17 @@ Single control plane tracking all frontier research tracks, collaborator modules
 | :---: | --- | --- | --- | --- |
 | **P0** | **Track 13** | [`releases/palomar-queue/truncmul4-mc-8/`](releases/palomar-queue/truncmul4-mc-8/) | Confirmed genuinely new unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8`, 100% Lean 4 kernel with analytic Pfaffian proof | **PACKAGE-READY (Astra-APPROVED):** `lake build --wfail` exit 0, max file 4,841 L, `Challenge`/`Solution`/`Audit` + `comparator.json` + `formalization.yaml` — queued for Palomar after `mul-mc-all-n` merges |
 | **P0** | **Track 19** | [`releases/palomar-queue/polarized-mm-sharp-sqrt/`](releases/palomar-queue/polarized-mm-sharp-sqrt/) | Exact pointwise-sharp `c*(n, h, K) = n - ⌊√h⌋` across every field `K` (including `𝔽₂`), matching `D × D` block obstruction, direct `R_{𝔽₂}(MM_{n - ⌊√h⌋}) ≤ 2m` | **PACKAGE-READY (Astra-APPROVED):** `lake build --wfail` exit 0, max file 2,310 L, `Challenge`/`Solution`/`Audit` + `comparator.json` + `formalization.yaml` + `verify_track19.py` — queued for Palomar |
-| **P1** | **Track 18** | `releases/palomar-queue/elliptic-weil-unconditional/` | 100% unconditional elementary sharp Weil bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3`, and literal `secp256k1` (zero étale cohomology) | **IN PACKAGING (`pack/track18-elliptic-weil`):** splitting into two `<6,500`-line modules + checking literal NIST P-521 capstone via Ben's `P521UnconditionalECPP` |
+| **P1** | **Track 18** | `releases/palomar-queue/elliptic-weil-unconditional/` | 100% unconditional elementary sharp Weil bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3`, literal `secp256k1`, and literal `NIST P-521` (zero étale cohomology) | **IN ASTRA PACKAGING AUDIT (`pack/track18-elliptic-weil`):** split into two `<6,000`-line modules + literal NIST P-521 capstone via Ben Carman's ECPP (`8/8` theorems `Audit OK`) |
 
 ---
 
-## Stage 2 — Lean-Proved & Astra-Approved (14-for-14 Consecutive Sweep)
+## Stage 2 — Lean-Proved & Astra-Approved (15-for-15 Consecutive Sweep)
 
 All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/custom `axiom`/`native_decide`, strictly `[propext, Classical.choice, Quot.sound]`).
 
 | Track | File | Lines | Public Thms | Triage Bucket | Core Result |
 | --- | --- | ---: | ---: | --- | --- |
+| **Track 20** | [`Track20.lean`](rhofloor/RhoFloor/Frontier/Track20.lean) | 6,274 | 23 | **Fold / Upgrade (Paper B)** | Complete rectangular `X * Yᵀ` codim-`(b - m + 1)` surjectivity (strictly coupled included!) over every field `K`, exact `minAvoidCodim(2, b, K) = b`, sub-`b` witness `s(s+1)` (`6 < 7` at `(6, 7)`); exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q` over every `𝔽_q`; universal `𝔽_q` odd-`b` covers & asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers over `𝔽₂` (`b = 5 → 20`, full cube `[49, 51]`, `b = 7 → 82`, `b = 9 → 274`) |
 | **Track 19** | [`Track19.lean`](rhofloor/RhoFloor/Frontier/Track19.lean) | 3,604 | 21 | **Graduate (Flagship)** | Exact sharp polarized `MM_n` compression `c*(n, h, K) = n - ⌊√h⌋` over all fields `K` + `D²` obstruction; conditional cubic-wire `liminf t/n² ≥ 1/2` |
 | **Track 18** | [`Track18.lean`](rhofloor/RhoFloor/Frontier/Track18.lean) | 10,453 | 26 | **Graduate (Flagship)** | 100% unconditional sharp Weil additive exponential-sum bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves, `a = -3`, & literal `secp256k1` |
 | **Track 17** | [`Track17.lean`](rhofloor/RhoFloor/Frontier/Track17.lean) | 6,822 | 38 | **Fold (Papers A & B)** | Hybrid polarized `MM_n` past `n²/2` (superseded by Track 19); exact finite-field codim-1 `X * Yᵀ` classification (`minAvoidCodim(m,m,K) = 2`); odd-`b` hyperbolic covers `∈ [q^{2k}+2, 3·2^{2k-1}]` & exact `b = 3` (`6`, `13`) |
@@ -57,7 +58,6 @@ All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/c
 | Track | Lane | Status | Target |
 | --- | --- | --- | --- |
 | **Track 15** | Exact Small-`MC` | Active | Unrestricted `MC(det₃)` & `MC(TruncMul₅)` (exact bounds + Lean certificates) |
-| **Track 20** | Matrix / Sheet Covers | **In Astra Review #1** | Complete rectangular `X * Yᵀ` codim-`(b - m + 1)` surjectivity (including strictly coupled!) over every field `K`, exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q`, and asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers (`b = 5 → 20`, full cube `[49, 51]`) |
 | **Track 21** | Elliptic / Bitcoin | Active | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
 | *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 6/45 reps kernel-certified) |
 
@@ -69,7 +69,7 @@ All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/c
 2. **Formal Single-Module Composition of Track 12 + Track 19:** Link `Track12.stepA_deg3_program_erasure` (`Track12.lean`) and `Track19.track19_subspace_deg2_sharp_square_tensor_rank_le` (`Track19.lean`) on a shared `MCCircuit` type for the paper/Palomar package.
 3. **Full `E1` (`α ≠ 0`) Multi-Pole Bombieri–Stepanov Instance (Track 21):** Construct the concrete `n`-pole Lang–Artin–Schreier `MultiPoleBombieriRing` to make `HasLangSheafEllipticBound` (`E1`) 100% unconditional on `secp256k1` and P-521.
 4. **`G4` 4-Point Shift Exponential Sum (Elliptic Arc):** Discharging `G4` unconditionally would make Track 6's `73.8M` / `85.8M` non-generic `secp256k1` circuit lower bounds 100% unconditional inside Lean 4.
-5. **Strictly Coupled Rectangular `X * Yᵀ` (`2 ≤ m < b`, Track 20):** Determine exact `minAvoidCodim(m, b, K)` (is it `b - m + 2`, `b`, or intermediate?).
-6. **Odd-`b` Hyperbolic Zero-Fiber Covers for `b = 2k + 1 ≥ 5` (Track 20):** Close `cover(Q_5⁻¹(0)) ∈ [18, 24]` and asymptotic `cover(Q_{2k+1}⁻¹(0)) ∈ [2^{2k} + 2, 3 · 2^{2k - 1}]`.
+5. **Higher-Codimension Rectangular `X * Yᵀ` (`3 ≤ m < b`, Post-Track 20):** Track 20 closed `codim ≤ b - m + 1` unconditionally (including strictly coupled!) and exact `minAvoidCodim(2, b, K) = b`; remaining gap for `3 ≤ m < b` is `[b - m + 2, min(b, (b - m + 1)(b - m + 2))]`.
+6. **Exact Lower-Order Term in Odd-`b` Hyperbolic Covers (`b = 2k + 1 ≥ 5`, Post-Track 20):** Track 20 proved exact `q² + q` at `b = 3` over every `𝔽_q` and asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` over `𝔽₂` (`[18, 20]` at `b = 5`); closing `[18, 20]` at `b = 5` and determining `cover(Q_{2k+1}⁻¹(0)) - q^{2k}` for `b ≥ 5` remain open.
 7. **Beyond `1/2` in Degree-3 / Degree-4 `MM_n` Cubic-Wire Lower Bounds:** Any improvement past `liminf t/n² ≥ 1/2` must beat codimension-only erasure (`h = 2t` vs `h = n²` polarized annihilation).
 8. **NIST P-521 Non-Generic Circuit Floors (Track 6 Transfer):** Specialize Track 6's paired-sine / `c = 1/10` floors to literal P-521 (`THR ∘ THR ≥ 34`, `MAJ ∘ Poly₂ ≥ 1,223`, `SYM ∘ AND₂ ≥ 1.49M`) using Ben's P-521 modules.
