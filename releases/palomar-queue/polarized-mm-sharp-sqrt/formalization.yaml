@@ -1,0 +1,193 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "polarized-mm-sharp-sqrt"
+  description: >-
+    Exact pointwise-sharp polarized matrix-multiplication compression c*(n, h, K) = n - floor(sqrt(h))
+    over every field K (finite or infinite, any characteristic) via 1-D line-projection telescoping,
+    exact matching D x D block obstruction, exact h = n^2 annihilation threshold, and direct square
+    arbitrary-field and F_2 Boolean-circuit tensor-rank bounds R_{F_2}(MM_{n - floor(sqrt(h))}) <= 2m.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "math.RA"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "15A69"
+
+sources:
+  - title: "Asymptotic Spectra: Theory, Applications and Extensions"
+    authors:
+      - "Avi Wigderson"
+      - "Jeroen Zuiddam"
+    id: "https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf"
+    type: "book"
+    relationship: "adapts"
+    location: "Theorem 11.12 (p. 111), 2025"
+    note: >-
+      Classical Strassen rectangular compression achieves codim W < (n - p + 1)(d - k + 1) over
+      sufficiently large fields via duality / Zariski-open projections. Here rect_row_filtration_sharp
+      removes the large-field restriction completely, proving the exact threshold over every field K
+      (including F_2) via 1-D line-projection telescoping on pivot row spaces.
+  - title: "Matrix Multiplication and Compression Methods"
+    authors:
+      - "Josh Alman"
+      - "Bingkai Li"
+    id: "https://drops.dagstuhl.de/storage/00lipics/lipics-vol383-ccc2026/html/LIPIcs.CCC.2026.36/LIPIcs.CCC.2026.36.html"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. CCC 2026, Section 5.4"
+    note: >-
+      Contemporary matrix-compression context (Section 5.4) in bilinear complexity; our
+      rect_row_filtration_sharp and polarized_sharp_square_extraction establish exact arbitrary-field
+      (including F_2) pointwise-sharp compression and exact matching D x D block obstruction.
+  - title: "Relative Bilinear Complexity and Matrix Multiplication"
+    authors:
+      - "Volker Strassen"
+    id: "https://doi.org/10.1515/crll.1987.375-376.406"
+    type: "paper"
+    relationship: "background"
+    location: "J. Reine Angew. Math. 375/376 (1987), 406-443"
+    note: >-
+      Bilinear tensor-rank framework for matrix multiplication, rectangular-to-square cyclic-Kronecker
+      tensor powering (formalized in Compression.lean as mmTensorRank_cube_le_rect), and classical
+      large-field compression.
+  - title: "The Multiplicative Complexity of Boolean Functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. AAECC-6 (1989), LNCS 357, pp. 45-58"
+    note: >-
+      Foundations of the Boolean multiplicative-complexity circuit model (MCCircuit over F_2 with
+      free affine operations and unit-cost AND gates) bridged here via track19_subspace_deg2_sharp_square_tensor_rank_le.
+
+related_formalizations:
+  - id: "bitcoinmath@4eec2c6abc3506e2f0c543be247c6fb45bf0e026"
+    relationship: "adapts"
+    note: >-
+      Packaged directly from rhofloor/RhoFloor/Frontier/Track19.lean in the bitcoinmath repository
+      (commit 4eec2c6abc3506e2f0c543be247c6fb45bf0e026, synced in 7fb4b331512468ee3c869e6aec972d3bdee0a054)
+      into a standalone, Mathlib4-only Palomar package with independent Challenge/Solution/Audit interfaces.
+
+status:
+  scope: >-
+    All seven headline theorems are proved unconditionally in Lean 4.36.0 over Mathlib4 v4.36.0.
+    Pointwise extraction (c = n - floor(sqrt(h))) holds unconditionally for every n, h : Nat and
+    every field K (giving c = 1 at h = n^2 - 1 and c = 0 at h = n^2); linear-scale extraction
+    c >= floor(((den - num) * n) / (2 * den)) holds unconditionally for all n : Nat at every fixed
+    fractional gap num < den with den * h <= num * n^2. Conditional asymptotic circuit consequences
+    such as liminf t / n^2 >= 1/2 are outside the Lean theorem statements and depend on separate
+    cubic-wire erasure reductions and external tensor-rank lower bounds R_{F_2}(MM_N) >= N^{9/4}.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "PolarizedMMSharp.rect_row_filtration_sharp"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.polarized_sharp_square_extraction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.polarized_sharp_square_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.polarized_annihilation_threshold_exact_any_field"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.polarized_sharp_square_tensor_rank_lb_any_field"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.track19_subspace_deg2_sharp_square_tensor_rank_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "PolarizedMMSharp.track19_subspace_deg2_sharp_linear_scale"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, exposition, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, and comparator.json (Nanoda-ready)."
+      prompting_notes: >-
+        Mathematical exploration, 1-D line-projection telescoping refinement, Lean 4 proof engineering,
+        and standalone Palomar packaging directed by Paul Miller with AI assistance. Verified strictly
+        against the Lean 4.36.0 kernel (`lake build Challenge Solution Audit`,
+        `lake build --wfail PolarizedMMSharp Solution`, and `lake env lean -DwarningAsError=true Audit.lean`)
+        with zero sorry outside Challenge.lean, zero custom axioms, zero native_decide, and independent
+        exhaustive/constructive Python verification (`verify_track19.py`).
+
+fidelity:
+  divergences: >-
+    Faithful direct port of rhofloor/RhoFloor/Frontier/Track19.lean into three clean modules
+    (PolarizedMMSharp/Defs.lean, PolarizedMMSharp/Compression.lean, PolarizedMMSharp/CircuitBridge.lean)
+    exposing the exact 7 headline theorems through Solution.lean against the pure-Mathlib4
+    Challenge.lean statement interface.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean checks exact kernel equality of all 33 shared
+    definitions (including inductive constructors and structure projections) and all 7 headline
+    theorem types between Challenge and Solution, and verifies that every audited foundation lies
+    strictly in {propext, Classical.choice, Quot.sound}. External human peer review has not yet
+    been conducted.
+
+alignment:
+  namespace: "PolarizedMMSharp"
+  statements:
+    - source: "PROOF.md theorem index (rect_row_filtration_sharp)"
+      lean: "PolarizedMMSharp.rect_row_filtration_sharp"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (polarized_sharp_square_extraction)"
+      lean: "PolarizedMMSharp.polarized_sharp_square_extraction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (polarized_sharp_square_obstruction)"
+      lean: "PolarizedMMSharp.polarized_sharp_square_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (polarized_annihilation_threshold_exact_any_field)"
+      lean: "PolarizedMMSharp.polarized_annihilation_threshold_exact_any_field"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (polarized_sharp_square_tensor_rank_lb_any_field)"
+      lean: "PolarizedMMSharp.polarized_sharp_square_tensor_rank_lb_any_field"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (track19_subspace_deg2_sharp_square_tensor_rank_le)"
+      lean: "PolarizedMMSharp.track19_subspace_deg2_sharp_square_tensor_rank_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (track19_subspace_deg2_sharp_linear_scale)"
+      lean: "PolarizedMMSharp.track19_subspace_deg2_sharp_linear_scale"
+      module: "Solution"
+      status: "proved"
