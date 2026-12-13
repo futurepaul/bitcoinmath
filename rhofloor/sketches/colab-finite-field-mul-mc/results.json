@@ -1,0 +1,1482 @@
+{
+  "exp1": {
+    "polar_rank_law": [
+      {
+        "n": 2,
+        "poly_int": 7,
+        "poly_str": "x^2 + x + 1",
+        "nonzero_functionals": 3,
+        "min_polar_rank": 4,
+        "max_polar_rank": 4,
+        "all_eq_2n": true
+      },
+      {
+        "n": 3,
+        "poly_int": 11,
+        "poly_str": "x^3 + x + 1",
+        "nonzero_functionals": 7,
+        "min_polar_rank": 6,
+        "max_polar_rank": 6,
+        "all_eq_2n": true
+      },
+      {
+        "n": 4,
+        "poly_int": 19,
+        "poly_str": "x^4 + x + 1",
+        "nonzero_functionals": 15,
+        "min_polar_rank": 8,
+        "max_polar_rank": 8,
+        "all_eq_2n": true
+      },
+      {
+        "n": 5,
+        "poly_int": 37,
+        "poly_str": "x^5 + x^2 + 1",
+        "nonzero_functionals": 31,
+        "min_polar_rank": 10,
+        "max_polar_rank": 10,
+        "all_eq_2n": true
+      },
+      {
+        "n": 6,
+        "poly_int": 67,
+        "poly_str": "x^6 + x + 1",
+        "nonzero_functionals": 63,
+        "min_polar_rank": 12,
+        "max_polar_rank": 12,
+        "all_eq_2n": true
+      },
+      {
+        "n": 7,
+        "poly_int": 131,
+        "poly_str": "x^7 + x + 1",
+        "nonzero_functionals": 127,
+        "min_polar_rank": 14,
+        "max_polar_rank": 14,
+        "all_eq_2n": true
+      },
+      {
+        "n": 8,
+        "poly_int": 283,
+        "poly_str": "x^8 + x^4 + x^3 + x + 1 (AES)",
+        "nonzero_functionals": 255,
+        "min_polar_rank": 16,
+        "max_polar_rank": 16,
+        "all_eq_2n": true
+      }
+    ],
+    "all_irreducible_degree8_polys_verified": 30,
+    "codim_n_sub_1_audits": {
+      "GF(2^2)": {
+        "n": 2,
+        "codim": 1,
+        "subspaces_checked": 15,
+        "exhaustive": true,
+        "rk2_count_dist": {
+          "3": 15
+        },
+        "rk2_span_dim_dist": {
+          "2": 15
+        },
+        "full_span_count": 15
+      },
+      "GF(2^3)": {
+        "n": 3,
+        "codim": 2,
+        "subspaces_checked": 651,
+        "exhaustive": true,
+        "rk2_count_dist": {
+          "7": 63,
+          "3": 588
+        },
+        "rk2_span_dim_dist": {
+          "3": 651
+        },
+        "full_span_count": 651
+      },
+      "GF(2^4)": {
+        "n": 4,
+        "codim": 3,
+        "subspaces_checked": 2002,
+        "exhaustive": false,
+        "rk2_count_dist": {
+          "15": 4,
+          "3": 769,
+          "1": 1229
+        },
+        "rk2_span_dim_dist": {
+          "4": 4,
+          "3": 658,
+          "1": 1229,
+          "2": 111
+        },
+        "full_span_count": 4
+      }
+    },
+    "gf2_3_hyperplane_deg2_audit": {
+      "rk2_5x5_count": 156,
+      "hyperplanes_checked": 63,
+      "solvable_in_4_deg2_ands": 0
+    },
+    "unrestricted_2n_obstruction_table": [
+      {
+        "n": 3,
+        "S_all_size": 6,
+        "max_U_all_nonzero": 3,
+        "proves_unrestricted_ge_2n": true,
+        "method": "Frobenius-distinctness (P0..P3)"
+      },
+      {
+        "n": 4,
+        "S_all_size": 10,
+        "max_U_all_nonzero": 7,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 5,
+        "S_all_size": 15,
+        "max_U_all_nonzero": 7,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 6,
+        "S_all_size": 21,
+        "max_U_all_nonzero": 15,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 7,
+        "S_all_size": 28,
+        "max_U_all_nonzero": 15,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 8,
+        "S_all_size": 36,
+        "max_U_all_nonzero": 31,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 9,
+        "S_all_size": 45,
+        "max_U_all_nonzero": 31,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 10,
+        "S_all_size": 55,
+        "max_U_all_nonzero": 63,
+        "proves_unrestricted_ge_2n": false,
+        "method": "threshold exceeded (2n-1 applies)"
+      },
+      {
+        "n": 11,
+        "S_all_size": 66,
+        "max_U_all_nonzero": 63,
+        "proves_unrestricted_ge_2n": true,
+        "method": "S_all counting > 2^floor((n+2)/2)-1"
+      },
+      {
+        "n": 12,
+        "S_all_size": 78,
+        "max_U_all_nonzero": 127,
+        "proves_unrestricted_ge_2n": false,
+        "method": "threshold exceeded (2n-1 applies)"
+      }
+    ],
+    "explicit_circuits": {
+      "GF(2^2)": {
+        "n": 2,
+        "poly_int": 7,
+        "and_gates": 3,
+        "depth": 1,
+        "gates_ab_masks": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ]
+        ],
+        "output_gate_masks": [
+          3,
+          5
+        ],
+        "exhaustive_pairs_checked": 16
+      },
+      "GF(2^3)": {
+        "n": 3,
+        "poly_int": 11,
+        "and_gates": 6,
+        "depth": 1,
+        "gates_ab_masks": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            6,
+            6
+          ]
+        ],
+        "output_gate_masks": [
+          39,
+          41,
+          19
+        ],
+        "exhaustive_pairs_checked": 64
+      },
+      "GF(2^4)": {
+        "n": 4,
+        "poly_int": 19,
+        "and_gates": 9,
+        "depth": 1,
+        "gates_ab_masks": [
+          [
+            1,
+            1
+          ],
+          [
+            2,
+            2
+          ],
+          [
+            3,
+            3
+          ],
+          [
+            4,
+            4
+          ],
+          [
+            8,
+            8
+          ],
+          [
+            12,
+            12
+          ],
+          [
+            5,
+            5
+          ],
+          [
+            10,
+            10
+          ],
+          [
+            15,
+            15
+          ]
+        ],
+        "output_gate_masks": [
+          155,
+          165,
+          99,
+          495
+        ],
+        "exhaustive_pairs_checked": 256
+      },
+      "AES_GF(2^8)": {
+        "n": 8,
+        "poly_int": 283,
+        "and_gates": 24,
+        "depth": 1,
+        "w_elem": 188,
+        "tower_basis": [
+          1,
+          188,
+          2,
+          99,
+          4,
+          198,
+          8,
+          151
+        ],
+        "gates_ab_masks": [
+          [
+            49,
+            49
+          ],
+          [
+            240,
+            240
+          ],
+          [
+            193,
+            193
+          ],
+          [
+            239,
+            239
+          ],
+          [
+            80,
+            80
+          ],
+          [
+            191,
+            191
+          ],
+          [
+            13,
+            13
+          ],
+          [
+            230,
+            230
+          ],
+          [
+            235,
+            235
+          ],
+          [
+            43,
+            43
+          ],
+          [
+            166,
+            166
+          ],
+          [
+            141,
+            141
+          ],
+          [
+            248,
+            248
+          ],
+          [
+            224,
+            224
+          ],
+          [
+            24,
+            24
+          ],
+          [
+            65,
+            65
+          ],
+          [
+            252,
+            252
+          ],
+          [
+            189,
+            189
+          ],
+          [
+            62,
+            62
+          ],
+          [
+            184,
+            184
+          ],
+          [
+            134,
+            134
+          ],
+          [
+            127,
+            127
+          ],
+          [
+            68,
+            68
+          ],
+          [
+            59,
+            59
+          ]
+        ],
+        "output_gate_masks": [
+          22406,
+          1007664,
+          14254134,
+          10677061,
+          995565,
+          12806656,
+          1739779,
+          10670427
+        ],
+        "exhaustive_pairs_checked": 65536
+      }
+    }
+  },
+  "exp2": {
+    "asymptotic_thresholds": {
+      "plotkin_ratio": 2.0,
+      "griesmer_ratio": 3.0,
+      "elias_bassalygo_delta": 0.30435335,
+      "elias_bassalygo_ratio": 3.28565467,
+      "lean_eb_certified_ratio": "82/25 = 3.2800",
+      "mrrw1_delta": 0.2834767,
+      "mrrw1_ratio": 3.5276268,
+      "lean_mrrw1_certified_ratio": "1761/500 = 3.5220",
+      "gv_existence_delta": 0.2270922,
+      "gv_existence_ratio": 4.40349788
+    },
+    "exact_radial_delsarte_witnesses": {
+      "GF(2^7)": {
+        "n": 7,
+        "code_m": 18,
+        "code_d": 8,
+        "use_parity_ext": true,
+        "mc_deg2_lower_bound": 18,
+        "t": 1,
+        "r": [
+          4,
+          1
+        ],
+        "max_r_bits": 3,
+        "lhs_over_rhs_approx": 1.256198
+      },
+      "AES_GF(2^8)": {
+        "n": 8,
+        "code_m": 19,
+        "code_d": 8,
+        "use_parity_ext": false,
+        "mc_deg2_lower_bound": 20,
+        "t": 1,
+        "r": [
+          4,
+          1
+        ],
+        "max_r_bits": 3,
+        "lhs_over_rhs_approx": 1.42155
+      },
+      "GF(2^16)": {
+        "n": 16,
+        "code_m": 44,
+        "code_d": 16,
+        "use_parity_ext": false,
+        "mc_deg2_lower_bound": 45,
+        "t": 3,
+        "r": [
+          4089,
+          1311,
+          335,
+          50
+        ],
+        "max_r_bits": 12,
+        "lhs_over_rhs_approx": 1.29525
+      },
+      "GCM_GF(2^128)": {
+        "n": 128,
+        "code_m": 424,
+        "code_d": 128,
+        "use_parity_ext": false,
+        "mc_deg2_lower_bound": 425,
+        "t": 23,
+        "r": [
+          68791321563231,
+          27462862080229,
+          10827011803503,
+          4212687551664,
+          1616620692348,
+          611412803837,
+          227709466649,
+          83434754960,
+          30045491229,
+          10620910825,
+          3680443126,
+          1248252750,
+          413573603,
+          133558858,
+          41924446,
+          12748035,
+          3738345,
+          1051025,
+          280969,
+          70544,
+          16303,
+          3338,
+          553,
+          50
+        ],
+        "max_r_bits": 46,
+        "lhs_over_rhs_approx": 1.210128
+      },
+      "NIST_B233": {
+        "n": 233,
+        "code_m": 790,
+        "code_d": 234,
+        "use_parity_ext": true,
+        "mc_deg2_lower_bound": 790,
+        "t": 41,
+        "r": [
+          14616598044016690331648,
+          5963502857724790571008,
+          2417639235420442066944,
+          973753093455943565312,
+          389585184684493701120,
+          154802326244346757120,
+          61079466697028378624,
+          23926137100987228160,
+          9302971684194715648,
+          3589629117830076928,
+          1374224196203984384,
+          521844251416441984,
+          196511454127086592,
+          73363375952241504,
+          27144865206841112,
+          9951216812610638,
+          3613246498156366,
+          1298951730177180,
+          462157926088953,
+          162668244113098,
+          56614293043445,
+          19473172048356,
+          6615890620521,
+          2218749160653,
+          733994072312,
+          239331914504,
+          76850609756,
+          24276926125,
+          7535886815,
+          2295518299,
+          685075114,
+          199928029,
+          56920588,
+          15763502,
+          4230454,
+          1094689,
+          271219,
+          63673,
+          13928,
+          2752,
+          458,
+          50
+        ],
+        "max_r_bits": 74,
+        "lhs_over_rhs_approx": 1.151752
+      },
+      "NIST_B283": {
+        "n": 283,
+        "code_m": 964,
+        "code_d": 284,
+        "use_parity_ext": true,
+        "mc_deg2_lower_bound": 964,
+        "t": 50,
+        "r": [
+          261112389062805530544701440,
+          107401984495976641072201728,
+          43951822620882089189310464,
+          17892768067458068153106432,
+          7245506828332690250399744,
+          2918120717121465792593920,
+          1168776924940559626272768,
+          465481470585595370668032,
+          184315463924874364321792,
+          72552689780762762805248,
+          28386951852859571830784,
+          11038137716544758611968,
+          4265008693371968421888,
+          1637280455379015696384,
+          624358039752635973632,
+          236470188295120289792,
+          88934762713234571264,
+          33207411751476957184,
+          12307723157558552576,
+          4526943564182333440,
+          1652024917685065984,
+          598005474752116736,
+          214662609511116512,
+          76391999211999344,
+          26943134759272916,
+          9414898095866786,
+          3258348463957944,
+          1116421487888256,
+          378553619403549,
+          126969189174806,
+          42104163420507,
+          13796512641780,
+          4464440905530,
+          1425685099919,
+          448960143661,
+          139297910014,
+          42540786539,
+          12773084301,
+          3765627343,
+          1088291820,
+          307747882,
+          84951957,
+          22824741,
+          5946222,
+          1494370,
+          359684,
+          82018,
+          17403,
+          3321,
+          526,
+          50
+        ],
+        "max_r_bits": 88,
+        "lhs_over_rhs_approx": 1.1057
+      }
+    },
+    "shortened_golay_20_8_8": {
+      "params": [
+        20,
+        8,
+        8
+      ],
+      "generator_rows_int": [
+        1048065,
+        756482,
+        464644,
+        929032,
+        809744,
+        571168,
+        94016,
+        187776
+      ],
+      "weight_distribution_nonzero": {
+        "12": 120,
+        "8": 130,
+        "16": 5
+      },
+      "min_distance": 8
+    },
+    "master_coding_table": [
+      {
+        "n": 1,
+        "unrestricted_2n_sub_1": 1,
+        "unrestricted_best": 1,
+        "griesmer_deg2": 1,
+        "finite_eb_deg2": 1,
+        "certified_deg2_floor": 1,
+        "certified_deg2_ratio": 1.0
+      },
+      {
+        "n": 2,
+        "unrestricted_2n_sub_1": 3,
+        "unrestricted_best": 3,
+        "griesmer_deg2": 3,
+        "finite_eb_deg2": 3,
+        "certified_deg2_floor": 3,
+        "certified_deg2_ratio": 1.5
+      },
+      {
+        "n": 3,
+        "unrestricted_2n_sub_1": 5,
+        "unrestricted_best": 6,
+        "griesmer_deg2": 6,
+        "finite_eb_deg2": 5,
+        "certified_deg2_floor": 6,
+        "certified_deg2_ratio": 2.0
+      },
+      {
+        "n": 4,
+        "unrestricted_2n_sub_1": 7,
+        "unrestricted_best": 8,
+        "griesmer_deg2": 8,
+        "finite_eb_deg2": 7,
+        "certified_deg2_floor": 8,
+        "certified_deg2_ratio": 2.0
+      },
+      {
+        "n": 5,
+        "unrestricted_2n_sub_1": 9,
+        "unrestricted_best": 10,
+        "griesmer_deg2": 12,
+        "finite_eb_deg2": 9,
+        "certified_deg2_floor": 12,
+        "certified_deg2_ratio": 2.4
+      },
+      {
+        "n": 6,
+        "unrestricted_2n_sub_1": 11,
+        "unrestricted_best": 12,
+        "griesmer_deg2": 14,
+        "finite_eb_deg2": 11,
+        "certified_deg2_floor": 14,
+        "certified_deg2_ratio": 2.3333
+      },
+      {
+        "n": 7,
+        "unrestricted_2n_sub_1": 13,
+        "unrestricted_best": 14,
+        "griesmer_deg2": 17,
+        "finite_eb_deg2": 13,
+        "certified_deg2_floor": 18,
+        "certified_deg2_ratio": 2.5714
+      },
+      {
+        "n": 8,
+        "unrestricted_2n_sub_1": 15,
+        "unrestricted_best": 16,
+        "griesmer_deg2": 19,
+        "finite_eb_deg2": 15,
+        "certified_deg2_floor": 20,
+        "certified_deg2_ratio": 2.5
+      },
+      {
+        "n": 9,
+        "unrestricted_2n_sub_1": 17,
+        "unrestricted_best": 18,
+        "griesmer_deg2": 24,
+        "finite_eb_deg2": 17,
+        "certified_deg2_floor": 24,
+        "certified_deg2_ratio": 2.6667
+      },
+      {
+        "n": 10,
+        "unrestricted_2n_sub_1": 19,
+        "unrestricted_best": 19,
+        "griesmer_deg2": 26,
+        "finite_eb_deg2": 19,
+        "certified_deg2_floor": 26,
+        "certified_deg2_ratio": 2.6
+      },
+      {
+        "n": 12,
+        "unrestricted_2n_sub_1": 23,
+        "unrestricted_best": 23,
+        "griesmer_deg2": 31,
+        "finite_eb_deg2": 25,
+        "certified_deg2_floor": 31,
+        "certified_deg2_ratio": 2.5833
+      },
+      {
+        "n": 16,
+        "unrestricted_2n_sub_1": 31,
+        "unrestricted_best": 31,
+        "griesmer_deg2": 42,
+        "finite_eb_deg2": 36,
+        "certified_deg2_floor": 45,
+        "certified_deg2_ratio": 2.8125
+      },
+      {
+        "n": 32,
+        "unrestricted_2n_sub_1": 63,
+        "unrestricted_best": 63,
+        "griesmer_deg2": 89,
+        "finite_eb_deg2": 87,
+        "certified_deg2_floor": 89,
+        "certified_deg2_ratio": 2.7812
+      },
+      {
+        "n": 64,
+        "unrestricted_2n_sub_1": 127,
+        "unrestricted_best": 127,
+        "griesmer_deg2": 184,
+        "finite_eb_deg2": 187,
+        "certified_deg2_floor": 187,
+        "certified_deg2_ratio": 2.9219
+      },
+      {
+        "n": 128,
+        "unrestricted_2n_sub_1": 255,
+        "unrestricted_best": 255,
+        "griesmer_deg2": 375,
+        "finite_eb_deg2": 396,
+        "certified_deg2_floor": 425,
+        "certified_deg2_ratio": 3.3203
+      },
+      {
+        "n": 233,
+        "unrestricted_2n_sub_1": 465,
+        "unrestricted_best": 465,
+        "griesmer_deg2": 693,
+        "finite_eb_deg2": 738,
+        "certified_deg2_floor": 790,
+        "certified_deg2_ratio": 3.3906
+      },
+      {
+        "n": 283,
+        "unrestricted_2n_sub_1": 565,
+        "unrestricted_best": 565,
+        "griesmer_deg2": 843,
+        "finite_eb_deg2": 900,
+        "certified_deg2_floor": 964,
+        "certified_deg2_ratio": 3.4064
+      }
+    ]
+  },
+  "exp3": {
+    "finite_depth2_windows": [
+      {
+        "field": "GF(2^3)",
+        "n": 3,
+        "m": 5,
+        "m_over_n": 1.6667,
+        "jump_threshold_ceil_5n_2_sub_2": 6,
+        "below_jump_threshold": true,
+        "m1_range": [
+          1,
+          3
+        ],
+        "m2_range": [
+          2,
+          4
+        ],
+        "feasible_count": 3
+      },
+      {
+        "field": "GF(2^3)",
+        "n": 3,
+        "m": 6,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 6,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          6
+        ],
+        "m2_range": [
+          0,
+          6
+        ],
+        "feasible_count": 7
+      },
+      {
+        "field": "GF(2^3)",
+        "n": 3,
+        "m": 7,
+        "m_over_n": 2.3333,
+        "jump_threshold_ceil_5n_2_sub_2": 6,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          7
+        ],
+        "m2_range": [
+          0,
+          7
+        ],
+        "feasible_count": 8
+      },
+      {
+        "field": "GF(2^4)",
+        "n": 4,
+        "m": 7,
+        "m_over_n": 1.75,
+        "jump_threshold_ceil_5n_2_sub_2": 8,
+        "below_jump_threshold": true,
+        "m1_range": [
+          2,
+          4
+        ],
+        "m2_range": [
+          3,
+          5
+        ],
+        "feasible_count": 3
+      },
+      {
+        "field": "GF(2^4)",
+        "n": 4,
+        "m": 8,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 8,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          8
+        ],
+        "m2_range": [
+          0,
+          8
+        ],
+        "feasible_count": 9
+      },
+      {
+        "field": "GF(2^4)",
+        "n": 4,
+        "m": 9,
+        "m_over_n": 2.25,
+        "jump_threshold_ceil_5n_2_sub_2": 8,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          9
+        ],
+        "m2_range": [
+          0,
+          9
+        ],
+        "feasible_count": 10
+      },
+      {
+        "field": "GF(2^4)",
+        "n": 4,
+        "m": 10,
+        "m_over_n": 2.5,
+        "jump_threshold_ceil_5n_2_sub_2": 8,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          10
+        ],
+        "m2_range": [
+          0,
+          10
+        ],
+        "feasible_count": 11
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 16,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": true,
+        "m1_range": [
+          4,
+          9
+        ],
+        "m2_range": [
+          7,
+          12
+        ],
+        "feasible_count": 6
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 17,
+        "m_over_n": 2.125,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": true,
+        "m1_range": [
+          4,
+          10
+        ],
+        "m2_range": [
+          7,
+          13
+        ],
+        "feasible_count": 7
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 18,
+        "m_over_n": 2.25,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": false,
+        "m1_range": [
+          2,
+          12
+        ],
+        "m2_range": [
+          6,
+          16
+        ],
+        "feasible_count": 11
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 19,
+        "m_over_n": 2.375,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          19
+        ],
+        "m2_range": [
+          0,
+          19
+        ],
+        "feasible_count": 20
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 20,
+        "m_over_n": 2.5,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          20
+        ],
+        "m2_range": [
+          0,
+          20
+        ],
+        "feasible_count": 21
+      },
+      {
+        "field": "AES GF(2^8)",
+        "n": 8,
+        "m": 24,
+        "m_over_n": 3.0,
+        "jump_threshold_ceil_5n_2_sub_2": 18,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          24
+        ],
+        "m2_range": [
+          0,
+          24
+        ],
+        "feasible_count": 25
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 255,
+        "m_over_n": 1.9922,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": true,
+        "m1_range": [
+          126,
+          128
+        ],
+        "m2_range": [
+          127,
+          129
+        ],
+        "feasible_count": 3
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 256,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": true,
+        "m1_range": [
+          124,
+          129
+        ],
+        "m2_range": [
+          127,
+          132
+        ],
+        "feasible_count": 6
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 260,
+        "m_over_n": 2.0312,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": true,
+        "m1_range": [
+          120,
+          133
+        ],
+        "m2_range": [
+          127,
+          140
+        ],
+        "feasible_count": 14
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 280,
+        "m_over_n": 2.1875,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": true,
+        "m1_range": [
+          98,
+          153
+        ],
+        "m2_range": [
+          127,
+          182
+        ],
+        "feasible_count": 56
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 317,
+        "m_over_n": 2.4766,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": true,
+        "m1_range": [
+          64,
+          190
+        ],
+        "m2_range": [
+          127,
+          253
+        ],
+        "feasible_count": 127
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 318,
+        "m_over_n": 2.4844,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": false,
+        "m1_range": [
+          62,
+          192
+        ],
+        "m2_range": [
+          126,
+          256
+        ],
+        "feasible_count": 131
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 350,
+        "m_over_n": 2.7344,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": false,
+        "m1_range": [
+          28,
+          225
+        ],
+        "m2_range": [
+          125,
+          322
+        ],
+        "feasible_count": 198
+      },
+      {
+        "field": "GCM GF(2^128)",
+        "n": 128,
+        "m": 375,
+        "m_over_n": 2.9297,
+        "jump_threshold_ceil_5n_2_sub_2": 318,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          375
+        ],
+        "m2_range": [
+          0,
+          375
+        ],
+        "feasible_count": 376
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 465,
+        "m_over_n": 1.9957,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": true,
+        "m1_range": [
+          231,
+          233
+        ],
+        "m2_range": [
+          232,
+          234
+        ],
+        "feasible_count": 3
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 466,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": true,
+        "m1_range": [
+          229,
+          234
+        ],
+        "m2_range": [
+          232,
+          237
+        ],
+        "feasible_count": 6
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 480,
+        "m_over_n": 2.0601,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": true,
+        "m1_range": [
+          215,
+          248
+        ],
+        "m2_range": [
+          232,
+          265
+        ],
+        "feasible_count": 34
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 580,
+        "m_over_n": 2.4893,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": true,
+        "m1_range": [
+          113,
+          348
+        ],
+        "m2_range": [
+          232,
+          467
+        ],
+        "feasible_count": 236
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 581,
+        "m_over_n": 2.4936,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": false,
+        "m1_range": [
+          111,
+          350
+        ],
+        "m2_range": [
+          231,
+          470
+        ],
+        "feasible_count": 240
+      },
+      {
+        "field": "NIST B-233",
+        "n": 233,
+        "m": 693,
+        "m_over_n": 2.9742,
+        "jump_threshold_ceil_5n_2_sub_2": 581,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          693
+        ],
+        "m2_range": [
+          0,
+          693
+        ],
+        "feasible_count": 694
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 565,
+        "m_over_n": 1.9965,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": true,
+        "m1_range": [
+          281,
+          283
+        ],
+        "m2_range": [
+          282,
+          284
+        ],
+        "feasible_count": 3
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 566,
+        "m_over_n": 2.0,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": true,
+        "m1_range": [
+          279,
+          284
+        ],
+        "m2_range": [
+          282,
+          287
+        ],
+        "feasible_count": 6
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 600,
+        "m_over_n": 2.1201,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": true,
+        "m1_range": [
+          243,
+          318
+        ],
+        "m2_range": [
+          282,
+          357
+        ],
+        "feasible_count": 76
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 705,
+        "m_over_n": 2.4912,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": true,
+        "m1_range": [
+          139,
+          423
+        ],
+        "m2_range": [
+          282,
+          566
+        ],
+        "feasible_count": 285
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 706,
+        "m_over_n": 2.4947,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": false,
+        "m1_range": [
+          139,
+          425
+        ],
+        "m2_range": [
+          281,
+          567
+        ],
+        "feasible_count": 287
+      },
+      {
+        "field": "NIST B-283",
+        "n": 283,
+        "m": 843,
+        "m_over_n": 2.9788,
+        "jump_threshold_ceil_5n_2_sub_2": 706,
+        "below_jump_threshold": false,
+        "m1_range": [
+          0,
+          843
+        ],
+        "m2_range": [
+          0,
+          843
+        ],
+        "feasible_count": 844
+      }
+    ],
+    "asymptotic_depth2_curve": [
+      {
+        "eps": 0.0,
+        "m_over_n": 2.0,
+        "m1_lb_griesmer": 1.0,
+        "m1_lb_hamming": 1.0,
+        "m1_ub_griesmer": 1.0,
+        "sharp_2n_boundary_at_n_n": true
+      },
+      {
+        "eps": 0.01,
+        "m_over_n": 2.01,
+        "m1_lb_griesmer": 0.99,
+        "m1_lb_hamming": 0.99786,
+        "m1_ub_griesmer": 1.01,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.05,
+        "m_over_n": 2.05,
+        "m1_lb_griesmer": 0.95,
+        "m1_lb_hamming": 0.98477,
+        "m1_ub_griesmer": 1.05,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.1,
+        "m_over_n": 2.1,
+        "m1_lb_griesmer": 0.9,
+        "m1_lb_hamming": 0.96269,
+        "m1_ub_griesmer": 1.1,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.2,
+        "m_over_n": 2.2,
+        "m1_lb_griesmer": 0.8,
+        "m1_lb_hamming": 0.90413,
+        "m1_ub_griesmer": 1.2,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.3,
+        "m_over_n": 2.3,
+        "m1_lb_griesmer": 0.7,
+        "m1_lb_hamming": 0.82868,
+        "m1_ub_griesmer": 1.3,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.49,
+        "m_over_n": 2.49,
+        "m1_lb_griesmer": 0.51,
+        "m1_lb_hamming": 0.64223,
+        "m1_ub_griesmer": 1.49,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.5,
+        "m_over_n": 2.5,
+        "m1_lb_griesmer": 0.5,
+        "m1_lb_hamming": 0.63089,
+        "m1_ub_griesmer": 1.5,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 0.75,
+        "m_over_n": 2.75,
+        "m1_lb_griesmer": 0.25,
+        "m1_lb_hamming": 0.29922,
+        "m1_ub_griesmer": 1.5,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 1.0,
+        "m_over_n": 3.0,
+        "m1_lb_griesmer": 0.0,
+        "m1_lb_hamming": 0.0,
+        "m1_ub_griesmer": 3.0,
+        "sharp_2n_boundary_at_n_n": false
+      },
+      {
+        "eps": 1.5,
+        "m_over_n": 3.5,
+        "m1_lb_griesmer": 0.0,
+        "m1_lb_hamming": 0.0,
+        "m1_ub_griesmer": 3.5,
+        "sharp_2n_boundary_at_n_n": false
+      }
+    ]
+  }
+}

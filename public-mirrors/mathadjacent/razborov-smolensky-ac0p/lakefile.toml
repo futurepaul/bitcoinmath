@@ -1,0 +1,26 @@
+name = "razborov_smolensky_ac0p"
+version = "0.1.0"
+defaultTargets = ["RazborovSmolenskyAC0p", "Solution"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "RazborovSmolenskyAC0p"
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Audit"
+needs = ["+Challenge:olean"]

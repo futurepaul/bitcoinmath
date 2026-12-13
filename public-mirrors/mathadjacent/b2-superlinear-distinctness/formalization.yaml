@@ -1,0 +1,211 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "b2-superlinear-distinctness"
+  description: >-
+    Standalone Lean 4 formalization of unconditional superlinear circuit-size lower bounds
+    Omega(n (log n)^sigma) (beating every linear constant c * n) against unrestricted general
+    Boolean circuits over the full 16-gate binary basis B_2 (arbitrary fan-out, arbitrary depth,
+    free constants) for explicit executable single-output and batch Element Distinctness families
+    (elementDistinctness, all-input-lengths paddedDistinctness, batchElementDistinctness, and
+    batchElementDistinctnessAnd), together with explicit <= 4 n^2 full-B_2 circuit upper bounds
+    and non-constancy. Compiles unrestricted single-output B2Circuit N 1 into trivalent tensor
+    networks with exact vertex count 4 * C.size + 2 * N + 6 (reducing t-output batch circuits via
+    t AND gates) and instantiates OpenAI's vendored Apache-2.0
+    OAI.LinearAlgebra.MatrixExponent.BatchDescent.manyList_full over ZMod 2.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+  msc2020:
+    - "68Q06"
+    - "68Q17"
+
+sources:
+  - title: "openai/math: MatrixExponent BatchDescent (Many-List Element Distinctness Hardness over Finite Fields)"
+    authors:
+      - "OpenAI"
+    id: "https://github.com/openai/math/tree/0a7d702ba75db81ba09de7600adeefcd637588c1/lean/OAI/LinearAlgebra/MatrixExponent"
+    type: "software"
+    location: "OAI.LinearAlgebra.MatrixExponent.BatchDescent.manyList_full (commit 0a7d702ba75db81ba09de7600adeefcd637588c1)"
+    relationship: "adapts"
+    license: "Apache-2.0"
+    note: >-
+      Vendored unmodified (309 files, Apache-2.0) under OAI/. Adapted and extended here by
+      compiling unrestricted single-output full-16-gate B_2 Boolean circuits into trivalent F_2
+      tensor networks with exact vertex count 4 * C.size + 2 * N + 6 (reducing t-output batch
+      circuits via t AND gates) and deriving unconditional all-lengths superlinear
+      Omega(n (log n)^sigma) general Boolean circuit lower bounds, batch full-B_2 lower bounds,
+      explicit <= 4 n^2 B_2 circuit upper bounds, and non-constancy.
+  - title: "An Explicit 4n-O(log(n)) Size Lower Bound against General Boolean Circuits"
+    authors:
+      - "Om Swostik Mishra"
+      - "Rahul Santhanam"
+    id: "ECCC:TR26-260"
+    type: "paper"
+    location: "ECCC TR26-260 rev. 1 (November 3, 2026)"
+    relationship: "background"
+    note: >-
+      Prior explicit full-B_2 linear-size lower-bound record (4n - O(log n)) via affine-disperser
+      gate elimination, strictly surpassed asymptotically by the superlinear Omega(n (log n)^sigma)
+      and universal c * n < C.size bounds formalized in this package.
+
+related_formalizations:
+  - id: "https://github.com/openai/math@0a7d702ba75db81ba09de7600adeefcd637588c1"
+    relationship: "builds-on"
+    note: >-
+      Vendors unmodified (Apache-2.0) the 309-file minimal transitive dependency cone of
+      OAI.LinearAlgebra.MatrixExponent.BatchDescent.Hard (including manyList_full and
+      OAI.LinearAlgebra.MatrixExponent.Diagram.net in module Diagram.Present) from openai/math
+      commit 0a7d702ba75db81ba09de7600adeefcd637588c1.
+  - id: "https://github.com/danielweis/list-distinctness-circuits"
+    relationship: "independent"
+    note: >-
+      Earlier independent Lean 4 derivation of superlinear Boolean circuit lower bounds for
+      list distinctness from openai/math.
+  - id: "https://github.com/rille111/matmul-9-4-listdistinct"
+    relationship: "independent"
+    note: >-
+      Earlier independent Lean 4 derivation of superlinear circuit lower bounds for list
+      distinctness from openai/math.
+
+automation:
+  methods:
+    - method: "agent"
+      framework: "Antigravity + Codex"
+      tool_setup: >-
+        Lean 4 (v4.34.1) and Mathlib4 (d13f23b723b8a846827a245b89c10fc7d3f11612) with lake build
+        --wfail, direct `lake env lean -DwarningAsError=true Audit.lean` kernel Expr/axiom
+        verification, and `lake env leanchecker --fresh Solution`.
+  notes: >-
+    Authored by Paul Miller with AI assistance on top of the unmodified Apache-2.0 OAI/
+    dependency cone from openai/math.
+
+status:
+  scope: >-
+    Unconditionally proves in Lean 4 (zero sorry outside Challenge.lean, zero custom axioms,
+    zero native_decide, all foundations strictly in {propext, Classical.choice, Quot.sound}):
+    (1) linear-size compilation of any unrestricted single-output full-16-gate B_2 Boolean
+    circuit (arbitrary fan-out, arbitrary depth, free Boolean constants) to a trivalent tensor
+    network with exact vertex count 4 * C.size + 2 * N + 6 over any field F, yielding
+    Realizes F w t (4 * C.size + 3 * t * listBits w + 6) whenever C computes
+    batchElementDistinctnessAnd w t; (2) superlinear Omega(N w^sigma) lower bounds for
+    single-output elementDistinctness w, conjunction batchElementDistinctnessAnd w t, and
+    t-output batchElementDistinctness w t (via t AND gates) for all 1 <= t <= 2^(w^(1+sigma));
+    (3) all-lengths superlinear n * (Real.log n)^sigma <= C.size and universal linear-barrier
+    breaking c * n < C.size for paddedDistinctness n; and (4) explicit <= 4 n^2 full-B_2 circuit
+    upper bounds (directly witnessing non-vacuity of Theorems 1-3) and non-constancy for all
+    n >= 4 (batch circuit witnesses for Theorems 4-5 follow directly by parallel juxtaposition /
+    conjOutputs and are not separately exported in Challenge.lean). Upstream BatchDescent.manyList_full provides an existential eta > 0 for sufficiently
+    large widths; Theorems 1, 4, 5 derive sigma = eta / 2 and a width threshold W_0, Theorem 2
+    derives sigma = eta / 4 and a length threshold N_0, and Theorem 3 yields a c-dependent
+    threshold N_0(c). No concrete numerical exponent, concrete numerical threshold, or formal
+    Turing-machine runtime bound is formalized inside Lean (executable definitions without
+    explicit Classical.choose extraction and membership in SIZE(4 n^2) are formalized;
+    Mathlib's finite-function DecidableEq machinery transitively uses Classical.choice).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "B2SuperlinearDistinctness.elementDistinctness_b2_size_superlinear"
+      file: "B2SuperlinearDistinctness/SuperlinearBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.paddedDistinctness_b2_size_superlinear_all_n"
+      file: "B2SuperlinearDistinctness/SuperlinearBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.paddedDistinctness_b2_size_beats_every_linear_constant"
+      file: "B2SuperlinearDistinctness/SuperlinearBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.batchElementDistinctnessAnd_b2_size_superlinear"
+      file: "B2SuperlinearDistinctness/SuperlinearBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.batchElementDistinctness_b2_size_superlinear"
+      file: "B2SuperlinearDistinctness/SuperlinearBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.elementDistinctness_b2_size_upper_bound"
+      file: "B2SuperlinearDistinctness/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.paddedDistinctness_b2_size_upper_bound"
+      file: "B2SuperlinearDistinctness/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2SuperlinearDistinctness.paddedDistinctness_nonconstant"
+      file: "B2SuperlinearDistinctness/UpperBound.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+fidelity:
+  divergences: >-
+    Vendors OpenAI's OAI.LinearAlgebra.MatrixExponent.BatchDescent.Hard cone unmodified and adds
+    a pure-Mathlib4 unrestricted full-B_2 circuit interface (Challenge.lean), a linear-size
+    single-output B2Circuit -> trivalent Diagram/Net compiler (4 * C.size + 2 * N + 6 vertices,
+    with t-output circuits reduced via t AND gates), all-lengths padding (paddedDistinctness),
+    batch full-B_2 lower bounds, explicit <= 4 n^2 full-B_2 upper bounds (directly witnessing
+    Theorems 1-3), and non-constancy. Formal Turing-machine runtime bounds are not formalized
+    inside Lean; executable definitions and SIZE(4 n^2) circuit upper bounds are proved directly.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Mechanically verified with Lean 4.34.1 (`lake build Challenge`,
+    `lake build --wfail B2SuperlinearDistinctness Solution`, direct
+    `lake env lean -DwarningAsError=true Audit.lean`, and
+    `lake env leanchecker --fresh Solution`). External human peer review has not yet been
+    conducted.
+
+alignment:
+  namespace: "B2SuperlinearDistinctness"
+  statements:
+    - source: "PROOF.md Section 3 (Theorem 1: Single-Output Element Distinctness)"
+      lean: "B2SuperlinearDistinctness.elementDistinctness_b2_size_superlinear"
+      module: "B2SuperlinearDistinctness.SuperlinearBound"
+      status: "proved"
+      note: "Unconditional listBits w * w^sigma <= C.size for all w >= W_0."
+    - source: "PROOF.md Section 3 (Theorems 2 & 3: All-Lengths Padded Superlinear Bound & Linear-Barrier Breaking)"
+      lean: "B2SuperlinearDistinctness.paddedDistinctness_b2_size_superlinear_all_n"
+      module: "B2SuperlinearDistinctness.SuperlinearBound"
+      status: "proved"
+      note: "Paired with paddedDistinctness_b2_size_beats_every_linear_constant."
+    - source: "PROOF.md Section 3 (Theorems 4 & 5: Batch Conjunction & Multi-Output Superlinear Bounds)"
+      lean: "B2SuperlinearDistinctness.batchElementDistinctnessAnd_b2_size_superlinear"
+      module: "B2SuperlinearDistinctness.SuperlinearBound"
+      status: "proved"
+      note: "Paired with batchElementDistinctness_b2_size_superlinear for t-output circuits."
+    - source: "PROOF.md Section 4 (Theorems 6, 7 & 8: Quadratic B_2 Upper Bounds & Non-Constancy)"
+      lean: "B2SuperlinearDistinctness.paddedDistinctness_b2_size_upper_bound"
+      module: "B2SuperlinearDistinctness.UpperBound"
+      status: "proved"
+      note: "Paired with elementDistinctness_b2_size_upper_bound and paddedDistinctness_nonconstant."
+
+acknowledgements: >-
+  Built on Lean 4 (v4.34.1), Mathlib4, and the unmodified Apache-2.0 OAI.LinearAlgebra.MatrixExponent
+  and OAI.LinearAlgebra.TensorSpectrum modules from OpenAI's openai/math repository (commit
+  0a7d702ba75db81ba09de7600adeefcd637588c1). Grateful credit to OpenAI for releasing the verified
+  finite-field trivalent tensor-network lower bound for Element Distinctness, to Or Zamir and
+  Ryan Williams for observing its general Boolean circuit lower-bound consequence on November 25,
+  2026 (reported in December 2026), and to Daniel Weis and Rickard Robin for earlier independent
+  Lean 4 derivations from openai/math.

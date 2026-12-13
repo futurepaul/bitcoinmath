@@ -1,0 +1,31 @@
+name = "rhofloor"
+version = "0.1.0"
+defaultTargets = ["RhoFloor"]
+
+[leanOptions]
+pp.unicode.fun = true
+autoImplicit = false
+relaxedAutoImplicit = false
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.36.0"
+
+[[require]]
+name = "cslib"
+git = "https://github.com/leanprover/cslib.git"
+rev = "v4.36.0"
+
+[[require]]
+name = "VCVio"
+git = "https://github.com/Verified-zkEVM/VCV-io.git"
+rev = "v4.36.0"
+
+[[lean_lib]]
+name = "RhoFloor"
+
+[[lean_exe]]
+name = "axioms"
+srcDir = "scripts"
+root = "Axioms"

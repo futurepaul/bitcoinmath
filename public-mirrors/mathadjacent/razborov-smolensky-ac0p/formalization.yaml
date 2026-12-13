@@ -1,0 +1,217 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: v0.4
+project:
+  name: razborov-smolensky-ac0p
+  description: Exact circuit size lower bounds for parity, MOD₃, majority, and binary multiplication,
+    and explicit polynomial multiplication and binary addition circuits.
+  authors:
+    - Paul Miller
+  license: Apache-2.0
+  responsible_maintainers:
+    - Paul Miller
+classification:
+  arxiv:
+    - cs.CC
+  msc2020:
+    - 68Q06
+    - 68Q17
+sources:
+  - title: Lower bounds on the size of bounded depth circuits over a complete basis with logical addition
+    authors:
+      - Alexander Razborov
+    id: https://m.mathnet.ru/php/archive.phtml?jrnid=mzm&option_lang=eng&paperid=4883&wshow=paper
+    type: paper
+    location: Mathematical Notes 41(4), 333–338 (1987)
+    relationship: adapts
+  - title: Algebraic methods in the theory of lower bounds for Boolean circuit complexity
+    authors:
+      - Roman Smolensky
+    id: https://doi.org/10.1145/28395.28404
+    type: paper
+    location: STOC 1987, 77–82
+    relationship: adapts
+  - title: Constant Depth Reducibility
+    authors:
+      - Ashok K. Chandra
+      - Larry Stockmeyer
+      - Uzi Vishkin
+    id: https://doi.org/10.1137/0213028
+    type: paper
+    location: SIAM Journal on Computing 13(2), 423–439 (1984)
+    relationship: background
+    note: Constant-depth arithmetic reductions and circuit constructions for binary addition and multiplication.
+related_formalizations:
+  - id: rhofloor@3a60e21ca1b4b3941b200b95472573f25c231af4
+    relationship: adapts
+    note: Ported from RhoFloor/RazborovSmolenskyAC0pFloor.lean and accompanying mathematical sketch 76 in the author's upstream Lean workspace.
+status:
+  scope: Proves exponential parity bounds for formulas and arbitrary-fan-out circuits with odd-prime modular
+    gates, and formula separations for MOD₃ and majority with XOR gates. Proves per-bit arithmetic results
+    via circuit constructions and restrictions.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - propext
+    - Classical.choice
+    - Quot.sound
+  main_results:
+    - declaration: RazborovSmolenskyAC0p.ac0p_parity_exponential_lower_bound
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.ac0pDAG_parity_exponential_lower_bound
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.parity_not_in_ac0p
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.ac0_2_mod3_exponential_lower_bound
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.mod3_not_in_ac0_2
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.ac0_2_maj_exponential_lower_bound
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.maj_not_in_ac0_2
+      file: RazborovSmolenskyAC0p/BooleanLowerBounds.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.mul_n_not_in_ac0p
+      file: RazborovSmolenskyAC0p/Arithmetic.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.mul_n_in_ac0_2
+      file: RazborovSmolenskyAC0p/Arithmetic.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.intAdd_in_ac0
+      file: RazborovSmolenskyAC0p/Arithmetic.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.intMul_not_in_ac0p
+      file: RazborovSmolenskyAC0p/Arithmetic.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+    - declaration: RazborovSmolenskyAC0p.intMul_not_in_ac0_2
+      file: RazborovSmolenskyAC0p/Arithmetic.lean
+      sorry_count: 0
+      axioms:
+        - propext
+        - Classical.choice
+        - Quot.sound
+      comparator_config: comparator.json
+automation:
+  methods:
+    - method: agent
+      framework: AI-assisted Lean proof development
+      prompting_notes: Paul Miller directed the original mathematical formalization.
+    - method: agent
+      framework: Codex through T3 Code
+      tool_setup: Lean 4.36.0 and Mathlib4 v4.36.0 on Linux
+      prompting_notes: Mechanical port, independent statement interface, axiom audit, and package metadata.
+review:
+  status: self-assessed
+  reviewers: []
+  notes: Mechanically verified with Lean 4.36.0 (`lake build --wfail`), `Audit.lean`, and `lake comparator` (including Nanoda). External human peer review has not yet been conducted.
+alignment:
+  namespace: RazborovSmolenskyAC0p
+  statements:
+    - source: PROOF.md theorem index (ac0p_parity_exponential_lower_bound)
+      lean: RazborovSmolenskyAC0p.ac0p_parity_exponential_lower_bound
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (ac0pDAG_parity_exponential_lower_bound)
+      lean: RazborovSmolenskyAC0p.ac0pDAG_parity_exponential_lower_bound
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (parity_not_in_ac0p)
+      lean: RazborovSmolenskyAC0p.parity_not_in_ac0p
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (ac0_2_mod3_exponential_lower_bound)
+      lean: RazborovSmolenskyAC0p.ac0_2_mod3_exponential_lower_bound
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (mod3_not_in_ac0_2)
+      lean: RazborovSmolenskyAC0p.mod3_not_in_ac0_2
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (ac0_2_maj_exponential_lower_bound)
+      lean: RazborovSmolenskyAC0p.ac0_2_maj_exponential_lower_bound
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (maj_not_in_ac0_2)
+      lean: RazborovSmolenskyAC0p.maj_not_in_ac0_2
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (mul_n_not_in_ac0p)
+      lean: RazborovSmolenskyAC0p.mul_n_not_in_ac0p
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (mul_n_in_ac0_2)
+      lean: RazborovSmolenskyAC0p.mul_n_in_ac0_2
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (intAdd_in_ac0)
+      lean: RazborovSmolenskyAC0p.intAdd_in_ac0
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (intMul_not_in_ac0p)
+      lean: RazborovSmolenskyAC0p.intMul_not_in_ac0p
+      module: Solution
+      status: proved
+    - source: PROOF.md theorem index (intMul_not_in_ac0_2)
+      lean: RazborovSmolenskyAC0p.intMul_not_in_ac0_2
+      module: Solution
+      status: proved

@@ -1,0 +1,61 @@
+# Frontier Track 13 (`SpaDay 2`): Exact Unrestricted `MC(TruncMul₄) = MC(CycMul₄) = 8`
+
+## Executive Summary
+
+**Question:** Can unrestricted Boolean XOR–AND circuits with arbitrary depth and nonlinear wire reuse strictly beat the exact depth-1 quadratic multiplicative complexity `qMC = 8` (matching bilinear rank `R = 8`) of the natural 4-dimensional commutative `𝔽₂`-algebra multiplication
+$$\operatorname{TruncMul}_4 : \mathbb{F}_2[t]/(t^4) \;\cong\; \operatorname{CycMul}_4 : \mathbb{F}_2[x]/(x^4 + 1)$$
+(8 inputs, 4 quadratic outputs)?
+
+**Answer: NO — proved unconditionally and formalized end-to-end in Lean 4!**
+
+$$\mathbf{MC(\operatorname{TruncMul}_4) = qMC(\operatorname{TruncMul}_4) = 8}$$
+$$\mathbf{MC(\operatorname{CycMul}_4) = qMC(\operatorname{CycMul}_4) = 8}$$
+(equalling the known bilinear rank $R_{\mathbb{F}_2}(\operatorname{TruncMul}_4) = R_{\mathbb{F}_2}(\operatorname{CycMul}_4) = 8$, which follows mathematically from the separated 8-product witnesses `mc_truncMul4_le_8`/`mc_cycMul4_le_8` and the unrestricted lower bounds `mc_truncMul4_ge_8`/`mc_cycMul4_ge_8`).
+
+- **Novelty scope:** *To the best of our knowledge, this is the first exact determination of unrestricted Boolean multiplicative complexity for four-term truncated binary polynomial multiplication, equivalently length-four binary cyclic convolution.*
+- **Zero external C++ or SAT dependency:** The entire proof—establishing `MC ≥ 7` on all 252 non-exceptional hyperplanes of `𝔽₂⁸` and handling the 3 exceptional directions `{a₀, b₀, a₀ + b₀}` via `circuit_collapse_outside_span2`—is 100% Lean-4-verified in [`RhoFloor/Frontier/Track13.lean`](../../../RhoFloor/Frontier/Track13.lean) (`8,496` lines) with **zero `sorry`, zero `admit`, zero custom `axiom`, zero `native_decide`, zero `maxHeartbeats` overrides, zero warnings**, and strictly standard axioms `[propext, Classical.choice, Quot.sound]`.
+- **Why this is a genuine frontier advance:**
+  - Settles the open `7 vs 8` question left by `SpaDay.lean` (which proved `MC(TruncMul₃) = MC(Cross₃) = 5` and gave a self-contained proof of `MC(F2MM₂) = 7`), reaching the `MC = 8` regime on 8 inputs / 4 outputs (`slack = 4` on the full map, `slack = 2` on the 252 non-exceptional hyperplanes). *(Note: Yuki Obuchi's `MC(GF(16)) = 9` already achieves `MC = 9` on 8 inputs and 4 outputs, so `TruncMul₄` is not a record on 8 inputs.)*
+  - Breaks through the `d ≤ 4` slack-1 rigidity boundary (`slack1_rigidity_d_le_4`, implied by Yu Yoshimuta's 5-AND transfer theorem) into the **slack-2 / 6-AND nonlinear-reuse regime** (where Yu Yoshimuta's `four-output-gap` shows a general quadratic 4-output map *can* beat `qMC = 7` with `MC = 6`). Specifically, we defeat all 12 non-exceptional hyperplane orbits (`3 a₁`-orbits + `4 a₂`-orbits + `5 a₃`-orbits, all `252` non-exceptional normals) analytically without any computer search over 6-AND circuits and without the earlier 512-case `Alt5` enumeration!
+
+## Key Proof Innovations
+
+1. **Lower-Bound Increment Outside a 2D Dual Span (`circuit_collapse_outside_span2`):**
+   Given `k ≥ 2`, if `F` has `MC(F) ≥ k` on the full space and `MC(F|_H) ≥ k` on every affine hyperplane `H` orthogonal to any nonzero `w ∉ span{u, v}`, then `MC(F) ≥ k + 1`. This handles the 3 exceptional directions `{a₀, b₀, a₀ + b₀}` (both at `k = 6` on each `a₃`-orbit and at `k = 7` on full `TruncMul₄`) without needing `MC ≥ 7` on those 3 hyperplanes (indeed, `a₀ = 0` collapses `TruncMul₄` to `t · TruncMul₃` plus a dummy variable, which has `MC = 5`).
+2. **Multi-Variable Nonlinear Subspace Elimination (`circuit_elim_subspace`):**
+   Generalizes the nonlinear variable-substitution step in Lemma 1 of Yuki Obuchi's `F2MM₂ = 7` proof to multi-variable subspace elimination while retaining substituted outputs. Whenever `F(x, z) = F₀(x) + ∑_{t < r} z_t T_t(x)` depends affinely on `r` variables `z ∈ 𝔽₂ʳ` and satisfies directional nondegeneracy (`∀ v ≠ 0, ∃ j₀, ∑_t v_t T_{j₀, t}(x)` is non-constant), any unrestricted circuit `C` computing `F` satisfies `r ≤ C.mcSize` and yields a `(C.mcSize - r)`-AND circuit computing a possibly nonlinear graph restriction `x ↦ F(x, f(x))` for some `f : 𝔽₂ⁿ → 𝔽₂ʳ`.
+3. **3-Variable Elimination on All 3 `a₁`-Orbits (`mc_trunc4_a1_type1_ge_7`, `mc_trunc4_a1_type2_ge_7`):**
+   Eliminating `z = (b₂, b₃, a₃)` (`r = 3`) reduces any 6-AND circuit to a 3-AND circuit on `𝔽₂⁴` whose 4 outputs remain linearly independent modulo affine functions for *arbitrary* nonlinear substitutions `f : 𝔽₂⁴ → 𝔽₂³`—immediate contradiction (`4 ≤ 3`). The same method with `r = 2` proves `MC ≥ 6` on all `a₁ ∩ a₃` codimension-2 subspaces (`mc_trunc4_a1_type1_inter_a3_ge_6`, `mc_trunc4_a1_type2_inter_a3_ge_6`).
+4. **Zero-Slack 4-AND Impossibility on `𝔽₂⁵` for All 4 `a₂`-Orbits (`no_4and_a2_subproblem`, `mc_trunc4_a2_ge_7`, `mc_trunc4_a2_inter_a3_ge_6`):**
+   Eliminating `z = (b₃, a₃)` (`r = 2`, or `r = 1` on `a₂ ∩ a₃`) reduces to a **4-AND zero-slack problem** `(c₀, c₁, c₂, c̃₃)` on `𝔽₂⁵` where `c̃₃ = c₃|_{a₃=b₃=0} + a₀ f₁(x) + b₀ f₂(x)` may be **non-quadratic**.
+   - **Analytic Pfaffian Hyperplane Obstruction (`a2_pf4_linear_eq`, `a2_rk2_mask_hyperplane`, `a2_no_4_rk2_span` — incorporating Astra-6.3's analytic simplification):** For any alternating 5×5 matrix `M` with `M 1 3 = 0` and `M 1 4 = 1` (no condition on `M 3 4` needed!), the `(0, 1, 3, 4)` Pfaffian at `d = 1` expands over `𝔽₂` (using `c² = c`) to an exact affine function of `(b, c)`, yielding the homogeneous linear obstruction `b + (1 + M 0 4) * c + (M 0 3 + M 0 1 * M 3 4) * d = 0` on every rank-`≤ 2` mask `(a, b, c, d)`. Since the coefficient of `b` is `1`, rank-`≤ 2` masks cannot span `𝔽₂⁴`—completely eliminating the earlier 512-case `Alt5` enumeration!
+   - **Hole #1 (`c̃₃` quadratic):** `zero_slack_rigidity` yields 4 rank-`≤ 2` wedge matrices spanning `polarMat(c₀, c₁, c₂, c̃₃)`, immediately contradicting `a2_no_4_rk2_span`.
+   - **Hole #2 (`c̃₃` non-quadratic) collapses to Hole #1:** Since `span(c₀, c₁, c₂)` has unique rank-`≤ 2` nonzero element `c₀ = a₀ b₀`, gate 0 is `h₀ = c₀ + m₀` and gate 1 must be non-quadratic `h₁ = a₀ b₀ Q + q_*` (`quadRank q_* ≤ 2`) with strict bias `2|biasSum(h₁ + q_*)| = 48 > 32 = 2⁵` (`biasSum_a2C0_mul_aff`, which has substantial conceptual overlap with Yu Yoshimuta's light-representative / single-high-degree-direction mechanism). Neither gate 2 nor gate 3 can be quadratic or depend linearly on `h₁` (after the basis change `q₂ = h₂ + h₁` in gate 3); hence both collide with `h₁` and `strict_bias_colliding_rank_le_2` yields 4 rank-`≤ 2` matrices spanning `span(c₀, c₁, c₂, q')` for a quadratic `q'` matching `c₃|_{a₃=b₃=0}` on `{a₀ = b₀ = 0}`, contradicting `a2_no_4_rk2_span`!
+5. **100% Analytical Resolution of All 5 `a₃`-Orbits (`mc_trunc4_a3_inter_k6_ge_6`, `mc_trunc4_a3_inter_non_a3_ge_6`, `mc_trunc4_a3_ge_7`):**
+   On each of the 5 `a₃`-orbit representatives `H_r` (`r ∈ Fin 5`), the `5 × 124 = 620` `(outer representative, inner normal)` pairs outside `span{a₀, b₀}` (note: pairs may repeat ambient 6D subspaces) split cleanly by the `b₃`-coefficient `w 6`:
+   - **`w 6 = 0` (`300` pairs):** Lifting the inner normal to `w₂ ∈ 𝔽₂⁸` gives zero `(a₃, b₃)`-support and `w₂ ∉ span{a₀, b₀}` (explicitly excluding the 3 exceptional directions `{a₀, b₀, a₀ + b₀}`), while `H_r` has nonzero `(a₃, b₃)`-support. Normalizing `w₂` via `Aut(TruncMul₄)` maps `w₂` to one of the 7 `a₁`/`a₂` representatives while preserving `H_r`'s nonzero `(a₃, b₃)`-support, uniformly giving `MC ≥ 6` via the `a₁ ∩ a₃` and `a₂ ∩ a₃` theorems.
+   - **`w 6 = 1` (`320` pairs):** Solving `b₃ = k ⬝ᵥ x` on `x = (a₀, a₁, a₂, b₀, b₁, b₂) ∈ 𝔽₂⁶`, **every single one of the 320 pairs** satisfies the exact same universal `𝔽₂⁵` parity obstruction (`not_qmc5_of_condA`): unique rank-`≤ 2` element `c₀ = a₀ b₀` (certified by 3 `(r, k)`-independent `pf4` minors `(1,2,4,5)`, `(0,1,4,5)`, `(0,1,3,4)`) and all four combinations `c₂, c₂+c₀, c₂+c₁, c₂+c₁+c₀` of exact rank `6` (certified by 4 `(r, k)`-independent 6×6 inverses `trunc4_c2_rk6_inv`), proving `qMC ≥ 6` analytically and `MC ≥ 6` via `slack1_rigidity_d_le_4`.
+6. **Unit-and-Swap Subgroup (Order `128`) Orbit Normalization & `CycMul₄` Transfer (`trunc4_orbit_normalize`, `truncToCyc`):**
+   The unit-and-swap subgroup (`swapAB`, `mulUnitA`, `mulUnitB`, order `2 · 8² = 128`) partitions all `252` non-exceptional normals into `3 + 4 + 5 = 12` representative orbits (`12` `a₁`-type + `48` `a₂`-type + `192` `a₃`-type = `252`), closing `mc_truncMul4_ge_8`. The explicit involutive `𝔽₂`-linear coordinate change `truncToCyc` (`t = x + 1`, with multiplication identity `truncMul4_eq_cycMul4_comp`) transfers the exact lower bound to `mc_cycMul4_ge_8`.
+
+## Literature Attribution & Honest Novelty Assessment
+
+- **Bilinear rank `R(TruncMul₄) = R(CycMul₄) = 8` and polynomial/cyclic multiplication bounds:**
+  - Classical bilinear-complexity bounds: Winograd; Averbuch–Galil–Winograd; Cenk–Özbudak.
+  - Recent exact small-ring bilinear tables over `𝔽₂`: Wang (`arXiv:2603.07280`, Tables 5–6).
+- **Prior unrestricted Boolean multiplicative-complexity landmarks:**
+  - **Boyar–Find (`arXiv:1407.6169`) / Find–Peralta:** multiplicative complexity foundations and low-gate quadratic / small-function bounds.
+  - **Yuki Obuchi:** `MC(F2MM₂) = 7` hand proof (with Tulsyan–Obuchi; Lemma 1 already contains the central nonlinear variable-substitution idea that `circuit_elim_subspace` generalizes to multi-variable subspace elimination while retaining substituted outputs), `MC(GF(16)) = 9`, and the earlier `d = 5` slack-1 separation (`ObuchiYuki/quadratic-mc-gap`).
+  - **Yu Yoshimuta** (`my-name-is-yu/math`, credited in `CITATION.cff` of the `ObuchiYuki/math` fork): the `d = 4` slack-2 separation (`four-output-gap`, `MC = 6 < qMC = 7`), the 5-AND transfer theorem (`small-budget/STRUCTURE.md`, implying `slack1_rigidity_d_le_4`), and the light-representative / single-high-degree-direction mechanism (which has substantial overlap with our strict-bias collision step).
+  - **Morse (`arXiv:2608.30238`):** `MC(Mul₄) = 9` for the 7-output full binary polynomial product.
+  - **Alhodali–Morse (`arXiv:2611.15992`):** multiplicative complexity of integer low-half multiplication (with carries).
+- **What is genuinely new in Track 13:**
+  - *To the best of our knowledge, this is the first exact determination of unrestricted Boolean multiplicative complexity for four-term truncated binary polynomial multiplication, equivalently length-four binary cyclic convolution* (`mc_truncMul4_ge_8`, `mc_truncMul4_le_8`, `mc_cycMul4_ge_8`, `mc_cycMul4_le_8`), completely formalized in Lean 4 without external C++/SAT oracles.
+  - The clean end-to-end proof architecture combining `circuit_collapse_outside_span2`, multi-variable `circuit_elim_subspace`, Astra-6.3's analytic Pfaffian hyperplane obstruction (`a2_pf4_linear_eq`, `a2_rk2_mask_hyperplane`, `a2_no_4_rk2_span`), strict-bias Hole #2 collapse (`no_4and_a2_hole2`), and the universal analytical Cond-A parity theorem (`ker5_no_condA`, `not_qmc5_of_condA`).
+
+## Honest Walls vs Fences
+
+- **Fences cleared in Track 13:** All 252 non-exceptional hyperplane normals (`MC ≥ 7`) and the 3 exceptional directions `{a₀, b₀, a₀ + b₀}` (handled via `circuit_collapse_outside_span2`—note that Track 13 does not formalize exact MCs of individual hyperplane restrictions, such as `MC(TruncMul₄|_{a₀=0}) = 5` or `MC(TruncMul₄|_{a₀=a₃=0}) ≤ 4`, where four ANDs `a₁b₀, a₂b₁, (a₁+a₂)(b₀+b₁), a₁b₂` suffice) are resolved end-to-end in Lean 4.
+- **Remaining genuine Walls beyond Track 13:**
+  - **General slack-2 rigidity on `d = 4` is FALSE** (Yu Yoshimuta's `four-output-gap` has `MC = 6 < qMC = 7`), so our `a₂`-orbit proof *necessarily* exploits specific algebraic structure (a 2D linear subspace `z = (a₃, b₃)` dropping 6 gates to a zero-slack 4-gate subproblem on `𝔽₂⁵` where `c₀` is the unique rank-2 element and the `(0,1,3,4)` Pfaffian yields a linear-functional obstruction).
+  - **First natural algebraic ring multiplication beating `qMC` remains open:** `TruncMul₄ ≅ CycMul₄` does **not** beat `qMC`. Natural next targets include `MC(det₃)` (9 inputs, 1 degree-3 output) and `TruncMul₅` (`𝔽₂[t]/(t⁵)`, 10 inputs, 5 outputs, where `d = 5` sits at Obuchi's slack-1 separation dimension).

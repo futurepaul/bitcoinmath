@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "AlgebraicRigidityIPS.legendreHankelF2_superlog_rigidity_any_delta",
+    "AlgebraicRigidityIPS.circulantLegendreToeplitzF2_superlog_rigidity_any_delta",
+    "AlgebraicRigidityIPS.tensor3_quad_f2_cp_superlog_rigidity",
+    "AlgebraicRigidityIPS.bounty4b_goldreich4_pcr_and_pc_size_exp_unconditional",
+    "AlgebraicRigidityIPS.bounty4b_goldreich4_resxor_width_omega_m",
+    "AlgebraicRigidityIPS.goldreich4_resxor_complete",
+    "AlgebraicRigidityIPS.wave37_mac_resxor_entropy_and_bounty4b_master",
+    "AlgebraicRigidityIPS.mignon_ressayre_hessian_lb_any_field",
+    "AlgebraicRigidityIPS.hc4_exact_det_lb_f2",
+    "AlgebraicRigidityIPS.orderOblivious_roabp_ipsLin_exp_lb_f2",
+    "AlgebraicRigidityIPS.wave36b_hybrid_swap_fmm_and_bounty4b_master"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

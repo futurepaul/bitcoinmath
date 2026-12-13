@@ -1,0 +1,25 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "RazborovSmolenskyAC0p.ac0p_parity_exponential_lower_bound",
+    "RazborovSmolenskyAC0p.ac0pDAG_parity_exponential_lower_bound",
+    "RazborovSmolenskyAC0p.parity_not_in_ac0p",
+    "RazborovSmolenskyAC0p.ac0_2_mod3_exponential_lower_bound",
+    "RazborovSmolenskyAC0p.mod3_not_in_ac0_2",
+    "RazborovSmolenskyAC0p.ac0_2_maj_exponential_lower_bound",
+    "RazborovSmolenskyAC0p.maj_not_in_ac0_2",
+    "RazborovSmolenskyAC0p.mul_n_not_in_ac0p",
+    "RazborovSmolenskyAC0p.mul_n_in_ac0_2",
+    "RazborovSmolenskyAC0p.intAdd_in_ac0",
+    "RazborovSmolenskyAC0p.intMul_not_in_ac0p",
+    "RazborovSmolenskyAC0p.intMul_not_in_ac0_2"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

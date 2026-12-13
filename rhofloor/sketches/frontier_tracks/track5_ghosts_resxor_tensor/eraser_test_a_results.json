@@ -1,0 +1,388 @@
+{
+  "Tseitin_K4": {
+    "n_vars": 6,
+    "n_poly_axioms": 4,
+    "n_lin_clauses": 4,
+    "f4_ghost_root": null,
+    "formal_ns_deg": "1",
+    "bool_ns_deg": 1,
+    "ghost_anatomy": {
+      "active_axioms": 4,
+      "cofactor_terms": 4,
+      "ghost_monomials": 0,
+      "ghost_non_ml_terms": 0,
+      "ghost_max_total_deg": 0,
+      "ghost_max_ind_deg": 0,
+      "floor_lift_tangent_l1_weight": 0,
+      "floor_lift_lit_points": 0,
+      "floor_lift_total_points": 64,
+      "floor_lift_per_var": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 8,
+      "tree_size": 8,
+      "reuse_ratio": 1.0,
+      "max_lits": 1,
+      "max_affine_rank": 1,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 24,
+      "max_clause_pc_monomials": 5
+    },
+    "resxor_var_dag": {
+      "dag_size": 11,
+      "tree_size": 11,
+      "reuse_ratio": 1.0,
+      "max_lits": 3,
+      "max_affine_rank": 3,
+      "max_cross_cut_parity": 2,
+      "sum_pc_monomials": 60,
+      "max_clause_pc_monomials": 24
+    },
+    "exact_affine_adversary_depth_k": 1,
+    "guaranteed_min_resxor_rank": 0
+  },
+  "Count3_4": {
+    "n_vars": 4,
+    "n_poly_axioms": 10,
+    "n_lin_clauses": 10,
+    "f4_ghost_root": null,
+    "formal_ns_deg": "2",
+    "bool_ns_deg": 2,
+    "ghost_anatomy": {
+      "active_axioms": 5,
+      "cofactor_terms": 6,
+      "ghost_monomials": 2,
+      "ghost_non_ml_terms": 1,
+      "ghost_max_total_deg": 2,
+      "ghost_max_ind_deg": 2,
+      "floor_lift_tangent_l1_weight": 16,
+      "floor_lift_lit_points": 16,
+      "floor_lift_total_points": 16,
+      "floor_lift_per_var": [
+        16,
+        0,
+        0,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 16,
+      "tree_size": 17,
+      "reuse_ratio": 1.06,
+      "max_lits": 5,
+      "max_affine_rank": 4,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 41,
+      "max_clause_pc_monomials": 7
+    },
+    "resxor_var_dag": {
+      "dag_size": 16,
+      "tree_size": 17,
+      "reuse_ratio": 1.06,
+      "max_lits": 5,
+      "max_affine_rank": 4,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 41,
+      "max_clause_pc_monomials": 7
+    },
+    "exact_affine_adversary_depth_k": 2,
+    "guaranteed_min_resxor_rank": 1
+  },
+  "PHP_2_3": {
+    "n_vars": 6,
+    "n_poly_axioms": 9,
+    "n_lin_clauses": 9,
+    "f4_ghost_root": null,
+    "formal_ns_deg": "4",
+    "bool_ns_deg": 4,
+    "ghost_anatomy": {
+      "active_axioms": 9,
+      "cofactor_terms": 25,
+      "ghost_monomials": 0,
+      "ghost_non_ml_terms": 0,
+      "ghost_max_total_deg": 0,
+      "ghost_max_ind_deg": 0,
+      "floor_lift_tangent_l1_weight": 0,
+      "floor_lift_lit_points": 0,
+      "floor_lift_total_points": 64,
+      "floor_lift_per_var": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 19,
+      "tree_size": 21,
+      "reuse_ratio": 1.11,
+      "max_lits": 2,
+      "max_affine_rank": 2,
+      "max_cross_cut_parity": 0,
+      "sum_pc_monomials": 33,
+      "max_clause_pc_monomials": 4
+    },
+    "resxor_var_dag": {
+      "dag_size": 19,
+      "tree_size": 21,
+      "reuse_ratio": 1.11,
+      "max_lits": 2,
+      "max_affine_rank": 2,
+      "max_cross_cut_parity": 0,
+      "sum_pc_monomials": 33,
+      "max_clause_pc_monomials": 4
+    },
+    "exact_affine_adversary_depth_k": 3,
+    "guaranteed_min_resxor_rank": 2
+  },
+  "LinPHP_2_3": {
+    "n_vars": 6,
+    "n_poly_axioms": 9,
+    "n_lin_clauses": 9,
+    "f4_ghost_root": null,
+    "formal_ns_deg": "2",
+    "bool_ns_deg": 2,
+    "ghost_anatomy": {
+      "active_axioms": 9,
+      "cofactor_terms": 13,
+      "ghost_monomials": 0,
+      "ghost_non_ml_terms": 0,
+      "ghost_max_total_deg": 0,
+      "ghost_max_ind_deg": 0,
+      "floor_lift_tangent_l1_weight": 0,
+      "floor_lift_lit_points": 0,
+      "floor_lift_total_points": 64,
+      "floor_lift_per_var": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 26,
+      "tree_size": 29,
+      "reuse_ratio": 1.12,
+      "max_lits": 5,
+      "max_affine_rank": 5,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 70,
+      "max_clause_pc_monomials": 8
+    },
+    "resxor_var_dag": {
+      "dag_size": 26,
+      "tree_size": 29,
+      "reuse_ratio": 1.12,
+      "max_lits": 5,
+      "max_affine_rank": 5,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 70,
+      "max_clause_pc_monomials": 8
+    },
+    "exact_affine_adversary_depth_k": 3,
+    "guaranteed_min_resxor_rank": 2
+  },
+  "Tseitin_K3_o_AND2": {
+    "n_vars": 6,
+    "n_poly_axioms": 13,
+    "n_lin_clauses": 13,
+    "f4_ghost_root": null,
+    "formal_ns_deg": "4",
+    "bool_ns_deg": 4,
+    "ghost_anatomy": {
+      "active_axioms": 13,
+      "cofactor_terms": 13,
+      "ghost_monomials": 0,
+      "ghost_non_ml_terms": 0,
+      "ghost_max_total_deg": 0,
+      "ghost_max_ind_deg": 0,
+      "floor_lift_tangent_l1_weight": 0,
+      "floor_lift_lit_points": 0,
+      "floor_lift_total_points": 64,
+      "floor_lift_per_var": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 27,
+      "tree_size": 29,
+      "reuse_ratio": 1.07,
+      "max_lits": 5,
+      "max_affine_rank": 5,
+      "max_cross_cut_parity": 0,
+      "sum_pc_monomials": 55,
+      "max_clause_pc_monomials": 4
+    },
+    "resxor_var_dag": {
+      "dag_size": 27,
+      "tree_size": 29,
+      "reuse_ratio": 1.07,
+      "max_lits": 5,
+      "max_affine_rank": 5,
+      "max_cross_cut_parity": 0,
+      "sum_pc_monomials": 55,
+      "max_clause_pc_monomials": 4
+    },
+    "exact_affine_adversary_depth_k": 5,
+    "guaranteed_min_resxor_rank": 4
+  },
+  "Goldreich4_m5": {
+    "n_vars": 5,
+    "n_poly_axioms": 6,
+    "n_lin_clauses": 18,
+    "f4_ghost_root": [
+      2,
+      2,
+      2,
+      3,
+      0
+    ],
+    "formal_ns_deg": "INF (F_4 ghost root!)",
+    "bool_ns_deg": 3,
+    "ghost_anatomy": {
+      "active_axioms": 5,
+      "cofactor_terms": 7,
+      "ghost_monomials": 8,
+      "ghost_non_ml_terms": 4,
+      "ghost_max_total_deg": 3,
+      "ghost_max_ind_deg": 2,
+      "floor_lift_tangent_l1_weight": 48,
+      "floor_lift_lit_points": 28,
+      "floor_lift_total_points": 32,
+      "floor_lift_per_var": [
+        16,
+        16,
+        0,
+        16,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 39,
+      "tree_size": 47,
+      "reuse_ratio": 1.21,
+      "max_lits": 4,
+      "max_affine_rank": 4,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 153,
+      "max_clause_pc_monomials": 16
+    },
+    "resxor_var_dag": {
+      "dag_size": 50,
+      "tree_size": 67,
+      "reuse_ratio": 1.34,
+      "max_lits": 6,
+      "max_affine_rank": 5,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 244,
+      "max_clause_pc_monomials": 16
+    },
+    "exact_affine_adversary_depth_k": 3,
+    "guaranteed_min_resxor_rank": 2
+  },
+  "Goldreich4_m6": {
+    "n_vars": 6,
+    "n_poly_axioms": 7,
+    "n_lin_clauses": 21,
+    "f4_ghost_root": [
+      2,
+      0,
+      1,
+      2,
+      3,
+      3
+    ],
+    "formal_ns_deg": "INF (F_4 ghost root!)",
+    "bool_ns_deg": 3,
+    "ghost_anatomy": {
+      "active_axioms": 7,
+      "cofactor_terms": 14,
+      "ghost_monomials": 10,
+      "ghost_non_ml_terms": 6,
+      "ghost_max_total_deg": 3,
+      "ghost_max_ind_deg": 2,
+      "floor_lift_tangent_l1_weight": 160,
+      "floor_lift_lit_points": 64,
+      "floor_lift_total_points": 64,
+      "floor_lift_per_var": [
+        32,
+        32,
+        0,
+        64,
+        32,
+        0
+      ]
+    },
+    "resxor_parity_dag": {
+      "dag_size": 68,
+      "tree_size": 93,
+      "reuse_ratio": 1.37,
+      "max_lits": 7,
+      "max_affine_rank": 6,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 343,
+      "max_clause_pc_monomials": 32
+    },
+    "resxor_var_dag": {
+      "dag_size": 62,
+      "tree_size": 83,
+      "reuse_ratio": 1.34,
+      "max_lits": 5,
+      "max_affine_rank": 4,
+      "max_cross_cut_parity": 1,
+      "sum_pc_monomials": 219,
+      "max_clause_pc_monomials": 16
+    },
+    "exact_affine_adversary_depth_k": 3,
+    "guaranteed_min_resxor_rank": 2
+  },
+  "dense_clause_2pow_w_escape": [
+    {
+      "width_w": 1,
+      "resxor_clause_lits": 1,
+      "pc_monomials": 2
+    },
+    {
+      "width_w": 2,
+      "resxor_clause_lits": 2,
+      "pc_monomials": 4
+    },
+    {
+      "width_w": 3,
+      "resxor_clause_lits": 3,
+      "pc_monomials": 8
+    },
+    {
+      "width_w": 4,
+      "resxor_clause_lits": 4,
+      "pc_monomials": 16
+    },
+    {
+      "width_w": 5,
+      "resxor_clause_lits": 5,
+      "pc_monomials": 32
+    },
+    {
+      "width_w": 6,
+      "resxor_clause_lits": 6,
+      "pc_monomials": 64
+    }
+  ],
+  "elapsed_sec": 1.253
+}

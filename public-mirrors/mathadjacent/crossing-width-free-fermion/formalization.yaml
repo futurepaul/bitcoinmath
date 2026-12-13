@@ -1,0 +1,167 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "crossing-width-free-fermion"
+  description: "Crossing-decomposition width and Frobenius bounds, recurrence mode density, integral pairing identities, and exact rate comparisons."
+  authors: ["Paul Miller"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Paul Miller"]
+
+classification:
+  arxiv: ["cs.CC"]
+
+sources:
+  - title: "Crossing decomposition width bounds, Frobenius cancellation walls, recurrence mode density, and unimodular binomial pairing"
+    authors: ["Paul Miller"]
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    location: "PROOF.md (standalone port from upstream workspace rhofloor@3a60e21ca1b4b3941b200b95472573f25c231af4)"
+
+related_formalizations:
+  - id: "rhofloor@3a60e21ca1b4b3941b200b95472573f25c231af4"
+    relationship: "adapts"
+    note: "Standalone port of 13 theorems from RhoFloor/CrossingDecompositionRateFloor.lean and RhoFloor/TorchCutAndCountSwapFloor.lean (Sketch 59) in the author's private upstream workspace."
+
+status:
+  scope: "Crossing-decomposition width and Frobenius bounds, recurrence mode density, integral pairing identities, and exact rate comparisons."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "CrossingWidthFreeFermion.crossing_hwy_width_lower_bound"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_decomp_rate_floor_half"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_width_exact_N3_gt_3"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_orthogonal_wall_rho_one"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_nonnegative_wall_rho_one"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_frobenius_cancellation_energy_floor"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.rational_locality_mode_density_lower_bound"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.strict_partition_sqrt_entropy_floor"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.free_fermion_unimodular_vandermonde"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.anthropic_boson_vanishes_mod_p"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.swap_1bit_nilpotent_iff_char2"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.octonion_N7_char3_chernoff_rate_bound"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "CrossingWidthFreeFermion.crossing_rate_complete_hierarchy"
+      file: "CrossingWidthFreeFermion/Proofs.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Lake Comparator, and Nanoda."
+      prompting_notes: "Interactive formalization directed by Paul Miller; mechanically checked with zero sorry outside Challenge.lean and zero native_decide."
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "Mechanically verified with Lean 4.36.0 (`lake build --wfail`), `Audit.lean`, and `lake comparator` (including Nanoda). External human peer review has not yet been conducted."
+
+alignment:
+  namespace: "CrossingWidthFreeFermion"
+  statements:
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_hwy_width_lower_bound"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_decomp_rate_floor_half"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_width_exact_N3_gt_3"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_orthogonal_wall_rho_one"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_nonnegative_wall_rho_one"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_frobenius_cancellation_energy_floor"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.rational_locality_mode_density_lower_bound"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.strict_partition_sqrt_entropy_floor"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.free_fermion_unimodular_vandermonde"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.anthropic_boson_vanishes_mod_p"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.swap_1bit_nilpotent_iff_char2"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.octonion_N7_char3_chernoff_rate_bound"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "CrossingWidthFreeFermion.crossing_rate_complete_hierarchy"
+      module: "CrossingWidthFreeFermion.Proofs"
+      status: "proved"

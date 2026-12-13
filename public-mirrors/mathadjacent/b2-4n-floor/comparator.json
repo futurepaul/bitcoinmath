@@ -1,0 +1,29 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "B2FourNFloor.affineDisperser_b2_size_ge_3n",
+    "B2FourNFloor.mishra_santhanam_4n_minus_10d",
+    "B2FourNFloor.affineDisperser_b2_size_ge_4n_minus_8d",
+    "B2FourNFloor.exists_func_b2_size_ge_4n_sub_log",
+    "B2FourNFloor.walsh_parseval_barrier",
+    "B2FourNFloor.bskFnBits_b2_size_ge_4n_minus_8d",
+    "B2FourNFloor.exists_irred_monicPolyOfBits",
+    "B2FourNFloor.explicit_bsk_milestone_gt_3n",
+    "B2FourNFloor.explicit_bsk_milestone_gt_3_5n",
+    "B2FourNFloor.explicit_computable_bskBits_asymptotic_4n_sub_4_5",
+    "B2FourNFloor.explicit_computable_bskBits_4n_sub_n45",
+    "B2FourNFloor.universal_pair_farkas_le_4",
+    "B2FourNFloor.universal_pair_farkas_alpha_ge_4",
+    "B2FourNFloor.triplet_pure_and_chain_5n_tight",
+    "B2FourNFloor.full_b2_hybrid_triplet_barrier_4n",
+    "B2FourNFloor.extended_local_potential_barrier_4n"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

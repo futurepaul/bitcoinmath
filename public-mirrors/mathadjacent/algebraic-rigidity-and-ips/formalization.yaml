@@ -1,0 +1,199 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "algebraic-rigidity-and-ips"
+  description: "Binary matrix and three-tensor rigidity, PC and PCR size, complete General-DAG resolution over linear equations width, exact determinantal complexity, functional linear IPS, and hybrid swap bounds."
+  authors: ["Paul Miller"]
+  license: "Apache-2.0"
+  responsible_maintainers: ["Paul Miller"]
+
+classification:
+  arxiv: ["cs.CC"]
+
+sources:
+  - title: "Binary Matrix and Three-Tensor Rigidity, PC/PCR Size and Res(XOR) Width, Exact Determinantal Complexity, Functional Linear IPS, and Hybrid Swap Bounds"
+    authors: ["Paul Miller"]
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    location: "PROOF.md (standalone Lean 4 formalization)"
+  - title: "Superlogarithmic-Rank Matrix Rigidity for the Walsh-Hadamard Transform"
+    authors: ["Josh Alman"]
+    id: "arXiv:2608.06592"
+    type: "paper"
+    location: "arXiv:2608.06592 (2026)"
+    relationship: "background"
+    note: "Lemma 2 overlap-to-rigidity transfer adapted in AlgebraicRigidityIPS/Rigidity.lean."
+  - title: "Efficient Construction of Rigid Matrices Using an NP Oracle"
+    authors: ["Josh Alman", "Lijie Chen"]
+    type: "paper"
+    location: "Proc. FOCS 2019"
+    relationship: "background"
+    note: "Modern explicit matrix rigidity literature; our rigidity theorems prove super-logarithmic rank lower bounds for binary Legendre-Hankel, circulant Legendre-Toeplitz, and quadratic 3-tensors over F_2 via character-sum overlap bounds."
+  - title: "A Quadratic Bound for the Determinant and Permanent Problem"
+    authors: ["Thierry Mignon", "Nicolas Ressayre"]
+    type: "paper"
+    location: "International Mathematics Research Notices 2004(79), 4241–4253 (2004)"
+    relationship: "background"
+    note: "Hessian-rank method bounding exact determinantal representation size; formalized over arbitrary fields and applied to HC_4 over F_2."
+  - title: "Lower Bounds for Polynomial Calculus: Non-Binomial Case"
+    authors: ["Michael Alekhnovich", "Alexander A. Razborov"]
+    type: "paper"
+    location: "Proc. FOCS 2001 / Proceedings of the Steklov Institute of Mathematics 242 (2003)"
+    relationship: "background"
+    note: "Foundational expander-based degree lower bounds for Polynomial Calculus and Nullstellensatz."
+  - title: "Lower Bounds for the Polynomial Calculus and the Gröbner Basis Algorithm"
+    authors: ["Russell Impagliazzo", "Pavel Pudlák", "Jiří Sgall"]
+    type: "paper"
+    location: "computational complexity 8(2), 127–144 (1999)"
+    relationship: "background"
+    note: "Size-degree tradeoff yielding exponential monomial-size lower bounds from linear Polynomial Calculus degree."
+  - title: "Resolution over linear equations modulo two"
+    authors: ["Dmitry Itsykson", "Dmitry Sokolov"]
+    id: "https://doi.org/10.1016/j.apal.2019.102722"
+    type: "paper"
+    location: "Annals of Pure and Applied Logic 171(1), 102722 (2020)"
+    relationship: "background"
+    note: "Standard Res(⊕) proof system over F_2."
+  - title: "Circuit Complexity, Proof Complexity, and Polynomial Identity Testing: The Ideal Proof System"
+    authors: ["Joshua A. Grochow", "Toniann Pitassi"]
+    type: "paper"
+    location: "Journal of the ACM 65(6), 37:1–37:59 (2018)"
+    relationship: "background"
+    note: "Introduced the Ideal Proof System (IPS)."
+  - title: "Proof Complexity Lower Bounds from Algebraic Circuit Complexity"
+    authors: ["Michael A. Forbes", "Amir Shpilka", "Iddo Tzameret", "Avi Wigderson"]
+    type: "paper"
+    location: "Theory of Computing 17(10), 1–88 (2021)"
+    relationship: "background"
+    note: "Functional lower bounds against restricted IPS refutations (roABP cofactors)."
+
+related_formalizations:
+  - id: "rhofloor@3a60e21ca1b4b3941b200b95472573f25c231af4"
+    relationship: "adapts"
+    note: "Ported from AlmanSuperlogRigidityFloor, ResXorEntropyLiftingFloor, BorderDetAndDepth5IpsFloor, and HybridSwapFmmAndBounty4BFloor (sketches 48, 52, 54, and 63) in the author's upstream Lean workspace, with Res(⊕) upgraded to exact Itsykson–Sokolov (2020) Res-Lin/Sem-Lin rules, semantic polynomial-degree width (maxPolyDeg), and a soundness-and-completeness biconditional."
+
+status:
+  scope: "Binary matrix and three-tensor rigidity, PC and PCR size, complete General-DAG Res(⊕) width and completeness, exact determinantal complexity, functional linear IPS, and hybrid swap bounds."
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "AlgebraicRigidityIPS.legendreHankelF2_superlog_rigidity_any_delta"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.circulantLegendreToeplitzF2_superlog_rigidity_any_delta"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.tensor3_quad_f2_cp_superlog_rigidity"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.bounty4b_goldreich4_pcr_and_pc_size_exp_unconditional"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.bounty4b_goldreich4_resxor_width_omega_m"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.goldreich4_resxor_complete"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.wave37_mac_resxor_entropy_and_bounty4b_master"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.mignon_ressayre_hessian_lb_any_field"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.hc4_exact_det_lb_f2"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.orderOblivious_roabp_ipsLin_exp_lb_f2"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "AlgebraicRigidityIPS.wave36b_hybrid_swap_fmm_and_bounty4b_master"
+      file: "AlgebraicRigidityIPS.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Lake Comparator, and Nanoda."
+      prompting_notes: "Interactive formalization directed by Paul Miller; mechanically checked with zero sorry outside Challenge.lean and zero native_decide."
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: "Mechanically verified with Lean 4.36.0 (`lake build --wfail`), `Audit.lean`, and `lake comparator` (including Nanoda). External human peer review has not yet been conducted."
+
+alignment:
+  namespace: "AlgebraicRigidityIPS"
+  statements:
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.legendreHankelF2_superlog_rigidity_any_delta"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.circulantLegendreToeplitzF2_superlog_rigidity_any_delta"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.tensor3_quad_f2_cp_superlog_rigidity"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.bounty4b_goldreich4_pcr_and_pc_size_exp_unconditional"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.bounty4b_goldreich4_resxor_width_omega_m"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.goldreich4_resxor_complete"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.wave37_mac_resxor_entropy_and_bounty4b_master"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.mignon_ressayre_hessian_lb_any_field"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.hc4_exact_det_lb_f2"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.orderOblivious_roabp_ipsLin_exp_lb_f2"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"
+    - source: "PROOF.md theorem index"
+      lean: "AlgebraicRigidityIPS.wave36b_hybrid_swap_fmm_and_bounty4b_master"
+      module: "AlgebraicRigidityIPS"
+      status: "proved"

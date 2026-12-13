@@ -1,0 +1,312 @@
+{
+  "wave": "Wave 43C (Sketch 72)",
+  "lean_module": "RhoFloor.FineGrainedApspSethAndTropicalFloor",
+  "exp1": {
+    "tropical_schoolbook_sharpness": [
+      {
+        "n": 1,
+        "add_gates": 1,
+        "lower_bound_n3": 1,
+        "min_gates": 0,
+        "lower_bound_n2_n_minus_1": 0,
+        "total_gates": 1,
+        "lower_bound_total": 1,
+        "all_exact": true
+      },
+      {
+        "n": 2,
+        "add_gates": 8,
+        "lower_bound_n3": 8,
+        "min_gates": 4,
+        "lower_bound_n2_n_minus_1": 4,
+        "total_gates": 12,
+        "lower_bound_total": 12,
+        "all_exact": true
+      },
+      {
+        "n": 3,
+        "add_gates": 27,
+        "lower_bound_n3": 27,
+        "min_gates": 18,
+        "lower_bound_n2_n_minus_1": 18,
+        "total_gates": 45,
+        "lower_bound_total": 45,
+        "all_exact": true
+      },
+      {
+        "n": 4,
+        "add_gates": 64,
+        "lower_bound_n3": 64,
+        "min_gates": 48,
+        "lower_bound_n2_n_minus_1": 48,
+        "total_gates": 112,
+        "lower_bound_total": 112,
+        "all_exact": true
+      },
+      {
+        "n": 5,
+        "add_gates": 125,
+        "lower_bound_n3": 125,
+        "min_gates": 100,
+        "lower_bound_n2_n_minus_1": 100,
+        "total_gates": 225,
+        "lower_bound_total": 225,
+        "all_exact": true
+      },
+      {
+        "n": 6,
+        "add_gates": 216,
+        "lower_bound_n3": 216,
+        "min_gates": 180,
+        "lower_bound_n2_n_minus_1": 180,
+        "total_gates": 396,
+        "lower_bound_total": 396,
+        "all_exact": true
+      }
+    ],
+    "strassen_vs_monotone_separation": [
+      {
+        "k": 1,
+        "dim": 2,
+        "strassen_muls": 7,
+        "expected_7_pow_k": 7,
+        "tropical_monotone_floor_8_pow_k": 8,
+        "strict_gap": 1,
+        "exact_Z": true,
+        "exact_F2": true
+      },
+      {
+        "k": 2,
+        "dim": 4,
+        "strassen_muls": 49,
+        "expected_7_pow_k": 49,
+        "tropical_monotone_floor_8_pow_k": 64,
+        "strict_gap": 15,
+        "exact_Z": true,
+        "exact_F2": true
+      },
+      {
+        "k": 3,
+        "dim": 8,
+        "strassen_muls": 343,
+        "expected_7_pow_k": 343,
+        "tropical_monotone_floor_8_pow_k": 512,
+        "strict_gap": 169,
+        "exact_Z": true,
+        "exact_F2": true
+      },
+      {
+        "k": 4,
+        "dim": 16,
+        "strassen_muls": 2401,
+        "expected_7_pow_k": 2401,
+        "tropical_monotone_floor_8_pow_k": 4096,
+        "strict_gap": 1695,
+        "exact_Z": true,
+        "exact_F2": true
+      }
+    ],
+    "boolean_absorption_counterexamples": {
+      "bounded_weight_n3_and_count": 21,
+      "bounded_weight_n3_cube": 27,
+      "bounded_weight_n3_exact_on_all_100_pairs": true,
+      "cnf_ip2_exact_on_all_16_inputs": true,
+      "shared_gate_prime_implicant_identity": true
+    }
+  },
+  "exp2": {
+    "apsp_and_min_plus_mm_equivalence": [
+      {
+        "n": 4,
+        "tripartite_exact": true,
+        "repeated_squaring_exact": true,
+        "repeated_squaring_calls": 2,
+        "block_schur_exact": true,
+        "block_schur_apsp_calls": 7,
+        "block_schur_mm_calls": 18,
+        "negative_edges_tested": 6
+      },
+      {
+        "n": 8,
+        "tripartite_exact": true,
+        "repeated_squaring_exact": true,
+        "repeated_squaring_calls": 3,
+        "block_schur_exact": true,
+        "block_schur_apsp_calls": 15,
+        "block_schur_mm_calls": 42,
+        "negative_edges_tested": 43
+      },
+      {
+        "n": 12,
+        "tripartite_exact": true,
+        "repeated_squaring_exact": true,
+        "repeated_squaring_calls": 4,
+        "block_schur_exact": true,
+        "block_schur_apsp_calls": 23,
+        "block_schur_mm_calls": 66,
+        "negative_edges_tested": 106
+      },
+      {
+        "n": 16,
+        "tripartite_exact": true,
+        "repeated_squaring_exact": true,
+        "repeated_squaring_calls": 4,
+        "block_schur_exact": true,
+        "block_schur_apsp_calls": 31,
+        "block_schur_mm_calls": 90,
+        "negative_edges_tested": 169
+      }
+    ],
+    "vww10_live_min_plus_mm_via_neg_triangle_oracle": [
+      {
+        "n": 4,
+        "block_size_s": 2,
+        "num_blocks_b": 2,
+        "entry_bound_M": 10,
+        "rounds_R": 6,
+        "max_find_calls_per_round": 24,
+        "theoretical_round_budget_b3_plus_n2": 24,
+        "within_theoretical_budget": true,
+        "total_find_calls": 88,
+        "total_decision_oracle_calls": 276,
+        "exact_match_with_min_plus_mm": true
+      },
+      {
+        "n": 8,
+        "block_size_s": 2,
+        "num_blocks_b": 4,
+        "entry_bound_M": 15,
+        "rounds_R": 6,
+        "max_find_calls_per_round": 128,
+        "theoretical_round_budget_b3_plus_n2": 128,
+        "within_theoretical_budget": true,
+        "total_find_calls": 605,
+        "total_decision_oracle_calls": 1616,
+        "exact_match_with_min_plus_mm": true
+      },
+      {
+        "n": 8,
+        "block_size_s": 4,
+        "num_blocks_b": 2,
+        "entry_bound_M": 15,
+        "rounds_R": 6,
+        "max_find_calls_per_round": 72,
+        "theoretical_round_budget_b3_plus_n2": 72,
+        "within_theoretical_budget": true,
+        "total_find_calls": 272,
+        "total_decision_oracle_calls": 2095,
+        "exact_match_with_min_plus_mm": true
+      },
+      {
+        "n": 12,
+        "block_size_s": 4,
+        "num_blocks_b": 3,
+        "entry_bound_M": 20,
+        "rounds_R": 7,
+        "max_find_calls_per_round": 171,
+        "theoretical_round_budget_b3_plus_n2": 171,
+        "within_theoretical_budget": true,
+        "total_find_calls": 746,
+        "total_decision_oracle_calls": 5682,
+        "exact_match_with_min_plus_mm": true
+      },
+      {
+        "n": 16,
+        "block_size_s": 4,
+        "num_blocks_b": 4,
+        "entry_bound_M": 25,
+        "rounds_R": 7,
+        "max_find_calls_per_round": 320,
+        "theoretical_round_budget_b3_plus_n2": 320,
+        "within_theoretical_budget": true,
+        "total_find_calls": 1508,
+        "total_decision_oracle_calls": 10876,
+        "exact_match_with_min_plus_mm": true
+      }
+    ]
+  },
+  "exp3": {
+    "seth_ov_diameter_live_verification": [
+      {
+        "n": 6,
+        "m": 26,
+        "N_balanced": 8,
+        "trials": 8,
+        "sat_instances": 8,
+        "unsat_instances": 0,
+        "ov_exact_matches": 8,
+        "diameter_2_vs_3_exact_matches": 8,
+        "graph_vertices": 44,
+        "vert_count_exact": true,
+        "max_edges_observed": 237,
+        "edge_ceiling": 485,
+        "edge_bound_always_holds": true
+      },
+      {
+        "n": 8,
+        "m": 34,
+        "N_balanced": 16,
+        "trials": 8,
+        "sat_instances": 7,
+        "unsat_instances": 1,
+        "ov_exact_matches": 8,
+        "diameter_2_vs_3_exact_matches": 8,
+        "graph_vertices": 68,
+        "vert_count_exact": true,
+        "max_edges_observed": 557,
+        "edge_ceiling": 1189,
+        "edge_bound_always_holds": true
+      },
+      {
+        "n": 10,
+        "m": 43,
+        "N_balanced": 32,
+        "trials": 6,
+        "sat_instances": 4,
+        "unsat_instances": 2,
+        "ov_exact_matches": 6,
+        "diameter_2_vs_3_exact_matches": 6,
+        "graph_vertices": 109,
+        "vert_count_exact": true,
+        "max_edges_observed": 1267,
+        "edge_ceiling": 2903,
+        "edge_bound_always_holds": true
+      },
+      {
+        "n": 12,
+        "m": 52,
+        "N_balanced": 64,
+        "trials": 4,
+        "sat_instances": 2,
+        "unsat_instances": 2,
+        "ov_exact_matches": 4,
+        "diameter_2_vs_3_exact_matches": 4,
+        "graph_vertices": 182,
+        "vert_count_exact": true,
+        "max_edges_observed": 3065,
+        "edge_ceiling": 6889,
+        "edge_bound_always_holds": true
+      }
+    ],
+    "cross_wave_synthesis": [
+      {
+        "wave": "Wave 38A / 38C (SWAP & Cut-and-Count)",
+        "algebra": "ZMod 2 / ring cancellation + bounded-degree locality",
+        "structural_barrier_broken": "Expander treewidth tw = Theta(n) -> 2^{o(n)} via SWAP/Free-Fermion",
+        "why_apsp_and_seth_resist": "Dense weighted tropical APSP lacks -1; arbitrary-width CNF/OV lacks bounded-degree locality"
+      },
+      {
+        "wave": "Wave 39A (CrossingDecompositionRateFloor)",
+        "algebra": "Nonnegative vs. signed rank (rho_{>=0} = 1 vs. rho_{signed} < 1)",
+        "structural_barrier_broken": "Unconditional N^4 <= P^2 * M wall for nonnegative crossing decompositions",
+        "why_apsp_and_seth_resist": "Exact structural twin of Part 1's ring-negation cliff: tropical/monotone MM is locked at n^3 while ring negation drops 2x2 to 7 < 8 (7^k < 8^k)"
+      },
+      {
+        "wave": "Wave 43C (FineGrainedApspSethAndTropicalFloor)",
+        "algebra": "Tropical (min, +) / Monotone (+, *) vs. CommRing (Strassen) + Fine-Grained Reductions",
+        "structural_barrier_broken": "Exact n^3 monotone/tropical wall + APSP <-> MinPlusMM <-> NegTri web + SETH -> OV -> Diameter(2 vs 3)",
+        "why_apsp_and_seth_resist": "APSP inherits the tropical no-negation obstruction; Diameter(2 vs 3) inherits the quadratic OV/SETH barrier"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "B2SuperlinearDistinctness.elementDistinctness_b2_size_superlinear",
+    "B2SuperlinearDistinctness.paddedDistinctness_b2_size_superlinear_all_n",
+    "B2SuperlinearDistinctness.paddedDistinctness_b2_size_beats_every_linear_constant",
+    "B2SuperlinearDistinctness.batchElementDistinctnessAnd_b2_size_superlinear",
+    "B2SuperlinearDistinctness.batchElementDistinctness_b2_size_superlinear",
+    "B2SuperlinearDistinctness.elementDistinctness_b2_size_upper_bound",
+    "B2SuperlinearDistinctness.paddedDistinctness_b2_size_upper_bound",
+    "B2SuperlinearDistinctness.paddedDistinctness_nonconstant"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

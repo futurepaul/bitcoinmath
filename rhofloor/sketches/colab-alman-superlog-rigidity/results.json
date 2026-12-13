@@ -1,0 +1,1113 @@
+{
+  "wave": "37C",
+  "sketch": 54,
+  "exp1_alman_core_f3": {
+    "n=4": {
+      "N": 16,
+      "k": 2,
+      "g": 0,
+      "max_eq35_l2_err": 2.719479911021037e-16,
+      "max_lem4_weight_over_bound": 0.83333333,
+      "lem4_holds": true,
+      "lem5_exact_tails": [
+        {
+          "t": 0,
+          "exact_prob": "1",
+          "exact_prob_float": 1.0,
+          "alman_bound": "1",
+          "holds": true
+        },
+        {
+          "t": 1,
+          "exact_prob": "19/35",
+          "exact_prob_float": 0.54285714,
+          "alman_bound": "1",
+          "holds": true
+        },
+        {
+          "t": 2,
+          "exact_prob": "1/35",
+          "exact_prob_float": 0.02857143,
+          "alman_bound": "1",
+          "holds": true
+        }
+      ]
+    },
+    "n=6": {
+      "N": 64,
+      "k": 2,
+      "g": 2,
+      "max_eq35_l2_err": 2.719479911021037e-16,
+      "max_lem4_weight_over_bound": 0.83333333,
+      "lem4_holds": true,
+      "lem5_exact_tails": [
+        {
+          "t": 0,
+          "exact_prob": "1",
+          "exact_prob_float": 1.0,
+          "alman_bound": "1",
+          "holds": true
+        },
+        {
+          "t": 1,
+          "exact_prob": "13/93",
+          "exact_prob_float": 0.13978495,
+          "alman_bound": "1/4",
+          "holds": true
+        },
+        {
+          "t": 2,
+          "exact_prob": "1/651",
+          "exact_prob_float": 0.0015361,
+          "alman_bound": "1/16",
+          "holds": true
+        }
+      ]
+    }
+  },
+  "exp2_odd_prime_extension": {
+    "formula_note": "4*c* == (p-1)/2 (mod p) gives rho_p = (1 + sin(pi/(2p)))/2 <= 3/4, -> 1/2 as p -> inf",
+    "prime_table": [
+      {
+        "p": 3,
+        "c_star": 1,
+        "check_4c_mod_p": 1,
+        "target_p_minus_1_div_2": 1,
+        "rho_p": 0.75,
+        "rho_formula": 0.75,
+        "s_over_g_int": 3,
+        "signal_base_at_1pct": 0.985,
+        "net_gk_coeff": 0.869174,
+        "asymp_r_over_log2N_sq": 0.068548,
+        "inv_const_denom": 14.59
+      },
+      {
+        "p": 5,
+        "c_star": 3,
+        "check_4c_mod_p": 2,
+        "target_p_minus_1_div_2": 2,
+        "rho_p": 0.6545085,
+        "rho_formula": 0.6545085,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.047558,
+        "inv_const_denom": 21.03
+      },
+      {
+        "p": 7,
+        "c_star": 6,
+        "check_4c_mod_p": 3,
+        "target_p_minus_1_div_2": 3,
+        "rho_p": 0.61126047,
+        "rho_formula": 0.61126047,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.039335,
+        "inv_const_denom": 25.42
+      },
+      {
+        "p": 11,
+        "c_star": 4,
+        "check_4c_mod_p": 5,
+        "target_p_minus_1_div_2": 5,
+        "rho_p": 0.57115742,
+        "rho_formula": 0.57115742,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.031921,
+        "inv_const_denom": 31.33
+      },
+      {
+        "p": 13,
+        "c_star": 8,
+        "check_4c_mod_p": 6,
+        "target_p_minus_1_div_2": 6,
+        "rho_p": 0.56026834,
+        "rho_formula": 0.56026834,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.029842,
+        "inv_const_denom": 33.51
+      },
+      {
+        "p": 17,
+        "c_star": 2,
+        "check_4c_mod_p": 8,
+        "target_p_minus_1_div_2": 8,
+        "rho_p": 0.54613418,
+        "rho_formula": 0.54613418,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.027016,
+        "inv_const_denom": 37.02
+      },
+      {
+        "p": 23,
+        "c_star": 20,
+        "check_4c_mod_p": 11,
+        "target_p_minus_1_div_2": 11,
+        "rho_p": 0.53412121,
+        "rho_formula": 0.53412121,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.024411,
+        "inv_const_denom": 40.96
+      },
+      {
+        "p": 31,
+        "c_star": 27,
+        "check_4c_mod_p": 15,
+        "target_p_minus_1_div_2": 15,
+        "rho_p": 0.52532458,
+        "rho_formula": 0.52532458,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.02229,
+        "inv_const_denom": 44.86
+      },
+      {
+        "p": 61,
+        "c_star": 38,
+        "check_4c_mod_p": 30,
+        "target_p_minus_1_div_2": 30,
+        "rho_p": 0.51287396,
+        "rho_formula": 0.51287396,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.018619,
+        "inv_const_denom": 53.71
+      },
+      {
+        "p": 127,
+        "c_star": 111,
+        "check_4c_mod_p": 63,
+        "target_p_minus_1_div_2": 63,
+        "rho_p": 0.50618408,
+        "rho_formula": 0.50618408,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.015801,
+        "inv_const_denom": 63.29
+      },
+      {
+        "p": 257,
+        "c_star": 32,
+        "check_4c_mod_p": 128,
+        "target_p_minus_1_div_2": 128,
+        "rho_p": 0.503056,
+        "rho_formula": 0.503056,
+        "s_over_g_int": 2,
+        "signal_base_at_1pct": 0.98,
+        "net_gk_coeff": 0.883415,
+        "asymp_r_over_log2N_sq": 0.013794,
+        "inv_const_denom": 72.5
+      }
+    ]
+  },
+  "exp3_f2_legendre_and_curves": {
+    "small_primes_Lp_vs_circulant_Tp": [
+      {
+        "p": 7,
+        "p_mod_8": 7,
+        "rank_f2_Lp": 4,
+        "rank_f2_circulant_Tp": 4,
+        "k2_overlap": {
+          "mode": "exhaustive",
+          "pairs_checked": 210,
+          "max_abs_char_sum": 7,
+          "max_abs_overlap": 1.0,
+          "weil_bound_2k_sqrt_p": 1.511858,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 11,
+        "p_mod_8": 3,
+        "rank_f2_Lp": 11,
+        "rank_f2_circulant_Tp": 11,
+        "k2_overlap": {
+          "mode": "exhaustive",
+          "pairs_checked": 1485,
+          "max_abs_char_sum": 5,
+          "max_abs_overlap": 0.454545,
+          "weil_bound_2k_sqrt_p": 1.206045,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 13,
+        "p_mod_8": 5,
+        "rank_f2_Lp": 12,
+        "rank_f2_circulant_Tp": 12,
+        "k2_overlap": {
+          "mode": "exhaustive",
+          "pairs_checked": 3003,
+          "max_abs_char_sum": 7,
+          "max_abs_overlap": 0.538462,
+          "weil_bound_2k_sqrt_p": 1.1094,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 17,
+        "p_mod_8": 1,
+        "rank_f2_Lp": 8,
+        "rank_f2_circulant_Tp": 8,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4963,
+          "max_abs_char_sum": 7,
+          "max_abs_overlap": 0.411765,
+          "weil_bound_2k_sqrt_p": 0.970143,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 19,
+        "p_mod_8": 3,
+        "rank_f2_Lp": 19,
+        "rank_f2_circulant_Tp": 19,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4970,
+          "max_abs_char_sum": 13,
+          "max_abs_overlap": 0.684211,
+          "weil_bound_2k_sqrt_p": 0.917663,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 23,
+        "p_mod_8": 7,
+        "rank_f2_Lp": 12,
+        "rank_f2_circulant_Tp": 12,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4975,
+          "max_abs_char_sum": 9,
+          "max_abs_overlap": 0.391304,
+          "weil_bound_2k_sqrt_p": 0.834058,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 29,
+        "p_mod_8": 5,
+        "rank_f2_Lp": 28,
+        "rank_f2_circulant_Tp": 28,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4989,
+          "max_abs_char_sum": 11,
+          "max_abs_overlap": 0.37931,
+          "weil_bound_2k_sqrt_p": 0.742781,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 31,
+        "p_mod_8": 7,
+        "rank_f2_Lp": 16,
+        "rank_f2_circulant_Tp": 16,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4990,
+          "max_abs_char_sum": 9,
+          "max_abs_overlap": 0.290323,
+          "weil_bound_2k_sqrt_p": 0.718421,
+          "within_weil_2k": true
+        }
+      },
+      {
+        "p": 47,
+        "p_mod_8": 7,
+        "rank_f2_Lp": 24,
+        "rank_f2_circulant_Tp": 24,
+        "k2_overlap": {
+          "mode": "sampled",
+          "pairs_checked": 4993,
+          "max_abs_char_sum": 17,
+          "max_abs_overlap": 0.361702,
+          "weil_bound_2k_sqrt_p": 0.58346,
+          "within_weil_2k": true
+        }
+      }
+    ],
+    "smart_vs_ordinary_F1009": {
+      "p": 1009,
+      "smart_curve": "y^2 = x^3 + x + 79",
+      "smart_order": 1009,
+      "smart_is_anomalous": true,
+      "smart_roots_in_Fp": 0,
+      "smart_rank_f2": 1009,
+      "smart_k2_overlap": {
+        "mode": "sampled",
+        "pairs_checked": 2000,
+        "max_abs_char_sum": 121,
+        "max_abs_overlap": 0.119921,
+        "weil_bound_2k_sqrt_p": 0.125926,
+        "within_weil_2k": true
+      },
+      "ordinary_curve": "y^2 = x^3 + 7",
+      "ordinary_order": 1029,
+      "ordinary_roots_in_Fp": 0,
+      "ordinary_rank_f2": 1009,
+      "ordinary_k2_overlap": {
+        "mode": "sampled",
+        "pairs_checked": 2000,
+        "max_abs_char_sum": 121,
+        "max_abs_overlap": 0.119921,
+        "weil_bound_2k_sqrt_p": 0.125926,
+        "within_weil_2k": true
+      }
+    },
+    "concrete_exact_f2_rigidity_certificates": [
+      {
+        "name": "L_p(secp256k1_p, 1%)",
+        "p_bits": 256,
+        "deg_factor": 2,
+        "delta": "1/100",
+        "dyadic_cert_u_v": [
+          34,
+          1
+        ],
+        "k": 780,
+        "s": 1730,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 110417,
+        "ratio_over_log2_p": 431.316,
+        "ratio_over_log2_p_sq": 1.68483
+      },
+      {
+        "name": "L_p(secp256k1_p, 10%)",
+        "p_bits": 256,
+        "deg_factor": 2,
+        "delta": "1/10",
+        "dyadic_cert_u_v": [
+          59,
+          19
+        ],
+        "k": 76,
+        "s": 162,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 10825,
+        "ratio_over_log2_p": 42.285,
+        "ratio_over_log2_p_sq": 0.16518
+      },
+      {
+        "name": "L_p(secp256k1_p, 25%)",
+        "p_bits": 256,
+        "deg_factor": 2,
+        "delta": "1/4",
+        "dyadic_cert_u_v": [
+          1,
+          1
+        ],
+        "k": 24,
+        "s": 50,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 3560,
+        "ratio_over_log2_p": 13.906,
+        "ratio_over_log2_p_sq": 0.05432
+      },
+      {
+        "name": "L_p(secp256k1_p, 45%)",
+        "p_bits": 256,
+        "deg_factor": 2,
+        "delta": "45/100",
+        "dyadic_cert_u_v": [
+          59,
+          196
+        ],
+        "k": 6,
+        "s": 13,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 978,
+        "ratio_over_log2_p": 3.82,
+        "ratio_over_log2_p_sq": 0.01492
+      },
+      {
+        "name": "M_secp256k1(1%)",
+        "p_bits": 256,
+        "deg_factor": 6,
+        "delta": "1/100",
+        "dyadic_cert_u_v": [
+          34,
+          1
+        ],
+        "k": 760,
+        "s": 1710,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 108459,
+        "ratio_over_log2_p": 423.668,
+        "ratio_over_log2_p_sq": 1.65495
+      },
+      {
+        "name": "M_secp256k1(10%)",
+        "p_bits": 256,
+        "deg_factor": 6,
+        "delta": "1/10",
+        "dyadic_cert_u_v": [
+          59,
+          19
+        ],
+        "k": 74,
+        "s": 160,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 10633,
+        "ratio_over_log2_p": 41.535,
+        "ratio_over_log2_p_sq": 0.16225
+      },
+      {
+        "name": "M_secp256k1(25%)",
+        "p_bits": 256,
+        "deg_factor": 6,
+        "delta": "1/4",
+        "dyadic_cert_u_v": [
+          1,
+          1
+        ],
+        "k": 22,
+        "s": 47,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 3396,
+        "ratio_over_log2_p": 13.266,
+        "ratio_over_log2_p_sq": 0.05182
+      },
+      {
+        "name": "L_p(P521_p, 1%)",
+        "p_bits": 521,
+        "deg_factor": 2,
+        "delta": "1/100",
+        "dyadic_cert_u_v": [
+          34,
+          1
+        ],
+        "k": 1620,
+        "s": 3440,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 494282,
+        "ratio_over_log2_p": 948.718,
+        "ratio_over_log2_p_sq": 1.82096
+      },
+      {
+        "name": "M_P521(1%)",
+        "p_bits": 521,
+        "deg_factor": 6,
+        "delta": "1/100",
+        "dyadic_cert_u_v": [
+          34,
+          1
+        ],
+        "k": 1600,
+        "s": 3420,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 490046,
+        "ratio_over_log2_p": 940.587,
+        "ratio_over_log2_p_sq": 1.80535
+      },
+      {
+        "name": "M_P521(10%)",
+        "p_bits": 521,
+        "deg_factor": 6,
+        "delta": "1/10",
+        "dyadic_cert_u_v": [
+          59,
+          19
+        ],
+        "k": 156,
+        "s": 326,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 46940,
+        "ratio_over_log2_p": 90.096,
+        "ratio_over_log2_p_sq": 0.17293
+      },
+      {
+        "name": "M_P521(25%)",
+        "p_bits": 521,
+        "deg_factor": 6,
+        "delta": "1/4",
+        "dyadic_cert_u_v": [
+          1,
+          1
+        ],
+        "k": 50,
+        "s": 104,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 15221,
+        "ratio_over_log2_p": 29.215,
+        "ratio_over_log2_p_sq": 0.05607
+      },
+      {
+        "name": "M_P521(45%)",
+        "p_bits": 521,
+        "deg_factor": 6,
+        "delta": "45/100",
+        "dyadic_cert_u_v": [
+          59,
+          196
+        ],
+        "k": 14,
+        "s": 29,
+        "eta_ok": true,
+        "tail_ok": true,
+        "r_strict_lb": 4498,
+        "ratio_over_log2_p": 8.633,
+        "ratio_over_log2_p_sq": 0.01657
+      }
+    ]
+  },
+  "exp4_f2_targets_comparison": {
+    "boolean_matrix_targets": [
+      {
+        "n": 4,
+        "N": 16,
+        "rank_f2_Hn_mod2": 1,
+        "rank_f2_IPn": 4,
+        "rank_f2_DISJn": 16,
+        "DISJn_nnz": 81,
+        "DISJn_density": 0.316406,
+        "rank_f2_PolyMul_mid": 4,
+        "rank_f2_IntMul_mid": 7,
+        "IntMul_k2_max_abs_overlap": 1.0,
+        "IntMul_1_over_sqrtN": 0.25
+      },
+      {
+        "n": 5,
+        "N": 32,
+        "rank_f2_Hn_mod2": 1,
+        "rank_f2_IPn": 5,
+        "rank_f2_DISJn": 32,
+        "DISJn_nnz": 243,
+        "DISJn_density": 0.237305,
+        "rank_f2_PolyMul_mid": 5,
+        "rank_f2_IntMul_mid": 11,
+        "IntMul_k2_max_abs_overlap": 1.0,
+        "IntMul_1_over_sqrtN": 0.1768
+      },
+      {
+        "n": 6,
+        "N": 64,
+        "rank_f2_Hn_mod2": 1,
+        "rank_f2_IPn": 6,
+        "rank_f2_DISJn": 64,
+        "DISJn_nnz": 729,
+        "DISJn_density": 0.177979,
+        "rank_f2_PolyMul_mid": 6,
+        "rank_f2_IntMul_mid": 18,
+        "IntMul_k2_max_abs_overlap": 1.0,
+        "IntMul_1_over_sqrtN": 0.125
+      }
+    ],
+    "graph_cut_targets": [
+      {
+        "v": 4,
+        "edges": 6,
+        "shape": [
+          8,
+          8
+        ],
+        "note": "For v=4,5 every 2-factor is a Hamiltonian cycle (min cycle len 3)",
+        "HC_density": 0.15625,
+        "HC_rank_f2": 3,
+        "HC_rank_f3": 4
+      },
+      {
+        "v": 5,
+        "edges": 10,
+        "shape": [
+          32,
+          32
+        ],
+        "note": "For v=4,5 every 2-factor is a Hamiltonian cycle (min cycle len 3)",
+        "HC_density": 0.212891,
+        "HC_rank_f2": 18,
+        "HC_rank_f3": 18
+      },
+      {
+        "v": 6,
+        "edges": 15,
+        "shape": [
+          128,
+          256
+        ],
+        "HC_count_subgraphs": 60,
+        "TriPair_count_subgraphs": 10,
+        "HC_density": 0.307556,
+        "TwoFactor_density": 0.317932,
+        "HC_rank_f2": 96,
+        "TwoFactor_rank_f2": 91,
+        "HC_k2_overlap": {
+          "max_abs_overlap": 1.0,
+          "avg_abs_overlap": 0.2934
+        },
+        "TwoFactor_k2_overlap": {
+          "max_abs_overlap": 1.0,
+          "avg_abs_overlap": 0.2952
+        },
+        "verdict": "Both ExistsHC and Exists2Factor have high F_2 rank (~128) on K_6 cut, but monotone upward closure causes constant-bias column overlaps (~0.5-1.0), violating Alman's small-overlap hypothesis!"
+      }
+    ]
+  },
+  "exp5_three_tensors": {
+    "T_mul_3tensor_F3_exact_slice_orthonormality": [
+      {
+        "n": 3,
+        "N": 8,
+        "slice_dim_Gstar_x_G": 56,
+        "diag_norm_exact": true,
+        "max_offdiag_inner_prod": 0,
+        "coordwise_mul_closure_exact": true
+      },
+      {
+        "n": 4,
+        "N": 16,
+        "slice_dim_Gstar_x_G": 240,
+        "diag_norm_exact": true,
+        "max_offdiag_inner_prod": 0,
+        "coordwise_mul_closure_exact": true
+      }
+    ],
+    "T_quad_3tensor_F2_irred_quadratics": [
+      {
+        "p": 7,
+        "num_irred_quadratics": 21,
+        "expected_p_pminus1_div2": 21,
+        "zero_Fp_roots": true,
+        "pairs_checked": 2983,
+        "k2_max_abs_sum": 7,
+        "k2_max_abs_overlap": 1.0,
+        "weil_4k_minus_1_sqrt_p": 18.5203,
+        "weil_overlap_bound": 2.6458,
+        "within_weil": true
+      },
+      {
+        "p": 11,
+        "num_irred_quadratics": 55,
+        "expected_p_pminus1_div2": 55,
+        "zero_Fp_roots": true,
+        "pairs_checked": 2998,
+        "k2_max_abs_sum": 11,
+        "k2_max_abs_overlap": 1.0,
+        "weil_4k_minus_1_sqrt_p": 23.2164,
+        "weil_overlap_bound": 2.1106,
+        "within_weil": true
+      },
+      {
+        "p": 13,
+        "num_irred_quadratics": 78,
+        "expected_p_pminus1_div2": 78,
+        "zero_Fp_roots": true,
+        "pairs_checked": 2999,
+        "k2_max_abs_sum": 13,
+        "k2_max_abs_overlap": 1.0,
+        "weil_4k_minus_1_sqrt_p": 25.2389,
+        "weil_overlap_bound": 1.9415,
+        "within_weil": true
+      },
+      {
+        "p": 17,
+        "num_irred_quadratics": 136,
+        "expected_p_pminus1_div2": 136,
+        "zero_Fp_roots": true,
+        "pairs_checked": 2999,
+        "k2_max_abs_sum": 17,
+        "k2_max_abs_overlap": 1.0,
+        "weil_4k_minus_1_sqrt_p": 28.8617,
+        "weil_overlap_bound": 1.6977,
+        "within_weil": true
+      },
+      {
+        "p": 53,
+        "num_irred_quadratics": 1378,
+        "expected_p_pminus1_div2": 1378,
+        "zero_Fp_roots": true,
+        "pairs_checked": 3000,
+        "k2_max_abs_sum": 27,
+        "k2_max_abs_overlap": 0.5094,
+        "weil_4k_minus_1_sqrt_p": 50.9608,
+        "weil_overlap_bound": 0.9615,
+        "within_weil": true
+      },
+      {
+        "p": 101,
+        "num_irred_quadratics": 5050,
+        "expected_p_pminus1_div2": 5050,
+        "zero_Fp_roots": true,
+        "pairs_checked": 3000,
+        "k2_max_abs_sum": 39,
+        "k2_max_abs_overlap": 0.3861,
+        "weil_4k_minus_1_sqrt_p": 70.3491,
+        "weil_overlap_bound": 0.6965,
+        "within_weil": true
+      },
+      {
+        "p": 199,
+        "num_irred_quadratics": 19701,
+        "expected_p_pminus1_div2": 19701,
+        "zero_Fp_roots": true,
+        "pairs_checked": 3000,
+        "k2_max_abs_sum": 61,
+        "k2_max_abs_overlap": 0.3065,
+        "weil_4k_minus_1_sqrt_p": 98.7472,
+        "weil_overlap_bound": 0.4962,
+        "within_weil": true
+      }
+    ],
+    "slice_rank_2_output_explosion": [
+      {
+        "N": 4,
+        "k": 2,
+        "slice_rank": 2,
+        "alman_expected_M_cap_2pow2": 4,
+        "actual_distinct_outputs": 6,
+        "comb_N_k": 6,
+        "breaks_M_le_2pow_r": true
+      },
+      {
+        "N": 6,
+        "k": 2,
+        "slice_rank": 2,
+        "alman_expected_M_cap_2pow2": 4,
+        "actual_distinct_outputs": 15,
+        "comb_N_k": 15,
+        "breaks_M_le_2pow_r": true
+      },
+      {
+        "N": 8,
+        "k": 2,
+        "slice_rank": 2,
+        "alman_expected_M_cap_2pow2": 4,
+        "actual_distinct_outputs": 28,
+        "comb_N_k": 28,
+        "breaks_M_le_2pow_r": true
+      }
+    ]
+  },
+  "exp6_coboundary_expander_barrier": {
+    "barrier_summary": "In EVERY pure d-dimensional simplicial complex, delta_i has EXACT row weight i+2, so nnz(delta_i) = (i+2)*|X(i+1)| = O_d(N), giving trivial rank-0 rigidity O_d(N). Vanishing cohomology (H^i = 0 from coboundary expansion) makes ker(delta_i) = im(delta_{i-1}) ALSO O_d(1)-sparse, and single-face coboundaries delta_i(1_sigma) have weight <= O_d(1).",
+    "complexes": [
+      {
+        "name": "Delta^3 (3-simplex)",
+        "d": 3,
+        "num_vertices": 4,
+        "num_top_faces": 1,
+        "max_vertex_top_degree_D": 1,
+        "coboundary_levels": [
+          {
+            "i": 0,
+            "shape": [
+              6,
+              4
+            ],
+            "exact_row_weight_set": [
+              2
+            ],
+            "expected_row_weight": 2,
+            "max_col_weight": 3,
+            "min_single_face_coboundary_wt": 3,
+            "nnz": 12,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 3,
+            "nullity_f2": 1
+          },
+          {
+            "i": 1,
+            "shape": [
+              4,
+              6
+            ],
+            "exact_row_weight_set": [
+              3
+            ],
+            "expected_row_weight": 3,
+            "max_col_weight": 2,
+            "min_single_face_coboundary_wt": 2,
+            "nnz": 12,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 3,
+            "nullity_f2": 3
+          },
+          {
+            "i": 2,
+            "shape": [
+              1,
+              4
+            ],
+            "exact_row_weight_set": [
+              4
+            ],
+            "expected_row_weight": 4,
+            "max_col_weight": 1,
+            "min_single_face_coboundary_wt": 1,
+            "nnz": 4,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 1,
+            "nullity_f2": 3
+          }
+        ],
+        "cohomology": [
+          {
+            "i": 1,
+            "dim_H_i": 0
+          },
+          {
+            "i": 2,
+            "dim_H_i": 0
+          }
+        ]
+      },
+      {
+        "name": "Delta^4 (4-simplex)",
+        "d": 4,
+        "num_vertices": 5,
+        "num_top_faces": 1,
+        "max_vertex_top_degree_D": 1,
+        "coboundary_levels": [
+          {
+            "i": 0,
+            "shape": [
+              10,
+              5
+            ],
+            "exact_row_weight_set": [
+              2
+            ],
+            "expected_row_weight": 2,
+            "max_col_weight": 4,
+            "min_single_face_coboundary_wt": 4,
+            "nnz": 20,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 4,
+            "nullity_f2": 1
+          },
+          {
+            "i": 1,
+            "shape": [
+              10,
+              10
+            ],
+            "exact_row_weight_set": [
+              3
+            ],
+            "expected_row_weight": 3,
+            "max_col_weight": 3,
+            "min_single_face_coboundary_wt": 3,
+            "nnz": 30,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 6,
+            "nullity_f2": 4
+          },
+          {
+            "i": 2,
+            "shape": [
+              5,
+              10
+            ],
+            "exact_row_weight_set": [
+              4
+            ],
+            "expected_row_weight": 4,
+            "max_col_weight": 2,
+            "min_single_face_coboundary_wt": 2,
+            "nnz": 20,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 4,
+            "nullity_f2": 6
+          },
+          {
+            "i": 3,
+            "shape": [
+              1,
+              5
+            ],
+            "exact_row_weight_set": [
+              5
+            ],
+            "expected_row_weight": 5,
+            "max_col_weight": 1,
+            "min_single_face_coboundary_wt": 1,
+            "nnz": 5,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 1,
+            "nullity_f2": 4
+          }
+        ],
+        "cohomology": [
+          {
+            "i": 1,
+            "dim_H_i": 0
+          },
+          {
+            "i": 2,
+            "dim_H_i": 0
+          },
+          {
+            "i": 3,
+            "dim_H_i": 0
+          }
+        ]
+      },
+      {
+        "name": "K_{2,2,2,2} (3D cross-polytope)",
+        "d": 3,
+        "num_vertices": 8,
+        "num_top_faces": 16,
+        "max_vertex_top_degree_D": 8,
+        "coboundary_levels": [
+          {
+            "i": 0,
+            "shape": [
+              24,
+              8
+            ],
+            "exact_row_weight_set": [
+              2
+            ],
+            "expected_row_weight": 2,
+            "max_col_weight": 6,
+            "min_single_face_coboundary_wt": 6,
+            "nnz": 48,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 7,
+            "nullity_f2": 1
+          },
+          {
+            "i": 1,
+            "shape": [
+              32,
+              24
+            ],
+            "exact_row_weight_set": [
+              3
+            ],
+            "expected_row_weight": 3,
+            "max_col_weight": 4,
+            "min_single_face_coboundary_wt": 4,
+            "nnz": 96,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 17,
+            "nullity_f2": 7
+          },
+          {
+            "i": 2,
+            "shape": [
+              16,
+              32
+            ],
+            "exact_row_weight_set": [
+              4
+            ],
+            "expected_row_weight": 4,
+            "max_col_weight": 2,
+            "min_single_face_coboundary_wt": 2,
+            "nnz": 64,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 15,
+            "nullity_f2": 17
+          }
+        ],
+        "cohomology": [
+          {
+            "i": 1,
+            "dim_H_i": 0
+          },
+          {
+            "i": 2,
+            "dim_H_i": 0
+          }
+        ]
+      },
+      {
+        "name": "Cone(K_{2,2,2}) (contractible 3D)",
+        "d": 3,
+        "num_vertices": 7,
+        "num_top_faces": 8,
+        "max_vertex_top_degree_D": 8,
+        "coboundary_levels": [
+          {
+            "i": 0,
+            "shape": [
+              18,
+              7
+            ],
+            "exact_row_weight_set": [
+              2
+            ],
+            "expected_row_weight": 2,
+            "max_col_weight": 6,
+            "min_single_face_coboundary_wt": 5,
+            "nnz": 36,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 6,
+            "nullity_f2": 1
+          },
+          {
+            "i": 1,
+            "shape": [
+              20,
+              18
+            ],
+            "exact_row_weight_set": [
+              3
+            ],
+            "expected_row_weight": 3,
+            "max_col_weight": 4,
+            "min_single_face_coboundary_wt": 3,
+            "nnz": 60,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 12,
+            "nullity_f2": 6
+          },
+          {
+            "i": 2,
+            "shape": [
+              8,
+              20
+            ],
+            "exact_row_weight_set": [
+              4
+            ],
+            "expected_row_weight": 4,
+            "max_col_weight": 2,
+            "min_single_face_coboundary_wt": 1,
+            "nnz": 32,
+            "nnz_equals_iplus2_times_rows": true,
+            "rank_f2": 8,
+            "nullity_f2": 12
+          }
+        ],
+        "cohomology": [
+          {
+            "i": 1,
+            "dim_H_i": 0
+          },
+          {
+            "i": 2,
+            "dim_H_i": 0
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "Goldreich4_m5_o_IP_3_codim_1": {
+    "N_vars": 30,
+    "codim_r": 1,
+    "trials_passed": "100/100 (100%)",
+    "guaranteed_tree_size_lb": "2^1 = 2"
+  },
+  "Goldreich4_m5_o_IP_5_codim_2": {
+    "N_vars": 50,
+    "codim_r": 2,
+    "trials_passed": "100/100 (100%)",
+    "guaranteed_tree_size_lb": "2^2 = 4"
+  },
+  "Goldreich4_m5_o_IP_7_codim_3": {
+    "N_vars": 70,
+    "codim_r": 3,
+    "trials_passed": "100/100 (100%)",
+    "guaranteed_tree_size_lb": "2^3 = 8"
+  },
+  "elapsed_sec": 0.051
+}

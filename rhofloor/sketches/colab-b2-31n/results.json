@@ -1,0 +1,698 @@
+{
+  "part1_qd_ablation": [
+    {
+      "label": "QD-0: Aff-Only (no Quad, no N6)",
+      "num_cases": 82,
+      "gamma_exact": "3",
+      "gamma_float": 3.0,
+      "verified": true,
+      "move_counts": {
+        "const": 46,
+        "aff": 9,
+        "quad": 0,
+        "rewire": 0,
+        "2var": 27
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "0",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0",
+        "gamma": "3",
+        "Gamma": "13"
+      },
+      "top_duals": [
+        [
+          "P4BC_NL_XOR_NL_AND_OPP_r000_bout3[0]",
+          0.4
+        ],
+        [
+          "P3b_fo2_dz3_XOR_EXT_I1_FX_r000[1]",
+          0.1
+        ]
+      ]
+    },
+    {
+      "label": "QD-0b: Aff + Rewire + N6 (NO Quad!)",
+      "num_cases": 82,
+      "gamma_exact": "3",
+      "gamma_float": 3.0,
+      "verified": true,
+      "move_counts": {
+        "const": 44,
+        "aff": 10,
+        "quad": 0,
+        "rewire": 0,
+        "2var": 28
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "0",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0",
+        "gamma": "3",
+        "Gamma": "13"
+      },
+      "top_duals": [
+        [
+          "P3b_fo1_dz3_AND_NC_EXT_NL_GATE_r000[1]",
+          0.4
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r000_bout2[0]",
+          0.1
+        ]
+      ]
+    },
+    {
+      "label": "QD-1: Aff + Quad (|R(Q)|, NO N6, 1-var)",
+      "num_cases": 493,
+      "gamma_exact": "19/6",
+      "gamma_float": 3.1666666666666665,
+      "verified": true,
+      "move_counts": {
+        "const": 432,
+        "aff": 32,
+        "quad": 29,
+        "rewire": 0,
+        "2var": 0
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "1/6",
+        "lam_CT": "0",
+        "beta_fx": "1/6",
+        "beta_fa": "1/6",
+        "beta_r1": "0",
+        "gamma": "19/6",
+        "Gamma": "79/6"
+      },
+      "top_duals": [
+        [
+          "P3a_cycle4_EXT_I1_R_r0[0]",
+          0.333333
+        ],
+        [
+          "P3b_fo2_dz2_AND_NC_EXT_I1_FX_r100[0]",
+          0.333333
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]",
+          0.166667
+        ],
+        [
+          "P3a_cycle4_EXT_I1_FX_r0[0]",
+          0.166667
+        ]
+      ]
+    },
+    {
+      "label": "QD-2: Aff + Quad (|R(Q)|) + PAUL'S RULE N6 (1-var, aI<=10)",
+      "num_cases": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 434,
+        "aff": 34,
+        "quad": 25,
+        "rewire": 0,
+        "2var": 0
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "2/5",
+        "beta_fa": "2/5",
+        "beta_r1": "1/5",
+        "gamma": "16/5",
+        "Gamma": "66/5"
+      },
+      "top_duals": [
+        [
+          "P2b_d11_dy2_r11_ry0[0]",
+          0.4
+        ],
+        [
+          "P3b_fo2_dz3_AND_NC_EXT_I1_R_r001[0]",
+          0.4
+        ],
+        [
+          "P3a_cycle4_EXT_I1_FX_r0[0]",
+          0.2
+        ]
+      ]
+    },
+    {
+      "label": "QD-2-TIGHT: Aff + Quad (|R(Q)|) + PAUL'S N6 (1-var, aI<=2!)",
+      "num_cases": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 418,
+        "aff": 34,
+        "quad": 41,
+        "rewire": 0,
+        "2var": 0
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "2",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "2/5",
+        "beta_fa": "2/5",
+        "beta_r1": "1/5",
+        "gamma": "16/5",
+        "Gamma": "26/5"
+      },
+      "top_duals": [
+        [
+          "P3a_cycle4_EXT_I1_R_r0[0]",
+          0.4
+        ],
+        [
+          "P4AND_NL_XOR_NL_XOR_r101_bo1[1]",
+          0.4
+        ],
+        [
+          "P3a_cycle4_EXT_I1_FX_r0[0]",
+          0.2
+        ]
+      ]
+    },
+    {
+      "label": "QD-2-MIN-aI18: Aff + Quad + N6 (1-var, aI<=1.8)",
+      "num_cases": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 416,
+        "aff": 34,
+        "quad": 43,
+        "rewire": 0,
+        "2var": 0
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "9/5",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "1/5",
+        "beta_fa": "1/5",
+        "beta_r1": "0",
+        "gamma": "16/5",
+        "Gamma": "5"
+      },
+      "top_duals": [
+        [
+          "P4BC_NL_XOR_NL_AND_OPP_r001_bout3[0]",
+          0.4
+        ],
+        [
+          "P2b_d11_dy2_r11_ry0[0]",
+          0.4
+        ],
+        [
+          "P3a_cycle4_EXT_I1_FX_r0[0]",
+          0.2
+        ]
+      ]
+    },
+    {
+      "label": "QD-3: FULL + PAUL'S N6 + Rewire + 2-Var (equal gate weights)",
+      "num_cases": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 357,
+        "aff": 34,
+        "quad": 32,
+        "rewire": 0,
+        "2var": 70
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "2",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "2/5",
+        "beta_fa": "2/5",
+        "beta_r1": "1/5",
+        "gamma": "16/5",
+        "Gamma": "26/5"
+      },
+      "top_duals": [
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r10[0]",
+          0.4
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout2[0]",
+          0.4
+        ],
+        [
+          "P1_dy1_bo1_rx0_ry0_EXT_NL_GATE[0]",
+          0.2
+        ]
+      ]
+    },
+    {
+      "label": "QD-4: FULL + PAUL'S N6 + Rewire + 2-Var (FREE gate weights)",
+      "num_cases": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 357,
+        "aff": 34,
+        "quad": 32,
+        "rewire": 0,
+        "2var": 70
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "2",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "2/5",
+        "beta_fa": "2/5",
+        "beta_r1": "1/5",
+        "gamma": "16/5",
+        "Gamma": "26/5"
+      },
+      "top_duals": [
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r10[0]",
+          0.4
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout2[0]",
+          0.4
+        ],
+        [
+          "P1_dy1_bo1_rx0_ry0_EXT_NL_GATE[0]",
+          0.2
+        ]
+      ]
+    },
+    {
+      "label": "QD-2-EXPLICIT: ZERO-SHORTCUT (use_n6_savings=False, ALL C1,C2 explicit, aI<=2)",
+      "num_cases": 963,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "verified": true,
+      "move_counts": {
+        "const": 760,
+        "aff": 9,
+        "quad": 194,
+        "rewire": 0,
+        "2var": 0
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "2",
+        "alpha_R": "1/5",
+        "lam_CT": "0",
+        "beta_fx": "1/5",
+        "beta_fa": "1/5",
+        "beta_r1": "0",
+        "gamma": "16/5",
+        "Gamma": "26/5"
+      },
+      "top_duals": [
+        [
+          "P3a_double_EXT_I1_R_EXT_NL_GATE_r00[0]",
+          0.4
+        ],
+        [
+          "P3a_cycle4_EXT_NL_GATE_r1[0]",
+          0.2
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r111_bout3[0]",
+          0.2
+        ],
+        [
+          "SYS_D3_XOR_r000_XOR_XOR_EXT_I1_FA_EXT_I1_R[0]",
+          0.2
+        ]
+      ]
+    }
+  ],
+  "part1_qd_coevolution": [
+    {
+      "round": 1,
+      "active": 493,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "viols_1v": 2,
+      "viols_2v": 2,
+      "worst_1v": "SYS_D3_XOR_r000_XOR_XOR_EXT_I1_FX_EXT_I1_R (5)",
+      "worst_2v": "SYS_D3_XOR_r000_XOR_XOR_EXT_I1_FX_EXT_I1_R (5)"
+    },
+    {
+      "round": 2,
+      "active": 495,
+      "gamma_exact": "16/5",
+      "gamma_float": 3.2,
+      "viols_1v": 0,
+      "viols_2v": 0,
+      "worst_1v": "NONE",
+      "worst_2v": "NONE"
+    }
+  ],
+  "part1_qd_dual_certificates": [
+    {
+      "label": "QD-1 (NO N6 -> 19/6)",
+      "dual_upper_bound": "19/6",
+      "dual_upper_bound_float": 3.1666666666666665,
+      "nonneg_ok": true,
+      "comb": {
+        "gamma": "1",
+        "w_and": "-13/6",
+        "w_xor": "-1",
+        "alpha_I": "0",
+        "alpha_R": "0",
+        "lam_CT": "1",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "terms": [
+        {
+          "constraint": "P3a_cycle4_EXT_I1_R_r0[0]",
+          "weight": "1/3",
+          "move": "const(x1=0)"
+        },
+        {
+          "constraint": "P3b_fo2_dz2_AND_NC_EXT_I1_FX_r100[0]",
+          "weight": "1/3",
+          "move": "const(x=0)"
+        },
+        {
+          "constraint": "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]",
+          "weight": "1/6",
+          "move": "const(x=0)"
+        },
+        {
+          "constraint": "P3a_cycle4_EXT_I1_FX_r0[0]",
+          "weight": "1/6",
+          "move": "quad(wb1<-M1^0,B1=0)"
+        }
+      ]
+    },
+    {
+      "label": "QD-2-TIGHT (WITH N6 -> 16/5)",
+      "dual_upper_bound": "16/5",
+      "dual_upper_bound_float": 3.2,
+      "nonneg_ok": true,
+      "comb": {
+        "gamma": "1",
+        "w_and": "-2",
+        "w_xor": "-6/5",
+        "alpha_I": "0",
+        "alpha_R": "0",
+        "lam_CT": "3/2",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "terms": [
+        {
+          "constraint": "P2b_d11_dy2_r11_ry0[0]",
+          "weight": "2/5",
+          "move": "aff_ext(G1=0)"
+        },
+        {
+          "constraint": "P3a_cycle4_EXT_I1_FX_r0[1]",
+          "weight": "1/5",
+          "move": "quad(wb1<-M1^0,B1=0)"
+        },
+        {
+          "constraint": "P3a_cycle4_EXT_I1_R_r0[0]",
+          "weight": "1/5",
+          "move": "const(x1=0)"
+        },
+        {
+          "constraint": "P4AND_NL_XOR_NL_AND_OPP_r001_bo2[0]",
+          "weight": "1/5",
+          "move": "const(y=0)"
+        }
+      ]
+    },
+    {
+      "label": "QD-2-EXPLICIT (ZERO SHORTCUT -> 16/5)",
+      "dual_upper_bound": "16/5",
+      "dual_upper_bound_float": 3.2,
+      "nonneg_ok": true,
+      "comb": {
+        "gamma": "1",
+        "w_and": "-9/5",
+        "w_xor": "-7/5",
+        "alpha_I": "0",
+        "alpha_R": "0",
+        "lam_CT": "1/2",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "terms": [
+        {
+          "constraint": "P3a_double_EXT_I1_R_EXT_NL_GATE_r00[0]",
+          "weight": "2/5",
+          "move": "const(x=0)"
+        },
+        {
+          "constraint": "P3a_cycle4_EXT_NL_GATE_r1[0]",
+          "weight": "1/5",
+          "move": "const(x1=0)"
+        },
+        {
+          "constraint": "P4BC_NL_AND_OPP_NL_AND_OPP_r111_bout3[0]",
+          "weight": "1/5",
+          "move": "const(x=0)"
+        },
+        {
+          "constraint": "SYS_D3_XOR_r000_XOR_XOR_EXT_I1_FA_EXT_I1_R[0]",
+          "weight": "1/5",
+          "move": "quad(z<-M^0,B=0)"
+        }
+      ]
+    }
+  ],
+  "part1_qd_final_certified": {
+    "gamma_exact": "16/5",
+    "gamma_float": 3.2,
+    "verified": true,
+    "errors": [],
+    "params_exact": {
+      "w_and": "1",
+      "w_xor": "1",
+      "alpha_I": "2",
+      "alpha_R": "1/5",
+      "lam_CT": "0",
+      "beta_fx": "1/5",
+      "beta_fa": "1/5",
+      "beta_r1": "0",
+      "gamma": "16/5",
+      "Gamma": "26/5"
+    },
+    "num_active_cases": 495,
+    "attacker_pool_size": 3200,
+    "attacker_pass_1v": 3200,
+    "attacker_pass_1v_nosave": 3197,
+    "attacker_pass_2v": 0,
+    "attacker_fail": 0,
+    "top_duals": [
+      [
+        "P2b_d11_dy2_r11_ry0[0]",
+        0.4
+      ],
+      [
+        "P3a_cycle4_EXT_I1_FX_r0[1]",
+        0.2
+      ],
+      [
+        "P3a_cycle4_EXT_I1_R_r0[0]",
+        0.2
+      ],
+      [
+        "P4AND_NL_XOR_NL_AND_OPP_r001_bo2[0]",
+        0.2
+      ]
+    ]
+  },
+  "part2_affine_rdq_audit": [
+    {
+      "label": "AFF-0: Affine-Only + Rewire + N6 (no Quad)",
+      "num_cases": 82,
+      "gamma_exact": "3",
+      "gamma_float": 3.0,
+      "verified": true,
+      "move_counts": {
+        "const": 44,
+        "aff": 10,
+        "quad": 0,
+        "rewire": 0,
+        "2var": 28
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "0",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0",
+        "gamma": "3",
+        "Gamma": "13"
+      },
+      "top_duals": [
+        [
+          "P3b_fo1_dz3_AND_NC_EXT_NL_GATE_r000[1]",
+          0.4
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r000_bout2[0]",
+          0.1
+        ]
+      ]
+    },
+    {
+      "label": "AFF-1: Strict rdq + Delta-Q-Graph (arity<=2 all-Q aff allowed, no arity>=3)",
+      "num_cases": 473,
+      "gamma_exact": "22/7",
+      "gamma_float": 3.142857142857143,
+      "verified": true,
+      "move_counts": {
+        "const": 323,
+        "aff": 18,
+        "quad": 2,
+        "rewire": 0,
+        "2var": 130
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "2/7",
+        "lam_CT": "0",
+        "beta_fx": "1/7",
+        "beta_fa": "1/7",
+        "beta_r1": "0",
+        "gamma": "22/7",
+        "Gamma": "92/7"
+      },
+      "top_duals": [
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_AND_NC_r10[1]",
+          0.285714
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout2[0]",
+          0.285714
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]",
+          0.214286
+        ],
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout2[1]",
+          0.142857
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r000_bout1_C_AND_c0[0]",
+          0.071429
+        ]
+      ]
+    },
+    {
+      "label": "AFF-2: Strict rdq + Delta-Q-Graph (INCL. concrete ALL-Q arity 3,4!)",
+      "num_cases": 483,
+      "gamma_exact": "3",
+      "gamma_float": 3.0,
+      "verified": true,
+      "move_counts": {
+        "const": 300,
+        "aff": 23,
+        "quad": 0,
+        "rewire": 0,
+        "2var": 160
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "4",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0",
+        "gamma": "3",
+        "Gamma": "13"
+      },
+      "top_duals": [
+        [
+          "P3b_fo1_dz3_XOR_EXT_I1_FX_r000[1]",
+          0.5
+        ]
+      ]
+    },
+    {
+      "label": "AFF-3: Strict rdq NO all-Q aff (INCL. concrete ALL-Q arity 2,3,4!)",
+      "num_cases": 483,
+      "gamma_exact": "3",
+      "gamma_float": 3.0,
+      "verified": true,
+      "move_counts": {
+        "const": 318,
+        "aff": 20,
+        "quad": 0,
+        "rewire": 0,
+        "2var": 145
+      },
+      "params_exact": {
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_R": "4",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0",
+        "gamma": "3",
+        "Gamma": "13"
+      },
+      "top_duals": [
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout2[0]",
+          1.0
+        ]
+      ]
+    }
+  ],
+  "elapsed_sec": 61.97
+}

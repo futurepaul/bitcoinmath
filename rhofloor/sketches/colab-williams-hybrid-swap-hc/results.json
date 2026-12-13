@@ -1,0 +1,793 @@
+{
+  "wave": "38A",
+  "sketch": 56,
+  "exp1_multilayer_hybrid_swap": {
+    "benchmarks": [
+      {
+        "label": "W34A_n12_d5_Core50 -> 3xDenseMOD3 -> Phi3",
+        "n": 12,
+        "core_edges": 30,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 50,
+        "dense_s1": 3,
+        "dense_wires_added_to_circuit": 150,
+        "tensor_edges_added": 0,
+        "moduli": [
+          3,
+          3,
+          3
+        ],
+        "M_total": 27,
+        "ntt_prime_P": 33769,
+        "swap_diag_lam": 3,
+        "phi": "nested_depth3",
+        "sharpSAT_hybrid_ntt_swap": 1603,
+        "sharpSAT_bruteforce": 1603,
+        "exact_error": 0,
+        "time_hybrid_sec": 1.9005,
+        "time_bf_sec": 0.0566
+      },
+      {
+        "label": "W34A_n12_d5_Core50 -> 4xDenseMOD2 -> Phi3",
+        "n": 12,
+        "core_edges": 30,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 50,
+        "dense_s1": 4,
+        "dense_wires_added_to_circuit": 200,
+        "tensor_edges_added": 0,
+        "moduli": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "M_total": 16,
+        "ntt_prime_P": 33769,
+        "swap_diag_lam": 3,
+        "phi": "nested_depth3",
+        "sharpSAT_hybrid_ntt_swap": 1760,
+        "sharpSAT_bruteforce": 1760,
+        "exact_error": 0,
+        "time_hybrid_sec": 1.0864,
+        "time_bf_sec": 0.0366
+      },
+      {
+        "label": "W34A_n12_d5_Core50 -> MOD3+MAJ50 -> MAJ",
+        "n": 12,
+        "core_edges": 30,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 50,
+        "dense_s1": 2,
+        "dense_wires_added_to_circuit": 100,
+        "tensor_edges_added": 0,
+        "moduli": [
+          3,
+          51
+        ],
+        "M_total": 153,
+        "ntt_prime_P": 33967,
+        "swap_diag_lam": 3,
+        "phi": "maj_all",
+        "sharpSAT_hybrid_ntt_swap": 2187,
+        "sharpSAT_bruteforce": 2187,
+        "exact_error": 0,
+        "time_hybrid_sec": 6.1889,
+        "time_bf_sec": 0.0221
+      },
+      {
+        "label": "W34A_n12_d5_Core50 -> MOD3+THR50 -> Phi3",
+        "n": 12,
+        "core_edges": 30,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 50,
+        "dense_s1": 2,
+        "dense_wires_added_to_circuit": 100,
+        "tensor_edges_added": 0,
+        "moduli": [
+          3,
+          61
+        ],
+        "M_total": 183,
+        "ntt_prime_P": 34039,
+        "swap_diag_lam": 3,
+        "phi": "nested_depth3",
+        "sharpSAT_hybrid_ntt_swap": 864,
+        "sharpSAT_bruteforce": 864,
+        "exact_error": 0,
+        "time_hybrid_sec": 7.3108,
+        "time_bf_sec": 0.0262
+      },
+      {
+        "label": "Expander_n14_d4_Core50 -> 3xDenseMOD3",
+        "n": 14,
+        "core_edges": 28,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 50,
+        "dense_s1": 3,
+        "dense_wires_added_to_circuit": 150,
+        "tensor_edges_added": 0,
+        "moduli": [
+          3,
+          3,
+          3
+        ],
+        "M_total": 27,
+        "ntt_prime_P": 132103,
+        "swap_diag_lam": 3,
+        "phi": "nested_depth3",
+        "sharpSAT_hybrid_ntt_swap": 6297,
+        "sharpSAT_bruteforce": 6297,
+        "exact_error": 0,
+        "time_hybrid_sec": 4.9099,
+        "time_bf_sec": 0.1243
+      },
+      {
+        "label": "Expander_n16_d4_Core56 -> 3xDenseMOD3",
+        "n": 16,
+        "core_edges": 32,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 56,
+        "dense_s1": 3,
+        "dense_wires_added_to_circuit": 168,
+        "tensor_edges_added": 0,
+        "moduli": [
+          3,
+          3,
+          3
+        ],
+        "M_total": 27,
+        "ntt_prime_P": 525313,
+        "swap_diag_lam": 4,
+        "phi": "nested_depth3",
+        "sharpSAT_hybrid_ntt_swap": 25526,
+        "sharpSAT_bruteforce": 25526,
+        "exact_error": 0,
+        "time_hybrid_sec": 25.2486,
+        "time_bf_sec": 0.5549
+      },
+      {
+        "label": "Expander_n16_d4_Core56 -> 4xDenseMOD2",
+        "n": 16,
+        "core_edges": 32,
+        "core_intra_nonlinear_gates": 8,
+        "core_total_wires_r": 56,
+        "dense_s1": 4,
+        "dense_wires_added_to_circuit": 224,
+        "tensor_edges_added": 0,
+        "moduli": [
+          2,
+          2,
+          2,
+          2
+        ],
+        "M_total": 16,
+        "ntt_prime_P": 525299,
+        "swap_diag_lam": 4,
+        "phi": "xor_and",
+        "sharpSAT_hybrid_ntt_swap": 15808,
+        "sharpSAT_bruteforce": 15808,
+        "exact_error": 0,
+        "time_hybrid_sec": 12.2457,
+        "time_bf_sec": 0.5768
+      }
+    ],
+    "williams_audit": {
+      "williams_families": [
+        {
+          "gate_type": "MOD_2 (PARITY)",
+          "modulus_m": 2,
+          "max_c_sharpSAT_0.99": 0.99,
+          "max_c_williams_k3": 0.3333,
+          "certified_strict_rational_c": "1/4",
+          "dense_wires_regime": "Theta(n^2) (up to o(n^2 sqrt(log n)) on core wires!)",
+          "min_fanin2_gates_for_dense_layer": "Omega(n^2 / log n) (counting on F_m matrices)",
+          "gap_over_anthropic_SIZE_n_sqrt_log_n": "Omega(n / (log n)^(3/2))"
+        },
+        {
+          "gate_type": "MOD_3",
+          "modulus_m": 3,
+          "max_c_sharpSAT_0.99": 0.6246,
+          "max_c_williams_k3": 0.2103,
+          "certified_strict_rational_c": "5/24",
+          "dense_wires_regime": "Theta(n^2) (up to o(n^2 sqrt(log n)) on core wires!)",
+          "min_fanin2_gates_for_dense_layer": "Omega(n^2 / log n) (counting on F_m matrices)",
+          "gap_over_anthropic_SIZE_n_sqrt_log_n": "Omega(n / (log n)^(3/2))"
+        },
+        {
+          "gate_type": "MOD_5",
+          "modulus_m": 5,
+          "max_c_sharpSAT_0.99": 0.4264,
+          "max_c_williams_k3": 0.1436,
+          "certified_strict_rational_c": "1/7",
+          "dense_wires_regime": "Theta(n^2) (up to o(n^2 sqrt(log n)) on core wires!)",
+          "min_fanin2_gates_for_dense_layer": "Omega(n^2 / log n) (counting on F_m matrices)",
+          "gap_over_anthropic_SIZE_n_sqrt_log_n": "Omega(n / (log n)^(3/2))"
+        },
+        {
+          "gate_type": "MOD_6",
+          "modulus_m": 6,
+          "max_c_sharpSAT_0.99": 0.383,
+          "max_c_williams_k3": 0.129,
+          "certified_strict_rational_c": "5/39",
+          "dense_wires_regime": "Theta(n^2) (up to o(n^2 sqrt(log n)) on core wires!)",
+          "min_fanin2_gates_for_dense_layer": "Omega(n^2 / log n) (counting on F_m matrices)",
+          "gap_over_anthropic_SIZE_n_sqrt_log_n": "Omega(n / (log n)^(3/2))"
+        }
+      ],
+      "stacking_boundaries": [
+        {
+          "architecture": "Phi(Dense-MOD_m/MAJ(Core_o(n*sqrt(log n))(x)))",
+          "contraction_calls": "M = prod_{j=1}^{s_1} M_j",
+          "max_s1_MOD3": "c < 0.6309 * n (#SAT), c < 0.2103 * n (Williams k=3)",
+          "max_s1_MAJ": "c < n / log2(n) (#SAT), c < n / (3*log2(n)) (Williams k=3)",
+          "status": "CONQUERED (2^{(1-delta)n} deterministic exact #SAT, ZERO new tensor edges!)"
+        },
+        {
+          "architecture": "Core(x, Dense(x)) [Sparse core ABOVE dense layer, also reading raw x]",
+          "contraction_calls": "M^2 (both sum-tuple u and Fourier mode k enter contraction)",
+          "max_s1_MOD3": "c < 0.3154 * n (halved exponent budget!)",
+          "max_s1_MAJ": "c < n / (2*log2(n))",
+          "status": "CONQUERED at 1/2 bottleneck budget (factor-2 penalty vs Core-below-Dense)"
+        },
+        {
+          "architecture": "Phi_poly(Dense_L ... Dense_2(Dense_1(Core(x)))) [Arbitrary poly-size stack ABOVE first dense layer]",
+          "contraction_calls": "M_1 (ONLY the bottleneck layer M_1 enters Fourier decoupling!)",
+          "max_s1_MOD3": "IDENTICAL to single dense layer (Phi absorbs arbitrary depth & size poly(n)!)",
+          "max_s1_MAJ": "IDENTICAL to single dense layer",
+          "status": "CONQUERED FREE OF CHARGE (arbitrary poly-size top stack Phi!)"
+        },
+        {
+          "architecture": "Dense_2(Core_2(x, Dense_1(Core_1(x)))) [Two dense layers interleaved with raw-x core]",
+          "contraction_calls": "M_1^2 * M_2 (Fourier loops multiply across interleaved cores)",
+          "max_s1_MOD3": "2*s1 + s2 < n / log2(3)",
+          "max_s1_MAJ": "2*s1 + s2 < n / log2(n)",
+          "status": "EXACT LINEAR BUDGET CONSERVATION (total log-moduli <= (1-delta)n)"
+        },
+        {
+          "architecture": "Dense linear-size THR_n o THR (G5, s1 = n, M_j >= n+1)",
+          "contraction_calls": "M >= (n+1)^n = 2^{n log2 n} >> 2^n",
+          "max_s1_MOD3": "N/A",
+          "max_s1_MAJ": "EXCEEDS CEILING (s1 = n >> n/log n)",
+          "status": "HARD WALL (matches Wave 36B s* = Theta(n/log n) ceiling)"
+        }
+      ],
+      "e_np_vs_nexp_distinction": {
+        "E_NP_lower_bound": "Holds for arbitrary |Phi| = 2^{o(n)} (no IKW needed; lex-first witness is directly in E^NP with input-padding N=(1+eps)m!).",
+        "NEXP_lower_bound": "Holds for all |Phi| = poly(n) (since H_sandwich subset P/poly => IKW Easy Witness Lemma puts deterministic witness search in EXP subset NEXP!)."
+      }
+    }
+  },
+  "exp2_minecraft_torch_hc": {
+    "paul_20room_dungeon": {
+      "C_20": {
+        "n": 20,
+        "m": 20,
+        "cycle_cover": {
+          "1": 1
+        },
+        "Z_at_1": 1,
+        "Z_at_2": 2,
+        "Z_v0_at_2": 1,
+        "HC": 1
+      },
+      "2xC_10": {
+        "n": 20,
+        "m": 20,
+        "cycle_cover": {
+          "2": 1
+        },
+        "Z_at_1": 1,
+        "Z_at_2": 4,
+        "Z_v0_at_2": 2,
+        "HC": 0
+      }
+    },
+    "graph_torch_swap_results": [
+      {
+        "graph": "C_10",
+        "n": 10,
+        "m": 10,
+        "cycle_cover_poly": {
+          "1": 1
+        },
+        "two_factor_count": 1,
+        "hc_count": 1,
+        "Z_swap_q1_q2_q3": {
+          "1": 1,
+          "2": 2,
+          "3": 3
+        },
+        "Z_rooted_v0_q2_swap": 1,
+        "Z_rooted_v0_q3_swap": 1,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 3,
+        "lagrange_recovered_HC": 1,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0015
+      },
+      {
+        "graph": "2xC_5",
+        "n": 10,
+        "m": 10,
+        "cycle_cover_poly": {
+          "2": 1
+        },
+        "two_factor_count": 1,
+        "hc_count": 0,
+        "Z_swap_q1_q2_q3": {
+          "1": 1,
+          "2": 4,
+          "3": 9
+        },
+        "Z_rooted_v0_q2_swap": 2,
+        "Z_rooted_v0_q3_swap": 3,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 3,
+        "lagrange_recovered_HC": 0,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0018
+      },
+      {
+        "graph": "Prism_6",
+        "n": 6,
+        "m": 9,
+        "cycle_cover_poly": {
+          "1": 3,
+          "2": 1
+        },
+        "two_factor_count": 4,
+        "hc_count": 3,
+        "Z_swap_q1_q2_q3": {
+          "1": 4,
+          "2": 10,
+          "3": 18
+        },
+        "Z_rooted_v0_q2_swap": 5,
+        "Z_rooted_v0_q3_swap": 6,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 2,
+        "lagrange_recovered_HC": 3,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0028
+      },
+      {
+        "graph": "Octahedron_6",
+        "n": 6,
+        "m": 12,
+        "cycle_cover_poly": {
+          "1": 16,
+          "2": 4
+        },
+        "two_factor_count": 20,
+        "hc_count": 16,
+        "Z_swap_q1_q2_q3": {
+          "1": 20,
+          "2": 48,
+          "3": 84
+        },
+        "Z_rooted_v0_q2_swap": 24,
+        "Z_rooted_v0_q3_swap": 28,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 2,
+        "lagrange_recovered_HC": 16,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0044
+      },
+      {
+        "graph": "K_3_3",
+        "n": 6,
+        "m": 9,
+        "cycle_cover_poly": {
+          "1": 6
+        },
+        "two_factor_count": 6,
+        "hc_count": 6,
+        "Z_swap_q1_q2_q3": {
+          "1": 6,
+          "2": 12,
+          "3": 18
+        },
+        "Z_rooted_v0_q2_swap": 6,
+        "Z_rooted_v0_q3_swap": 6,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 2,
+        "lagrange_recovered_HC": 6,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0018
+      },
+      {
+        "graph": "Cube_8",
+        "n": 8,
+        "m": 12,
+        "cycle_cover_poly": {
+          "1": 6,
+          "2": 3
+        },
+        "two_factor_count": 9,
+        "hc_count": 6,
+        "Z_swap_q1_q2_q3": {
+          "1": 9,
+          "2": 24,
+          "3": 45
+        },
+        "Z_rooted_v0_q2_swap": 12,
+        "Z_rooted_v0_q3_swap": 15,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 2,
+        "lagrange_recovered_HC": 6,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0024
+      },
+      {
+        "graph": "MobiusLadder_8",
+        "n": 8,
+        "m": 12,
+        "cycle_cover_poly": {
+          "1": 5,
+          "2": 2
+        },
+        "two_factor_count": 7,
+        "hc_count": 5,
+        "Z_swap_q1_q2_q3": {
+          "1": 7,
+          "2": 18,
+          "3": 33
+        },
+        "Z_rooted_v0_q2_swap": 9,
+        "Z_rooted_v0_q3_swap": 11,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 2,
+        "lagrange_recovered_HC": 5,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0025
+      },
+      {
+        "graph": "Petersen_10",
+        "n": 10,
+        "m": 15,
+        "cycle_cover_poly": {
+          "2": 6
+        },
+        "two_factor_count": 6,
+        "hc_count": 0,
+        "Z_swap_q1_q2_q3": {
+          "1": 6,
+          "2": 24,
+          "3": 54
+        },
+        "Z_rooted_v0_q2_swap": 12,
+        "Z_rooted_v0_q3_swap": 18,
+        "rooted_q2_mod2_eq_hc_mod2": true,
+        "rooted_q3_mod3_eq_hc_mod3": true,
+        "lagrange_degree_D": 3,
+        "lagrange_recovered_HC": 0,
+        "swap_q2_diag_lam": 2,
+        "exact_error": 0,
+        "time_sec": 0.0051
+      }
+    ],
+    "mvv_isolation_fourier_torch_hc": [
+      {
+        "graph": "C_10",
+        "n": 10,
+        "m": 10,
+        "seed": 101,
+        "edge_weights": [
+          19,
+          7,
+          18,
+          12,
+          15,
+          2,
+          17,
+          7,
+          20,
+          8
+        ],
+        "M_fourier": 126,
+        "ntt_prime_P": 4195801,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 1,
+        "bare_parity_HC": 1,
+        "min_HC_weight": 125,
+        "min_HC_multiplicity": 1,
+        "odd_CW_witnesses_count": 1,
+        "first_odd_W": 125,
+        "C_at_first_odd_W": 1,
+        "detected_HC": true,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0121
+      },
+      {
+        "graph": "2xC_5",
+        "n": 10,
+        "m": 10,
+        "seed": 102,
+        "edge_weights": [
+          5,
+          20,
+          12,
+          6,
+          18,
+          20,
+          6,
+          13,
+          10,
+          20
+        ],
+        "M_fourier": 131,
+        "ntt_prime_P": 4199599,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 0,
+        "bare_parity_HC": 0,
+        "min_HC_weight": null,
+        "min_HC_multiplicity": 0,
+        "odd_CW_witnesses_count": 0,
+        "first_odd_W": null,
+        "C_at_first_odd_W": null,
+        "detected_HC": false,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0161
+      },
+      {
+        "graph": "Prism_6",
+        "n": 6,
+        "m": 9,
+        "seed": 103,
+        "edge_weights": [
+          15,
+          7,
+          3,
+          4,
+          13,
+          15,
+          11,
+          4,
+          16
+        ],
+        "M_fourier": 78,
+        "ntt_prime_P": 132367,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 3,
+        "bare_parity_HC": 1,
+        "min_HC_weight": 47,
+        "min_HC_multiplicity": 1,
+        "odd_CW_witnesses_count": 3,
+        "first_odd_W": 47,
+        "C_at_first_odd_W": 1,
+        "detected_HC": true,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0238
+      },
+      {
+        "graph": "Octahedron_6",
+        "n": 6,
+        "m": 12,
+        "seed": 104,
+        "edge_weights": [
+          1,
+          7,
+          24,
+          8,
+          13,
+          11,
+          1,
+          23,
+          5,
+          1,
+          6,
+          4
+        ],
+        "M_fourier": 87,
+        "ntt_prime_P": 1050961,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 16,
+        "bare_parity_HC": 0,
+        "min_HC_weight": 21,
+        "min_HC_multiplicity": 1,
+        "odd_CW_witnesses_count": 10,
+        "first_odd_W": 21,
+        "C_at_first_odd_W": 1,
+        "detected_HC": true,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0446
+      },
+      {
+        "graph": "Cube_8",
+        "n": 8,
+        "m": 12,
+        "seed": 105,
+        "edge_weights": [
+          19,
+          12,
+          19,
+          4,
+          1,
+          10,
+          17,
+          19,
+          11,
+          10,
+          6,
+          12
+        ],
+        "M_fourier": 120,
+        "ntt_prime_P": 4195441,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 6,
+        "bare_parity_HC": 0,
+        "min_HC_weight": 74,
+        "min_HC_multiplicity": 1,
+        "odd_CW_witnesses_count": 6,
+        "first_odd_W": 74,
+        "C_at_first_odd_W": 1,
+        "detected_HC": true,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0285
+      },
+      {
+        "graph": "MobiusLadder_8",
+        "n": 8,
+        "m": 12,
+        "seed": 106,
+        "edge_weights": [
+          23,
+          16,
+          1,
+          18,
+          17,
+          16,
+          2,
+          9,
+          3,
+          7,
+          16,
+          12
+        ],
+        "M_fourier": 128,
+        "ntt_prime_P": 4195969,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 5,
+        "bare_parity_HC": 1,
+        "min_HC_weight": 79,
+        "min_HC_multiplicity": 1,
+        "odd_CW_witnesses_count": 5,
+        "first_odd_W": 79,
+        "C_at_first_odd_W": 1,
+        "detected_HC": true,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.0302
+      },
+      {
+        "graph": "Petersen_10",
+        "n": 10,
+        "m": 15,
+        "seed": 107,
+        "edge_weights": [
+          8,
+          20,
+          19,
+          25,
+          24,
+          22,
+          14,
+          16,
+          25,
+          10,
+          5,
+          14,
+          18,
+          25,
+          4
+        ],
+        "M_fourier": 209,
+        "ntt_prime_P": 134220637,
+        "swap_diag_lam": 2,
+        "new_tensor_edges": 0,
+        "total_HC": 0,
+        "bare_parity_HC": 0,
+        "min_HC_weight": null,
+        "min_HC_multiplicity": 0,
+        "odd_CW_witnesses_count": 0,
+        "first_odd_W": null,
+        "C_at_first_odd_W": null,
+        "detected_HC": false,
+        "exact_CW_max_err": 0,
+        "time_sec": 0.1129
+      }
+    ],
+    "twist1_impossibility_and_scaling": {
+      "cube_8_cycle_cover": {
+        "2": 3,
+        "1": 6
+      },
+      "cube_8_bipartite_vertex_sign_collapse": "All cycles in Cube_8 are even (len 4, 6, 8) => (-1)^len = +1 != -1; gives Z_{v0}(+1)=9 != #HC=6!",
+      "prism_6_cycle_cover": {
+        "2": 1,
+        "1": 3
+      },
+      "prism_6_mixed_parity_collapse": "Prism_6 has BOTH 3-cycles (odd) and 4-cycles (even); (-1)^len gives -1 on triangles and +1 on 4-cycles!",
+      "k4_edge_multiplicity_triangles": {
+        "(0, 1)": 2,
+        "(0, 2)": 2,
+        "(0, 3)": 2,
+        "(1, 2)": 2,
+        "(1, 3)": 2,
+        "(2, 3)": 2
+      },
+      "k4_edge_multiplicity_four_cycles": {
+        "(0, 1)": 2,
+        "(0, 2)": 2,
+        "(0, 3)": 2,
+        "(1, 2)": 2,
+        "(1, 3)": 2,
+        "(2, 3)": 2
+      },
+      "k4_contradiction": "prod_{4 triangles} w(T) = (prod_e s_e)^2 = prod_{3 4-cycles} w(Q), but (-1)^4 = +1 != -1 = (-1)^3!",
+      "vandermonde_char0_theorem": "If Tr(M^L) = 0 for L=3..r+2 over char 0, M is nilpotent (M^r=0), killing v0-cycles of length r+1; if 1 + Tr(B^L) = 0 for L=3..r'+3, Vandermonde forces multiplicity m_0(1) = 0, contradicting m_0 >= 1!",
+      "scaling_3reg": [
+        {
+          "n": 100,
+          "E_3reg": 150,
+          "S_2Factor_over_n_sqrt_logn": 0.5579,
+          "S_Rooted2Torch_over_n_sqrt_logn": 0.8462,
+          "S_Lagrange_exactHC_over_n_sqrt_logn": 2.4661,
+          "S_CRT_exactHC_over_n_sqrt_logn": 3.1887
+        },
+        {
+          "n": 1000,
+          "E_3reg": 1500,
+          "S_2Factor_over_n_sqrt_logn": 0.4618,
+          "S_Rooted2Torch_over_n_sqrt_logn": 0.7099,
+          "S_Lagrange_exactHC_over_n_sqrt_logn": 3.4077,
+          "S_CRT_exactHC_over_n_sqrt_logn": 4.0363
+        },
+        {
+          "n": 10000,
+          "E_3reg": 15000,
+          "S_2Factor_over_n_sqrt_logn": 0.4027,
+          "S_Rooted2Torch_over_n_sqrt_logn": 0.6235,
+          "S_Lagrange_exactHC_over_n_sqrt_logn": 4.2058,
+          "S_CRT_exactHC_over_n_sqrt_logn": 4.7697
+        },
+        {
+          "n": 100000,
+          "E_3reg": 150000,
+          "S_2Factor_over_n_sqrt_logn": 0.3617,
+          "S_Rooted2Torch_over_n_sqrt_logn": 0.5626,
+          "S_Lagrange_exactHC_over_n_sqrt_logn": 4.9059,
+          "S_CRT_exactHC_over_n_sqrt_logn": 5.4226
+        },
+        {
+          "n": 1000000,
+          "E_3reg": 1500000,
+          "S_2Factor_over_n_sqrt_logn": 0.3312,
+          "S_Rooted2Torch_over_n_sqrt_logn": 0.5166,
+          "S_Lagrange_exactHC_over_n_sqrt_logn": 5.5357,
+          "S_CRT_exactHC_over_n_sqrt_logn": 6.0159
+        }
+      ]
+    }
+  }
+}

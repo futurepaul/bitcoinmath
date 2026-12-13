@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "CrossingWidthFreeFermion.crossing_hwy_width_lower_bound",
+    "CrossingWidthFreeFermion.crossing_decomp_rate_floor_half",
+    "CrossingWidthFreeFermion.crossing_width_exact_N3_gt_3",
+    "CrossingWidthFreeFermion.crossing_orthogonal_wall_rho_one",
+    "CrossingWidthFreeFermion.crossing_nonnegative_wall_rho_one",
+    "CrossingWidthFreeFermion.crossing_frobenius_cancellation_energy_floor",
+    "CrossingWidthFreeFermion.rational_locality_mode_density_lower_bound",
+    "CrossingWidthFreeFermion.strict_partition_sqrt_entropy_floor",
+    "CrossingWidthFreeFermion.free_fermion_unimodular_vandermonde",
+    "CrossingWidthFreeFermion.anthropic_boson_vanishes_mod_p",
+    "CrossingWidthFreeFermion.swap_1bit_nilpotent_iff_char2",
+    "CrossingWidthFreeFermion.octonion_N7_char3_chernoff_rate_bound",
+    "CrossingWidthFreeFermion.crossing_rate_complete_hierarchy"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}

@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground);
+    line-height: 1.35;
+  }
+  .pt-root {
+    width: 100%;
+    max-width: 100%;
+    padding: 2px 0 8px 0;
+  }
+
+  /* Header strip inspired by Zenodo Examination Table, zero outer card */
+  .pt-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .pt-title-col {
+    flex: 1;
+    min-width: 0;
+  }
+  .pt-kicker {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted-foreground);
+    font-weight: 600;
+    margin-bottom: 3px;
+  }
+  .pt-title {
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 0 0 4px 0;
+    color: var(--foreground);
+  }
+  .pt-pipeline {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 11px;
+    color: var(--muted-foreground);
+    background: var(--code-background, var(--secondary));
+    padding: 4px 8px;
+    border-radius: calc(var(--radius, 8px) * 0.65);
+    display: inline-block;
+    border: 1px solid var(--border);
+    margin-top: 2px;
+  }
+  .pt-medallion {
+    width: 96px;
+    height: 96px;
+    flex-shrink: 0;
+  }
+
+  /* Controls & legend */
+  .pt-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .pt-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .pt-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--card);
+    color: var(--muted-foreground);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 9px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    font-family: inherit;
+  }
+  .pt-btn:hover {
+    color: var(--foreground);
+    border-color: var(--ring);
+  }
+  .pt-btn.active {
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-color: var(--primary);
+  }
+  .pt-status-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    color: var(--muted-foreground);
+  }
+  .dot-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .dot-proved { background: var(--success, var(--chart-2)); }
+  .dot-wall   { background: var(--destructive, var(--chart-5)); }
+  .dot-open   { background: var(--warning, var(--chart-4)); }
+
+  /* Group column headers */
+  .pt-grid-wrap {
+    display: grid;
+    grid-template-columns: 28px repeat(6, minmax(0, 1fr));
+    gap: 5px;
+    align-items: stretch;
+  }
+  .pt-col-head {
+    text-align: center;
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 4px 3px 5px 3px;
+    color: var(--muted-foreground);
+    border-bottom: 2px solid var(--g-color, var(--border));
+    margin-bottom: 2px;
+  }
+  .pt-col-head span {
+    display: block;
+    font-size: 8.5px;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
+    opacity: 0.82;
+    margin-top: 1px;
+  }
+  .pt-corner {
+    font-size: 8.5px;
+    font-family: var(--font-mono, monospace);
+    color: var(--muted-foreground);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    padding-bottom: 5px;
+  }
+  .pt-row-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+    background: var(--secondary);
+    border-radius: calc(var(--radius, 8px) * 0.55);
+    padding: 2px;
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+    letter-spacing: 0.06em;
+  }
+
+  /* Element tile */
+  .el-tile {
+    position: relative;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--g-color, var(--primary));
+    border-radius: calc(var(--radius, 8px) * 0.75);
+    padding: 6px 6px 5px 6px;
+    cursor: pointer;
+    transition: transform 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease, opacity 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 82px;
+    text-align: left;
+    color: var(--card-foreground, var(--foreground));
+    font-family: inherit;
+  }
+  .el-tile:hover {
+    transform: translateY(-1px);
+    border-color: var(--g-color, var(--ring));
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+  }
+  .el-tile.selected {
+    outline: 2px solid var(--ring, var(--primary));
+    outline-offset: 1px;
+  }
+  .el-tile.dimmed {
+    opacity: 0.24;
+  }
+  .el-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-family: var(--font-mono, monospace);
+    font-size: 9px;
+    color: var(--muted-foreground);
+  }
+  .el-sym {
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin: 2px 0 1px 0;
+    color: var(--foreground);
+  }
+  .el-name {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .el-val {
+    margin-top: 4px;
+    font-family: var(--font-mono, monospace);
+    font-size: 8.8px;
+    font-weight: 600;
+    color: var(--g-color, var(--foreground));
+    background: var(--secondary);
+    padding: 1.5px 4px;
+    border-radius: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Inspector panel */
+  .pt-inspector {
+    margin-top: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--ins-color, var(--primary));
+    border-radius: var(--radius, 8px);
+    padding: 12px 14px;
+  }
+  .ins-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .ins-title-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .ins-z {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted-foreground);
+  }
+  .ins-sym {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--foreground);
+  }
+  .ins-name {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted-foreground);
+  }
+  .ins-badge {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+  }
+  .badge-proved { background: var(--accent-surface, var(--secondary)); color: var(--success, var(--chart-2)); }
+  .badge-wall   { background: var(--destructive-surface, var(--secondary)); color: var(--destructive, var(--chart-5)); }
+  .badge-open   { background: var(--warning-surface, var(--secondary)); color: var(--warning, var(--chart-4)); }
+
+  .ins-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 7px 0;
+  }
+  .ins-kv {
+    background: var(--secondary);
+    border-radius: calc(var(--radius, 8px) * 0.65);
+    padding: 6px 8px;
+  }
+  .ins-k {
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted-foreground);
+    font-weight: 600;
+  }
+  .ins-v {
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--foreground);
+    margin-top: 2px;
+  }
+  .ins-desc {
+    font-size: 12px;
+    color: var(--foreground);
+    margin: 4px 0 0 0;
+  }
+
+  /* Bottom periodic laws strip */
+  .pt-laws {
+    margin-top: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .law-box {
+    background: var(--secondary);
+    border: 1px solid var(--border);
+    border-radius: calc(var(--radius, 8px) * 0.7);
+    padding: 7px 10px;
+    font-size: 10.8px;
+  }
+  .law-box strong {
+    color: var(--foreground);
+    font-size: 10.5px;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .law-box code {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: var(--primary);
+  }
+  .law-box span {
+    color: var(--muted-foreground);
+  }
+
+  @media (max-width: 560px) {
+    .pt-grid-wrap { grid-template-columns: 18px repeat(3, minmax(0, 1fr)); }
+    .pt-col-head, .pt-corner { display: none; }
+    .ins-grid { grid-template-columns: 1fr; }
+    .pt-laws { grid-template-columns: 1fr; }
+    .pt-medallion { width: 70px; height: 70px; }
+  }
+</style>
+</head>
+<body>
+<div class="pt-root">
+  <!-- Header + Symplectic/Spectral Medallion -->
+  <div class="pt-header">
+    <div class="pt-title-col">
+      <div class="pt-kicker">RhoFloor Formalized Complexity Atlas · 60,428 Lines Lean 4</div>
+      <h1 class="pt-title">The Periodic Table of Boolean &amp; Algebraic Circuits</h1>
+      <div class="pt-pipeline">f : 𝔽₂ⁿ → 𝔽₂ᵐ  ⟼  (deg, r_polar, slack, μ_spec)  ⟼  (MC Floor, Wall, Open Fence)</div>
+    </div>
+    <!-- Nested Symplectic/Spectral Phase-Shell Medallion -->
+    <svg class="pt-medallion" viewBox="0 0 120 120" aria-label="Circuit Phase-Shell Medallion">
+      <defs>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="var(--chart-1)" stop-opacity="0.28"/>
+          <stop offset="65%" stop-color="var(--chart-5)" stop-opacity="0.08"/>
+          <stop offset="100%" stop-color="var(--chart-6)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="60" cy="60" r="56" fill="url(#glow)"/>
+      <!-- 6 concentric period rings -->
+      <circle cx="60" cy="60" r="52" fill="none" stroke="var(--chart-6)" stroke-width="0.9" stroke-dasharray="3 2.5" opacity="0.8"/>
+      <circle cx="60" cy="60" r="43" fill="none" stroke="var(--chart-5)" stroke-width="0.8" opacity="0.7"/>
+      <circle cx="60" cy="60" r="34" fill="none" stroke="var(--chart-4)" stroke-width="0.8" opacity="0.75"/>
+      <circle cx="60" cy="60" r="25" fill="none" stroke="var(--chart-3)" stroke-width="0.9" opacity="0.8"/>
+      <circle cx="60" cy="60" r="16" fill="none" stroke="var(--chart-2)" stroke-width="0.9" opacity="0.85"/>
+      <circle cx="60" cy="60" r="7.5" fill="none" stroke="var(--chart-1)" stroke-width="1.1"/>
+      <!-- 6 radial group axes + dodecahedral chords -->
+      <g stroke="var(--muted-foreground)" stroke-width="0.55" opacity="0.45">
+        <line x1="60" y1="8" x2="60" y2="112"/>
+        <line x1="15" y1="34" x2="105" y2="86"/>
+        <line x1="15" y1="86" x2="105" y2="34"/>
+        <polygon points="60,17 97,38.5 97,81.5 60,103 23,81.5 23,38.5" fill="none" stroke="var(--chart-3)" stroke-width="0.65" opacity="0.6"/>
+        <polygon points="60,26 89.5,43 89.5,77 60,94 30.5,77 30.5,43" fill="none" stroke="var(--chart-2)" stroke-width="0.6" opacity="0.55"/>
+        <polygon points="60,8 86,15 105,34 112,60 105,86 86,105 60,112 34,105 15,86 8,60 15,34 34,15" fill="none" stroke="var(--chart-6)" stroke-width="0.5" opacity="0.45"/>
+      </g>
+      <!-- Landmark phase nodes -->
+      <circle cx="60" cy="60" r="2.6" fill="var(--chart-1)"/>
+      <circle cx="60" cy="44" r="2.2" fill="var(--chart-2)"/>
+      <circle cx="81.6" cy="47.5" r="2.4" fill="var(--chart-3)"/>
+      <circle cx="89.5" cy="77" r="2.4" fill="var(--chart-4)"/>
+      <circle cx="60" cy="103" r="2.5" fill="var(--chart-5)"/>
+      <circle cx="23" cy="81.5" r="2.4" fill="var(--destructive, var(--chart-5))"/>
+      <circle cx="15" cy="34" r="2.8" fill="var(--warning, var(--chart-6))"/>
+    </svg>
+  </div>
+
+  <!-- Filter toolbar + Legend -->
+  <div class="pt-toolbar">
+    <div class="pt-filters" id="filters">
+      <button class="pt-btn active" data-filter="all" id="btn-all">All 36 Elements</button>
+      <button class="pt-btn" data-filter="proved" id="btn-proved">Lean-Proved</button>
+      <button class="pt-btn" data-filter="wall" id="btn-wall">Exact Walls</button>
+      <button class="pt-btn" data-filter="open" id="btn-open">Open Frontiers</button>
+    </div>
+    <div class="pt-status-legend">
+      <span class="dot-lbl"><span class="dot dot-proved"></span>Lean Proved</span>
+      <span class="dot-lbl"><span class="dot dot-wall"></span>Exact Wall</span>
+      <span class="dot-lbl"><span class="dot dot-open"></span>Open Frontier</span>
+    </div>
+  </div>
+
+  <!-- 6x6 Periodic Grid -->
+  <div class="pt-grid-wrap" id="pt-grid">
+    <div class="pt-corner">P/G</div>
+    <div class="pt-col-head" style="--g-color: var(--chart-1)">I · Degree<span>Algebraic / Polar</span></div>
+    <div class="pt-col-head" style="--g-color: var(--chart-2)">II · Slack<span>Reuse / Flattening</span></div>
+    <div class="pt-col-head" style="--g-color: var(--chart-3)">III · Peeling<span>Cuts / Hyperplanes</span></div>
+    <div class="pt-col-head" style="--g-color: var(--chart-4)">IV · Tensor<span>Rank / Surjectivity</span></div>
+    <div class="pt-col-head" style="--g-color: var(--chart-5)">V · Spectral<span>Fourier / Threshold</span></div>
+    <div class="pt-col-head" style="--g-color: var(--chart-6)">VI · Frontier<span>Curves / Walls</span></div>
+  </div>
+
+  <!-- Click-to-inspect Examination Card -->
+  <div class="pt-inspector" id="inspector"></div>
+
+  <!-- Bottom 4 Periodic Conservation Laws -->
+  <div class="pt-laws">
+    <div class="law-box">
+      <strong>Law I · Slack Rigidity Cutoff</strong>
+      <code>MC ≤ d+1 ⇒ qMC</code> <span>for all d≤4 &amp; no-rk-2 maps; broken at d=5 (F₅: 6&lt;7) &amp; slack 2.</span>
+    </div>
+    <div class="law-box">
+      <strong>Law II · Harmonic Degree Peeling</strong>
+      <code>deg≤3: 2 cuts/dir (t/n²≥1/8)</code> <span>· ends at deg 4 via exact 3-way wall</span> <code>c*(A_r B_r)=r</code>.
+    </div>
+    <div class="law-box">
+      <strong>Law III · Zero-Slack Surjectivity</strong>
+      <code>b = m + 2r</code> <span>sharp over every field K;</span> <code>PG(1,q)</code> <span>separates non-adaptive at m=q+1.</span>
+    </div>
+    <div class="law-box">
+      <strong>Law IV · Spectral Anti-Aliasing</strong>
+      <code>sin + 0.1 sin 3θ</code> <span>lifts secp256k1 40× (85.8M, MAJ∘Poly₂≥13);</span> <code>(U_z,B_z)</code> <span>kills twist leakage.</span>
+    </div>
+  </div>
+</div>
+
+<script>
+const GROUP_COLORS = [
+  'var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)',
+  'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'
+];
+
+const PERIODS = [
+  'P1 · ATOM',
+  'P2 · SLACK',
+  'P3 · DEG3-4',
+  'P4 · SURJ',
+  'P5 · SPEC',
+  'P6 · CURVE'
+];
+
+const ELEMENTS = [
+  // Period 1 — Bilinear & Quadratic Atoms (deg <= 2)
+  { z:1,  p:0, g:0, sym:'Af',  name:'Affine GF(2)',   val:'MC = 0',       status:'proved', track:'All Tracks', inv:'deg ≤ 1, r_polar = 0',
+    desc:'Free linear/XOR fabric over 𝔽₂. Zero multiplicative cost; defines the quotient modulo which polar rank, outDim, and cubic span are measured.' },
+  { z:2,  p:0, g:1, sym:'Q₂',  name:'Rank-2 Quad',    val:'MC = 1',       status:'proved', track:'SpaDay',     inv:'deg = 2, r_polar = 2',
+    desc:'Single product of two affine forms. Atomic building block of depth-1 quadratic complexity (qMC); Dickson bias obeys S(f)² · 2^r ≤ 2^(2n).' },
+  { z:3,  p:0, g:2, sym:'T₃',  name:'TruncMul₃',      val:'MC = 5',       status:'proved', track:'SpaDay',     inv:'𝔽₂[t]/(t³), 6 in → 3 out',
+    desc:'Unrestricted multiplicative complexity MC(TruncMul₃) = 5 proved in Lean 4 (SpaDay.lean) via Slack-1 Rigidity + 𝔽₂⁴ parity check; provisionally new.' },
+  { z:4,  p:0, g:3, sym:'X₃',  name:'Cross₃ (u×v)',   val:'MC = 5',       status:'proved', track:'SpaDay',     inv:'3D binary cross product',
+    desc:'Unrestricted MC(Cross₃) = 5 proved in Lean 4 (SpaDay.lean) using Lagrange cofactor basis + 3-wedge colspace rigidity; matches ELA char-2 tensor rank 5.' },
+  { z:5,  p:0, g:4, sym:'M₃',  name:'Mul₃ / Mul₄',    val:'MC = 6 / 9',   status:'proved', track:'mul-mc-all-n', inv:'Full binary poly mult',
+    desc:'Exact unrestricted polynomial multiplication ladder MC(Mul₃)=6, MC(Mul₄)=9 (Morse 2026); formalized & extended to all-n floor in Palomar mul-mc-all-n.' },
+  { z:6,  p:0, g:5, sym:'MM₂', name:'2×2 F2MM₂',      val:'MC = 7',       status:'proved', track:'SpaDay',     inv:'8 in → 4 out, Strassen',
+    desc:'Unrestricted MC(F2MM₂) = 7 (Tulsyan; Obuchi hand proof). Self-contained Lean 4 proof in SpaDay.lean via Hyperplane Restriction + Slack-1 Rigidity.' },
+
+  // Period 2 — Slack Rigidity & Nonlinear Reuse Phase Transitions
+  { z:7,  p:1, g:0, sym:'D₂',  name:'All-Deg ≤ 2',    val:'MC = qMC',     status:'proved', track:'SpaDay',     inv:'1 < 2 Fourier collapse',
+    desc:'Every arbitrary-depth XOR–AND circuit whose wires stay degree ≤ 2 flattens to depth-1 qMC of identical size (Obuchi Lemma F; Fourier proof in SpaDay.lean).' },
+  { z:8,  p:1, g:1, sym:'S₀',  name:'Slack-0 Rigid',  val:'MC≤d ⇒ qMC',   status:'proved', track:'SpaDay',     inv:'Zero extra AND gates',
+    desc:'With zero slack (m ≤ d = outDim F), nonlinear wire reuse can NEVER save an AND gate for any quadratic map in any dimension n, d.' },
+  { z:9,  p:1, g:2, sym:'Rₙ₂', name:'No-Rk2 Slack-1', val:'MC≤d+1 ⇒ qMC', status:'proved', track:'SpaDay',     inv:'Obuchi Lemma R (Lean)',
+    desc:'If D ⊔ span(F) has no non-affine rank-2 element, even 1 extra AND gate forces depth-1 qMC. Proves Obuchi’s slack-2 separation has minimal slack.' },
+  { z:10, p:1, g:3, sym:'S₁⁴', name:'d ≤ 4 Slack-1',  val:'Sharp @ d=4',  status:'proved', track:'SpaDay',     inv:'All n, all quad d ≤ 4',
+    desc:'Universal Slack-1 Rigidity for every quadratic map with ≤ 4 independent outputs (implied by Obuchi 5-AND transfer; independent Lean proof in SpaDay.lean).' },
+  { z:11, p:1, g:4, sym:'F₅',  name:'Obuchi Gap',     val:'d=5: 6 < 7',   status:'wall',   track:'Literature', inv:'Sharp phase boundary!',
+    desc:'Exact phase-transition wall: Obuchi’s 6-var F₅ achieves MC=6 < qMC=7 at d=5 (slack 1), and four-output-gap breaks d=4 at slack 2.' },
+  { z:12, p:1, g:5, sym:'T₄?', name:'TruncMul₄',      val:'qMC=8, MC∈{7,8}', status:'open', track:'Track 13',   inv:'𝔽₂[t]/(t⁴) ≅ CycMul₄',
+    desc:'ACTIVE FRONTIER (Track 13): Exact qMC = R = 8 proved (Lean + C++); 192/255 hyperplanes ruled out. Can a natural ring beat its qMC via nonlinear reuse?' },
+
+  // Period 3 — Bounded-Degree & Guitar-Harmonics Peeling (Deg 3 → 4)
+  { z:13, p:2, g:0, sym:'Mₙ',  name:'Mulₙ All-n',     val:'Palomar #1',   status:'proved', track:'mul-mc-all-n', inv:'All-n multiplicative floor',
+    desc:'Our first Palomar submission (ph2qnsu7ocl2, passed Lean + con-ron + Nanoda + editorial review): unconditional all-n binary polynomial multiplication floor.' },
+  { z:14, p:2, g:1, sym:'M₅?', name:'Mul₅ (12 vs 13)',val:'12–13 (Track 3)', status:'open', track:'Track 3',    inv:'10 in → 9 out, Cave sibling',
+    desc:'Sibling thread Track 3 frontier: computational candidate MC(Mul₅)=13; Lean formalization in cave-math now down from 4 obligations to 2.' },
+  { z:15, p:2, g:2, sym:'D₃',  name:'Deg-3 MMₙ',      val:'t/n² ≥ 1/8',   status:'proved', track:'Track 8',    inv:'R(MM_{n-2⌈√2t⌉}) ≤ 2m',
+    desc:'Track 8 headline (Astra xhigh endorsed for Palomar): every arbitrary-depth deg-≤3 circuit for MMₙ peels with 2 parity cuts per cubic direction.' },
+  { z:16, p:2, g:3, sym:'AS',  name:'Aff-Step MMₙ',   val:'Unbounded deg',status:'proved', track:'Track 8',    inv:'Arbitrary deg if affine-step',
+    desc:'Unbounded-degree upgrade in Track8.lean: even arbitrary-degree MMₙ circuits obey the exact same tensor-rank floor if gates above deg 3 are affine-stepped.' },
+  { z:17, p:2, g:4, sym:'W₄',  name:'Deg-4 Wall',     val:'c*(AᵣBᵣ) = r', status:'wall',   track:'Track 8',    inv:'Exact (2,2),(3,2),(3,3)',
+    desc:'Exact Three-Way Degree-4 Wall: single quartic wire Aᵣ·Bᵣ on 4r vars resists EVERY affine cut of codim < r across all three operand types.' },
+  { z:18, p:2, g:5, sym:'P₄?', name:'Polar MMₙ / D4', val:'1/8 → 1/4?',   status:'open',   track:'Track 12',   inv:'Strassen shift + block deg-4',
+    desc:'ACTIVE FRONTIER (Track 12): Testing polarized Strassen basis-shifting (toward t/n² ≥ 1/4) and structured/output-sensitive degree-4 peeling on MMₙ.' },
+
+  // Period 4 — Tropical, Proof Complexity & Bilinear Surjectivity
+  { z:19, p:3, g:0, sym:'Tr',  name:'Tropical APSP',  val:'Ω(n³) SETH',   status:'proved', track:'apsp-seth',  inv:'(min,+) tropical circuits',
+    desc:'Formalized tropical (min,+) circuit lower bound for APSP under SETH (apsp-seth-tropical-n3), staged cleanly in futurepaul/math for Palomar #2.' },
+  { z:20, p:3, g:1, sym:'R⊕',  name:'Res(⊕) G₄',      val:'2^Ω(n) size',  status:'proved', track:'Track 5',    inv:'Pang 2026 + Goldreich4',
+    desc:'Track 5 Lean formalization of 4D ghost parity-cancellation obstructions and unrestricted Res(⊕) exponential size lower bounds for hard Goldreich4.' },
+  { z:21, p:3, g:2, sym:'BS',  name:'b=m+2r Surj',    val:'Zero log slack',status:'proved', track:'Track 10',   inv:'Every field K (finite & ∞)',
+    desc:'Track 10 sharp adaptive bilinear surjectivity via target-rank Schur peeling: b = m + 2r is exact over EVERY field K (b = m+2r-1 fails everywhere).' },
+  { z:22, p:3, g:3, sym:'PG₁', name:'PG(1,q) Wall',   val:'Non-adapt wall',status:'wall',  track:'Track 10',   inv:'m=q+1, r=1, b=q+3 fails',
+    desc:'Sharp separation wall between adaptive and non-adaptive bilinear surjectivity over 𝔽_q: fixed-X choice fails universally via projective line PG(1,q).' },
+  { z:23, p:3, g:4, sym:'FF',  name:'Free Fermion',   val:'ρ ≥ 1/2 (1/√2)', status:'proved', track:'Track 3B',   inv:'Frobenius + tensor cut',
+    desc:'Lean-verified half-rate crossing-width / Frobenius cancellation bridge; combined externally with OpenAI Euclidean tensor geometry Cor 6.2 gives liminf ρ ≥ 1/√2.' },
+  { z:24, p:3, g:5, sym:'IC?', name:'Iso-Cover & k≥3',val:'2ᵇ vs 2ʳ⁺¹',status:'open',  track:'Track 14',   inv:'Symplectic cover + 3-tensors',
+    desc:'ACTIVE FRONTIER (Track 14): Tight symplectic affine sheet-cover threshold (fixing 4 vs 8 at b=3) and testing k-linear (trilinear) adaptive surjectivity.' },
+
+  // Period 5 — Threshold, Sign-Rank & Convex Camera Geometry
+  { z:25, p:4, g:0, sym:'ACᵖ', name:'AC⁰[p]',         val:'Exp. size',    status:'proved', track:'mathadjacent',inv:'Razborov–Smolensky',
+    desc:'Classical constant-depth MOD_p polynomial approximation floor formalized in futurepaul/mathadjacent; first rung of the spectral/threshold ladder.' },
+  { z:26, p:4, g:1, sym:'Uᵈ',  name:'Gowers Uᵈ',      val:'MAJ∘PTFᵈ⁻¹',status:'proved', track:'Track 1 P2', inv:'2ᵈ⁻¹-shift Lang sheaves',
+    desc:'Track 1 Phase 2: 2^(d-1)-shift Lang-sheaf Gowers U^d norms lifting ECC hardness into MAJ ∘ PTF_{d-1} and multi-party NOF communication.' },
+  { z:27, p:4, g:2, sym:'MUB', name:'MUB Camera',     val:'Track 4 Wall', status:'wall',   track:'Track 4',    inv:'Adaptive & oblivious banks',
+    desc:'Track 4 Lean-certified MUB barriers defeating adaptive MWU and oblivious camera banks on THR ∘ THR trichotomy instances.' },
+  { z:28, p:4, g:3, sym:'2C',  name:'Two-Crown Wall', val:'ℝ²⁵⁸ Aff-MVEE',status:'wall',   track:'Track 9',    inv:'18 guards, 51.78% neg pairs',
+    desc:'Track 9 Wall 9B: true Affine-MVEE volume-optimal (A.det ≤ A₀.det) 2-crown shell breaking ALL SVD, ALL real mean tilts, and ALL λ∈{-1,0,1} 1-step contacts.' },
+  { z:29, p:4, g:4, sym:'PC',  name:'Polar-Cone',     val:'O(1) Climber', status:'proved', track:'Track 9',    inv:'T ≤ g² / ((g²+α₋²)γ²)',
+    desc:'Paul’s Active-Set Polar-Cone False-Summit Climber: bypasses MVEE geometry, crown splitting, and ambient dimension whenever g² < α₊α₋.' },
+  { z:30, p:4, g:5, sym:'F₉',  name:'ℝ⁴ Fence 9',     val:'g > α (-0.82)',status:'wall',   track:'Track 9',    inv:'Unit neg pair obstruction',
+    desc:'Exact ℝ⁴ unit negative-pair obstruction (⟨G₊,G₋⟩=-0.82) in the g > α regime where even the optimal polar-cone residual scores strictly negative on G.' },
+
+  // Period 6 — Elliptic-Curve & Bitcoin Cryptographic Frontier
+  { z:31, p:5, g:0, sym:'6B',  name:'6BD Möbius',     val:'x-only ECC',   status:'proved', track:'Track 2',    inv:'n-1 ≤ 6BD hybrid breach',
+    desc:'Track 2 surviving headline: hybrid algebraic + bit routing on x-only elliptic curve coordinates cannot beat 6BD when trace exclusion holds on every branch.' },
+  { z:32, p:5, g:1, sym:'3B',  name:'3-Bead Echo',    val:'Parabola Flip',status:'proved', track:'Track 7',    inv:'K_{2,5}-free cap ≤ 4',
+    desc:'Track 7 Lean formalization of 3-bead additive energy E₃(S) → B ≫ n^(1-1/(2+2ε)) plus Paul’s oriented sliding-triangle parabola-determinant geometry.' },
+  { z:33, p:5, g:2, sym:'W₆',  name:'Anti-Alias Wall',val:'Walls 6A & 6B',status:'wall',   track:'Track 6',    inv:'cot(π/2q)/q optimal L¹',
+    desc:'Unconditional conservation laws: paired sine maximizes uniform-grid 𝔼[|W|]/‖W‖_A (Wall 6A), and zero-crossing forces off-DC |w| mass ≥ 1 (Wall 6B).' },
+  { z:34, p:5, g:3, sym:'RL',  name:'secp256k1 RL',   val:'85.8M / 132M', status:'proved', track:'Track 6',    inv:'Cond. G4/E1 · Poly₂≥13',
+    desc:'Conditional Bitcoin secp256k1 floors (over PrimeWeierstrassFixedGen + G4/E1/4-shift): 85.8M (G4+E1, THR∘THR≥17), 73.8M (G4-only), 132.3M (g_min), MAJ∘Poly₂≥13.' },
+  { z:35, p:5, g:4, sym:'U<sub>z</sub>', name:'Stepanov (U,B)', val:'Wiring + S2–3',status:'open',   track:'Track 11',   inv:'Step 1 proved; 2–4 active',
+    desc:'ACTIVE FRONTIER (Track 11): Step 1 (U_z monic deg 2p+1, twist-killing B_z under H(z)≠0) is Lean-proved. Now wiring literal secp256k1 G & attacking Stepanov Steps 2–3!' },
+  { z:36, p:5, g:5, sym:'ρ?',  name:'ρ’s Floor',      val:'ECC / P ≠ NP', status:'open',   track:'Dream Goal', inv:'Unrestricted B₂ ~ 2^128',
+    desc:'The ultimate horizon: unconditional super-polynomial Boolean circuit lower bounds for concrete curve ECDLP (secp256k1), separating P from NP.' }
+];
+
+const grid = document.getElementById('pt-grid');
+const inspector = document.getElementById('inspector');
+let activeFilter = 'all';
+let selectedZ = 34;
+
+function buildGrid() {
+  for (let p = 0; p < 6; p++) {
+    const rh = document.createElement('div');
+    rh.className = 'pt-row-head';
+    rh.textContent = PERIODS[p];
+    grid.appendChild(rh);
+
+    for (let g = 0; g < 6; g++) {
+      const el = ELEMENTS.find(e => e.p === p && e.g === g);
+      const btn = document.createElement('button');
+      btn.className = 'el-tile';
+      btn.dataset.z = el.z;
+      btn.dataset.status = el.status;
+      btn.style.setProperty('--g-color', GROUP_COLORS[g]);
+      const dotCls = el.status === 'proved' ? 'dot-proved' : (el.status === 'wall' ? 'dot-wall' : 'dot-open');
+      btn.innerHTML = `
+        <div class="el-top"><span>${el.z}</span><span class="dot ${dotCls}"></span></div>
+        <div class="el-sym">${el.sym}</div>
+        <div class="el-name">${el.name}</div>
+        <div class="el-val">${el.val}</div>
+      `;
+      btn.addEventListener('click', () => selectElement(el.z));
+      grid.appendChild(btn);
+    }
+  }
+}
+
+function selectElement(z) {
+  selectedZ = z;
+  const el = ELEMENTS.find(e => e.z === z);
+  document.querySelectorAll('.el-tile').forEach(t => {
+    t.classList.toggle('selected', Number(t.dataset.z) === z);
+  });
+  const badgeCls = el.status === 'proved' ? 'badge-proved' : (el.status === 'wall' ? 'badge-wall' : 'badge-open');
+  const badgeTxt = el.status === 'proved' ? 'Lean 4 Proved' : (el.status === 'wall' ? 'Exact Wall / Phase Boundary' : 'Active Open Frontier');
+  inspector.style.setProperty('--ins-color', GROUP_COLORS[el.g]);
+  inspector.innerHTML = `
+    <div class="ins-head">
+      <div class="ins-title-group">
+        <span class="ins-z">Z = ${el.z}</span>
+        <span class="ins-sym">${el.sym}</span>
+        <span class="ins-name">${el.name}</span>
+      </div>
+      <span class="ins-badge ${badgeCls}">${badgeTxt}</span>
+    </div>
+    <div class="ins-grid">
+      <div class="ins-kv"><div class="ins-k">Headline Bound / Value</div><div class="ins-v">${el.val}</div></div>
+      <div class="ins-kv"><div class="ins-k">Key Invariant</div><div class="ins-v">${el.inv}</div></div>
+      <div class="ins-kv"><div class="ins-k">Source Track</div><div class="ins-v">${el.track}</div></div>
+    </div>
+    <p class="ins-desc">${el.desc}</p>
+  `;
+}
+
+function applyFilter(filter) {
+  activeFilter = filter;
+  document.querySelectorAll('.pt-btn').forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+  document.querySelectorAll('.el-tile').forEach(t => {
+    const show = filter === 'all' || t.dataset.status === filter;
+    t.classList.toggle('dimmed', !show);
+  });
+}
+
+document.getElementById('filters').addEventListener('click', e => {
+  const b = e.target.closest('.pt-btn');
+  if (b) applyFilter(b.dataset.filter);
+});
+
+buildGrid();
+document.getElementById('btn-proved').textContent = `Lean-Proved (${ELEMENTS.filter(e=>e.status==='proved').length})`;
+document.getElementById('btn-wall').textContent = `Exact Walls (${ELEMENTS.filter(e=>e.status==='wall').length})`;
+document.getElementById('btn-open').textContent = `Open Frontiers (${ELEMENTS.filter(e=>e.status==='open').length})`;
+selectElement(selectedZ);
+</script>
+</body>
+</html>

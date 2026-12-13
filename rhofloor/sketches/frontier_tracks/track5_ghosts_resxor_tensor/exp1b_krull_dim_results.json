@@ -1,0 +1,21 @@
+{
+  "base_f4_roots": [
+    [
+      2,
+      3,
+      1
+    ],
+    [
+      3,
+      2,
+      1
+    ]
+  ],
+  "lifted_f4_root_count": 54,
+  "k_F4Ghost_base_dim0": 0,
+  "k_F4Ghost_lifted_dim3": 1,
+  "guaranteed_F4_tree_coins": 0,
+  "tree_size_lb": 1,
+  "worst_case_F4_roots_after_any_1_linear_query": 12,
+  "elapsed_sec": 9.949
+}

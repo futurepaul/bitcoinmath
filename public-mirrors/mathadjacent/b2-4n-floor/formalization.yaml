@@ -1,0 +1,319 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "b2-4n-floor"
+  description: >-
+    Standalone Lean 4 formalization of: (1) Demenkov-Kulikov's 3n - 4d full-B_2 gate-elimination
+    lower bound for d-dimensional affine dispersers; (2) Mishra-Santhanam's 4n - 10d bound
+    formalized and tightened to the LP-optimal 4n - 8d (4 * n <= C.size + 8 * d) via
+    W = s + 2q + 4I and the Constant-Wire Collision Lemma; (3) probabilistic 4n - O(log n)
+    existence, the Walsh-Hadamard Parseval barrier, and explicit IP_k; (4) an adapted
+    finite-field Ben-Sasson-Kopparty affine disperser variant with a computable bit-vector
+    evaluator bskFnBits yielding concrete > 3N and > 3.5N full-B_2 bounds, explicit
+    4N - 2^15 N^(4/5) deficit, and asymptotic (4 - 1/K)N for all K >= 1; and (5) exact rational
+    Farkas duality certificates for the universal c-invariant pairing LP, pure-AND-chain
+    5n/6n vs. full-B_2 4n triplet LPs, and extended local-potential LP.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+  msc2020:
+    - "68Q06"
+    - "68Q17"
+
+sources:
+  - title: "An Explicit 4n-O(log(n)) Size Lower Bound against General Boolean Circuits"
+    authors:
+      - "Om Swostik Mishra"
+      - "Rahul Santhanam"
+    id: "ECCC:TR26-260"
+    type: "paper"
+    location: "ECCC TR26-260 rev. 1 (November 3, 2026)"
+    relationship: "adapts"
+    note: >-
+      Introduced the undirected fair semi-circuit and disjoint polarized pairing-promise
+      gate-elimination framework achieving 4n - 10d (Theorem 4.1, alongside a counterexample
+      algorithm for efficient f) and explicit 4n - O(log n) in P via Xin Li's affine disperser
+      (Theorem 1.1), and observed in Remark 4.3 that their potential caps at slope 4. Adapted
+      here to prove the +2d-tightened 4n - 8d bound (affineDisperser_b2_size_ge_4n_minus_8d) via
+      W = s + 2q + 4I and the Constant-Wire Collision Lemma (recovering the numerical inequality
+      4n - 10d as the corollary mishra_santhanam_4n_minus_10d), alongside rational Farkas LP
+      barrier theorems extending Remark 4.3's slope-ceiling analysis to c-invariant pairing,
+      tuple, and extended local-potential systems.
+  - title: "CircuitBreaker Affine-Disperser 4n - 8d Elimination Argument"
+    authors:
+      - "CircuitBreaker contributor (Layr-Labs/circuitbreaker-llm-verifier)"
+    id: "https://github.com/Layr-Labs/circuitbreaker-llm-verifier/blob/a28162b3c8200880a6cabcdb07572205030bc491/submission/elimination.md"
+    type: "preprint"
+    location: "GitHub CircuitBreaker submission (November 5, 2026; follow-up November 9, 2026)"
+    relationship: "background"
+    note: >-
+      Publicly presents the exact 4n - 8d bound and the same potential function W = s + 2q + 4I
+      (with a November 9 follow-up claiming 4n - 8d + 5 for d >= 2). Accordingly, the 4n - 8d
+      tightening formalized here is not claimed as original priority; this package provides a
+      self-contained Lean 4 formalization alongside the computable BSK variant and exact rational
+      Farkas LP duality certificates.
+  - title: "Affine Dispersers from Subspace Polynomials"
+    authors:
+      - "Eli Ben-Sasson"
+      - "Swastik Kopparty"
+    type: "paper"
+    location: "Proc. STOC 2009, pp. 65-74; SIAM Journal on Computing 41(4):880-914 (2012)"
+    relationship: "adapts"
+    note: >-
+      Introduced the explicit finite-field affine disperser construction achieving dimension
+      O(N^(4/5)) via symmetric polynomials of Frobenius powers and Moore determinants over
+      prime-degree extensions of F_2. Adapted here as a reversed-block, shifted-exponent variant
+      with linear Cauchy-Davenport, char-2 Moore determinant kernel, W-fold discrete derivative,
+      a 2x-tightened quadratic term in the bskDimTight threshold, and computable bit-vector evaluator bskFnBits.
+  - title: "An Elementary Proof of a 3n - o(n) Lower Bound on the Circuit Complexity of Affine Dispersers"
+    authors:
+      - "Evgeny Demenkov"
+      - "Alexander S. Kulikov"
+    type: "paper"
+    location: "Proc. MFCS 2011, LNCS 6907, pp. 256-265"
+    relationship: "formalizes"
+    note: >-
+      Introduced affine-disperser gate elimination achieving 3n - o(n) in full B_2.
+      Formalized directly here as affineDisperser_b2_size_ge_3n (3 * n <= C.size + 4 * d),
+      which remains active up to d < 3n/4 (e.g., Inner Product IP_k at d = n/2 + 1).
+  - title: "Improving 3N Circuit Complexity Lower Bounds"
+    authors:
+      - "Magnus Gausdal Find"
+      - "Alexander Golovnev"
+      - "Edward A. Hirsch"
+      - "Alexander S. Kulikov"
+    id: "doi:10.1007/s00037-023-00246-9"
+    type: "paper"
+    location: "Proc. FOCS 2016, pp. 89-98; computational complexity 32, article 13 (2023)"
+    relationship: "background"
+    note: >-
+      Established the (3 + 1/86)n - o(n) explicit affine-disperser full-B_2 lower bound.
+  - title: "3.1n - o(n) Circuit Lower Bounds for Explicit Functions"
+    authors:
+      - "Jiatu Li"
+      - "Tianqi Yang"
+    id: "ECCC:TR21-023"
+    type: "paper"
+    location: "Proc. STOC 2022, pp. 1180-1193; ECCC TR21-023 (2021)"
+    relationship: "background"
+    note: >-
+      Established the 3.10n - o(n) explicit affine-disperser full-B_2 circuit lower bound.
+
+related_formalizations:
+  - id: "rhofloor@3a60e21ca1b4b3941b200b95472573f25c231af4"
+    relationship: "adapts"
+    note: >-
+      Ported and modularized from the author's private research workspace (master commit
+      3a60e21ca1b4b3941b200b95472573f25c231af4) into a standalone pure-complexity package.
+
+status:
+  scope: >-
+    Unconditionally proves in Lean 4 (zero sorry outside Challenge.lean, zero custom axioms,
+    zero native_decide): (1) 3n - 4d, 4n - 10d, and the LP-optimal 4n - 8d bound
+    for every d-dimensional affine disperser over full B_2 (noting that a public November 5, 2026
+    CircuitBreaker submission in Layr-Labs/circuitbreaker-llm-verifier already presents this exact
+    4n - 8d bound and potential function, and CSLib Frontier formalizes 4n - 9d); (2) probabilistic
+    4n - O(log n) existence, the Walsh-Hadamard Parseval barrier, and explicit IP_k; (3) an adapted
+    finite-field Ben-Sasson-Kopparty O(N^(4/5)) affine disperser variant with a computable
+    bit-vector evaluator bskFnBits (given an irreducible degree-n modulus pLow), concrete
+    milestones > 3N (N = 162,090) and > 3.5N (N = 6,740,262), existence of irreducible pLow
+    for all n >= 1, explicit 4N - 2^15 N^(4/5) deficit, and asymptotic (4 - 1/K)N for all
+    K >= 1; and (4) exact rational Farkas LP theorems for the formalized pairing,
+    pure-AND-chain triplet/quadruple, hybrid pair+triplet, and extended local-potential
+    transition systems. Asymptotic existence uses Bertrand's postulate and cyclic-unit
+    existence in GaloisField 2 n rather than formalizing a uniform polynomial-time
+    irreducible-modulus finder or Turing-machine runtime bound; for small primes (n = 5, 7),
+    irreducibility is certified directly inside the kernel via the formalized prime-degree
+    Rabin criterion.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+  main_results:
+    - declaration: "B2FourNFloor.affineDisperser_b2_size_ge_3n"
+      file: "B2FourNFloor/DemenkovKulikov.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.mishra_santhanam_4n_minus_10d"
+      file: "B2FourNFloor/FourNMinus8d.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.affineDisperser_b2_size_ge_4n_minus_8d"
+      file: "B2FourNFloor/FourNMinus8d.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.exists_func_b2_size_ge_4n_sub_log"
+      file: "B2FourNFloor/ExistenceAndWalsh.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.walsh_parseval_barrier"
+      file: "B2FourNFloor/ExistenceAndWalsh.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.bskFnBits_b2_size_ge_4n_minus_8d"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.exists_irred_monicPolyOfBits"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.explicit_bsk_milestone_gt_3n"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.explicit_bsk_milestone_gt_3_5n"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.explicit_computable_bskBits_asymptotic_4n_sub_4_5"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.explicit_computable_bskBits_4n_sub_n45"
+      file: "B2FourNFloor/ExplicitBSK.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.universal_pair_farkas_le_4"
+      file: "B2FourNFloor/FarkasBarrier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.universal_pair_farkas_alpha_ge_4"
+      file: "B2FourNFloor/FarkasBarrier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.triplet_pure_and_chain_5n_tight"
+      file: "B2FourNFloor/FarkasBarrier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.full_b2_hybrid_triplet_barrier_4n"
+      file: "B2FourNFloor/FarkasBarrier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "B2FourNFloor.extended_local_potential_barrier_4n"
+      file: "B2FourNFloor/FarkasBarrier.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical discovery and Lean 4 formalization"
+      tool_setup: >-
+        Interactive proof engineering directed by Paul Miller using frontier LLM coding
+        agents and verified exclusively against the Lean 4.36.0 kernel, Mathlib4 v4.36.0,
+        Lake Comparator, and Nanoda.
+      cost:
+        wall_time: "multi-day research and formalization effort"
+        spend_usd: "subscription-based usage"
+        hardware: "Linux build host + API-only agent inference"
+      prompting_notes: >-
+        Fair semi-circuit primitives, the Constant-Wire Collision Lemma, the tightened 4n - 8d
+        case tree, the four-pillar finite-field Ben-Sasson-Kopparty proof, the computable
+        Vector Bool n evaluator with AdjoinRoot semantic equivalence, and the rational Farkas
+        duality barriers were developed and checked without sorry or native_decide.
+  spend_usd: "subscription-based usage"
+  notes: >-
+    No external SAT/SMT oracles, no native_decide, no custom axioms, and no unverified
+    external scripts are relied upon by any theorem. The full library builds with zero warnings
+    in the Lean 4.36.0 kernel; the 16 headline theorems declared in Challenge.lean and
+    comparator.json are independently checked via Audit.lean (which also prints axioms for 5
+    additional non-headline declarations) and Nanoda (`lake comparator`).
+
+fidelity:
+  divergences: >-
+    Combines a direct formalization of Demenkov-Kulikov (3n - 4d) with an adaptation of
+    Mishra-Santhanam's gate-elimination framework tightened by +2d to 4n - 8d via W = s + 2q + 4I
+    and the Constant-Wire Collision Lemma (recovering Mishra-Santhanam's numerical 4n - 10d
+    inequality as a corollary, without formalizing Theorem 4.1's counterexample-finding algorithm);
+    adapts Ben-Sasson-Kopparty into a reversed-block, shifted-exponent variant with a 2x-tightened
+    quadratic term in bskDimTight and computable Vector Bool n evaluator bskFnBits; and extends
+    Mishra-Santhanam Remark 4.3's slope-ceiling observation with exact rational Farkas LP optima
+    and penalty floors for the formalized transition-inequality systems.
+    For the asymptotic existence theorems (explicit_computable_bskBits_4n_sub_n45 and
+    explicit_computable_bskBits_asymptotic_4n_sub_4_5), the prime degree n and irreducible
+    modulus pLow are obtained existentially via Bertrand's postulate and cyclic-unit generators
+    in GaloisField 2 n (while the evaluator bskFnBits itself is a computable Lean function given
+    pLow, without a formalized uniform selector or Turing-machine runtime bound; concrete
+    small-prime irreducibility for n = 5, 7 is kernel-proved via the formalized Rabin criterion).
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Mechanically verified with Lean 4.36.0 (`lake build --wfail`), `Audit.lean`
+    (`#print axioms` and programmatic Challenge-vs-Solution environment/constructor
+    verification), and `lake comparator` (including Nanoda independent kernel verification).
+    Prepared for Palomar submission pending a public commit pin. External human peer review
+    has not yet been conducted; results are stated as proved and verified here rather than
+    claimed as peer-reviewed priority results.
+
+alignment:
+  namespace: "B2FourNFloor"
+  statements:
+    - source: "PROOF.md Section 1 (Theorem 1: Demenkov-Kulikov 3n - 4d)"
+      lean: "B2FourNFloor.affineDisperser_b2_size_ge_3n"
+      module: "B2FourNFloor.DemenkovKulikov"
+      status: "proved"
+      note: "Comparator-verified Demenkov-Kulikov 3n - 4d full-B_2 lower bound."
+    - source: "PROOF.md Section 1 (Theorem 2: Tightened LP-Optimal 4n - 8d & Mishra-Santhanam 4n - 10d)"
+      lean: "B2FourNFloor.affineDisperser_b2_size_ge_4n_minus_8d"
+      module: "B2FourNFloor.FourNMinus8d"
+      status: "proved"
+      note: "Comparator-verified tightened 4n - 8d bound (paired with mishra_santhanam_4n_minus_10d)."
+    - source: "PROOF.md Section 1 (Theorem 3: Probabilistic 4n - O(log n) Existence)"
+      lean: "B2FourNFloor.exists_func_b2_size_ge_4n_sub_log"
+      module: "B2FourNFloor.ExistenceAndWalsh"
+      status: "proved"
+      note: "Comparator-verified unconditional existence with explicit d = logDisperserDim n."
+    - source: "PROOF.md Section 1 (Theorem 4: Walsh-Hadamard Parseval Barrier)"
+      lean: "B2FourNFloor.walsh_parseval_barrier"
+      module: "B2FourNFloor.ExistenceAndWalsh"
+      status: "proved"
+      note: "Comparator-verified Fourier barrier max_alpha |W_f(alpha)| >= 2^(n/2)."
+    - source: "PROOF.md Section 1 (Theorem 5: Computable Explicit BSK 4N - 8D & Concrete Milestones)"
+      lean: "B2FourNFloor.bskFnBits_b2_size_ge_4n_minus_8d"
+      module: "B2FourNFloor.ExplicitBSK"
+      status: "proved"
+      note: "Paired with exists_irred_monicPolyOfBits, explicit_bsk_milestone_gt_3n, explicit_bsk_milestone_gt_3_5n, explicit_computable_bskBits_4n_sub_n45, and explicit_computable_bskBits_asymptotic_4n_sub_4_5."
+    - source: "PROOF.md Section 1 (Theorem 6: Universal c-Invariant Beyond-4n Farkas Barrier)"
+      lean: "B2FourNFloor.universal_pair_farkas_le_4"
+      module: "B2FourNFloor.FarkasBarrier"
+      status: "proved"
+      note: "Paired with universal_pair_farkas_alpha_ge_4, triplet_pure_and_chain_5n_tight, full_b2_hybrid_triplet_barrier_4n, and extended_local_potential_barrier_4n."
+
+acknowledgements: >-
+  Built on Lean 4 (v4.36.0), Mathlib4 (v4.36.0), Lake Comparator, and Nanoda.
+  Grateful credit to Claus-Peter Schnorr (1974), Wolfgang J. Paul (1977), Norbert Blum
+  (1984), Eli Ben-Sasson & Swastik Kopparty (2009/2012), Evgeny Demenkov & Alexander S.
+  Kulikov (2011), Magnus Gausdal Find, Alexander Golovnev, Edward A. Hirsch & Alexander S.
+  Kulikov (2016/2023), Jiatu Li & Tianqi Yang (2022), and Om Swostik Mishra & Rahul
+  Santhanam (ECCC TR26-260 rev. 1, November 3, 2026) for the foundational literature on affine
+  dispersers and full-B_2 gate elimination.

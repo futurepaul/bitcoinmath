@@ -1,0 +1,18 @@
+b2-superlinear-distinctness
+Copyright 2026 Paul Miller
+
+This package incorporates unmodified Lean 4 formalization files from:
+  OpenAI — openai/math (https://github.com/openai/math)
+  Commit: 0a7d702ba75db81ba09de7600adeefcd637588c1
+  Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Specifically, the directory OAI/ contains the exact 309-file minimal transitive
+dependency cone of OAI.LinearAlgebra.MatrixExponent.BatchDescent.Hard
+(OAI/LinearAlgebra/MatrixExponent/ and OAI/LinearAlgebra/TensorSpectrum/),
+copied verbatim without modification from openai/math.
+
+All files outside OAI/ (Challenge.lean, Solution.lean, Audit.lean,
+B2SuperlinearDistinctness.lean, B2SuperlinearDistinctness/*.lean,
+comparator.json, formalization.yaml, README.md, PROOF.md) are original
+formalization work by Paul Miller (2026), licensed under the Apache License,
+Version 2.0.

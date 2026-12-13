@@ -1,0 +1,603 @@
+{
+  "elapsed_s": 5.8768415451049805,
+  "results": {
+    "N10": {
+      "G6_10e ExistsPM (P)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 5,
+          "med_bal_rk": 10,
+          "max_bal_rk": 15,
+          "n_tri_parts": 2100,
+          "tri_min_global": 3,
+          "tri_min_mean": 5.658571428571428,
+          "tri_min_max": 8,
+          "tri_sum_min": 13
+        },
+        "m2": {
+          "global_deg": 9,
+          "anf_terms": 27,
+          "support": 452,
+          "walsh_nl_frac": 0.36328125,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 2.794642857142857,
+          "sub_pct_ge2": 80.2703373015873,
+          "sub_pct_ge3": 63.52926587301587,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.4,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 99.66666666666667
+        }
+      },
+      "G6_10e Exists2F (P)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 4,
+          "med_bal_rk": 7,
+          "max_bal_rk": 10,
+          "n_tri_parts": 2100,
+          "tri_min_global": 3,
+          "tri_min_mean": 4.464761904761905,
+          "tri_min_max": 6,
+          "tri_sum_min": 11
+        },
+        "m2": {
+          "global_deg": 10,
+          "anf_terms": 17,
+          "support": 69,
+          "walsh_nl_frac": 0.0673828125,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 1.8315972222222223,
+          "sub_pct_ge2": 44.89087301587302,
+          "sub_pct_ge3": 43.77480158730159,
+          "aff_samples": 300,
+          "aff_mean_deg": 3.95,
+          "aff_pct_ge2": 86.66666666666667,
+          "aff_pct_ge3": 86.66666666666667
+        }
+      },
+      "G6_10e ExistsHC (Target)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 4,
+          "med_bal_rk": 6,
+          "max_bal_rk": 7,
+          "n_tri_parts": 2100,
+          "tri_min_global": 3,
+          "tri_min_mean": 4.139523809523809,
+          "tri_min_max": 5,
+          "tri_sum_min": 11
+        },
+        "m2": {
+          "global_deg": 8,
+          "anf_terms": 9,
+          "support": 62,
+          "walsh_nl_frac": 0.060546875,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 1.6872519841269842,
+          "sub_pct_ge2": 42.385912698412696,
+          "sub_pct_ge3": 41.15823412698413,
+          "aff_samples": 300,
+          "aff_mean_deg": 3.82,
+          "aff_pct_ge2": 84.33333333333333,
+          "aff_pct_ge3": 84.33333333333333
+        }
+      },
+      "IP_5 acyclic O(N) [gap=26]": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 3,
+          "med_bal_rk": 5,
+          "max_bal_rk": 5,
+          "n_tri_parts": 2100,
+          "tri_min_global": 2,
+          "tri_min_mean": 3.4095238095238094,
+          "tri_min_max": 4,
+          "tri_sum_min": 8
+        },
+        "m2": {
+          "global_deg": 2,
+          "anf_terms": 5,
+          "support": 496,
+          "walsh_nl_frac": 0.484375,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 1.869047619047619,
+          "sub_pct_ge2": 87.3015873015873,
+          "sub_pct_ge3": 0.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 2.0,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 0.0
+        }
+      },
+      "16-v trivalent net [gap=5]": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 3,
+          "med_bal_rk": 5,
+          "max_bal_rk": 7,
+          "n_tri_parts": 2100,
+          "tri_min_global": 2,
+          "tri_min_mean": 3.1514285714285712,
+          "tri_min_max": 4,
+          "tri_sum_min": 9
+        },
+        "m2": {
+          "global_deg": 5,
+          "anf_terms": 13,
+          "support": 232,
+          "walsh_nl_frac": 0.2265625,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 2.0440228174603177,
+          "sub_pct_ge2": 67.70833333333333,
+          "sub_pct_ge3": 47.023809523809526,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.156666666666666,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 98.0
+        }
+      },
+      "5-bit chi map (22 outs)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 18,
+          "med_bal_rk": 20,
+          "max_bal_rk": 24,
+          "n_tri_parts": 2100,
+          "tri_min_global": 8,
+          "tri_min_mean": 8.0,
+          "tri_min_max": 8,
+          "tri_sum_min": 30
+        },
+        "m2": {
+          "global_deg": 8,
+          "anf_terms": 703,
+          "support": 32,
+          "walsh_nl_frac": 0.03125,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 3.4461805555555554,
+          "sub_pct_ge2": 73.21428571428571,
+          "sub_pct_ge3": 73.21428571428571,
+          "aff_samples": 300,
+          "aff_mean_deg": 2.8266666666666667,
+          "aff_pct_ge2": 60.666666666666664,
+          "aff_pct_ge3": 60.666666666666664
+        }
+      },
+      "AND_10 acyclic O(N)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 1,
+          "med_bal_rk": 1,
+          "max_bal_rk": 1,
+          "n_tri_parts": 2100,
+          "tri_min_global": 1,
+          "tri_min_mean": 1.0,
+          "tri_min_max": 1,
+          "tri_sum_min": 3
+        },
+        "m2": {
+          "global_deg": 10,
+          "anf_terms": 1,
+          "support": 1,
+          "walsh_nl_frac": 0.0009765625,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 0.15625,
+          "sub_pct_ge2": 3.125,
+          "sub_pct_ge3": 3.125,
+          "aff_samples": 300,
+          "aff_mean_deg": 0.05,
+          "aff_pct_ge2": 1.0,
+          "aff_pct_ge3": 1.0
+        }
+      },
+      "Mod3_10 AC0[3] O(N)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 3,
+          "med_bal_rk": 3,
+          "max_bal_rk": 3,
+          "n_tri_parts": 2100,
+          "tri_min_global": 3,
+          "tri_min_mean": 3.0,
+          "tri_min_max": 3,
+          "tri_sum_min": 9
+        },
+        "m2": {
+          "global_deg": 10,
+          "anf_terms": 684,
+          "support": 341,
+          "walsh_nl_frac": 0.3330078125,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 4.65625,
+          "sub_pct_ge2": 100.0,
+          "sub_pct_ge3": 100.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.37,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Maj_10 TC0 O(N)": {
+        "m1": {
+          "n_bal_cuts": 126,
+          "min_bal_rk": 6,
+          "med_bal_rk": 6,
+          "max_bal_rk": 6,
+          "n_tri_parts": 2100,
+          "tri_min_global": 4,
+          "tri_min_mean": 4.0,
+          "tri_min_max": 4,
+          "tri_sum_min": 13
+        },
+        "m2": {
+          "global_deg": 8,
+          "anf_terms": 627,
+          "support": 638,
+          "walsh_nl_frac": 0.376953125,
+          "subcube_mode": "EXACT_ALL_8064",
+          "sub_mean_deg": 4.0625,
+          "sub_pct_ge2": 96.875,
+          "sub_pct_ge3": 96.875,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.173333333333333,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      }
+    },
+    "N12": {
+      "Oct6 ExistsPM (P)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 12,
+          "med_bal_rk": 24,
+          "max_bal_rk": 34,
+          "n_tri_parts": 5775,
+          "tri_min_global": 10,
+          "tri_min_mean": 12.653506493506493,
+          "tri_min_max": 16,
+          "tri_sum_min": 34
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 133,
+          "support": 2397,
+          "walsh_nl_frac": 0.410400390625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 3.7455,
+          "sub_pct_ge2": 86.1,
+          "sub_pct_ge3": 79.8,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.483333333333333,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Oct6 Exists2F (P)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 14,
+          "med_bal_rk": 29,
+          "max_bal_rk": 35,
+          "n_tri_parts": 5775,
+          "tri_min_global": 8,
+          "tri_min_mean": 13.153939393939394,
+          "tri_min_max": 15,
+          "tri_sum_min": 24
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 165,
+          "support": 637,
+          "walsh_nl_frac": 0.155517578125,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 3.5645,
+          "sub_pct_ge2": 72.4,
+          "sub_pct_ge3": 71.9,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.526666666666666,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Oct6 ExistsHC (Target)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 17,
+          "med_bal_rk": 24,
+          "max_bal_rk": 32,
+          "n_tri_parts": 5775,
+          "tri_min_global": 10,
+          "tri_min_mean": 12.503203463203462,
+          "tri_min_max": 14,
+          "tri_sum_min": 31
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 53,
+          "support": 585,
+          "walsh_nl_frac": 0.142822265625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 3.413,
+          "sub_pct_ge2": 70.6,
+          "sub_pct_ge3": 70.15,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.476666666666667,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Cube8 ExistsPM (P)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 17,
+          "med_bal_rk": 22,
+          "max_bal_rk": 37,
+          "n_tri_parts": 5775,
+          "tri_min_global": 10,
+          "tri_min_mean": 12.436709956709956,
+          "tri_min_max": 16,
+          "tri_sum_min": 30
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 135,
+          "support": 1431,
+          "walsh_nl_frac": 0.349365234375,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 3.667,
+          "sub_pct_ge2": 85.0,
+          "sub_pct_ge3": 79.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.476666666666667,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Cube8 Exists2F (P)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 7,
+          "med_bal_rk": 11,
+          "max_bal_rk": 14,
+          "n_tri_parts": 5775,
+          "tri_min_global": 6,
+          "tri_min_mean": 7.4462337662337665,
+          "tri_min_max": 9,
+          "tri_sum_min": 18
+        },
+        "m2": {
+          "global_deg": 10,
+          "anf_terms": 21,
+          "support": 100,
+          "walsh_nl_frac": 0.0244140625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 1.6865,
+          "sub_pct_ge2": 32.0,
+          "sub_pct_ge3": 32.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.6,
+          "aff_pct_ge2": 81.66666666666667,
+          "aff_pct_ge3": 81.66666666666667
+        }
+      },
+      "Cube8 ExistsHC (Target)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 6,
+          "med_bal_rk": 8,
+          "max_bal_rk": 8,
+          "n_tri_parts": 5775,
+          "tri_min_global": 6,
+          "tri_min_mean": 6.464761904761905,
+          "tri_min_max": 7,
+          "tri_sum_min": 18
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 19,
+          "support": 79,
+          "walsh_nl_frac": 0.019287109375,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 1.4425,
+          "sub_pct_ge2": 27.55,
+          "sub_pct_ge3": 27.55,
+          "aff_samples": 300,
+          "aff_mean_deg": 4.193333333333333,
+          "aff_pct_ge2": 73.66666666666667,
+          "aff_pct_ge3": 73.66666666666667
+        }
+      },
+      "IP_6 acyclic O(N) [gap=57]": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 2,
+          "med_bal_rk": 6,
+          "max_bal_rk": 6,
+          "n_tri_parts": 5775,
+          "tri_min_global": 2,
+          "tri_min_mean": 3.994805194805195,
+          "tri_min_max": 5,
+          "tri_sum_min": 6
+        },
+        "m2": {
+          "global_deg": 2,
+          "anf_terms": 6,
+          "support": 2016,
+          "walsh_nl_frac": 0.4921875,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 1.924,
+          "sub_pct_ge2": 92.45,
+          "sub_pct_ge3": 0.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 2.0,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 0.0
+        }
+      },
+      "IP3_4 3-way O(N) deg=3": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 2,
+          "med_bal_rk": 4,
+          "max_bal_rk": 4,
+          "n_tri_parts": 5775,
+          "tri_min_global": 3,
+          "tri_min_mean": 3.5984415584415586,
+          "tri_min_max": 4,
+          "tri_sum_min": 9
+        },
+        "m2": {
+          "global_deg": 3,
+          "anf_terms": 4,
+          "support": 1400,
+          "walsh_nl_frac": 0.341796875,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 2.116,
+          "sub_pct_ge2": 84.9,
+          "sub_pct_ge3": 35.35,
+          "aff_samples": 300,
+          "aff_mean_deg": 3.0,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "20-v trivalent net": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 1,
+          "med_bal_rk": 2,
+          "max_bal_rk": 2,
+          "n_tri_parts": 5775,
+          "tri_min_global": 1,
+          "tri_min_mean": 1.7878787878787878,
+          "tri_min_max": 2,
+          "tri_sum_min": 5
+        },
+        "m2": {
+          "global_deg": 4,
+          "anf_terms": 2,
+          "support": 2048,
+          "walsh_nl_frac": 0.0625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 1.1375,
+          "sub_pct_ge2": 26.7,
+          "sub_pct_ge3": 15.25,
+          "aff_samples": 300,
+          "aff_mean_deg": 3.51,
+          "aff_pct_ge2": 87.66666666666667,
+          "aff_pct_ge3": 87.33333333333333
+        }
+      },
+      "6-bit chi map (56 outs)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 32,
+          "med_bal_rk": 39,
+          "max_bal_rk": 56,
+          "n_tri_parts": 5775,
+          "tri_min_global": 15,
+          "tri_min_mean": 15.92987012987013,
+          "tri_min_max": 16,
+          "tri_sum_min": 46
+        },
+        "m2": {
+          "global_deg": 10,
+          "anf_terms": 2417,
+          "support": 64,
+          "walsh_nl_frac": 0.015625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 3.96,
+          "sub_pct_ge2": 69.5,
+          "sub_pct_ge3": 69.5,
+          "aff_samples": 300,
+          "aff_mean_deg": 3.56,
+          "aff_pct_ge2": 63.0,
+          "aff_pct_ge3": 63.0
+        }
+      },
+      "AND_12 acyclic O(N)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 1,
+          "med_bal_rk": 1,
+          "max_bal_rk": 1,
+          "n_tri_parts": 5775,
+          "tri_min_global": 1,
+          "tri_min_mean": 1.0,
+          "tri_min_max": 1,
+          "tri_sum_min": 3
+        },
+        "m2": {
+          "global_deg": 12,
+          "anf_terms": 1,
+          "support": 1,
+          "walsh_nl_frac": 0.000244140625,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 0.09,
+          "sub_pct_ge2": 1.5,
+          "sub_pct_ge3": 1.5,
+          "aff_samples": 300,
+          "aff_mean_deg": 0.14,
+          "aff_pct_ge2": 2.3333333333333335,
+          "aff_pct_ge3": 2.3333333333333335
+        }
+      },
+      "Mod3_12 AC0[3] O(N)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 3,
+          "med_bal_rk": 3,
+          "max_bal_rk": 3,
+          "n_tri_parts": 5775,
+          "tri_min_global": 3,
+          "tri_min_mean": 3.0,
+          "tri_min_max": 3,
+          "tri_sum_min": 9
+        },
+        "m2": {
+          "global_deg": 11,
+          "anf_terms": 2731,
+          "support": 1366,
+          "walsh_nl_frac": 0.33349609375,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 5.655,
+          "sub_pct_ge2": 100.0,
+          "sub_pct_ge3": 100.0,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.416666666666667,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      },
+      "Maj_12 TC0 O(N)": {
+        "m1": {
+          "n_bal_cuts": 462,
+          "min_bal_rk": 7,
+          "med_bal_rk": 7,
+          "max_bal_rk": 7,
+          "n_tri_parts": 5775,
+          "tri_min_global": 5,
+          "tri_min_mean": 5.0,
+          "tri_min_max": 5,
+          "tri_sum_min": 15
+        },
+        "m2": {
+          "global_deg": 8,
+          "anf_terms": 1419,
+          "support": 2510,
+          "walsh_nl_frac": 0.38720703125,
+          "subcube_mode": "SAMPLED_2000",
+          "sub_mean_deg": 4.814,
+          "sub_pct_ge2": 98.5,
+          "sub_pct_ge3": 98.5,
+          "aff_samples": 300,
+          "aff_mean_deg": 5.18,
+          "aff_pct_ge2": 100.0,
+          "aff_pct_ge3": 100.0
+        }
+      }
+    }
+  }
+}

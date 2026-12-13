@@ -1,0 +1,518 @@
+{
+  "networks": {
+    "PermRouter_8": {
+      "desc": "Dumb wire permutation (linear)",
+      "trivalent_verts": 4,
+      "D1_magic": {
+        "support_size": 16,
+        "is_affine_stabilizer": true,
+        "anf_deg": 4,
+        "anf_terms": 81,
+        "intermediate_walsh_freqs": 0,
+        "affine_flatness_U2_ratio": "1/1",
+        "affine_flatness_U2_pct": 100.0
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 16,
+        "canon_4x4_rk_Q": 16,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 1,
+        "all35_max_rk_F2": 16,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 256,
+        "even_fold_creases": 175,
+        "fold_crease_pct": 68.4,
+        "mass_L1_Z": 625,
+        "shadow_L1_F2": 81,
+        "mass_to_shadow_ratio": 7.72
+      },
+      "D3_homology": {
+        "V": 16,
+        "E1": 0,
+        "F2_squares": 0,
+        "beta0_h1": 16,
+        "beta1_graph_h1": 0,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 17
+      },
+      "D4_Z_vs_F2_path_cancel": 0,
+      "D4_Z_max_entry": 1
+    },
+    "ExpRouter_Linear_8": {
+      "desc": "Dumb 3-reg LINEAR expander (COPY_3+XOR_3)",
+      "trivalent_verts": 12,
+      "D1_magic": {
+        "support_size": 16,
+        "is_affine_stabilizer": true,
+        "anf_deg": 4,
+        "anf_terms": 149,
+        "intermediate_walsh_freqs": 0,
+        "affine_flatness_U2_ratio": "1/1",
+        "affine_flatness_U2_pct": 100.0
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 16,
+        "canon_4x4_rk_Q": 16,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 4,
+        "all35_max_rk_F2": 16,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 256,
+        "even_fold_creases": 107,
+        "fold_crease_pct": 41.8,
+        "mass_L1_Z": 481,
+        "shadow_L1_F2": 149,
+        "mass_to_shadow_ratio": 3.23
+      },
+      "D3_homology": {
+        "V": 16,
+        "E1": 0,
+        "F2_squares": 0,
+        "beta0_h1": 16,
+        "beta1_graph_h1": 0,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 16,
+        "beta1_h2": 0
+      },
+      "D4_Z_vs_F2_path_cancel": 0,
+      "D4_Z_max_entry": 1
+    },
+    "ExpLoop_Collapse_8": {
+      "desc": "Looped 3-reg AND_3+XOR_3 (Z hits 9, collapses mod 2!)",
+      "trivalent_verts": 14,
+      "D1_magic": {
+        "support_size": 128,
+        "is_affine_stabilizer": true,
+        "anf_deg": 1,
+        "anf_terms": 1,
+        "intermediate_walsh_freqs": 0,
+        "affine_flatness_U2_ratio": "1/1",
+        "affine_flatness_U2_pct": 100.0
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 1,
+        "canon_4x4_rk_Q": 1,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 1,
+        "all35_max_rk_F2": 1,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 1,
+        "even_fold_creases": 0,
+        "fold_crease_pct": 0.0,
+        "mass_L1_Z": 1,
+        "shadow_L1_F2": 1,
+        "mass_to_shadow_ratio": 1.0
+      },
+      "D3_homology": {
+        "V": 128,
+        "E1": 448,
+        "F2_squares": 672,
+        "beta0_h1": 1,
+        "beta1_graph_h1": 321,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 1665
+      },
+      "D4_Z_vs_F2_path_cancel": 1920,
+      "D4_Z_max_entry": 9
+    },
+    "ExpRouter_Nonlin_8": {
+      "desc": "Looped NONLINEAR 3-reg expander (AND_3+NAND_3+XOR_3)",
+      "trivalent_verts": 14,
+      "D1_magic": {
+        "support_size": 128,
+        "is_affine_stabilizer": false,
+        "anf_deg": 4,
+        "anf_terms": 5,
+        "intermediate_walsh_freqs": 16,
+        "affine_flatness_U2_ratio": "407/512",
+        "affine_flatness_U2_pct": 79.49
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 3,
+        "canon_4x4_rk_Q": 3,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 2,
+        "all35_max_rk_F2": 4,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 10,
+        "even_fold_creases": 5,
+        "fold_crease_pct": 50.0,
+        "mass_L1_Z": 17,
+        "shadow_L1_F2": 5,
+        "mass_to_shadow_ratio": 3.4
+      },
+      "D3_homology": {
+        "V": 128,
+        "E1": 360,
+        "F2_squares": 412,
+        "beta0_h1": 2,
+        "beta1_graph_h1": 234,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 1225
+      },
+      "D4_Z_vs_F2_path_cancel": 2304,
+      "D4_Z_max_entry": 66
+    },
+    "ExpChi_Nonlin_8": {
+      "desc": "Deterministic 2-round NONLINEAR Chi expander (4 in->4 out)",
+      "trivalent_verts": 24,
+      "D1_magic": {
+        "support_size": 16,
+        "is_affine_stabilizer": false,
+        "anf_deg": 7,
+        "anf_terms": 115,
+        "intermediate_walsh_freqs": 168,
+        "affine_flatness_U2_ratio": "203/512",
+        "affine_flatness_U2_pct": 39.65
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 4,
+        "canon_4x4_rk_Q": 4,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 4,
+        "all35_max_rk_F2": 9,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 223,
+        "even_fold_creases": 108,
+        "fold_crease_pct": 48.4,
+        "mass_L1_Z": 505,
+        "shadow_L1_F2": 115,
+        "mass_to_shadow_ratio": 4.39
+      },
+      "D3_homology": {
+        "V": 16,
+        "E1": 4,
+        "F2_squares": 0,
+        "beta0_h1": 12,
+        "beta1_graph_h1": 0,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 4,
+        "beta1_h2": 18
+      },
+      "D4_Z_vs_F2_path_cancel": 0,
+      "D4_Z_max_entry": 1
+    },
+    "TwoFactor_Cube8_Cut": {
+      "desc": "P-time loophole: Exists2Factor(Cube_8)|rungs=1",
+      "trivalent_verts": null,
+      "D1_magic": {
+        "support_size": 49,
+        "is_affine_stabilizer": false,
+        "anf_deg": 8,
+        "anf_terms": 9,
+        "intermediate_walsh_freqs": 255,
+        "affine_flatness_U2_ratio": "32761/117649",
+        "affine_flatness_U2_pct": 27.85
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 1,
+        "canon_4x4_rk_Q": 1,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 1,
+        "all35_max_rk_F2": 9,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 9,
+        "even_fold_creases": 0,
+        "fold_crease_pct": 0.0,
+        "mass_L1_Z": 9,
+        "shadow_L1_F2": 9,
+        "mass_to_shadow_ratio": 1.0
+      },
+      "D3_homology": {
+        "V": 49,
+        "E1": 112,
+        "F2_squares": 92,
+        "beta0_h1": 1,
+        "beta1_graph_h1": 64,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 304
+      },
+      "D4_Z_vs_F2_path_cancel": null,
+      "D4_Z_max_entry": null
+    },
+    "HC_Cube8_Cut": {
+      "desc": "NP-hard target: ExistsHC(Cube_8)|rungs=1",
+      "trivalent_verts": null,
+      "D1_magic": {
+        "support_size": 35,
+        "is_affine_stabilizer": false,
+        "anf_deg": 8,
+        "anf_terms": 15,
+        "intermediate_walsh_freqs": 255,
+        "affine_flatness_U2_ratio": "11909/42875",
+        "affine_flatness_U2_pct": 27.78
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 7,
+        "canon_4x4_rk_Q": 7,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 4,
+        "all35_max_rk_F2": 7,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 15,
+        "even_fold_creases": 0,
+        "fold_crease_pct": 0.0,
+        "mass_L1_Z": 17,
+        "shadow_L1_F2": 15,
+        "mass_to_shadow_ratio": 1.13
+      },
+      "D3_homology": {
+        "V": 35,
+        "E1": 72,
+        "F2_squares": 52,
+        "beta0_h1": 1,
+        "beta1_graph_h1": 38,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 178
+      },
+      "D4_Z_vs_F2_path_cancel": null,
+      "D4_Z_max_entry": null
+    },
+    "ParityHC_Cube8_Cut": {
+      "desc": "Non-monotone target: ParityHC(Cube_8)|rungs=1 (mod 2!)",
+      "trivalent_verts": null,
+      "D1_magic": {
+        "support_size": 26,
+        "is_affine_stabilizer": false,
+        "anf_deg": 6,
+        "anf_terms": 6,
+        "intermediate_walsh_freqs": 255,
+        "affine_flatness_U2_ratio": "415/2197",
+        "affine_flatness_U2_pct": 18.89
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 6,
+        "canon_4x4_rk_Q": 7,
+        "canon_4x4_tor2": 1,
+        "all35_min_rk_F2": 4,
+        "all35_max_rk_F2": 6,
+        "all35_max_tor2": 1,
+        "all35_sum_tor2": 7,
+        "all35_pos_tor2_cuts": 7,
+        "z_mobius_nz": 15,
+        "even_fold_creases": 9,
+        "fold_crease_pct": 60.0,
+        "mass_L1_Z": 32,
+        "shadow_L1_F2": 6,
+        "mass_to_shadow_ratio": 5.33
+      },
+      "D3_homology": {
+        "V": 26,
+        "E1": 32,
+        "F2_squares": 12,
+        "beta0_h1": 6,
+        "beta1_graph_h1": 12,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 79
+      },
+      "D4_Z_vs_F2_path_cancel": null,
+      "D4_Z_max_entry": null
+    },
+    "CycleCheck_K4_8": {
+      "desc": "Graph cycle check: K_4 -> (ExistsHC, ExistsPM)",
+      "trivalent_verts": 13,
+      "D1_magic": {
+        "support_size": 64,
+        "is_affine_stabilizer": false,
+        "anf_deg": 7,
+        "anf_terms": 21,
+        "intermediate_walsh_freqs": 192,
+        "affine_flatness_U2_ratio": "10763/32768",
+        "affine_flatness_U2_pct": 32.85
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 8,
+        "canon_4x4_rk_Q": 8,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 3,
+        "all35_max_rk_F2": 11,
+        "all35_max_tor2": 1,
+        "all35_sum_tor2": 8,
+        "all35_pos_tor2_cuts": 8,
+        "z_mobius_nz": 32,
+        "even_fold_creases": 11,
+        "fold_crease_pct": 34.4,
+        "mass_L1_Z": 61,
+        "shadow_L1_F2": 21,
+        "mass_to_shadow_ratio": 2.9
+      },
+      "D3_homology": {
+        "V": 64,
+        "E1": 102,
+        "F2_squares": 51,
+        "beta0_h1": 5,
+        "beta1_graph_h1": 43,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 1,
+        "beta1_h2": 324
+      },
+      "D4_Z_vs_F2_path_cancel": 0,
+      "D4_Z_max_entry": 1
+    },
+    "CurveCheck_secp13_8": {
+      "desc": "Elliptic curve y^2=x^3+7 mod 13 (#E=7 != 13)",
+      "trivalent_verts": null,
+      "D1_magic": {
+        "support_size": 6,
+        "is_affine_stabilizer": false,
+        "anf_deg": 7,
+        "anf_terms": 64,
+        "intermediate_walsh_freqs": 96,
+        "affine_flatness_U2_ratio": "7/9",
+        "affine_flatness_U2_pct": 77.78
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 1,
+        "canon_4x4_rk_Q": 1,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 1,
+        "all35_max_rk_F2": 6,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 72,
+        "even_fold_creases": 8,
+        "fold_crease_pct": 11.1,
+        "mass_L1_Z": 96,
+        "shadow_L1_F2": 64,
+        "mass_to_shadow_ratio": 1.5
+      },
+      "D3_homology": {
+        "V": 6,
+        "E1": 0,
+        "F2_squares": 0,
+        "beta0_h1": 6,
+        "beta1_graph_h1": 0,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 2,
+        "beta1_h2": 0
+      },
+      "D4_Z_vs_F2_path_cancel": null,
+      "D4_Z_max_entry": null
+    },
+    "SmartCurve_p13_8": {
+      "desc": "Smart anomalous y^2=x^3+1x+6 mod 13 (#E=13 == 13)",
+      "trivalent_verts": null,
+      "D1_magic": {
+        "support_size": 12,
+        "is_affine_stabilizer": false,
+        "anf_deg": 7,
+        "anf_terms": 80,
+        "intermediate_walsh_freqs": 194,
+        "affine_flatness_U2_ratio": "7/24",
+        "affine_flatness_U2_pct": 29.17
+      },
+      "D2_2adic_mass": {
+        "canon_4x4_rk_F2": 4,
+        "canon_4x4_rk_Q": 4,
+        "canon_4x4_tor2": 0,
+        "all35_min_rk_F2": 4,
+        "all35_max_rk_F2": 9,
+        "all35_max_tor2": 0,
+        "all35_sum_tor2": 0,
+        "all35_pos_tor2_cuts": 0,
+        "z_mobius_nz": 107,
+        "even_fold_creases": 27,
+        "fold_crease_pct": 25.2,
+        "mass_L1_Z": 170,
+        "shadow_L1_F2": 80,
+        "mass_to_shadow_ratio": 2.12
+      },
+      "D3_homology": {
+        "V": 12,
+        "E1": 1,
+        "F2_squares": 0,
+        "beta0_h1": 11,
+        "beta1_graph_h1": 0,
+        "beta1_cubical_holes": 0,
+        "beta0_h2": 5,
+        "beta1_h2": 3
+      },
+      "D4_Z_vs_F2_path_cancel": null,
+      "D4_Z_max_entry": null
+    }
+  },
+  "floor_lift_d5": [
+    {
+      "circuit": "Maj3_2AND_ZeroGhost",
+      "n": 3,
+      "formal_monomials": 3,
+      "non_ml_ghost_terms": 0,
+      "max_ind_deg": 1,
+      "true_sensitivity_weight": 12,
+      "formal_deriv_weight": 12,
+      "ghost_tangent_H_weight": 0,
+      "lit_cube_pts": "0/8",
+      "notes": "Zero ghost -> dC == Delta(f) everywhere"
+    },
+    {
+      "circuit": "Maj3_1AND_GhostCheat",
+      "n": 3,
+      "formal_monomials": 5,
+      "non_ml_ghost_terms": 1,
+      "max_ind_deg": 2,
+      "true_sensitivity_weight": 12,
+      "formal_deriv_weight": 12,
+      "ghost_tangent_H_weight": 8,
+      "lit_cube_pts": "8/8",
+      "notes": "1-AND cheat lights up x1^2+x1 on 8/8 cube pts"
+    },
+    {
+      "circuit": "PM_OR_K4_5AND_ZeroGhost",
+      "n": 6,
+      "formal_monomials": 7,
+      "non_ml_ghost_terms": 0,
+      "max_ind_deg": 1,
+      "true_sensitivity_weight": 108,
+      "formal_deriv_weight": 108,
+      "ghost_tangent_H_weight": 0,
+      "lit_cube_pts": "0/64",
+      "notes": "Zero-ghost OR_3(M1,M2,M3)"
+    },
+    {
+      "circuit": "HC_OR_K4_4AND_GhostCheat",
+      "n": 6,
+      "formal_monomials": 5,
+      "non_ml_ghost_terms": 1,
+      "max_ind_deg": 2,
+      "true_sensitivity_weight": 72,
+      "formal_deriv_weight": 88,
+      "ghost_tangent_H_weight": 64,
+      "lit_cube_pts": "48/64",
+      "notes": "4-AND cheat lights up M2^2+M2 (d_1=x4, d_4=x1) on 48/64 pts"
+    },
+    {
+      "circuit": "HC_OR_K4_Frobenius_f2_Killer",
+      "n": 6,
+      "formal_monomials": 3,
+      "non_ml_ghost_terms": 3,
+      "max_ind_deg": 2,
+      "true_sensitivity_weight": 72,
+      "formal_deriv_weight": 0,
+      "ghost_tangent_H_weight": 72,
+      "lit_cube_pts": "33/64",
+      "notes": "d(f^2)=0 -> ghost H MUST equal 100% of Delta(f)!"
+    }
+  ],
+  "elapsed_sec": 0.115
+}

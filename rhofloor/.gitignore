@@ -1,0 +1,11 @@
+.lake/
+sketches/colab-attack-toy/results.json
+sketches/colab-attack-toy/__pycache__/
+sketches/colab-wire-gear/results.json
+sketches/colab-wire-gear/__pycache__/
+sketches/colab-sat-xray/results.json
+sketches/colab-sat-xray/__pycache__/
+sketches/colab-syzygy-avoid/results.json
+sketches/colab-syzygy-avoid/__pycache__/
+sketches/colab-kikuchi-avoid/results.json
+sketches/colab-kikuchi-avoid/__pycache__/

@@ -1,0 +1,1498 @@
+{
+  "total_time_s": 365.65,
+  "attacker_pool_size": 3600,
+  "suites": {
+    "CAL-0": {
+      "exact_gamma": "3",
+      "gamma_float": 3.0,
+      "sound_ok": true,
+      "params": {
+        "gamma": "3",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "0",
+        "alpha_R": "0",
+        "lam_CT": "0",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 185,
+        "aff": 11,
+        "quad": 0,
+        "rewire": 0,
+        "ext_partner": 0,
+        "2var": 79
+      },
+      "tight_count": 39,
+      "tight_cases": [
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout1_C_AND_c0",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout1_C_XOR_NL",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout1_ext",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_XOR_NL_XOR_r000_bout3",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_dz2_NL_AND_OPP_NL_AND_OPP_r000",
+          "const(x=0)"
+        ]
+      ],
+      "dual_ub": "3",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c1_XOR_EXT_IN_DEG2_EXT_NL_GATE[0]::const(x=0)"
+        ]
+      ]
+    },
+    "LY-S0": {
+      "exact_gamma": "31/10",
+      "gamma_float": 3.1,
+      "sound_ok": true,
+      "params": {
+        "gamma": "31/10",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "8/5",
+        "alpha_R": "0",
+        "lam_CT": "1/5",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 800,
+        "aff": 29,
+        "quad": 165,
+        "rewire": 0,
+        "ext_partner": 20,
+        "2var": 263
+      },
+      "tight_count": 71,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG3P",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout1_C_AND_c0",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout1_C_XOR_NL",
+          "const(x=0)"
+        ]
+      ],
+      "dual_ub": "31/10",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/10",
+          "P0Q_deg1_AND_EXT_IN_DEG3P[0]::const(x=0)"
+        ],
+        [
+          "4/5",
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+        ],
+        [
+          "1/10",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_IN_DEG2[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "LY-S1-STD": {
+      "exact_gamma": "25/8",
+      "gamma_float": 3.125,
+      "sound_ok": true,
+      "params": {
+        "gamma": "25/8",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "3/2",
+        "alpha_R": "0",
+        "lam_CT": "1/4",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 727,
+        "aff": 29,
+        "quad": 148,
+        "rewire": 0,
+        "ext_partner": 17,
+        "2var": 264
+      },
+      "tight_count": 59,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg2_XOR_XOR_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx1_ar2_g1d2",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_BRANCH_lo1_g2o2",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar2_xd1_lo1_g2o2_l1e0_sp0",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar2_xd1_lo2_g2o2_l1e0_sp0",
+          "const(x1=0) ; const(x2=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o2_l1e1_sp0",
+          "ext_partner_const(y_x3=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ]
+      ],
+      "dual_ub": "25/8",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/8",
+          "P0Q_deg1_AND_EXT_I1_R[0]::const(x=0)"
+        ],
+        [
+          "3/4",
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+        ],
+        [
+          "1/8",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_XOR_EXT_IN_DEG2_EXT_I1_R[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "LY-S1-EXCL-1VAR-DUAL": {
+      "exact_gamma": "25/8",
+      "gamma_float": 3.125,
+      "sound_ok": true,
+      "params": {
+        "gamma": "25/8",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "7/4",
+        "alpha_R": "0",
+        "lam_CT": "1/4",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 1007,
+        "aff": 30,
+        "quad": 116,
+        "rewire": 0,
+        "ext_partner": 32,
+        "2var": 0
+      },
+      "tight_count": 188,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P1_dy1_bo2_rx1_ry1_EXT_I1_FX",
+          "const(x=0)"
+        ],
+        [
+          "P1_dy2_bo2_rx1_ry0_EXT_I1_FX",
+          "const(x=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx0_ar2_g1d2",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx1_ar2_g1d2",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_BRANCH_lo2_g2o1",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_BRANCH_lo2_g2o2",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar2_xd1_lo2_g2o1_l1e0_sp0",
+          "ext_partner_const(y_x1=0)"
+        ]
+      ],
+      "dual_ub": "25/8",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/8",
+          "P0Q_deg1_AND_EXT_I1_R[0]::const(x=0)"
+        ],
+        [
+          "3/4",
+          "P3a_cycle4_EXT_I1_R[0]::const(x1=0)"
+        ],
+        [
+          "1/8",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_I1_R_EXT_IN_DEG2[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "LY-S1-EXCL-1VAR-CONSERV": {
+      "exact_gamma": "25/8",
+      "gamma_float": 3.125,
+      "sound_ok": true,
+      "params": {
+        "gamma": "25/8",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "7/4",
+        "alpha_Q": "7/4",
+        "alpha_R": "0",
+        "lam_CT": "1/4",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 1011,
+        "aff": 30,
+        "quad": 112,
+        "rewire": 0,
+        "ext_partner": 32,
+        "2var": 0
+      },
+      "tight_count": 188,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P1_dy1_bo2_rx1_ry1_EXT_I1_FX",
+          "const(x=0)"
+        ],
+        [
+          "P1_dy2_bo2_rx1_ry0_EXT_I1_FX",
+          "const(x=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx0_ar2_g1d2",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx1_ar2_g1d2",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_BRANCH_lo2_g2o1",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_BRANCH_lo2_g2o2",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar2_xd1_lo2_g2o1_l1e0_sp0",
+          "ext_partner_const(y_x1=0)"
+        ]
+      ],
+      "dual_ub": "17/6",
+      "dual_nonneg_ok": false,
+      "dual_terms": [
+        [
+          "1/6",
+          "P0Q_deg1_AND_EXT_I1_R[0]::const(x=0)"
+        ],
+        [
+          "5/6",
+          "P3a_cycle4_EXT_I1_R[0]::const(x1=0)"
+        ]
+      ]
+    },
+    "LY-S1-N6-FULL": {
+      "exact_gamma": "25/8",
+      "gamma_float": 3.125,
+      "sound_ok": true,
+      "params": {
+        "gamma": "25/8",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "7/4",
+        "alpha_R": "0",
+        "lam_CT": "1/4",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 741,
+        "aff": 29,
+        "quad": 116,
+        "rewire": 2,
+        "ext_partner": 22,
+        "2var": 270
+      },
+      "tight_count": 83,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+          "const(x=0)"
+        ]
+      ],
+      "dual_ub": "25/8",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/16",
+          "SOUND_0"
+        ],
+        [
+          "1/16",
+          "P0Q_deg1_AND_EXT_IN_DEG2[1]::const(x=0)"
+        ],
+        [
+          "1/16",
+          "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0[0]::ext_partner_const(y_x1=0)"
+        ],
+        [
+          "1/16",
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00[0]::const(x=0)"
+        ],
+        [
+          "11/16",
+          "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+        ],
+        [
+          "1/8",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_I1_R[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "LY-S1-N6-FREEW": {
+      "exact_gamma": "25/8",
+      "gamma_float": 3.125,
+      "sound_ok": true,
+      "params": {
+        "gamma": "25/8",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "7/4",
+        "alpha_R": "0",
+        "lam_CT": "1/4",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 741,
+        "aff": 29,
+        "quad": 116,
+        "rewire": 2,
+        "ext_partner": 22,
+        "2var": 270
+      },
+      "tight_count": 83,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_I1_R",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0",
+          "ext_partner_const(y_x1=0)"
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+          "const(x=0)"
+        ]
+      ],
+      "dual_ub": "25/8",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/16",
+          "SOUND_0"
+        ],
+        [
+          "1/16",
+          "P0Q_deg1_AND_EXT_IN_DEG2[1]::const(x=0)"
+        ],
+        [
+          "1/16",
+          "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0[0]::ext_partner_const(y_x1=0)"
+        ],
+        [
+          "1/16",
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00[0]::const(x=0)"
+        ],
+        [
+          "11/16",
+          "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+        ],
+        [
+          "1/8",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_I1_R[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "GQ-S1-N6": {
+      "exact_gamma": "37/12",
+      "gamma_float": 3.083333,
+      "sound_ok": true,
+      "params": {
+        "gamma": "37/12",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "5/6",
+        "alpha_R": "1/2",
+        "lam_CT": "1/6",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 677,
+        "aff": 44,
+        "quad": 217,
+        "rewire": 2,
+        "ext_partner": 0,
+        "2var": 240
+      },
+      "tight_count": 61,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o2_l1e0_sp0",
+          "const(x1=0) ; aff(L2=0,x2<-x3^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar4_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4A_NL_XOR_NL_XOR_XOR_r00",
+          "const(x=0)"
+        ],
+        [
+          "P4BC_NL_AND_OPP_NL_AND_OPP_r001_bout1_C_AND_c0",
+          "const(x=0)"
+        ]
+      ],
+      "dual_ub": "37/12",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/12",
+          "P0Q_deg1_AND_EXT_IN_DEG2[0]::const(x=0)"
+        ],
+        [
+          "1/12",
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o2_l1e0_sp0[0]::const(x1=0) ; aff(L2=0,x2<-x3^0)"
+        ],
+        [
+          "7/12",
+          "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+        ],
+        [
+          "1/6",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_IN_DEG2[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "GQ-S1-N6-1VAR": {
+      "exact_gamma": "43/14",
+      "gamma_float": 3.071429,
+      "sound_ok": true,
+      "params": {
+        "gamma": "43/14",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "5/7",
+        "alpha_R": "4/7",
+        "lam_CT": "1/7",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 895,
+        "aff": 66,
+        "quad": 219,
+        "rewire": 0,
+        "ext_partner": 0,
+        "2var": 0
+      },
+      "tight_count": 163,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx0_ar3_g1d2",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P1c_ALL_RQ_rx1_ar3_g1d2",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o1_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o2_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo2_g2o1_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd1_lo2_g2o2_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o1_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ]
+      ],
+      "dual_ub": "43/14",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/7",
+          "P0Q_deg1_AND_EXT_IN_DEG2[1]::const(x=0)"
+        ],
+        [
+          "1/14",
+          "P2a_ALL_RQ_G2_ar3_xd1_lo1_g2o1_l1e0_sp0[0]::aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "2/7",
+          "P3a_cycle4_EXT_I1_R[0]::const(x1=0)"
+        ],
+        [
+          "1/7",
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+        ],
+        [
+          "3/14",
+          "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+        ],
+        [
+          "1/7",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_XOR_EXT_IN_DEG2_EXT_I1_R[1]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    },
+    "GQ-S1-AR5": {
+      "exact_gamma": "43/14",
+      "gamma_float": 3.071429,
+      "sound_ok": true,
+      "params": {
+        "gamma": "43/14",
+        "w_and": "1",
+        "w_xor": "1",
+        "alpha_I": "10",
+        "alpha_Q": "5/7",
+        "alpha_R": "4/7",
+        "lam_CT": "1/7",
+        "beta_fx": "0",
+        "beta_fa": "0",
+        "beta_r1": "0"
+      },
+      "move_hist": {
+        "const": 681,
+        "aff": 53,
+        "quad": 219,
+        "rewire": 2,
+        "ext_partner": 0,
+        "2var": 241
+      },
+      "tight_count": 70,
+      "tight_cases": [
+        [
+          "P0Q_deg1_AND_EXT_IN_DEG2",
+          "const(x=0)"
+        ],
+        [
+          "P0Q_deg1_AND_EXT_NL_GATE",
+          "const(x=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar4_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd1_lo1_g2o1_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd1_lo1_g2o2_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd1_lo2_g2o1_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd1_lo2_g2o2_l1e0_sp0",
+          "aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd2_lo1_g2o1_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd2_lo1_g2o2_l1e0_sp0",
+          "const(x1=0)"
+        ],
+        [
+          "P2a_ALL_RQ_G2_ar5_xd2_lo2_g2o1_l1e0_sp0",
+          "const(x1=0)"
+        ]
+      ],
+      "dual_ub": "43/14",
+      "dual_nonneg_ok": true,
+      "dual_terms": [
+        [
+          "1/7",
+          "P0Q_deg1_AND_EXT_IN_DEG2[0]::const(x=0)"
+        ],
+        [
+          "1/14",
+          "P2a_ALL_RQ_G2_ar5_xd1_lo1_g2o1_l1e0_sp0[0]::aff(L1=0,x1<-x2^0)"
+        ],
+        [
+          "3/7",
+          "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+        ],
+        [
+          "3/14",
+          "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+        ],
+        [
+          "1/7",
+          "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_IN_DEG2[0]::quad(z<-M^0,B=0)"
+        ]
+      ]
+    }
+  },
+  "coevolution": {
+    "COEV-LY-25_8-1VAR": {
+      "rounds": [
+        {
+          "round": 1,
+          "active_cases": 1185,
+          "gamma": "25/8",
+          "gamma_float": 3.125,
+          "params": {
+            "gamma": "25/8",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "7/4",
+            "alpha_Q": "7/4",
+            "alpha_R": "0",
+            "lam_CT": "1/4",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 0,
+          "worst_violators": []
+        }
+      ],
+      "final": {
+        "exact_gamma": "25/8",
+        "gamma_float": 3.125,
+        "sound_ok": true,
+        "params": {
+          "gamma": "25/8",
+          "w_and": "1",
+          "w_xor": "1",
+          "alpha_I": "7/4",
+          "alpha_Q": "7/4",
+          "alpha_R": "0",
+          "lam_CT": "1/4",
+          "beta_fx": "0",
+          "beta_fa": "0",
+          "beta_r1": "0"
+        },
+        "move_hist": {
+          "const": 1011,
+          "aff": 30,
+          "quad": 112,
+          "rewire": 0,
+          "ext_partner": 32,
+          "2var": 0
+        },
+        "tight_count": 188,
+        "tight_cases": [
+          [
+            "P0Q_deg1_AND_EXT_I1_R",
+            "const(x=0)"
+          ],
+          [
+            "P0Q_deg1_AND_EXT_IN_DEG2",
+            "const(x=0)"
+          ],
+          [
+            "P0Q_deg1_AND_EXT_NL_GATE",
+            "const(x=0)"
+          ],
+          [
+            "P1_dy1_bo2_rx1_ry1_EXT_I1_FX",
+            "const(x=0)"
+          ],
+          [
+            "P1_dy2_bo2_rx1_ry0_EXT_I1_FX",
+            "const(x=0)"
+          ],
+          [
+            "P1c_ALL_RQ_rx0_ar2_g1d2",
+            "ext_partner_const(y_x1=0)"
+          ],
+          [
+            "P1c_ALL_RQ_rx1_ar2_g1d2",
+            "const(x=0)"
+          ],
+          [
+            "P2a_ALL_RQ_BRANCH_lo2_g2o1",
+            "ext_partner_const(y_x1=0)"
+          ],
+          [
+            "P2a_ALL_RQ_BRANCH_lo2_g2o2",
+            "ext_partner_const(y_x1=0)"
+          ],
+          [
+            "P2a_ALL_RQ_G2_ar2_xd1_lo2_g2o1_l1e0_sp0",
+            "ext_partner_const(y_x1=0)"
+          ]
+        ],
+        "dual_ub": "17/6",
+        "dual_nonneg_ok": false,
+        "dual_terms": [
+          [
+            "1/6",
+            "P0Q_deg1_AND_EXT_I1_R[0]::const(x=0)"
+          ],
+          [
+            "5/6",
+            "P3a_cycle4_EXT_I1_R[0]::const(x1=0)"
+          ]
+        ]
+      }
+    },
+    "COEV-LY-N6-FULL": {
+      "rounds": [
+        {
+          "round": 1,
+          "active_cases": 1180,
+          "gamma": "25/8",
+          "gamma_float": 3.125,
+          "params": {
+            "gamma": "25/8",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "10",
+            "alpha_Q": "7/4",
+            "alpha_R": "0",
+            "lam_CT": "1/4",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 0,
+          "worst_violators": []
+        }
+      ],
+      "final": {
+        "exact_gamma": "25/8",
+        "gamma_float": 3.125,
+        "sound_ok": true,
+        "params": {
+          "gamma": "25/8",
+          "w_and": "1",
+          "w_xor": "1",
+          "alpha_I": "10",
+          "alpha_Q": "7/4",
+          "alpha_R": "0",
+          "lam_CT": "1/4",
+          "beta_fx": "0",
+          "beta_fa": "0",
+          "beta_r1": "0"
+        },
+        "move_hist": {
+          "const": 741,
+          "aff": 29,
+          "quad": 116,
+          "rewire": 2,
+          "ext_partner": 22,
+          "2var": 270
+        },
+        "tight_count": 83,
+        "tight_cases": [
+          [
+            "P0Q_deg1_AND_EXT_I1_R",
+            "const(x=0)"
+          ],
+          [
+            "P0Q_deg1_AND_EXT_IN_DEG2",
+            "const(x=0)"
+          ],
+          [
+            "P0Q_deg1_AND_EXT_NL_GATE",
+            "const(x=0)"
+          ],
+          [
+            "P2a_ALL_RQ_G2_ar3_xd2_lo1_g2o2_l1e0_sp0",
+            "const(x1=0)"
+          ],
+          [
+            "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0",
+            "ext_partner_const(y_x1=0)"
+          ],
+          [
+            "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_AND_OPP_AND_NC_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+            "const(x=0)"
+          ]
+        ],
+        "dual_ub": "25/8",
+        "dual_nonneg_ok": true,
+        "dual_terms": [
+          [
+            "1/16",
+            "SOUND_0"
+          ],
+          [
+            "1/16",
+            "P0Q_deg1_AND_EXT_IN_DEG2[1]::const(x=0)"
+          ],
+          [
+            "1/16",
+            "P2a_ALL_RQ_y_ar2_xd1_lo2_sp0[0]::ext_partner_const(y_x1=0)"
+          ],
+          [
+            "1/16",
+            "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00[0]::const(x=0)"
+          ],
+          [
+            "11/16",
+            "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+          ],
+          [
+            "1/8",
+            "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_I1_R[0]::quad(z<-M^0,B=0)"
+          ]
+        ]
+      }
+    },
+    "COEV-LY-STD": {
+      "rounds": [
+        {
+          "round": 1,
+          "active_cases": 1185,
+          "gamma": "25/8",
+          "gamma_float": 3.125,
+          "params": {
+            "gamma": "25/8",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "10",
+            "alpha_Q": "3/2",
+            "alpha_R": "0",
+            "lam_CT": "1/4",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 5,
+          "worst_violators": [
+            [
+              "ATK_ALLRQ_6",
+              "3",
+              "const(x1=0) ; const(x2=0)"
+            ],
+            [
+              "ATK_ALLRQ_42",
+              "3",
+              "const(x1=0) ; const(x2=0)"
+            ],
+            [
+              "ATK_ALLRQ_62",
+              "3",
+              "const(x1=0) ; const(x2=0)"
+            ],
+            [
+              "ATK_ALLRQ_169",
+              "3",
+              "const(x1=0) ; const(x2=0)"
+            ],
+            [
+              "ATK_ALLRQ_282",
+              "3",
+              "const(x1=0) ; const(x2=0)"
+            ]
+          ]
+        },
+        {
+          "round": 2,
+          "active_cases": 1190,
+          "gamma": "28/9",
+          "gamma_float": 3.111111111111111,
+          "params": {
+            "gamma": "28/9",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "10",
+            "alpha_Q": "14/9",
+            "alpha_R": "0",
+            "lam_CT": "2/9",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 0,
+          "worst_violators": []
+        }
+      ],
+      "final": {
+        "exact_gamma": "28/9",
+        "gamma_float": 3.111111,
+        "sound_ok": true,
+        "params": {
+          "gamma": "28/9",
+          "w_and": "1",
+          "w_xor": "1",
+          "alpha_I": "10",
+          "alpha_Q": "14/9",
+          "alpha_R": "0",
+          "lam_CT": "2/9",
+          "beta_fx": "0",
+          "beta_fa": "0",
+          "beta_r1": "0"
+        },
+        "move_hist": {
+          "const": 715,
+          "aff": 29,
+          "quad": 148,
+          "rewire": 0,
+          "ext_partner": 17,
+          "2var": 281
+        },
+        "tight_count": 42,
+        "tight_cases": [
+          [
+            "ATK_ALLRQ_169",
+            "const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "ATK_ALLRQ_282",
+            "const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "ATK_ALLRQ_42",
+            "const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "ATK_ALLRQ_6",
+            "const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "ATK_ALLRQ_62",
+            "const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_AND_OPP_NL_AND_OPP_XOR_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_AND_OPP_XOR_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_XOR_AND_NC_r00",
+            "const(x=0)"
+          ],
+          [
+            "P4A_NL_XOR_NL_XOR_XOR_r00",
+            "const(x=0)"
+          ]
+        ],
+        "dual_ub": "28/9",
+        "dual_nonneg_ok": true,
+        "dual_terms": [
+          [
+            "1/18",
+            "ATK_ALLRQ_169[0]::const(x1=0) ; const(x2=0)"
+          ],
+          [
+            "7/9",
+            "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+          ],
+          [
+            "1/9",
+            "P4D3_NL_XOR_NL_XOR_r000_AND_c0_XOR_EXT_IN_DEG2_EXT_I1_R[0]::quad(z<-M^0,B=0)"
+          ]
+        ]
+      }
+    },
+    "COEV-GQ-S1-N6": {
+      "rounds": [
+        {
+          "round": 1,
+          "active_cases": 1180,
+          "gamma": "37/12",
+          "gamma_float": 3.0833333333333335,
+          "params": {
+            "gamma": "37/12",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "10",
+            "alpha_Q": "5/6",
+            "alpha_R": "1/2",
+            "lam_CT": "1/6",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 34,
+          "worst_violators": [
+            [
+              "ATK_ALLRQ_7",
+              "35/12",
+              "aff(L1=0,x5<-x4^0)"
+            ],
+            [
+              "ATK_ALLRQ_8",
+              "35/12",
+              "aff(L1=0,x3<-x1^0)"
+            ],
+            [
+              "ATK_ALLRQ_14",
+              "35/12",
+              "aff(L1=0,x3<-x2^0)"
+            ],
+            [
+              "ATK_ALLRQ_34",
+              "35/12",
+              "aff(L1=0,x5<-x3^0)"
+            ],
+            [
+              "ATK_ALLRQ_35",
+              "35/12",
+              "aff(L1=0,x5<-x2^0)"
+            ]
+          ]
+        },
+        {
+          "round": 2,
+          "active_cases": 1205,
+          "gamma": "43/14",
+          "gamma_float": 3.0714285714285716,
+          "params": {
+            "gamma": "43/14",
+            "w_and": "1",
+            "w_xor": "1",
+            "alpha_I": "10",
+            "alpha_Q": "5/7",
+            "alpha_R": "4/7",
+            "lam_CT": "1/7",
+            "beta_fx": "0",
+            "beta_fa": "0",
+            "beta_r1": "0"
+          },
+          "violations": 0,
+          "worst_violators": []
+        }
+      ],
+      "final": {
+        "exact_gamma": "43/14",
+        "gamma_float": 3.071429,
+        "sound_ok": true,
+        "params": {
+          "gamma": "43/14",
+          "w_and": "1",
+          "w_xor": "1",
+          "alpha_I": "10",
+          "alpha_Q": "5/7",
+          "alpha_R": "4/7",
+          "lam_CT": "1/7",
+          "beta_fx": "0",
+          "beta_fa": "0",
+          "beta_r1": "0"
+        },
+        "move_hist": {
+          "const": 674,
+          "aff": 69,
+          "quad": 219,
+          "rewire": 2,
+          "ext_partner": 0,
+          "2var": 241
+        },
+        "tight_count": 85,
+        "tight_cases": [
+          [
+            "ATK_ALLRQ_103",
+            "aff(L1=0,x1<-x3^0)"
+          ],
+          [
+            "ATK_ALLRQ_114",
+            "aff(L1=0,x2<-x5^0)"
+          ],
+          [
+            "ATK_ALLRQ_134",
+            "aff(L1=0,x1<-x2^0)"
+          ],
+          [
+            "ATK_ALLRQ_14",
+            "aff(L1=0,x3<-x2^0)"
+          ],
+          [
+            "ATK_ALLRQ_148",
+            "aff(L1=0,x5<-x2^0)"
+          ],
+          [
+            "ATK_ALLRQ_163",
+            "aff(L1=0,x4<-x1^0)"
+          ],
+          [
+            "ATK_ALLRQ_172",
+            "aff(L1=0,x2<-x4^0)"
+          ],
+          [
+            "ATK_ALLRQ_194",
+            "aff(L1=0,x2<-x1^0)"
+          ],
+          [
+            "ATK_ALLRQ_216",
+            "aff(L1=0,x3<-x4^0)"
+          ],
+          [
+            "ATK_ALLRQ_220",
+            "aff(L1=0,x1<-x3^0)"
+          ]
+        ],
+        "dual_ub": "43/14",
+        "dual_nonneg_ok": true,
+        "dual_terms": [
+          [
+            "1/14",
+            "ATK_ALLRQ_103[0]::aff(L1=0,x1<-x3^0)"
+          ],
+          [
+            "1/7",
+            "P0Q_deg1_AND_EXT_IN_DEG2[0]::const(x=0)"
+          ],
+          [
+            "3/7",
+            "P3a_double_EXT_NL_GATE_EXT_NL_GATE_r00[0]::const(x=0)"
+          ],
+          [
+            "3/14",
+            "P4BC_NL_XOR_NL_XOR_r000_bout3[0]::const(x=0)"
+          ],
+          [
+            "1/7",
+            "P4D3_NL_XOR_NL_XOR_r000_AND_c0_AND_c1_EXT_IN_DEG2_EXT_IN_DEG2[0]::quad(z<-M^0,B=0)"
+          ]
+        ]
+      }
+    }
+  },
+  "door_b": {
+    "door_b_time_s": 6.45,
+    "turan_10k_checked": 10000,
+    "turan_10k_violations": 0,
+    "turan_min_ratio_vs_bound": 1.0,
+    "isotropic_dim_comparison": {
+      "k8_q8": {
+        "rdq_matching": {
+          "min": 4,
+          "avg": 4.0,
+          "max": 4
+        },
+        "turan_gq": {
+          "min": 4,
+          "avg": 4.84,
+          "max": 6
+        },
+        "rank1_arity3": {
+          "min": 3,
+          "avg": 3.32,
+          "max": 5
+        },
+        "dense_deg2": {
+          "min": 2,
+          "avg": 2.0,
+          "max": 2
+        }
+      },
+      "k8_q12": {
+        "rdq_matching": {
+          "min": 4,
+          "avg": 4.0,
+          "max": 4
+        },
+        "turan_gq": {
+          "min": 3,
+          "avg": 4.08,
+          "max": 5
+        },
+        "rank1_arity3": {
+          "min": 2,
+          "avg": 2.38,
+          "max": 3
+        },
+        "dense_deg2": {
+          "min": 1,
+          "avg": 1.96,
+          "max": 2
+        }
+      },
+      "k10_q10": {
+        "rdq_matching": {
+          "min": 5,
+          "avg": 5.0,
+          "max": 5
+        },
+        "turan_gq": {
+          "min": 5,
+          "avg": 6.0,
+          "max": 7
+        },
+        "rank1_arity3": {
+          "min": 3,
+          "avg": 3.9,
+          "max": 4
+        },
+        "dense_deg2": {
+          "min": 2,
+          "avg": 2.0,
+          "max": 2
+        }
+      }
+    }
+  }
+}
