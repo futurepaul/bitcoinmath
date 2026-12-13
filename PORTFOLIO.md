@@ -22,9 +22,9 @@ Single control plane tracking all frontier research tracks, collaborator modules
 
 | Priority | Track | Standalone Target | Why Flagship | Packaging Requirement |
 | :---: | --- | --- | --- | --- |
-| **P0** | **Track 13** | `truncmul4-mc-8` | Confirmed genuinely new unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8`, 100% Lean 4 kernel with analytic Pfaffian proof | Standalone `Challenge`/`Solution`/`Audit` + Comparator (`<10k` lines/file — currently 8,496 lines) |
-| **P0** | **Track 19** | `polarized-mm-sharp-sqrt` | Exact pointwise-sharp `c*(n, h, K) = n - ⌊√h⌋` across every field `K` (including `𝔽₂`), matching `D × D` block obstruction, direct `R_{𝔽₂}(MM_{n - ⌊√h⌋}) ≤ 2m` | Standalone `Challenge`/`Solution`/`Audit` + Comparator (currently 3,604 lines); unify with Track 12 for research paper |
-| **P1** | **Track 18** | `elliptic-weil-unconditional` | 100% unconditional elementary sharp Weil bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3`, and literal `secp256k1` (zero étale cohomology) | Split at Section 2 / Section 3 (~L4429) into two `<6,500`-line modules (`<10k` Palomar cap) + optional literal NIST P-521 capstone via Ben's `P521UnconditionalECPP` |
+| **P0** | **Track 13** | [`releases/palomar-queue/truncmul4-mc-8/`](releases/palomar-queue/truncmul4-mc-8/) | Confirmed genuinely new unrestricted `MC(𝔽₂[t]/(t⁴)) = MC(𝔽₂[x]/(x⁴ + 1)) = 8`, 100% Lean 4 kernel with analytic Pfaffian proof | **PACKAGE-READY (Astra-APPROVED):** `lake build --wfail` exit 0, max file 4,841 L, `Challenge`/`Solution`/`Audit` + `comparator.json` + `formalization.yaml` — queued for Palomar after `mul-mc-all-n` merges |
+| **P0** | **Track 19** | [`releases/palomar-queue/polarized-mm-sharp-sqrt/`](releases/palomar-queue/polarized-mm-sharp-sqrt/) | Exact pointwise-sharp `c*(n, h, K) = n - ⌊√h⌋` across every field `K` (including `𝔽₂`), matching `D × D` block obstruction, direct `R_{𝔽₂}(MM_{n - ⌊√h⌋}) ≤ 2m` | **PACKAGE-READY (Astra-APPROVED):** `lake build --wfail` exit 0, max file 2,310 L, `Challenge`/`Solution`/`Audit` + `comparator.json` + `formalization.yaml` + `verify_track19.py` — queued for Palomar |
+| **P1** | **Track 18** | `releases/palomar-queue/elliptic-weil-unconditional/` | 100% unconditional elementary sharp Weil bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves over `𝔽_p` (`p ≥ 5`), NIST `a = -3`, and literal `secp256k1` (zero étale cohomology) | **IN PACKAGING (`pack/track18-elliptic-weil`):** splitting into two `<6,500`-line modules + checking literal NIST P-521 capstone via Ben's `P521UnconditionalECPP` |
 
 ---
 
@@ -57,7 +57,7 @@ All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/c
 | Track | Lane | Status | Target |
 | --- | --- | --- | --- |
 | **Track 15** | Exact Small-`MC` | Active | Unrestricted `MC(det₃)` & `MC(TruncMul₅)` (exact bounds + Lean certificates) |
-| **Track 20** | Matrix / Sheet Covers | Active | Strictly coupled rectangular `X * Yᵀ` avoiding codimension (`2 ≤ m < b`) & odd-`b` hyperbolic zero-fiber covers (`Q_5⁻¹(0) ∈ [18, 24]`, `q^{2k} + q^{2k-1}`) |
+| **Track 20** | Matrix / Sheet Covers | **In Astra Review #1** | Complete rectangular `X * Yᵀ` codim-`(b - m + 1)` surjectivity (including strictly coupled!) over every field `K`, exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q`, and asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers (`b = 5 → 20`, full cube `[49, 51]`) |
 | **Track 21** | Elliptic / Bitcoin | Active | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
 | *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 6/45 reps kernel-certified) |
 
