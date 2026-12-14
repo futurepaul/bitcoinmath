@@ -185,6 +185,7 @@ def geometry_checks():
         maps = [[int((i, j) == (r, c)) for i, j in cells]
                 for r, c in [(0, j) for j in range(s)]+[(i, 0) for i in range(s)]]
         assert rank(maps) == 2*s-1
+        full_minor = False
         for _ in range(8):
             x = [[RNG.randrange(P) if i*j else 0 for j in range(s)] for i in range(s)]
             assert char_at(x, 0) == 0
@@ -192,6 +193,9 @@ def geometry_checks():
                 m = [row[:j]+row[j+1:] for row in x[:i]+x[i+1:]]
                 if i or j:
                     assert rank(m) < s-1
+                elif rank(m) == s-1:
+                    full_minor = True
+        assert full_minor
     print("A3/A4  square characteristic polynomials, broken hypotheses, dual-kernel minors")
 
 
@@ -305,7 +309,7 @@ def gap_check(n, gates, outputs, d, a):
     original = r + (d-1).bit_length()-2 + (a+d-1)//d
     improved = r + d-3 + (a+d-1)//d
     assert r+d-2 <= improved and original <= improved <= len(gates)
-    return original
+    return original, improved
 
 
 def field_product(a, b, m, poly):
@@ -330,23 +334,28 @@ def circuit_checks():
             gates = [(v[0], v[2]), (v[1], v[3]), (v[0] ^ v[1], v[2] ^ v[3])]
         values = [field_product(x % (1 << m), x >> m, m, poly) for x in range(1 << n)]
         outputs = [sum(((y >> j) & 1) << x for x, y in enumerate(values)) for j in range(m)]
-        field_bounds.append(gap_check(n, gates, outputs, 2, n))
+        field_bounds.append(gap_check(n, gates, outputs, 2, n)[0])
     assert field_bounds == [3, 5]
     x, y, z = inputs(3)
     assert tensor_bias(x & y & z, 3, 3) == Fraction(11, 32)
-    assert gap_check(3, [(x, y), (x & y, z)], [x & y & z], 3, 1) == 2
-    try:
-        evaluate(3, [(x & y, z), (x, y)])
-    except ValueError:
-        pass
-    else:
-        raise AssertionError("reversed gate order passed legality")
+    assert gap_check(3, [(x, y), (x & y, z)], [x & y & z], 3, 1) == (2, 2)
+    q0, q1, q2, q3 = inputs(4)
+    q4 = q0 & q1 & q2 & q3
+    assert tensor_bias(q4, 4, 4) == Fraction(197, 512)
+    assert gap_check(4, [(q0, q1), (q0 & q1, q2), (q0 & q1 & q2, q3)], [q4], 4, 1) == (2, 3)
+    for bad_gates in ([(x & y, z), (x, y)], [(x, x & y)]):
+        try:
+            evaluate(3, bad_gates)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError("illegal operand passed legality")
     # A high-degree internal gate is allowed even if every output is cubic.
     v = inputs(5)
     a, b = v[0] & v[1], v[2] & v[3]
     gates = [(v[0], v[1]), (v[2], v[3]), (a, b), (a, v[4]), (b, v[4])]
     assert degree(a & b, 5) == 4
-    assert gap_check(5, gates, [a & v[4], b & v[4]], 3, 1) == 3
+    assert gap_check(5, gates, [a & v[4], b & v[4]], 3, 1) == (3, 3)
     for d in range(2, 7):
         v = inputs(d)
         gates, w = [], v[0]
@@ -373,7 +382,7 @@ def circuit_checks():
         pair = next(((x, y) for x, y in combinations(candidates, 2)
                      if degree(x ^ y, n) == 3), None)
         if pair:
-            assert gap_check(n, gates, pair, 3, 1) <= len(gates)
+            assert gap_check(n, gates, pair, 3, 1)[1] <= len(gates)
             successes += 1
     assert successes >= 10
     print("B1  GF(4)/GF(8) floors", field_bounds, "cubic bias 11/32, quartic intermediate,",
@@ -406,7 +415,7 @@ def wild_checks():
         assert tensor_bias(target, n, 2) == Fraction(1, 1 << n)
         gaps.append(rho + (n+3)//4 - len(gates))
     assert gaps == [0, 1, 2]
-    print("N61.B1  J-I involutions t=1..8, truth tables t=1..3, excess over true cost", gaps)
+    print("N61.B1  J-I involutions t=1..8, truth tables t=1..3, excess over witness circuit size", gaps)
 
 
 def reachable_checks():

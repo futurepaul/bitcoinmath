@@ -160,7 +160,7 @@ A1  n=2..6 exact permutation jets, Gram identities, tangent bases [2, 5, 10, 17,
 A2  diagonal ranks incl. 134 random GL cases, six root codes, [17,8,5] cube=14
 A3/A4  square characteristic polynomials, broken hypotheses, dual-kernel minors
 B1  GF(4)/GF(8) floors [3, 5] cubic bias 11/32, quartic intermediate, 53 two-output tests in 60 legal DAGs
-N61.B1  J-I involutions t=1..8, truth tables t=1..3, excess over true cost [0, 1, 2]
+N61.B1  J-I involutions t=1..8, truth tables t=1..3, excess over witness circuit size [0, 1, 2]
 B2  exact four-bit reachable space counts [1, 36, 2521] even excluded, odd control reachable
 PASS  exact finite checks, 28 top-level functions, zero unused
 ```

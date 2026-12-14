@@ -123,11 +123,11 @@ Every wire span contains one by [`wire_one`](../../../RhoFloor/Frontier/Track61W
 
 [`affine_products`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L116) bounds \(W_0^j\) by \(\mathrm{RM}(j)\), so [`wire_degree`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L125) yields \(W_t\subseteq\mathrm{RM}(t+1)\). [`drop_legal`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L130) preserves legality when deleting recent gates. [`top_cost`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L140) bounds the dimension contributed by the latest \(k\) gates by \(k\), including redundant gates.
 
-Set \(k=\max(0,t+2-d)\). After deleting those gates, the remaining wires lie in \(\mathrm{RM}(d-1)\). [`capacity_eq`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L161) identifies the dimension of the actual quotient [`capacity`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L158) by rank-nullity. The dimension formula for a sum with \(\mathrm{RM}(d-1)\) now gives [`wireSpace_degreeCapacity_le`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L166)
+Assume \(d\ge2\) and set \(k=\max(0,t+2-d)\). After deleting those gates, the remaining wires lie in \(\mathrm{RM}(d-1)\). [`capacity_eq`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L161) identifies the dimension of the actual quotient [`capacity`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L158) by rank-nullity. The dimension formula for a sum with \(\mathrm{RM}(d-1)\) now gives [`wireSpace_degreeCapacity_le`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L166)
 \[
  \dim(W_t/(W_t\cap\mathrm{RM}(d-1)))\le\max(0,t+2-d).
 \]
-The Lean expression is \(t+2-d\) in naturals, with subtraction performed last. If a positive-dimensional output space has zero intersection with the low-degree part, its image in this quotient still has dimension \(r\). [`unrestricted_multiOutput_degree_lb`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L185) gives \(r+d-2\le t\).
+The Lean expression is \(t+2-d\) in naturals, with subtraction performed last. For \(d\ge2\), if a positive-dimensional output space has zero intersection with the low-degree part, its image in this quotient still has dimension \(r\). [`unrestricted_multiOutput_degree_lb`](../../../RhoFloor/Frontier/Track61WireProducts.lean#L185) gives \(r+d-2\le t\).
 
 ### Bias and the three segments
 

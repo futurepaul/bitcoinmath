@@ -20,7 +20,7 @@ Let \(C\) be a legal circuit over a finite vector space over \(\mathbb F_2\). Le
   \qquad (0\le p\le d-2).
   \]
   Taking \(p=\lfloor\log_2(d-1)\rfloor\) gives the requested bound. Taking \(p=d-2\) strengthens it to \(r+d-3+\lceil A/d\rceil\). No internal degree cap is used. Computing all scalar coordinates of multiplication in a finite field of binary dimension \(n\) costs at least \(2n-1\) ANDs.
-* **T61.B2.** The dimension of the wire span modulo its degree-\((d-1)\) part after \(t\) ANDs is at most \(\max(0,t+2-d)\). Thus \(O\cap\mathrm{RM}(d-1)=0\) implies \(C.\mathrm{mcSize}\ge r+d-2\). For \(n\ge4,\ s\le n-1\), the Track 58 state and all masks for distinct zero pairs cannot occur together by \(s-k\) gates if \(k\ge2\), or if \(k=1\) and the target has even weight.
+* **T61.B2.** For \(d\ge2\), the dimension of the wire span modulo its degree-\((d-1)\) part after \(t\) ANDs is at most \(\max(0,t+2-d)\). Thus \(O\cap\mathrm{RM}(d-1)=0\) implies \(C.\mathrm{mcSize}\ge r+d-2\). For \(n\ge4,\ s\le n-1\), the Track 58 state and all masks for distinct zero pairs cannot occur together by \(s-k\) gates if \(k\ge2\), or if \(k=1\) and the target has even weight.
 * **N61.B1.** For every \(t\ge1\), a legal circuit uses \(2t+2\) ANDs on \(4t+2\) bits. Its rank-one quadratic output has exact bias \(2^{-(4t+2)}\). The wild count is \(2t+1\) and the wild excess rank is \(2t\). At \(h-\rho=r=1\) the proposed extension of Track 58's bonus overshoots by \(t-1\), with equality at \(t=1\) and failure for all \(t\ge2\).
 
 ## Scope
