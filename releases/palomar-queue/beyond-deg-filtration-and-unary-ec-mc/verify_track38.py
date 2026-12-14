@@ -922,7 +922,9 @@ def verify_package_hygiene_and_parity() -> None:
         hits = always_bad_all.findall(content)
         assert not hits, f"Disallowed token(s) {hits} found in {fp.relative_to(PKG_ROOT)}"
 
-    # 5. Exact 1-to-1 ordered parity across comparator.json, Audit.lean, and formalization.yaml
+    assert scanned_files == 38, f"Expected 38 tracked package files scanned, got {scanned_files}"
+
+    # 5. Exact 1-to-1 ordered parity: 118 defs (comparator.json <-> Audit.lean) & 44 theorems (comparator.json <-> Audit.lean <-> formalization.yaml)
     comp = json.loads((PKG_ROOT / "comparator.json").read_text(encoding="utf-8"))
     assert comp["challenge_module"] == "Challenge"
     assert comp["solution_module"] == "Solution"
@@ -985,7 +987,8 @@ def verify_package_hygiene_and_parity() -> None:
         f"  [OK] D.1: Package hygiene & parity OK ({len(all_lean)} .lean files, {total_lean_lines:,} Lean lines; "
         f"{scanned_files} tracked files scanned with 0 disallowed raw tokens; "
         f"0 set_option in umbrella; 0 recursion-depth overrides in all {len(zero_recdepth_files)} new/core files; "
-        f"118 defs & 44 theorems synced 1-to-1 across comparator.json/Audit.lean/formalization.yaml; "
+        f"118 defs synced 1-to-1 across comparator.json/Audit.lean & "
+        f"44 theorems synced 1-to-1 across comparator.json/Audit.lean/formalization.yaml; "
         f"all 28 file line counts & set_option entries synced 1-to-1 with README.md)"
     )
 
