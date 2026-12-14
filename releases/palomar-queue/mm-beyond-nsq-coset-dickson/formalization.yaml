@@ -185,8 +185,10 @@ status:
     MMBeyondNSq/; Challenge.lean contains only the 31 corresponding headline theorem stubs with
     intentional sorry placeholders and zero sorry in definitions. Key exact scope qualifications:
     (1) HasTightSympHalfRankLe r requires IsRadicalFree at the top half-rank r (linear part
-    vanishing on ker B_f); it covers both Arf-0 and Arf-1 radical-free quadratics, NOT non-radical-free
-    homogeneous quadratics such as xy + xz + yz or rank-2 quadratics such as xy + z. The Arf-1
+    vanishing on ker B_f); it covers both Arf-0 and Arf-1 radical-free quadratics at half-rank r
+    (and all quadratics of half-rank <= r - 1), while at r = 1 it excludes non-radical-free
+    half-rank-1 quadratics such as homogeneous xy + xz + yz or xy + z (both are admitted for every
+    r >= 2 via the first disjunct HasSympHalfRankLe (r - 1)). The Arf-1
     linear-subspace obstruction holds for radical-free quadratics of half-rank EQUAL TO r (not <= r).
     On IsTightRankBoundedAbove3 r, d_2 + (r - 1) d_3 sharpens Track 23's d_2 + r d_3 whenever d_3 > 0
     (Track 23 admits a broader non-radical-free factor class; budgets coincide at d_3 = 0) and
@@ -201,8 +203,8 @@ status:
     coupled_diagonal_extraction_beyond_nsq is strictly positive iff 3 h_0 < 2 floor(n/2)^2 (failing
     at odd n = 5, h_0 = 3 < 25/6 where c = 0; asymptotic 7/6 n^2).
     (4) For Wall 30D, asymmetric_square_exceeds_nsq_at_c1 does admit uncoupled product subspaces
-    beyond n^2 (up to n^2 + n - 2 at c = 1 for n >= 3), and in characteristic 2 adjoining I_n to
-    U_nil lowers zero-anticommutator codimension by 1 while A_1 A_2 ceases to vanish.
+    beyond n^2 (up to n^2 + n - 2 at c = 1 for n >= 3), and for n >= 1 in characteristic 2
+    adjoining I_n to U_nil lowers zero-anticommutator codimension by 1 while A_1 A_2 ceases to vanish.
     (5) Individual Aff * Pure_B gates have zero-cut cross-polar rank <= 1, though mixed terms like
     a_0 b_0 b_1 lie outside Deg_<=2 + Pure_B and may still enter mixedCubicSpanDimB; in
     pureBSeparationCircuit n, the n^2 cyclic pure-B cubic gates are unused by outputs, showing

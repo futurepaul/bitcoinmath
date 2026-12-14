@@ -115,7 +115,7 @@ For `f2MatSq n` ($A \mapsto A^2$), $\operatorname{polarForm}(A \mapsto A^2)(A_1,
 $$R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{\lfloor n / 2 \rfloor - \lfloor \sqrt{\mathrm{cubicSpanDim}(C)} \rfloor}\right) \;\le\; 3150 \cdot C.\mathrm{mcSize}$$
 (strictly positive iff $\mathrm{cubicSpanDim}(C) < \lfloor n / 2 \rfloor^2$), and the companion `3 * cubicSpanDim / 2` bound (strictly positive iff $3 \cdot \mathrm{cubicSpanDim}(C) < 2 \lfloor n / 2 \rfloor^2$).
 
-Conversely (`wall30D_diagonal_nilpotent_annihilation`), $U_{\mathrm{nil}} = \left\{\begin{bmatrix} 0 & X \\ 0 & 0 \end{bmatrix}\right\} \le \operatorname{Mat}_n(K)$ has exact codimension $n^2 - \lfloor n/2 \rfloor (n - \lfloor n/2 \rfloor) = \lceil 3 n^2 / 4 \rceil$ and satisfies $A_1 A_2 = 0$ and $A_1 A_2 + A_2 A_1 = 0$ identically over every field $K$. *(In characteristic $2$, adjoining $I_n$ increases dimension by $1$ while keeping $A_1 A_2 + A_2 A_1 = 0$, though $A_1 A_2$ ceases to vanish.)* $\square$
+Conversely (`wall30D_diagonal_nilpotent_annihilation`), $U_{\mathrm{nil}} = \left\{\begin{bmatrix} 0 & X \\ 0 & 0 \end{bmatrix}\right\} \le \operatorname{Mat}_n(K)$ has exact codimension $n^2 - \lfloor n/2 \rfloor (n - \lfloor n/2 \rfloor) = \lceil 3 n^2 / 4 \rceil$ and satisfies $A_1 A_2 = 0$ and $A_1 A_2 + A_2 A_1 = 0$ identically over every field $K$. *(For $n \ge 1$ in characteristic $2$, adjoining $I_n$ increases dimension by $1$ while keeping $A_1 A_2 + A_2 A_1 = 0$, though $A_1 A_2$ ceases to vanish.)* $\square$
 
 ---
 
