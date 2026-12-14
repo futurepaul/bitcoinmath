@@ -2,7 +2,7 @@
 
 ## Summary
 All Track 40 theorems are **100% unconditionally proved inside the pure Lean 4 kernel** across three cleanly split modules (each strictly `< 6,000` lines), with:
-- **ZERO** `sorry`, `admit`, custom axioms, `native_decide`, `unsafe`, `implemented_by`, `extern`, `maxRecDepth`, or `maxHeartbeats` (verified case-insensitively across all 12,262 lines, including comments).
+- **ZERO** `sorry`, `admit`, custom axioms, `native_decide`, `unsafe`, `implemented_by`, `extern`, `maxRecDepth`, or `maxHeartbeats` (verified case-insensitively across all 12,261 lines, including comments).
 - **Exit 0, ZERO warnings** under `lake env lean -DwarningAsError=true` on all three modules (`Track40Core.lean`, `Track40DivAlg.lean`, `Track40.lean`) and clean `lake build RhoFloor.Frontier.Track40`.
 - **384 / 384 public declarations** programmatically audited via `#print axioms`: 100% depend strictly on a subset of the standard Lean 4 axioms `[propext, Classical.choice, Quot.sound]`.
 - **Independent pure-Python verifier** `rhofloor/sketches/frontier_tracks/track40_exact_mc_truncmul5_and_det3/verify_track40.py` passing all 7 non-vacuous checks under `python3 -W error -B` (exit `0`, zero warnings).
@@ -11,9 +11,9 @@ All Track 40 theorems are **100% unconditionally proved inside the pure Lean 4 k
 | Module | Path | Lines | Limit (`< 6,000`) | Public Declarations Audited |
 |---|---|---:|---:|---:|
 | `RhoFloor.Frontier.Track40Core` | `rhofloor/RhoFloor/Frontier/Track40Core.lean` | `5,208` | PASS | `207` |
-| `RhoFloor.Frontier.Track40DivAlg` | `rhofloor/RhoFloor/Frontier/Track40DivAlg.lean` | `4,899` | PASS | `112` |
+| `RhoFloor.Frontier.Track40DivAlg` | `rhofloor/RhoFloor/Frontier/Track40DivAlg.lean` | `4,898` | PASS | `112` |
 | `RhoFloor.Frontier.Track40` | `rhofloor/RhoFloor/Frontier/Track40.lean` | `2,155` | PASS | `65` |
-| **Total** | | **`12,262`** | **PASS** | **`384`** |
+| **Total** | | **`12,261`** | **PASS** | **`384`** |
 
 ## Exact Headline Theorem Anchors
 

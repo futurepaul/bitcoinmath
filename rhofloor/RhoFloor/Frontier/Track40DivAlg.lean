@@ -4896,4 +4896,3 @@ theorem nonbilin_bent4_no_lagrangian (L : Submodule (ZMod 2) (Vec 8))
   exact one_ne_zero hiso12
 
 end RhoFloor.Frontier.Track40DivAlg
-
