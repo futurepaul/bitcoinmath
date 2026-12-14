@@ -1,0 +1,43 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "BiasSharingGF2n.sharing_program_ge_d_add_m_sub_1",
+    "BiasSharingGF2n.sharing_program_ge_d_add_m",
+    "BiasSharingGF2n.sharing_program_ge_d_add_m_add_1",
+    "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m",
+    "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m_add_1",
+    "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m",
+    "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m_add_1",
+    "BiasSharingGF2n.sharpness_m2_d2_three_ands",
+    "BiasSharingGF2n.sharpness_m4_d2_six_ands",
+    "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m",
+    "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m_add_1",
+    "BiasSharingGF2n.mc_fieldMulBool_ge_two_n",
+    "BiasSharingGF2n.mc_fieldMulBool_ge_two_n_add_1",
+    "BiasSharingGF2n.mc_gf2nMul_ge_two_n",
+    "BiasSharingGF2n.mc_gf2nMul_ge_two_n_add_1",
+    "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n",
+    "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n_add_1",
+    "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n",
+    "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n_add_1",
+    "BiasSharingGF2n.b2_nl_gf2nMul_ge_two_n_add_1",
+    "BiasSharingGF2n.b2_nl_gf2nGaloisMul_ge_two_n_add_1",
+    "BiasSharingGF2n.mc_gf2_5_ge_11",
+    "BiasSharingGF2n.mc_aes_gf2_8_ge_17",
+    "BiasSharingGF2n.b2_nl_aes_gf2_8_ge_17",
+    "BiasSharingGF2n.mc_gcm_gf2_128_ge_257",
+    "BiasSharingGF2n.b2_nl_gcm_gf2_128_ge_257",
+    "BiasSharingGF2n.mc_nist_b233_ge_467",
+    "BiasSharingGF2n.b2_nl_nist_b233_ge_467",
+    "BiasSharingGF2n.mc_nist_b283_ge_567",
+    "BiasSharingGF2n.b2_nl_nist_b283_ge_567"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
