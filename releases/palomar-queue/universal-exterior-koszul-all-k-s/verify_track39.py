@@ -677,16 +677,23 @@ def verify_package_hygiene():
         f"Expected exactly 21 raw sorry substrings in Challenge theorems, got {len(sorry_raw.findall(chal_parts[1]))}"
     )
 
-    # 3. Scan ALL tracked files (*.lean, *.md, *.yaml, *.json, *.toml, *.py) for local URIs and upstream repo tokens
-    for ext in ("*.md", "*.yaml", "*.json", "*.toml", "*.lean", "*.py"):
-        for fp in list(pkg_root.glob(ext)) + list(lib_dir.glob(ext)):
-            content = fp.read_text(encoding="utf-8")
-            assert tok_uri not in content, f"Local URI found in {fp}"
-            assert not re.search(re.escape(tok_rho) + "|" + re.escape(tok_vcv), content, re.I), (
-                f"Internal repo reference found in {fp}"
-            )
+    # 3. Scan ALL 24 package files (including .gitignore, LICENSE, lean-toolchain; excluding .lake/ & __pycache__/)
+    scanned_files = []
+    for fp in sorted(pkg_root.rglob("*")):
+        if not fp.is_file():
+            continue
+        rel_parts = fp.relative_to(pkg_root).parts
+        if ".lake" in rel_parts or "__pycache__" in rel_parts:
+            continue
+        scanned_files.append(fp)
+        content = fp.read_text(encoding="utf-8")
+        assert tok_uri not in content, f"Local URI found in {fp}"
+        assert not re.search(re.escape(tok_rho) + "|" + re.escape(tok_vcv), content, re.I), (
+            f"Internal repo reference found in {fp}"
+        )
+    assert len(scanned_files) == 24, f"Expected 24 package files scanned, got {len(scanned_files)}"
 
-    # 4. Exact 1-to-1 ordered parity across comparator.json, Audit.lean, and formalization.yaml
+    # 4. Exact 1-to-1 ordered parity: 71 defs (comparator.json <-> Audit.lean) & 21 theorems (comparator.json <-> Audit.lean <-> formalization.yaml)
     comp = json.loads((pkg_root / "comparator.json").read_text(encoding="utf-8"))
     assert comp["challenge_module"] == "Challenge"
     assert comp["solution_module"] == "Solution"
@@ -730,8 +737,9 @@ def verify_package_hygiene():
 
     print(
         f"  Package hygiene OK ({len(all_lean)} .lean files, {total_lean_lines:,} lines, all < 3,000 L; "
-        f"0 set_option in umbrella; 0 disallowed raw substrings or local URIs; "
-        f"{len(audit_defs)} defs & {len(audit_thms)} theorems synced 1-to-1 across comparator.json/Audit.lean/formalization.yaml)."
+        f"{len(scanned_files)}/24 package files scanned; 0 set_option in umbrella; 0 disallowed raw substrings or local URIs; "
+        f"{len(audit_defs)} defs synced 1-to-1 across comparator.json/Audit.lean & "
+        f"{len(audit_thms)} theorems synced 1-to-1 across comparator.json/Audit.lean/formalization.yaml)."
     )
 
 
