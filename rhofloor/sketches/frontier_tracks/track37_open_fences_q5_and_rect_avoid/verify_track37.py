@@ -217,13 +217,9 @@ def verify_f2_odd_covers() -> None:
         "plus 2*phiW(m) <= (3B+2)(m-1) for 1 <= m <= B <= 150 (tight 8==8 at m=B=2)."
     )
 
-    # 3c. Verify Quadratic & Linear Corradi + corradi_heavy_sum_le on synthetic bounded-codegree incidences
-    rng = random.Random(3701)
-    for trial in range(20):
-        n_sheets = rng.randint(12, 30)
-        h_pts = rng.randint(6, 18)
-        # Build random 0-1 incidence matrix and compute its exact max pairwise codegree s
-        rows = [[rng.randrange(2) for _ in range(n_sheets)] for _ in range(h_pts)]
+    # 3c. Verify Quadratic & Linear Corradi + non-vacuous corradi_heavy_sum_le on synthetic + deterministic incidences
+    def check_corradi_matrix(n_sheets: int, rows: list[list[int]], require_nonempty_heavy: bool = False) -> tuple[int, int, int]:
+        h_pts = len(rows)
         s_max = 0
         for i in range(h_pts):
             for j in range(i + 1, h_pts):
@@ -233,12 +229,51 @@ def verify_f2_odd_covers() -> None:
         S_H = sum(sum(r) for r in rows)
         assert S_H * S_H - n_sheets * S_H <= s_max * n_sheets * h_pts * (h_pts - 1)
         assert 2 * (S_H - n_sheets) <= s_max * h_pts * (h_pts - 1)
-        # Test corradi_heavy_sum_le on the heavy subset H = {p : deg(p) >= B + 1} with B = isqrt(2 * s_max * n_sheets)
+        heavy_pts = 0
+        heavy_sum = 0
         if s_max >= 1:
             B = math.isqrt(2 * s_max * n_sheets)
-            heavy_sum = sum(sum(r) for r in rows if sum(r) >= B + 1)
+            heavy_rows = [r for r in rows if sum(r) >= B + 1]
+            heavy_pts = len(heavy_rows)
+            heavy_sum = sum(sum(r) for r in heavy_rows)
             assert heavy_sum <= 2 * n_sheets
-    print("  [OK] Quadratic & Linear Corradi + corradi_heavy_sum_le verified on 20 synthetic incidence matrices.")
+            if require_nonempty_heavy:
+                assert heavy_pts > 0 and heavy_sum > 0, (
+                    f"Expected nonempty heavy subset, got heavy_pts={heavy_pts}, heavy_sum={heavy_sum}"
+                )
+        return s_max, heavy_pts, heavy_sum
+
+    rng = random.Random(3701)
+    for _ in range(20):
+        n_sheets = rng.randint(12, 30)
+        h_pts = rng.randint(6, 18)
+        rows = [[rng.randrange(2) for _ in range(n_sheets)] for _ in range(h_pts)]
+        check_corradi_matrix(n_sheets, rows, require_nonempty_heavy=False)
+
+    # Deterministic bounded-codegree incidence matrices with provably NONEMPTY heavy subsets:
+    # (i) n=25, s_max=1, B=isqrt(50)=7 -> 3 heavy rows of degree 9 >= 8 (heavy_sum = 27 <= 50) + 1 light row (deg 4)
+    det1_sets = [
+        {0, 1, 2, 3, 4, 5, 6, 7, 8},
+        {0, 9, 10, 11, 12, 13, 14, 15, 16},
+        {1, 9, 17, 18, 19, 20, 21, 22, 23},
+        {2, 10, 17, 24},
+    ]
+    det1_rows = [[1 if j in st else 0 for j in range(25)] for st in det1_sets]
+    s1, hp1, hs1 = check_corradi_matrix(25, det1_rows, require_nonempty_heavy=True)
+    assert (s1, hp1, hs1) == (1, 3, 27)
+    # (ii) n=18, s_max=2, B=isqrt(72)=8 -> 2 heavy rows of degrees 10, 9 >= 9 (heavy_sum = 19 <= 36) + 1 light row (deg 5)
+    det2_sets = [
+        {0, 1, 2, 3, 4, 5, 6, 7, 8, 9},       # deg 10 >= 9
+        {0, 1, 10, 11, 12, 13, 14, 15, 16},   # deg 9 >= 9 (overlap {0, 1}, size 2)
+        {2, 3, 10, 11, 17},                    # deg 5 < 9 (overlap <= 2)
+    ]
+    det2_rows = [[1 if j in st else 0 for j in range(18)] for st in det2_sets]
+    s2, hp2, hs2 = check_corradi_matrix(18, det2_rows, require_nonempty_heavy=True)
+    assert (s2, hp2, hs2) == (2, 2, 19)
+    print(
+        "  [OK] Quadratic & Linear Corradi verified on 20 random + 2 deterministic nonempty-heavy matrices "
+        f"(s=1: |H|={hp1}, S_H={hs1}<=50; s=2: |H|={hp2}, S_H={hs2}<=36)."
+    )
 
     # 3d. Discrete forward difference monotonicity of phiW & Karamata majorization test on concrete profiles
     for m in range(0, 500):
