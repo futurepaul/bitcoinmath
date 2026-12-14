@@ -1,0 +1,386 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "mm-beyond-half-rm3"
+  description: >-
+    Self-contained Lean 4 formalization shattering the liminf t / n^2 = 1/2 degree-3
+    matrix-multiplication multiplicative-complexity barrier all the way to 1 via a
+    from-scratch RM(3, N) quarter-weight dichotomy (built on an arbitrary-field
+    bounded-slice-rank alternating 3-form kernel theorem and pure-Z Walsh-Parseval
+    convolution pigeonhole), yielding unconditional F_2 tensor-rank extraction bounds
+    R_{F_2}(MM_{n - floor(sqrt(t))}) <= 3150 m for arbitrary-depth degree-3 and
+    unbounded-degree IsAffineSteppedAbove 3 circuits, factor-2 upper bound <= 2 m for
+    IsAffineSteppedAbove 2 circuits, Front B bounded-rank degree-4 extraction at codimension
+    d_2 + r * d_3, exact optimality of the universal linear coefficient 2 t for simultaneous
+    cubic-to-quadratic affine erasure on 6 t variables, and arbitrary-field coupled and
+    general-projection matrix-multiplication advances beyond sandwich walls.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "math.CO"
+    - "math.RA"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "94B05"
+    - "15A69"
+
+sources:
+  - title: "Shattering the 1/2 -> 1 Degree-3 MM_n Barrier via Non-Erasure RM(3) Quarter-Weight Dichotomy, Degree-4 d_2 + r * d_3, and Coupled / General-Projection Advances"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and theorem concordance in PROOF.md, proved
+      100% from scratch in Lean 4 over pure Mathlib4.
+  - title: "On the weight structure of Reed-Muller codes"
+    authors:
+      - "Tadao Kasami"
+      - "Nobuki Tokura"
+    id: "https://doi.org/10.1109/TIT.1970.1054545"
+    type: "paper"
+    relationship: "background"
+    location: "IEEE Trans. Inform. Theory 16(6) (1970), 752-759"
+    note: >-
+      Classifies Reed-Muller codewords of weight strictly below 2 d_min (< 2^{N-2} for RM(3, N)).
+      Our rm3_quarter_weight_dichotomy proves the quarter-weight dichotomy (wt <= 2^{N-2})
+      completely from scratch without citing KT70; externally, KT70 + periodicity sharpens the
+      essential-variable bound for 1-cut-resistant quarter-weight cubics to 7 essential variables
+      (two-argument polar-form separable rank <= 14, attained by 012 + 345 + 036 of weight 32/128,
+      which survives all 254 affine hyperplanes in F_2^7).
+  - title: "On the weight enumeration of weights less than 2.5d of Reed-Muller codes"
+    authors:
+      - "Tadao Kasami"
+      - "Nobuki Tokura"
+      - "Saburo Azumi"
+    id: "https://doi.org/10.1016/S0019-9958(76)90355-7"
+    type: "paper"
+    relationship: "background"
+    location: "Information and Control 30(4) (1976), 380-395"
+    note: >-
+      Covers Reed-Muller weights < 2.5 d_min = 5 * 2^{N-4}, which includes the equality case
+      wt(f) = 2^{N-2} for RM(3, N). Our rm3_quarter_weight_dichotomy proves the exact dichotomy
+      needed at wt <= 2^{N-2} completely from scratch without invoking KTA76.
+  - title: "The stability of the algebraic degree of Boolean functions when restricted to affine spaces"
+    authors:
+      - "Claude Carlet"
+      - "Serge Feukoua"
+      - "Ana Salagean"
+    id: "https://doi.org/10.1007/s10623-025-01702-z"
+    type: "paper"
+    relationship: "background"
+    location: "Designs, Codes and Cryptography (2025), Corollary 9"
+    note: >-
+      Related low-weight and degree-drop phenomena in Reed-Muller codes (Corollary 9); see also
+      Dickson (1901) for canonical alternating quadratic forms in characteristic 2.
+  - title: "Proof of a conjecture of Wiegold for nilpotent Lie algebras"
+    authors:
+      - "A. Skutin"
+    id: "https://doi.org/10.1070/SM9350"
+    type: "paper"
+    relationship: "background"
+    location: "Sbornik: Mathematics (DOI 10.1070/SM9350)"
+    note: >-
+      Summarizes Vaughan-Lee's classical breadth bound codim(ker T) <= M(M + 1)/2 for alternating
+      trilinear forms with slice rank <= M (giving 105 at M = 14). Here
+      alternating_trilinear_bounded_slice_rank_codim_le proves the self-contained arbitrary-field
+      bound (M + 1)(M + M(M - 1)/2) (giving 1575 at M = 14) via Schur-complement nondegeneracy.
+  - title: "Asymptotic Spectra: Theory, Applications and Extensions"
+    authors:
+      - "Avi Wigderson"
+      - "Jeroen Zuiddam"
+    id: "https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf"
+    type: "paper"
+    relationship: "adapts"
+    location: "Survey article, Theorem 11.12 (starts p. 110), 2025"
+    note: >-
+      Classical Strassen rectangular compression over sufficiently large fields; our self-contained
+      rect_row_filtration_sharp and polarized_sharp_square_extraction refine this to arbitrary
+      fields (including F_2) without cubing, feeding into separable_polarForm_span_tensor_rank_le.
+  - title: "Asymptotic Rank Speedup Theorems, Revisited"
+    authors:
+      - "Josh Alman"
+      - "Baitian Li"
+    id: "https://drops.dagstuhl.de/storage/00lipics/lipics-vol383-ccc2026/html/LIPIcs.CCC.2026.36/LIPIcs.CCC.2026.36.html"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. CCC 2026, Section 5.4"
+    note: >-
+      Contemporary matrix-compression context (Section 5.4) in bilinear complexity.
+  - title: "Relative Bilinear Complexity and Matrix Multiplication"
+    authors:
+      - "Volker Strassen"
+    id: "https://doi.org/10.1515/crll.1987.375-376.406"
+    type: "paper"
+    relationship: "background"
+    location: "J. Reine Angew. Math. 375/376 (1987), 406-443"
+    note: >-
+      Bilinear tensor-rank framework for matrix multiplication formalized in Defs.lean.
+  - title: "The Multiplicative Complexity of Boolean Functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. AAECC-6 (1988), LNCS 357 (1989), pp. 45-58"
+    note: >-
+      Foundations of the arbitrary-depth Boolean multiplicative-complexity circuit model
+      (MCCircuit over F_2 with free affine operations and unit-cost AND gates); compare also
+      Raz-Shpilka's matrix-multiplication lower bounds in the distinct bounded-depth edge-count
+      (linear/bilinear) circuit model.
+  - title: "Degree-quotient wire invariant and four-fiber quarter-weight flattening for MCProgram gates"
+    authors:
+      - "Yuki Obuchi"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Credit to Yuki Obuchi for the degree-quotient dimension invariant (degQuotDim / cubicSpanDim)
+      and the four-fiber quarter-weight flattening strategy on MCProgram gates, combined here with
+      our self-contained RM(3, N) quarter-weight dichotomy and bi-polar separable-rank bridge.
+
+related_formalizations:
+  - id: "bitcoinmath@7dff376896d6415914625fd44fcb0ad16c9e5c29:rhofloor/RhoFloor/Frontier/Track23.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track23.lean (5,933 lines, 22 public
+      theorems) into four standalone pure-Mathlib4 modules under MMBeyondHalfRM3/ (Defs,
+      ExtractionAndWalls, RM3Dichotomy, CircuitBounds, each < 2,400 lines) with independent
+      Challenge, Solution, and Audit targets.
+  - id: "polarized-mm-sharp-sqrt"
+    relationship: "related"
+    note: >-
+      Companion standalone Palomar package proving exact pointwise-sharp polarized extraction
+      c*(n, h, K) = n - floor(sqrt(h)) with matching D x D block obstruction and h = n^2
+      annihilation threshold; mm-beyond-half-rm3 self-containedly re-proves the required
+      arbitrary-field extraction infrastructure and breaks the 1/2 -> 1 degree-3 MM_n barrier.
+
+status:
+  scope: >-
+    All 13 headline theorems in Solution.lean (and all 22 public theorems across
+    MMBeyondHalfRM3/) are proved unconditionally in Lean 4.36.0 over Mathlib4 v4.36.0 with zero
+    sorry, zero custom axioms, zero native_decide, and zero maxHeartbeats overrides; Challenge.lean
+    contains only the 13 corresponding headline theorem stubs with intentional sorry placeholders
+    and zero sorry in definitions. Conditional asymptotic consequences such as
+    t >= (max {0, n - (3150 m)^{4/9}})^2 and liminf t / n^2 >= 1 for m = o(n^{9/4}) lie outside
+    the Lean theorem statements and rely on a strictly external tensor-rank lower bound
+    R_{F_2}(MM_c) >= c^{9/4} (or more generally R_{F_2}(MM_c) = omega(m) at c = Omega(n)).
+    In deg3_disjoint_copies_resist_lt_2t_affine_cuts, optimality of the universal linear
+    coefficient 2 t is proved in ambient dimension 6 t (inside the 2 n^2-variable MM_n domain,
+    6 t <= 2 n^2 accommodates t <= n^2 / 3, not n^2 / 2, and assembling an MCProgram with
+    cubicSpanDim = t is an elementary separate step not formalized there). In
+    track23_bounded_rank_deg4_beyond_track12, the codimension budget d_2 + r * d_3 strictly
+    improves 2 d_2 + (r - 1) d_3 for r >= 1 and d_3 < d_2 (at rank multiplier 3150 vs 2), breaking
+    1/2 -> 1 whenever r * d_3 = o(n^2) (in particular for fixed r and d_3 = o(n^2)). In
+    track23_affine_stepped_above2_sharp, <= 2 * C.mcSize is an unconditional factor-2 tensor-rank
+    upper bound (not an optimality claim for the constant 2 in MM circuits). Both
+    IsAffineSteppedAbove and IsRankBoundedAbove3 quantify existentially over an equivalent
+    factorization through earlier wires < N + g (strictly broader than restricting physical gate
+    operands).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MMBeyondHalfRM3.alternating_trilinear_bounded_slice_rank_codim_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.rm3_quarter_weight_dichotomy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.track23_deg3_mc_f2mm_beyond_half"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.track23_deg3_mc_f2mm_linear_scale"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.track23_affine_stepped_above3_beyond_half"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.track23_affine_stepped_above2_sharp"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.track23_bounded_rank_deg4_beyond_track12"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.deg3_single_gate_resists_one_affine_cut"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.deg3_disjoint_copies_resist_lt_2t_affine_cuts"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.general_proj_beats_sandwich_wall_by_sqrt_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.coupled_diagonal_extract_half_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.coupled_transpose_extract_half_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondHalfRM3.coupled_graph_annihilation_iff_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, comparator.json (Nanoda-ready), and verify_track23_proof.py."
+      prompting_notes: >-
+        Mathematical exploration, RM(3) quarter-weight dichotomy proof design, Lean 4 formalization,
+        and standalone Palomar packaging directed by Paul Miller with AI assistance. Verified
+        strictly against the Lean 4.36.0 kernel (`lake build Challenge`,
+        `lake build --wfail MMBeyondHalfRM3 Solution Audit`, and
+        `lake env lean -DwarningAsError=true Audit.lean`) with zero sorry in Solution.lean and
+        MMBeyondHalfRM3/, zero custom axioms, zero native_decide, zero maxHeartbeats overrides,
+        and independent Python verification (`verify_track23_proof.py`).
+
+fidelity:
+  divergences: >-
+    Faithful direct modularization of rhofloor/RhoFloor/Frontier/Track23.lean (5,933 lines,
+    22 public theorems) into four clean modules (MMBeyondHalfRM3/Defs.lean,
+    MMBeyondHalfRM3/ExtractionAndWalls.lean, MMBeyondHalfRM3/RM3Dichotomy.lean,
+    MMBeyondHalfRM3/CircuitBounds.lean) exposing all 13 headline theorems through Solution.lean
+    against the standalone pure-Mathlib4 Challenge.lean interface, while keeping all 9 supporting
+    theorems public under MMBeyondHalfRM3.Proofs.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge`,
+    `lake build --wfail MMBeyondHalfRM3 Solution Audit`, and
+    `lake env lean -DwarningAsError=true Audit.lean`). Audit.lean verifies exact kernel Expr
+    equality of all 46 shared Challenge definitions (45 types/defs/data projections + 1 Prop
+    projection, including all inductive constructors) and all 13 headline theorem signatures
+    between Challenge and Solution, and verifies that every audited Solution foundation lies
+    strictly in {propext, Classical.choice, Quot.sound}. External human peer review has not yet
+    been conducted.
+
+alignment:
+  namespace: "MMBeyondHalfRM3"
+  statements:
+    - source: "PROOF.md Theorem 2.1 (Arbitrary-field bounded-slice-rank alternating 3-form kernel bound)"
+      lean: "MMBeyondHalfRM3.alternating_trilinear_bounded_slice_rank_codim_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 4.1 (Self-contained RM(3, N) quarter-weight dichotomy)"
+      lean: "MMBeyondHalfRM3.rm3_quarter_weight_dichotomy"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.1 (Arbitrary-depth degree-3 MM_n tensor-rank bound 1/2 -> 1)"
+      lean: "MMBeyondHalfRM3.track23_deg3_mc_f2mm_beyond_half"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Corollary 5.1a (Linear-scale extraction for every num / den < 1)"
+      lean: "MMBeyondHalfRM3.track23_deg3_mc_f2mm_linear_scale"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.2 (Unbounded-degree IsAffineSteppedAbove 3 bound 1/2 -> 1)"
+      lean: "MMBeyondHalfRM3.track23_affine_stepped_above3_beyond_half"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.3 (Factor-2 upper bound for arbitrary-depth IsAffineSteppedAbove 2)"
+      lean: "MMBeyondHalfRM3.track23_affine_stepped_above2_sharp"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.2 (Front B bounded-rank degree-4 extraction at d_2 + r * d_3)"
+      lean: "MMBeyondHalfRM3.track23_bounded_rank_deg4_beyond_track12"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 1.1 (6-variable single-gate cubic resists every codim <= 1 affine cut)"
+      lean: "MMBeyondHalfRM3.deg3_single_gate_resists_one_affine_cut"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Theorem 1.2 (t disjoint copies on 6 t variables resist < 2 t affine cuts)"
+      lean: "MMBeyondHalfRM3.deg3_disjoint_copies_resist_lt_2t_affine_cuts"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6.1 (General linear output projection extracts MM_{floor(sqrt(n))} on V_{n-1})"
+      lean: "MMBeyondHalfRM3.general_proj_beats_sandwich_wall_by_sqrt_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6.2 (Coupled MM_{n/2} extraction on diagonal graph {(A, A)})"
+      lean: "MMBeyondHalfRM3.coupled_diagonal_extract_half_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6.2 (Coupled MM_{n/2} extraction on transpose graph {(A, A^T)})"
+      lean: "MMBeyondHalfRM3.coupled_transpose_extract_half_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6.3 (Coupled linear-graph annihilation iff Phi = 0 for n >= 2)"
+      lean: "MMBeyondHalfRM3.coupled_graph_annihilation_iff_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Infrastructure (Dual-free Rank-Nullity split over every field K)"
+      lean: "MMBeyondHalfRM3.Proofs.polarized_rank_nullity_split"
+      module: "MMBeyondHalfRM3.ExtractionAndWalls"
+      status: "proved"
+    - source: "PROOF.md Infrastructure (Pointwise-sharp rectangular compression over every field K)"
+      lean: "MMBeyondHalfRM3.Proofs.rect_row_filtration_sharp"
+      module: "MMBeyondHalfRM3.ExtractionAndWalls"
+      status: "proved"
+    - source: "PROOF.md Infrastructure (Pointwise-sharp square polarized extraction c = n - floor(sqrt(h)))"
+      lean: "MMBeyondHalfRM3.Proofs.polarized_sharp_square_extraction"
+      module: "MMBeyondHalfRM3.ExtractionAndWalls"
+      status: "proved"
+    - source: "PROOF.md Infrastructure (Universal arbitrary-degree bi-polar tensor-rank bridge)"
+      lean: "MMBeyondHalfRM3.Proofs.separable_polarForm_span_tensor_rank_le"
+      module: "MMBeyondHalfRM3.ExtractionAndWalls"
+      status: "proved"
+    - source: "PROOF.md Infrastructure (Even rank of alternating bilinear forms over every field K)"
+      lean: "MMBeyondHalfRM3.Proofs.even_finrank_range_alternating"
+      module: "MMBeyondHalfRM3.RM3Dichotomy"
+      status: "proved"
+    - source: "PROOF.md Theorem 3.1 (Prefix-telescoping two-argument polar-form separable rank <= 2 d)"
+      lean: "MMBeyondHalfRM3.Proofs.deg3_polarForm_separable_rank_le_two_mul_dim"
+      module: "MMBeyondHalfRM3.RM3Dichotomy"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.1 (Non-erasure 1-cut peeling for degree-3 programs)"
+      lean: "MMBeyondHalfRM3.Proofs.deg3_non_erasure_one_cut_peeling"
+      module: "MMBeyondHalfRM3.CircuitBounds"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.2 (Pure-induction isotropic subspace existence of codim <= r)"
+      lean: "MMBeyondHalfRM3.Proofs.alternating_exists_isotropic_codim_le"
+      module: "MMBeyondHalfRM3.CircuitBounds"
+      status: "proved"
+    - source: "PROOF.md Theorem 5.3 (Arbitrary-depth quadratic wire two-argument polar-form span <= 2 m)"
+      lean: "MMBeyondHalfRM3.Proofs.deg2_all_wires_polarForm_span_two_mul_m"
+      module: "MMBeyondHalfRM3.CircuitBounds"
+      status: "proved"

@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "MMBeyondHalfRM3.alternating_trilinear_bounded_slice_rank_codim_le",
+    "MMBeyondHalfRM3.rm3_quarter_weight_dichotomy",
+    "MMBeyondHalfRM3.track23_deg3_mc_f2mm_beyond_half",
+    "MMBeyondHalfRM3.track23_deg3_mc_f2mm_linear_scale",
+    "MMBeyondHalfRM3.track23_affine_stepped_above3_beyond_half",
+    "MMBeyondHalfRM3.track23_affine_stepped_above2_sharp",
+    "MMBeyondHalfRM3.track23_bounded_rank_deg4_beyond_track12",
+    "MMBeyondHalfRM3.deg3_single_gate_resists_one_affine_cut",
+    "MMBeyondHalfRM3.deg3_disjoint_copies_resist_lt_2t_affine_cuts",
+    "MMBeyondHalfRM3.general_proj_beats_sandwich_wall_by_sqrt_n",
+    "MMBeyondHalfRM3.coupled_diagonal_extract_half_n",
+    "MMBeyondHalfRM3.coupled_transpose_extract_half_n",
+    "MMBeyondHalfRM3.coupled_graph_annihilation_iff_zero"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
