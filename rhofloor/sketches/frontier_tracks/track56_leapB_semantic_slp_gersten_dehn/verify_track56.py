@@ -301,6 +301,9 @@ def hydra():
         return (u, height), value
 
     t, s = (5,), (6,)
+    assert phi(s) == (((), 0), 0)
+    assert phi(s, ((3,), 0)) == (((3,), 0), 0)
+    assert phi(s, ((3,), 1)) == (((3,), 1), 1)
     rels = [comm(t, (i,)) for i in (1, 2)] + [mul(shift(inv(t), (i,)), inv(pos[i])) for i in (3, 4)]
     rels += [comm(s, g) for g in ((1,), (2, 5), (3, 5), (4, 5))]
     assert len(set(rels)) == 8
