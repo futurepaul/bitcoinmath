@@ -541,9 +541,9 @@ def verify_section6_package_hygiene() -> None:
         assert leak not in ch_src, f"Proof witness {leak} leaked into Challenge.lean!"
     assert len(re.findall(r"\bsorry\b", ch_src)) == 62, "Challenge.lean must have exactly 62 sorry stubs!"
 
-    # Zero file:// URIs anywhere in docs/metadata/code
+    # Zero local file URIs anywhere in docs/metadata/code/scripts
     local_uri = "file:" + "//"
-    for ext in ("*.md", "*.yaml", "*.json", "*.toml", "*.lean"):
+    for ext in ("*.md", "*.yaml", "*.json", "*.toml", "*.lean", "*.py"):
         for fp in list(pkg_root.glob(ext)) + list(lib_dir.glob(ext)):
             assert local_uri not in fp.read_text(encoding="utf-8"), f"Local URI link found in {fp}"
 

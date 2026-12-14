@@ -1112,8 +1112,8 @@ theorem cofactor_one_validX_walsh_flat
       3 * Real.sqrt (p : ℝ) * L1p := by
   sorry
 
-/-- Universal Taproot Symmetric ECDLP `MC` floor (`2^m ≤ 2^{C.mcSize} * (12 √p L1p + 3)`),
-using the zero-log symmetric cosine `cos²` minorant and full `E1` Lang–Weil! -/
+/-- Universal Taproot symmetric ECDLP `MC` lower bound
+(`2^m ≤ 2^{C.mcSize} * (12 √p L1p + 3)`) on a cofactor-1 curve. -/
 theorem cofactor_one_taproot_sym_mc_bound
     {p n m : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp5 : 5 ≤ p) (hn3 : 3 ≤ n)
     (a b : ZMod p) (hΔ : (shortWeierstrass a b).Δ ≠ 0)
@@ -1128,9 +1128,8 @@ theorem cofactor_one_taproot_sym_mc_bound
     (2 ^ m : ℝ) ≤ (2 ^ C.mcSize : ℝ) * (12 * Real.sqrt (p : ℝ) * L1p + 3) := by
   sorry
 
-/-- Universal BIP-340 `lift_x(x) ↦ lsb(k)` (`y` even!) arbitrary-depth `MC` floor:
-`2^m ≤ 2^{C.mcSize} * (30 √p L1p + 1)` — 100% unconditional from full `E1` Lang–Weil + Paired-Sine `sin²`
-minorant (ZERO log factors, ZERO `G4`)! -/
+/-- Universal BIP-340 even-`y` `lift_x(x) ↦ lsb(k)` arbitrary-depth `MC` lower bound:
+`2^m ≤ 2^{C.mcSize} * (30 √p L1p + 1)` on any cofactor-1 curve (zero `G4` assumption). -/
 theorem cofactor_one_bip340_lift_x_mc_bound
     {p n m : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp5 : 5 ≤ p) (hn3 : 3 ≤ n)
     (a b : ZMod p) (hΔ : (shortWeierstrass a b).Δ ≠ 0)
@@ -1146,8 +1145,8 @@ theorem cofactor_one_bip340_lift_x_mc_bound
     (2 ^ m : ℝ) ≤ (2 ^ C.mcSize : ℝ) * (30 * Real.sqrt (p : ℝ) * L1p + 1) := by
   sorry
 
-/-- Universal Scalar Multiplication LSB `k ↦ x_0(kG)` arbitrary-depth `MC` floor:
-`2^m ≤ 2^{C.mcSize} * (9 √p L1n + 1)` (zero log factor via `sineMask` + `sin²` minorant)! -/
+/-- Universal scalar-multiplication LSB `k ↦ x_0(kG)` arbitrary-depth `MC` lower bound:
+`2^m ≤ 2^{C.mcSize} * (9 √p L1n + 1)` on any cofactor-1 curve. -/
 theorem cofactor_one_smul_x_lsb_mc_bound
     {p n m : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp5 : 5 ≤ p)
     (a b : ZMod p) (hΔ : (shortWeierstrass a b).Δ ≠ 0)
@@ -1161,8 +1160,8 @@ theorem cofactor_one_smul_x_lsb_mc_bound
     (2 ^ m : ℝ) ≤ (2 ^ C.mcSize : ℝ) * (9 * Real.sqrt (p : ℝ) * L1n + 1) := by
   sorry
 
-/-- Universal Scalar Multiplication MSB `k ↦ x_m(kG)` (`2^m < p < 2^{m+1}`) arbitrary-depth `MC` floor:
-`2^m ≤ 2^{C.mcSize} * (9 √p L1n + 1 + 8 * (2^{m+1} - p))` (zero log factor via `sin(2π x / p)`!). -/
+/-- Universal scalar-multiplication MSB `k ↦ x_m(kG)` (`2^m < p < 2^{m+1}`) arbitrary-depth `MC`
+lower bound: `2^m ≤ 2^{C.mcSize} * (9 √p L1n + 1 + 8 * (2^{m+1} - p))`. -/
 theorem cofactor_one_smul_x_msb_mc_bound
     {p n m : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp5 : 5 ≤ p) (hn3 : 3 ≤ n)
     (a b : ZMod p) (hΔ : (shortWeierstrass a b).Δ ≠ 0)
@@ -1178,9 +1177,9 @@ theorem cofactor_one_smul_x_msb_mc_bound
       (9 * Real.sqrt (p : ℝ) * L1n + 1 + 8 * ((2 ^ (m + 1) - p : ℕ) : ℝ)) := by
   sorry
 
-/-- Universal Scalar Multiplication EVERY bit `j` (`1 ≤ j ≤ m`) arbitrary-depth `MC` floor:
-`(1/2 - (1/2) * ((2^{m+1} - p) / p)) * 2^m ≤ 2^{C.mcSize} * ((9/2) √p L1n (ln p + 3) + (2^{m+1} - p) + 1/2)`.
-Uses the shifted-sine `sin(π (x + 1/2) / 2^j)` minorant + `shifted_geometric_modulus_L1_le` (SINGLE `ln p`!) -/
+/-- Universal scalar-multiplication arbitrary-bit `j` (`1 ≤ j ≤ m`) arbitrary-depth `MC` lower bound:
+`(1/2 - (1/2) * ((2^{m+1} - p) / p)) * 2^m ≤ 2^{C.mcSize} * ((9/2) √p L1n (ln p + 3) + (2^{m+1} - p) + 1/2)`
+on any cofactor-1 curve. -/
 theorem cofactor_one_smul_x_any_bit_mc_bound
     {p n m j : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp5 : 5 ≤ p)
     (a b : ZMod p) (hΔ : (shortWeierstrass a b).Δ ≠ 0)
@@ -1465,7 +1464,6 @@ theorem p521_smul_low81_b2_nl_ge_84 (C : B2Circuit 520 81)
 /-- **[UNIFIED TRACK 33 MASTER CAPSTONE — Zero-Hypothesis Unconditional Arbitrary-Depth Bitcoin
 `secp256k1` & `NIST P-521` Lower Bounds (Blueprint A Tier A-I + A-II)]:**
 Bundles all 22 concrete zero-hypothesis unconditional lower-bound theorems (20 top-level conjuncts)
-proved purely from the 1-term rational Lyapunov Riesz–Weil engine (transfer upper bound `λ = 53/40`)
 with zero unproved primality, order, cofactor, Weil, or `G4` hypotheses:
 1. Curve membership `isValidX` (255/520-bit domain): `MC ≥ 21` / `MAJ ∘ XOR > 2^{20.92}` (`secp256k1`),
    `MC ≥ 46` / `MAJ ∘ XOR > 2^{45.83}` (`NIST P-521`);

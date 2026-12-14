@@ -54,7 +54,7 @@ This standalone pure-Mathlib4 package exports **62 unconditional, zero-hypothesi
    - `RieszWeilMC.lean` (`20` L): **no `set_option` directives** (umbrella re-export module).
    - `Audit.lean` (`329` L), `RieszWeilMC/ECPP.lean` (`810` L), `RieszWeilMC/LangWeilModel.lean` (`237` L): `autoImplicit false`, `relaxedAutoImplicit false`.
    - All new Track 33 modules & `Solution.lean` — `RieszWeilMC/Defs.lean` (`398` L), `RieszWeilMC/RieszLyapunovEngine.lean` (`2,042` L), `RieszWeilMC/CollapseAndMinorants.lean` (`988` L), `RieszWeilMC/SingleOutputFloors.lean` (`3,211` L), `RieszWeilMC/SignRankAndMultiOutput.lean` (`1,649` L), `Solution.lean` (`756` L): `autoImplicit false`, `relaxedAutoImplicit false`, `exponentiation.threshold 1024` (**zero `maxRecDepth`**, **zero `maxHeartbeats`**, **zero `linter.*`**).
-   - `RieszWeilMC/CurvePrimes.lean` (`445` L) & `Challenge.lean` (`1,552` L): `autoImplicit false`, `relaxedAutoImplicit false`, `maxRecDepth 16384`, `exponentiation.threshold 2048`.
+   - `RieszWeilMC/CurvePrimes.lean` (`445` L) & `Challenge.lean` (`1,550` L): `autoImplicit false`, `relaxedAutoImplicit false`, `maxRecDepth 16384`, `exponentiation.threshold 2048`.
    - `RieszWeilMC/Secp256k1.lean` (`421` L): `autoImplicit false`, `relaxedAutoImplicit false`, `maxRecDepth 16384`.
    - `RieszWeilMC/WeilCharSumEngine.lean` (`5,102` L): `autoImplicit false`, `relaxedAutoImplicit false`, `maxRecDepth 65536`.
    - `RieszWeilMC/P521.lean` (`695` L), `RieszWeilMC/ForsterSignRank.lean` (`1,914` L): `autoImplicit false`, `relaxedAutoImplicit false`, `maxRecDepth 65536`, `exponentiation.threshold 2048`.
@@ -70,7 +70,7 @@ For full mathematical proofs, verified citations, and the 62-theorem concordance
 
 | File | Lines | Role |
 |---|---:|---|
-| [`Challenge.lean`](./Challenge.lean) | `1,552` | Standalone pure-Mathlib4 statement interface (0 `sorry` in all 100 `definition_names` & 25 model setup certificates; `sorry` stubs only on the 62 headline theorems; 0 witness leaks) |
+| [`Challenge.lean`](./Challenge.lean) | `1,550` | Standalone pure-Mathlib4 statement interface (0 `sorry` in all 100 `definition_names` & 25 model setup certificates; `sorry` stubs only on the 62 headline theorems; 0 witness leaks) |
 | [`Solution.lean`](./Solution.lean) | `756` | Comparator solution root exporting complete proofs of all 62 headline theorems (0 `sorry`, default `maxRecDepth` / `maxHeartbeats`, exact kernel match to `Challenge.lean`) |
 | [`Audit.lean`](./Audit.lean) | `329` | `#print axioms` + programmatic `Challenge` vs. `Solution` kernel equality, inductive-constructor, structure-projection, model-theorem, and foundation audit matching `comparator.json` 1-to-1 |
 | [`RieszWeilMC.lean`](./RieszWeilMC.lean) | `20` | Library umbrella re-exporting all 18 pure-Mathlib4 submodules (0 `set_option`) |

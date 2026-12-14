@@ -78,7 +78,7 @@ sources:
     relationship: "adapts"
     location: "Theoretical Computer Science 235(1) (2000), 43-57"
     note: "Multiplicative complexity lower-bound framework via affine restriction formalized in mc_affine_subspace_collapse."
-  - title: "Cancellation-free circuits in unbounded and bounded depth"
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
     authors:
       - "Joan Boyar"
       - "Magnus Gausdal Find"
@@ -115,10 +115,10 @@ sources:
   - title: "Congruences in two unknowns"
     authors:
       - "Sergei A. Stepanov"
-    id: "https://doi.org/10.1016/0022-314X(72)90013-3"
+    id: "https://doi.org/10.1070/IM1972v006n04ABEH001895"
     type: "paper"
     relationship: "background"
-    location: "Izv. Akad. Nauk SSSR Ser. Mat. 36 (1972), 683-711; J. Number Theory 4 (1972), 118-143"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 36(4) (1972), 683-711 (https://www.mathnet.ru/eng/im2329); English trans. Math. USSR-Izv. 6(4) (1972), 677-704"
     note: "Elementary polynomial method for curve character sums without étale cohomology."
   - title: "BIP 340: Schnorr Signatures for secp256k1"
     authors:
