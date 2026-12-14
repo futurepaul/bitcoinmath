@@ -395,9 +395,9 @@ Track47Maj5PC.lean | 972 lines | 30 public
 Track47.lean | 264 lines | 1 public
 Capstone 33 conjuncts | 94 public declarations + 26 members
 Imports 5059 pinned | exact anchors and live axiom transcript verified
-Cuts | sharp ranks 4,16,64 and 2,4,8 | affine fiber 1/16 | rectangle area control 2/9
+Cuts | sharp ranks 4,16,64 and 2,4,8 | affine fiber 1/16 | rectangle area control 2/9 | F3 summand rank 10>9
 Tensors | CP 2 vs 3 | d=4 diagonal 7396 subspace triples | odd ghost contractions
-Tseitin | K4 defect fiber 27 | odd adaptive restriction | three-gate ANF degree
-Majority | all 12870 balanced four-bit fibers | AI 2 and 3 | 18432 multiplication and 4096 pin checks
+Tseitin | K4 defect fiber 27->15->9->7->5->3 | odd adaptive pinning (1,1,1) | three-gate ANF degree
+Majority | all 12870 balanced four-bit fibers (rank 7:30, 8:12840; explicit kernels) | AI 2 and 3 | 18432 multiplication and 4096 pin checks
 PASS
 ```

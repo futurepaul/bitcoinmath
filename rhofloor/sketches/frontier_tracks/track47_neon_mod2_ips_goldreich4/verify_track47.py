@@ -136,7 +136,11 @@ def cuts():
     subsets = [set(c) for k in range(1, 4) for c in combinations(labels, k)]
     assert max(len(A)*len(B) for A in subsets for B in subsets
                if len({eq(x, y) for x in A for y in B}) == 1) == 2
-    return "Cuts | sharp ranks 4,16,64 and 2,4,8 | affine fiber 1/16 | rectangle area control 2/9"
+    # Affine-summand counterexample over F3: z = (a0+b0)(a1+b1)+a2+b2, z^2 has rank 10 > (d+1)^2 = 9.
+    pts = [t for t in product(range(3), repeat=3) if sum(t) <= 2]
+    assert len(pts) == 10
+    assert rank([[((a[0]+b[0])*(a[1]+b[1])+a[2]+b[2])**2 for b in pts] for a in pts], 3) == 10
+    return "Cuts | sharp ranks 4,16,64 and 2,4,8 | affine fiber 1/16 | rectangle area control 2/9 | F3 summand rank 10>9"
 
 
 def spaces4():
@@ -150,8 +154,11 @@ def spaces4():
 def tensors():
     triples = list(product(range(2), repeat=3))
     y = sum((sum(t) % 2) << i for i, t in enumerate(triples))
+    # Explicit rank-2 decomposition over Q (upper bound CP_Q <= 2) and nonzero 2x2 slice det (lower bound CP_Q >= 2).
     for i, t in enumerate(triples):
         assert Fraction(1 - prod((-1)**u for u in t), 2) == (y >> i & 1)
+    slice0 = [[(a + b) % 2 for b in range(2)] for a in range(2)]
+    assert slice0[0][0] * slice0[1][1] - slice0[0][1] * slice0[1][0] == -1
     cp = {sum(prod(a >> k & 1 for a, k in zip(abc, t)) << i for i, t in enumerate(triples))
           for abc in product(range(1, 4), repeat=3)}
     sums = {a ^ b for a in cp for b in cp}
@@ -195,19 +202,26 @@ def tseitin():
     assert len(flows) == 27
     W = [sum((a == b) << (2*i+b-1) for i, a in enumerate(z) for b in (1, 2)) for z in flows]
     def gates(x):
-        a = (x & 7).bit_count() % 2
-        b = (x & 56).bit_count() % 2
+        a = (x & 67).bit_count() % 2
+        b = (x & 276).bit_count() % 2
         u = a & b
-        v = (u ^ (x >> 6 & 1)) & (b ^ (x >> 7 & 1))
-        return u, v, (v & (x >> 8 & 1)) ^ u
-    for mask in (7, 56, 64, 128, 256):
+        v = (u ^ ((x & 8).bit_count() % 2)) & (b ^ ((x & 32).bit_count() % 2))
+        return u, v, (v & ((x & 128).bit_count() % 2)) ^ u
+    sizes = [len(W)]
+    for step, mask in enumerate((67, 276, 8, 32, 128), 1):
         parts = [[x for x in W if (x & mask).bit_count() % 2 == b] for b in (0, 1)]
         W, = [s for s in parts if len(s) % 2]
-    assert len({gates(x) for x in W}) == 1
+        sizes.append(len(W))
+        if step == 2:
+            assert len({gates(x)[0] for x in W}) == 1
+        elif step == 4:
+            assert len({gates(x)[:2] for x in W}) == 1
+    assert sizes == [27, 15, 9, 7, 5, 3]
+    assert {gates(x) for x in W} == {(1, 1, 1)}
     for subset in range(8):
         values = [prod(g for i, g in enumerate(gates(x)) if subset >> i & 1) for x in range(512)]
         assert degree(values) <= subset.bit_count()+3
-    return "Tseitin | K4 defect fiber 27 | odd adaptive restriction | three-gate ANF degree"
+    return "Tseitin | K4 defect fiber 27->15->9->7->5->3 | odd adaptive pinning (1,1,1) | three-gate ANF degree"
 
 
 def binary_rank(rows):
@@ -222,13 +236,40 @@ def binary_rank(rows):
     return len(basis)
 
 
+def binary_rank_and_kernel(rows, ncols):
+    """Return (rank, nonzero_kernel_vector) over GF(2) for rows of bit-width ncols."""
+    pivots = {}
+    for v in rows:
+        while v:
+            bit = v.bit_length() - 1
+            if bit not in pivots:
+                pivots[bit] = v
+                break
+            v ^= pivots[bit]
+    # Back-substitute pivots into RREF so each free column immediately defines a kernel vector.
+    for bit in sorted(pivots):
+        for high in list(pivots):
+            if high > bit and (pivots[high] >> bit) & 1:
+                pivots[high] ^= pivots[bit]
+    free = next(c for c in range(ncols) if c not in pivots)
+    ker = 1 << free
+    for bit, row in pivots.items():
+        if (row >> free) & 1:
+            ker |= 1 << bit
+    return len(pivots), ker
+
+
 def majority_controls():
     def evaluations(k, d):
         mons = [m for m in range(1 << k) if m.bit_count() <= d]
         return [sum((x & m == m) << i for i, m in enumerate(mons)) for x in range(1 << k)]
     q4 = evaluations(4, 2)
+    hist = {}
     for half in combinations(q4, 8):
-        assert binary_rank(half) < 11
+        rk, ker = binary_rank_and_kernel(half, 11)
+        assert ker != 0 and all((row & ker).bit_count() % 2 == 0 for row in half)
+        hist[rk] = hist.get(rk, 0) + 1
+    assert hist == {7: 30, 8: 12840}
     for k, d, fn in [(4, 2, lambda x: (x & 3).bit_count() % 2 ^ int(x & 12 == 12)),
                      (5, 3, lambda x: int(x.bit_count() >= 3))]:
         for target in (0, 1):
@@ -288,8 +329,8 @@ def majority_controls():
                     if not t & ~pin and t.bit_count() in (3, 4):
                         ans ^= R[s | t]
                 assert ans == 0
-    return (f"Majority | all 12870 balanced four-bit fibers | AI 2 and 3 | "
-            f"{shifts} multiplication and 4096 pin checks")
+    return (f"Majority | all 12870 balanced four-bit fibers (rank 7:30, 8:12840; explicit kernels) | "
+            f"AI 2 and 3 | {shifts} multiplication and 4096 pin checks")
 
 
 def check():
