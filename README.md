@@ -30,7 +30,8 @@ Every formal theorem specifies its own circuit/attack model, inputs, and hypothe
 
 | Document | Purpose |
 | --- | --- |
-| [**PORTFOLIO.md**](PORTFOLIO.md) | **Live Kanban Ledger** — all completed frontier tracks (**23-for-23** consecutive Astra-approved!), 5 active lanes, 7 merged collaborator PRs, 7-for-7 Palomar packaging queue, and ranked Open Fences Backlog |
+| [**PORTFOLIO.md**](PORTFOLIO.md) | **Live Kanban Ledger** — all completed frontier tracks (**23-for-23** consecutive Astra-approved!), 6 active lanes, 7 merged collaborator PRs, 7-for-7 Palomar packaging queue, and ranked Open Fences Backlog |
+| [**GRAND_UNIFICATION_BLUEPRINT.md**](rhofloor/sketches/blueprints/GRAND_UNIFICATION_BLUEPRINT.md) | **3-Army Grand Unification Blueprint & Shopping List** — Tao/PFR-style dependency DAG, falsification-tested Lean 4 `sorry` skeletons (quarantined in `sketches/blueprints/`), and priority queue for Final Bosses (a) Hybrid Walsh–Weil `MC` & (b) Degree-4 / Koszul Rigidity `MM_n` |
 | [**HISTORY.md**](HISTORY.md) | **10-Era Project History & Cross-Era Audit** — chronological record from Day 1 through the latest breakthroughs, Blueprint Bounty scorecard, retroactive upgrade ledger, and 8 verified false leads |
 | [**OPEN_PROBLEMS.md**](OPEN_PROBLEMS.md) | **Open Problems & Contributor Bounties** — concrete, self-contained Lean 4 targets ready for PRs (with exact axiom & verification rules) |
 | [**PROOF.md**](PROOF.md) | Proof boundaries and standalone `Challenge` / `Solution` / `Audit` verification procedure |
