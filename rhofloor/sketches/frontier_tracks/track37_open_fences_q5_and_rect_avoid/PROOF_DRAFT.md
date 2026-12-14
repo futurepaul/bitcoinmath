@@ -33,25 +33,23 @@ The proof splits cleanly into square $\mathrm{GL}_m$ primitives, left/right slic
    - If $B$ is not a scalar multiple of $A^\top$ (or more generally if for some transvection $I + t E_{ij}$, the linear/reciprocal coefficients fail to cancel), varying $t \in K$ yields a non-constant affine or Möbius function whose denominator is never identically zero, hitting every $c \in K$ except possibly one pole value; for $m \ge 3$, the characteristic-free $m \times m$ companion unit
      $$C_0 \;=\; \begin{pmatrix} 0 & 1 & 0 & \cdots & 0 \\ 0 & 0 & 1 & \cdots & 0 \\ \vdots & & & \ddots & \vdots \\ 0 & 0 & 0 & \cdots & 1 \\ 1 & 1 & 0 & \cdots & 0 \end{pmatrix} \in \mathrm{GL}_m(K)$$
      (having $\det C_0 = \pm 1$, $\mathrm{tr}(C_0) = 0$, and $\mathrm{tr}(C_0^{-1}) = -1$ over **every** field $K$, including $\mathrm{char}\,K = 2$!) separates $\mathrm{tr}(C_0)$ from $\mathrm{tr}(C_0^{-1})$ and breaks every remaining scalar-locked residue class.
-3. **Square codim-1 surjectivity (`matmul_mm_codim1_surjective`):** Given one linear constraint $\mathrm{tr}(U X^\top) + \mathrm{tr}(V Y^\top) = c$ on $(X, Y) \in (K^{m \times m})^2$ and target $T \in K^{m \times m}$:
-   - Write $X = G \in \mathrm{GL}_m(K)$ and $Y = (G^{-1} T)^\top = T^\top (G^{-1})^\top$. The constraint becomes $\mathrm{tr}(U G^\top + V G^{-1} T) = c$, i.e., $\mathrm{tr}(A G^{-1} + B G) = c$ with $A = T V$ and $B = U^\top$.
-   - Whenever $(T V, U^\top) \neq (0, 0)$, Step 2 immediately supplies $G \in \mathrm{GL}_m(K)$.
-   - When $U = 0$ and $T V = 0$ (degenerate target $T$), since $V \neq 0$ we have $\mathrm{rank}(T) < m$. Factoring $T = P Q^\top$ with one row of $P$ identically zero leaves the corresponding row of $Q$ completely free in $Y$ to satisfy $\mathrm{tr}(V Y^\top) = c$ whenever that row of $V$ is nonzero (achieved by conjugating $P, Q$ by a suitable invertible matrix).
+3. **Square codim-1 surjectivity (`matmul_mm_codim1_surjective`, `Track37Rect.lean:L701-L715`):** Given one linear constraint $\langle A, X \rangle + \langle B, Y \rangle = c$ (where $\langle M, N \rangle = \mathrm{matDot}(M, N) = \mathrm{tr}(M^\top N)$) on $(X, Y) \in (K^{m \times m})^2$ with $(A, B) \neq (0, 0)$ and target $T \in K^{m \times m}$:
+   - **Case 1 ($A \neq 0$ or $(T B)^\top \neq 0$):** By Step 2 (`trace_inv_add_trace_surjective_glm`), pick $P \in \mathrm{GL}_m(K)$ with $\langle A, P \rangle + \langle (T B)^\top, P^{-1} \rangle = c$, and set $X = P$, $Y = (P^{-1} T)^\top$. Then $X Y^\top = P (P^{-1} T) = T$ and $\langle B, Y \rangle = \langle (T B)^\top, P^{-1} \rangle$, so $\langle A, X \rangle + \langle B, Y \rangle = c$.
+   - **Case 2 ($A = 0$ and $(T B)^\top = 0$):** Then $B \neq 0$. By Step 1 (`glm_hits_codim1`), pick $P \in \mathrm{GL}_m(K)$ with $\langle B, P \rangle = c$, and set $Y = P$, $X = T (P^{-1})^\top$. Then $X Y^\top = T (P^{-1})^\top P^\top = T (P P^{-1})^\top = T$ and $\langle A, X \rangle + \langle B, Y \rangle = 0 + \langle B, P \rangle = c$.
 
 #### Step 2: Left-Split & Right-Split Reduction (`matmul_surjective_from_left_split_m3`)
 Let $D_Y = \{ Y \in K^{m \times b} : (0, Y) \in W \}$ and $D_X = \{ X \in K^{m \times b} : (X, 0) \in W \}$.
 - If $\mathrm{codim}(W) \le d + 1$, delegate directly to `Track20.matmul_surjective_of_codim_le_b_sub_m_add_one`.
 - Suppose $\mathrm{codim}(D_Y) \le d = b - m$ (the case $\mathrm{codim}(D_X) \le d$ follows symmetrically via $(X, Y) \mapsto (Y, X)$ and $T \mapsto T^\top$). Projecting $W$ onto its $X$-coordinate $W_X = \pi_1(W) \le K^{m \times b}$ gives $\mathrm{codim}(W_X) = \mathrm{codim}(W) - \mathrm{codim}(D_Y) \le d + 2$. By `full_row_rank_of_codim_le_b_sub_m_add_2`, any affine subspace $X_0 + W_X \subseteq K^{m \times b}$ of codimension $\le d + 2$ with $m \ge 3$ either yields a full-row-rank $X \in X_0 + W_X$ whose right-inverse $X_R$ and kernel complement $Z \in (\ker X)^\top$ absorb all $\le d$ constraints on the $Y$-fiber $Y_0 + D_Y$, or reduces to at most a codimension-1 constraint on an $m \times m$ square block, closed by Step 1.
 
-#### Step 3: Coupled Case (`codim(D_X) = codim(D_Y) = d + 1`, `matmul_case2_alpha`)
+#### Step 3: Coupled Case (`codim(D_X) ≥ d + 1` and `codim(D_Y) ≥ d + 1`, `matmul_case_rank_ge_d_add_1_U` & `matmul_case2_alpha`)
 When both $\mathrm{codim}(D_X) \ge d + 1$ and $\mathrm{codim}(D_Y) \ge d + 1$ inside a codimension $d + 2$ sheet $W$:
 - Express $W$ as the kernel of $d + 2$ linearly independent functionals $(U_r, V_r) \in (K^{m \times b})^2$ ($r = 0, \dots, d + 1$):
   $$\langle U_r, X \rangle + \langle V_r, Y \rangle = c_r.$$
-- Since $\mathrm{codim}(D_Y) = \mathrm{rank}(V_0, \dots, V_{d+1}) \ge d + 1$ and $\mathrm{codim}(D_X) = \mathrm{rank}(U_0, \dots, U_{d+1}) \ge d + 1$, Gaussian elimination on the $(d + 2)$ constraints puts the last row into either:
-  - **Row-echelon split:** $U_0, \dots, U_d$ linearly independent and $U_{d+1} = 0$ (so the last constraint touches ONLY $Y$ via nonzero $V_{d+1}$), OR
-  - **Full rank on both sides:** $U_0, \dots, U_{d+1}$ linearly independent and $V_0, \dots, V_{d+1}$ linearly independent.
-- Choose a $d$-dimensional subspace $N \le K^b$ avoiding the bad row-space configurations (`exists_avoiding_d_subspace_rank_d_add_1`) and project $K^b = K^m \oplus N$:
-  - Eliminating the $d$ free columns $N$ of $X$ (or $Y$) absorbs $d$ of the $d + 2$ constraints cleanly, leaving a **codimension-2** (or split codimension-1) constraint on the remaining $(m, m)$ block $(X_1, Y_1)$ whose $U$-part and $V$-part are decoupled enough for Schur-complement elimination + `matmul_mm_codim1_surjective` / rank-1 rigidity (`rank_one_rigidity_general`).
+- Evaluate the $U$-block (or symmetrically the $V$-block) on a linearly independent $d$-tuple $n = (n_0, \dots, n_{d-1})$ spanning a $d$-dimensional subspace $N \le K^b$:
+  - **Rank $d + 2$ on $N$ (`matmul_case_rank_ge_d_add_1_U`, Case 1):** Extending $n$ to $P \in \mathrm{GL}_b(K)$ and setting $\tilde{Y} = [0 \mid I_m]$, $\tilde{X} = [X_{\text{free}} \mid T]$ solves all $d + 2$ linear constraints directly using the $d m \ge d + 2$ free coordinates of $X_{\text{free}}$.
+  - **Rank $d + 1$ on $N$ (`matmul_case2_alpha`):** Row-reducing puts the first $d + 1$ constraints in full rank on $N$ and zeroes out the $N$-evaluation of $U'_{d+1}$. Using `exists_avoiding_d_subspace_rank_d_add_1` whenever $U'_{d+1} = 0$ ensures the $(d + 1)$-th constraint induces a **nonzero codimension-1** constraint on the complementary $(m, m)$ square block, solved directly by `matmul_mm_codim1_surjective`, after which the $d m$ free $N$-columns of $X$ absorb the first $d + 1$ constraints.
+  - **Rank $\le d$ on every $N$ for both $U$ and $V$:** Pointwise rank-1 rigidity (`rank_one_rigidity_general`) forces all $U_r$ (and all $V_r$) into common 1-row families $u \otimes w_r^\top$ and $v \otimes z_r^\top$, where the constraints leave full surjectivity onto $K^{m \times m}$.
 - Every subcase produces $w \in W$ with $(z_0 + w)_1 (z_0 + w)_2^\top = T$, completing Theorem 1.1 unconditionally over every field $K$. $\square$
 
 ---
@@ -60,15 +58,15 @@ When both $\mathrm{codim}(D_X) \ge d + 1$ and $\mathrm{codim}(D_Y) \ge d + 1$ in
 
 ### 2.1 Universal $\mathbb{F}_q$ ($q \ge 3$) $Q_5$ Concentration-Subspace $W^* + \ell_4$ Obstruction
 
-Let $K = \mathbb{F}_q$ ($q \ge 3$), $V = K^5 \times K^5$, and $Q_5(x, y) = \sum_{i=0}^4 x_i y_i$. By Track 20's affine-to-linear lift (`hyperbolic_affine_sheet_lifts_to_linear`, valid for all $q \ge 3$), any affine cover of $Q_5^{-1}(0)$ of size $M$ yields a deduplicated family $S$ of $M' \le M$ maximal ($5$-dimensional) totally singular linear subspaces covering $Q_5^{-1}(0)$. Set $c := M - q^4$.
+Let $K = \mathbb{F}_q$ ($q \ge 3$), $V = K^5 \times K^5$, and $Q_5(x, y) = \sum_{i=0}^4 x_i y_i$. By Track 20's affine-to-linear lift (`hyperbolic_affine_sheet_lifts_to_linear`, valid for all $q \ge 3$) and maximal linear extension, any original affine cover $I$ of $Q_5^{-1}(0)$ of size $|I|$ yields a deduplicated family $S$ of $M := |S| \le |I|$ maximal ($5$-dimensional) totally singular linear subspaces covering $Q_5^{-1}(0)$. Thus proving $M \ge M_0 + 1$ for every deduplicated maximal linear cover $S$ immediately yields $|I| \ge M \ge M_0 + 1$ for every original affine cover $I$. Set $c := M - q^4$.
 
-**Theorem 2.1 (`hyperbolic_b5_fq_wstar_obstruction`).** *Suppose $c \ge 2$ and the concentration trigger holds:*
+**Theorem 2.1 (`hyperbolic_b5_fq_wstar_obstruction`, `Track37.lean:L671`).** *Let $S$ be a deduplicated family of 5-dimensional totally singular linear subspaces covering $Q_5^{-1}(0)$ with $M = |S|$, $c = M - q^4 \ge 2$, and suppose the concentration trigger holds:*
 $$2\bigl((c - 1)^2 (q^5 - 1) + (c - 1)(q^4 - 1)\bigr) \;<\; M(M - 2)(q - 1).$$
-*Then:*
-1. *Every nonzero point $p \in Q_5^{-1}(0) \setminus \{0\}$ has multiplicity $m(p) \le c$ (by `Track31.hyperbolic_linear_cover_mult_le`), and the locus $T = \{ p \in Q_5^{-1}(0) \setminus \{0\} : m(p) = c \}$ spans a unique 5-dimensional totally singular subspace $W^*$ with $m(p) = c$ on $W^* \setminus \{0\}$ and $m(p) = 1$ outside $W^*$.*
-2. *Partitioning $S = G' \sqcup L'$ by parity of $\dim(U \cap W^*)$ (odd vs. even) and letting $\ell_4 := |\{ U \in L' : \dim(U \cap W^*) = 4 \}|$ ($0 \le \ell_4 \le \ell' = |L'|$, $g' = |G'|$, $g' + \ell' = M$), the triple $(g', \ell', \ell_4)$ satisfies:*
-   $$(q - 1)\,\ell'(\ell' - 1) \;\le\; (c - 1)\bigl(\ell'(q^2 - 1) + \ell_4 (q^4 - q^2)\bigr), \tag{I1}$$
-   $$(q - 1)\bigl(g'(g' - 1) + \ell'(\ell' - 1)\bigr) + \ell_4(\ell_4 - 1)(q^3 - q) \;\le\; c(c - 1)(q^5 - 1). \tag{I2}$$
+*Then the exported Lean theorem proves the existence of integers $g', \ell', \ell_4 \in \mathbb{N}$ with $g' + \ell' = M$, $\ell_4 \le \ell'$, and:*
+$$(q - 1)\,\ell'(\ell' - 1) \;\le\; (c - 1)\bigl(\ell'(q^2 - 1) + \ell_4 (q^4 - q^2)\bigr), \tag{I1}$$
+$$(q - 1)\bigl(g'(g' - 1) + \ell'(\ell' - 1)\bigr) + \ell_4(\ell_4 - 1)(q^3 - q) \;\le\; c(c - 1)(q^5 - 1). \tag{I2}$$
+
+*(Scope note: the geometric extraction of the 5-dimensional concentration subspace $W^*$ with $m(p) = c$ on $W^* \setminus \{0\}$ and $m(p) = 1$ outside $W^*$ is proved internally in the private helper `fq_q5_extract_wstar`; the public theorem `hyperbolic_b5_fq_wstar_obstruction` exports the numerical incidence inequalities (I1)–(I2) directly.)*
 
 *Proof sketch.*
 - **Extracting $W^*$ (`fq_q5_extract_wstar`):** Every pair of distinct sheets $U_1, U_2 \in S$ in the same hyperbolic family intersects in odd dimension $\ge 1$, contributing $\ge q - 1$ nonzero points, giving $\sum_{p \neq 0} m(p)(m(p) - 1) \ge \frac{1}{2} M(M - 2)(q - 1)$. Since $|Q_5^{-1}(0) \setminus \{0\}| = q^4(q^5 + q - 1) - 1 = (q^4 + 1)(q^5 - 1)$, the exact total excess over nonzero points is
@@ -116,13 +114,17 @@ Over $\mathbb{F}_2$, affine-to-linear lifting fails, so every sheet $z_\alpha + 
      $$S_H^2 - n S_H \;\le\; s n h (h - 1).$$
    - **Linear Corrádi:** Since $2(d - 1) \le d(d - 1)$ for every integer $d \ge 0$, summing over $\alpha \in I$ gives
      $$2(S_H - n) \;\le\; s h (h - 1).$$
-4. **Super-Constant All-Affine Bound (`ip_f2_odd_affine_cover_cube_lb`):**
+4. **Super-Constant All-Affine Bound (`ip_f2_odd_affine_cover_cube_lb`, `Track37.lean:L2179-L2278`):**
    Let $t = 2^k$ ($K_2 = t^2$) and suppose $10 s^3 \le t^2$ (with $s \ge 3$ from Track 31).
-   - From $4\,\mathrm{ep}(m) \ge m(m - 2)$ and $2\,\mathrm{ep}(m) \le s(2s - 1) t^2$, every point has $m(p) \le 2 s t$.
-   - Splitting $F_0$ into high-multiplicity points $H = \{ p \in F_0 : m(p) > B \}$ (with threshold $B$ chosen proportionally to $t / s$) and low-multiplicity points $L = F_0 \setminus H$:
-     - On $L$, convexity gives $\phi(m) \le \frac{3}{2} B (m - 1)$ (more precisely $2 \phi(m) \le (3B + 1)(m - 1)$), so $\sum_{p \in L} \phi(m(p))$ is linearly controlled by $(2s - 1) t^2$.
-     - On $H$, Quadratic Corrádi caps $S_H$ as a function of $|H|$ and $s$, forcing $|H| \cdot B < S_H$ to bound $S_H \le O(s t^2 / B)$, whence $\sum_{p \in H} \phi(m(p)) \le \frac{3}{2} (2 s t) S_H$.
-   - Combining both sums against the lower bound $2 n (n - 1) \ge 2 t^4$ produces a polynomial contradiction in $(s, t)$ whenever $10 s^3 \le t^2$ (`f2_cube_lb_poly_contra`), proving unconditionally for all $k \ge 2$:
+   - From $4\,\mathrm{ep}(m) \ge m(m - 2)$ and $2\,\mathrm{ep}(m) \le s(2s - 1) t^2$, every point satisfies $m(p) \le 2 s t$.
+   - Split $F_0 = H \sqcup L$ at the exact threshold **`B := ⌊√(2 s n)⌋`** (`B² ≤ 2 s n ≤ (B + 1)²`), where $H = \{ p \in F_0 : m(p) \ge B + 1 \}$ and $L = \{ p \in F_0 : m(p) \le B \}$:
+     - **Heavy points $H$ (`corradi_heavy_sum_le`):** Since $(B + 1)|H| \le S_H$ and $2 s n \le (B + 1)^2$, Quadratic Corrádi $S_H^2 - n S_H \le s n |H|(|H| - 1) \le \frac{1}{2} S_H^2$ yields **`S_H = ∑_{p ∈ H} m(p) ≤ 2 n`**. Since $2 \phi(m) \le 3 m^2 \le 6 s t \cdot m$, summing over $H$ gives
+       $$\sum_{p \in H} 2 \phi(m(p)) \;\le\; 6 s t \cdot S_H \;\le\; 12 s t n.$$
+     - **Light points $L$:** For every integer $1 \le m \le B$, we have the sharp bound **`2 φ(m) = 3 m² - 2 m - (m mod 2) ≤ (3 B + 2)(m - 1)`** (trivial at $m = 1$, and for $2 \le m \le B$, $(3B + 2)(m - 1) - (3m^2 - 2m) = 3(B - m)(m - 1) + (m - 2) \ge 0$, tight at $m = B = 2$ where $8 = 8$). Summing over $L$ gives
+       $$\sum_{p \in L} 2 \phi(m(p)) \;\le\; (3 B + 2) \sum_{p \in F_0} (m(p) - 1) \;=\; (3 B + 2)(2 s - 1) K_2.$$
+   - Combining both parts against $4 n (n - 1) \le \sum_{p \in F_0} 2 \phi(m(p))$ yields
+     $$4 n (n - 1) \;\le\; 12 s t n + (3 B + 2)(2 s - 1) K_2,$$
+     which contradicts $B^2 \le 2 s n$ and $10 s^3 \le t^2$ (`f2_cube_lb_arith_contra` / `f2_cube_lb_poly_contra`), proving unconditionally for all $k \ge 2$:
      $$2^{2k} \;<\; 10\bigl(|I| - 2^{2k}\bigr)^3.$$
 
 ### 2.3 Pure-$\mathbb{Z}$ Discrete Karamata–Corrádi Upgrades at $b = 7$ and $b = 9$
@@ -147,15 +149,15 @@ $$\sum_{i=0}^{N-1} \phi(x_i) \;\le\; \sum_{j=0}^{L-1} \phi(u_j).$$
 
 ### 2.4 $Q_5$ Hypothetical 19-Sheet Multiplicity Window & $Q_3$ Non-Linear 6-Sheet `[WALL]`
 
-- **`ip_f2_b5_affine19_mult_window`:**
-  1. If any point $p \in Q_5^{-1}(0)$ lay in all $19$ affine sheets, shifting by the automorphism $\Phi$ with $Q_5(p + \Phi(w)) = Q_5(w)$ maps all $19$ sheets to linear subspaces covering $Q_5^{-1}(0)$, contradicting `Track31.ip_f2_b5_linear_cover_exact_20`. Hence $\max_p m(p) \le 18$.
-  2. If every point in a dim-5 19-sheet cover satisfied $m(p) \le 5$, then $\phi(m) \le 8(m - 1)$ for all $m \in \{1, 2, 3, 4, 5\}$ implies $684 = 2 \cdot 19 \cdot 18 \le \sum \phi(m(p)) \le 8 \cdot 80 = 640$, contradiction. Hence $\max_p m(p) \ge 6$.
-- **`q3_f2_nonlinear_cover_6_wall` (`[WALL]`):**
-  In $V = \mathbb{F}_2^3 \times \mathbb{F}_2^3$, we exhibit 6 explicit maximal 3-dim affine sheets $z_i + W_i \subseteq Q_3^{-1}(0)$ (with $W_i = \ker(\text{polar against } B_{i,0}, B_{i,1}, B_{i,2})$) verified inside the Lean kernel via `decide`:
-  - All 6 sheets have $|W_i| = 8$ ($\dim W_i = 3$) and lie inside $Q_3^{-1}(0)$;
-  - All $36/36$ points of $Q_3^{-1}(0)$ are covered with multiplicity histogram $\{1: 30,\, 3: 6\}$;
-  - Every point has $m(p) \le 3 < 6$, yet $\sum_{p \in Q_3^{-1}(0)} \phi(m(p)) = 6 \cdot \phi(3) = 6 \cdot 10 = 60 = 2 \cdot 6 \cdot 5$ is **100% tight**!
-  This proves that $\phi$-tightness alone cannot force a single common point for affine covers over $\mathbb{F}_2$.
+- **`ip_f2_b5_affine19_mult_window` (`Track37.lean:L2960`):**
+  1. **Unconditional upper ceiling (`≤ 18`, before extension):** If any point $p \in Q_5^{-1}(0)$ lay in all $19$ affine sheets, shifting by the automorphism $\Phi$ with $Q_5(p + \Phi(w)) = Q_5(w)$ maps all $19$ sheets to linear subspaces covering $Q_5^{-1}(0)$, contradicting `Track31.ip_f2_b5_linear_cover_exact_20`. Hence $\max_p m(p) \le 18$.
+  2. **Lower ceiling for dimension-5 covers (`≥ 6`, requiring $\forall \alpha \in I,\, \dim W_\alpha = 5$):** Assuming every sheet has dimension $5$ (which any affine cover can be extended to via `hyperbolic_f2_affine_sheet_extends_to_dim_b`), if every point satisfied $m(p) \le 5$, then $\phi(m) \le 8(m - 1)$ for all $m \in \{1, 2, 3, 4, 5\}$ implies $684 = 2 \cdot 19 \cdot 18 \le \sum \phi(m(p)) \le 8 \cdot 80 = 640$, contradiction. Hence $\max_p m(p) \ge 6$.
+- **`q3_f2_nonlinear_cover_6_wall` (`[WALL]`, `Track37.lean:L3091`):**
+  In $V = \mathbb{F}_2^3 \times \mathbb{F}_2^3$, we exhibit 6 explicit maximal 3-dim affine sheets $z_i + W_i \subseteq Q_3^{-1}(0)$ (with $W_i = \ker(\text{polar against } B_{i,0}, B_{i,1}, B_{i,2})$). The exported Lean theorem verifies via kernel `decide` that:
+  - all 6 sheets have $\dim W_i = 3$ and lie inside $Q_3^{-1}(0)$;
+  - all points of $Q_3^{-1}(0)$ are covered; and
+  - every point of $Q_3^{-1}(0)$ has multiplicity $m(p) \le 3 < 6$ (no common point).
+  Independent exhaustive enumeration on the exact same 6 sheets in `verify_track37.py` further confirms the exact multiplicity histogram $\{1: 30,\, 3: 6\}$ and tight $\phi$-weight $\sum_{p \in Q_3^{-1}(0)} \phi(m(p)) = 6 \cdot \phi(3) = 60 = 2 \cdot 6 \cdot 5$ (not exported as separate Lean conjuncts). This proves that $\phi$-tightness alone cannot force a single common point for affine covers over $\mathbb{F}_2$.
 
 ---
 
@@ -167,6 +169,7 @@ $$\sum_{i=0}^{N-1} \phi(x_i) \;\le\; \sum_{j=0}^{L-1} \phi(u_j).$$
    - By base-change codimension invariance (`Track31.sheet_eq_affine_and_codim_invariance`) and Boolean-cube covering (`Track31.refutation_inputClauses_cover_bool`), every `GhostRefutation` contains **$\ge 2^{b - m + 3}$** input-clause line indices (from avoiding codimension alone).
    - Every $\mathbb{F}_4$-domain cover by clauses avoiding clause-dependent targets $T_\alpha$ has cardinality **$\ge 4^{b - m + 3}$** via `matmul_rect_sheet_cover_lb_m3`.
 3. **Specializations (`res_xor_f4_matmul_m3_exact_threshold`, `res_xor_f4_matmul_35_exact_lb`, `res_xor_f4_matmul_45_upgraded_lb`):**
-   - $m = 3, b \ge 4$: exact avoiding codimension $= b$, width $\ge b$ (for nonempty $\mathbb{F}_4$-sheet), $\ge 2^b$ Boolean input-line indices, $\ge 4^b$ $\mathbb{F}_4$-domain cover.
-   - $(3, 5)$: exact **`5 / 32 / 1024`** (was `4 / 16 / 256`).
-   - $(4, 5)$: upgraded **`4 / 16 / 256`** (was `3 / 8 / 64`).
+   - $m = 3, b \ge 4$: exact avoiding codimension $= b$ paired with lower bounds on width $\ge b$ (for nonempty $\mathbb{F}_4$-sheet), $\ge 2^b$ Boolean input-line indices, and $\ge 4^b$ $\mathbb{F}_4$-domain avoiding covers.
+   - $(3, 5)$: lower bounds **`5 / 32 / 1024`** (was `4 / 16 / 256`, derived from exact $\mathrm{minAvoidCodim}(3, 5, \mathbb{F}_4) = 5$).
+   - $(4, 5)$: upgraded lower bounds **`4 / 16 / 256`** (was `3 / 8 / 64`).
+   *(Lower bounds only; matching upper-bound sheet covers or $\mathrm{Res}(\oplus)$ refutations are not claimed in Track 37.)*
