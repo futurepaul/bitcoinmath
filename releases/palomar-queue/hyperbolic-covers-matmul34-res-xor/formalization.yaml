@@ -1,0 +1,561 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "hyperbolic-covers-matmul34-res-xor"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization establishing field-universal exact
+    minAvoidCodim(3, 4, K) = 4 for rectangular matrix multiplication (X, Y) |-> X * Y^T over
+    every field K, exact linear hyperbolic zero-fiber cover cover_linear(Q_5^-1(0), F_2) = 20,
+    unconditional all-affine odd-b F_2 lower bound >= 2^(2k) + 3 narrowing Q_5 to [19, 20] and
+    the full 10-bit cube to [50, 51], universal F_q odd-b quadratic cover bounds upgrading Q_5
+    over F_3 to >= 88 and over F_4 to >= 267, and zero-shard non-vacuous first-capture F_4-sound
+    Res(xor) / Sem-Lin seam conservation bounds (>= 20 * 17^(t - 1) on Q_3^t, >= 267 * 257^(t - 1)
+    on Q_5^t, and unconditional rectangular X * Y^T bounds including (3, 4) width >= 4 for
+    nonempty-sheet input clauses, >= 16 Boolean input line indices, and >= 256 F_4-domain sheets),
+    certified by kernel satisfiable non-vacuity witnesses and sealed by both the unconfined 1-step
+    rim wall and the kernel-verified 33 < 36 strict submultiplicativity wall on Q_3^-1(0)^2.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.LO"
+    - "math.CO"
+    - "math.RA"
+  msc2020:
+    - "03F20"
+    - "51E20"
+    - "05B25"
+    - "15A63"
+    - "68Q17"
+
+sources:
+  - title: "Hyperbolic Zero-Fiber Covers, Exact minAvoidCodim(3, 4, K) = 4, and First-Capture F_4-Sound Res(xor) Seam Conservation"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and theorem concordance in PROOF.md, proved 100% from
+      scratch in Lean 4.36.0 over pure Mathlib4.
+  - title: "Minimal Covers of the Klein Quadric"
+    authors:
+      - "Jörg Eisfeld"
+      - "Leo Storme"
+      - "Péter Sziklai"
+    id: "https://doi.org/10.1006/jcta.2000.3157"
+    type: "paper"
+    relationship: "reproves"
+    location: "J. Combin. Theory Ser. A 95(1) (July 2001), pp. 145-157, Theorem 2.3 and Corollary 2.4 (UGent record: https://biblio.ugent.be/publication/169241)"
+    note: >-
+      Exact minimum 2-cover size q^2 + q of the Klein quadric Q^+(5, q); independently proved from
+      scratch for affine covers over every finite field F_q in
+      HyperbolicResXor/Track20Hyperbolic.lean (hyperbolic_b3_exact_cover_general) and instantiated
+      at q = 4 (exact = 20) in f4_hyperbolic_b3_exact_cover_20 and res_xor_f4_q3_seam_cover_ge_20.
+  - title: "Resolution over linear equations modulo two"
+    authors:
+      - "Dmitry Itsykson"
+      - "Dmitry Sokolov"
+    id: "https://doi.org/10.1016/j.apal.2019.102722"
+    type: "paper"
+    relationship: "adapts"
+    location: "Annals of Pure and Applied Logic 171(1) (2020), 102722, Section 6"
+    note: >-
+      Foundational Res(xor) proof system and semantic weakening calculus; our GhostRefStep calculus
+      formalizes the 5-rule fragment, semantic weakening (semWeak, shown never to leak over any
+      extension K / F_2 via sheet_mono_of_bool_sheet_mono), and binary semantic-linear inference
+      (sem2), proving universal K-sound first-capture seam conservation in seam_conservation_cover.
+  - title: "A characterization of flat spaces in a finite geometry and the uniqueness of the Hamming and the MacDonald codes"
+    authors:
+      - "R. C. Bose"
+      - "R. C. Burton"
+    id: "https://doi.org/10.1016/S0021-9800(66)80007-8"
+    type: "paper"
+    relationship: "background"
+    location: "J. Combin. Theory 1(1) (March 1966), pp. 96-104"
+    note: >-
+      Classical one-family projective flat-space cover theorem providing finite-geometry context
+      for covers of hyperbolic quadrics Q^+(2b - 1, q).
+
+related_formalizations:
+  - id: "bitcoinmath:rhofloor/RhoFloor/Frontier/Track31.lean"
+    relationship: "adapts"
+    note: >-
+      Standalone pure-Mathlib4 export of rhofloor/RhoFloor/Frontier/Track31.lean (5,931 lines)
+      together with its embedded pure-Mathlib4 Track 20 / Track 17 prerequisites into seven
+      cohesive modules under HyperbolicResXor/ (Defs, Track20Rect, Track20Hyperbolic,
+      Track20OddCovers, F4ResXorSeam, OddHyperbolicCovers, Matmul34Exact, each < 2,500 lines),
+      with independent Challenge, Solution, and Audit targets and zero RhoFloor imports.
+
+status:
+  scope: >-
+    All 34 headline theorems in Solution.lean (together with 5 F4 field-law theorems under
+    HyperbolicResXor.F4 and 14 supporting / embedded Track 20 / Track 17 theorems under
+    HyperbolicResXor.Proofs) are proved unconditionally in Lean 4.36.0 over pure Mathlib4 v4.36.0
+    with zero sorry, zero custom axioms, zero native_decide, and zero maxHeartbeats overrides in
+    Solution.lean, HyperbolicResXor.lean, and HyperbolicResXor/; Challenge.lean carries only the
+    34 intentional headline theorem sorry stubs verified against Solution.lean by Audit.lean, with
+    zero sorry in definitions and zero witness leaks. Exact mathematical qualifications:
+    (1) Nonempty-sheet width qualification: width lower bounds (>= b - m + 2 in
+    res_xor_f4_rect_matmul_unconditional_width_and_count and >= 4 in
+    res_xor_f4_matmul_34_upgraded_lb) apply to input clauses with nonempty falsifier sheet
+    (sheet F4 C).Nonempty; the singleton tautology [0 = 0] has empty falsifier sheet, is F4-sound,
+    and has width 1.
+    (2) Input-clause line-index counts vs. distinct clauses and Track 14 comparison: the >= 2^(b - m + 2)
+    and >= 16 Boolean refutation lower bounds count input-clause line indices in pf.lines (not
+    deduplicated distinct clauses) and follow purely from rectangular avoiding codimension;
+    because rectMatmulUnsatPoly depends only on the zeroth rows (X * Y^T)_{0,0}, F4-soundness
+    makes every Boolean input sheet monochromatic for the 2b-bit inner product, where the
+    monochromatic cube-cover bound gives the stronger >= 3 * 2^(b - 1) (e.g. 24 at (3, 4)).
+    (3) Clause-dependent avoided targets and non-attainability of equality = 4^b: F4-domain
+    clause-cover bounds (>= 4^(b - m + 2), >= 4^b at m = 2, and >= 256 at (3, 4)) allow each
+    clause C_alpha to avoid its own target matrix T_alpha; at m = 2, equality = 4^b is
+    unattainable for F2-defined linear clauses covering (F4^(2 x b))^2 because 4^b disjoint
+    codim-b F2-defined sheets would require 4^b * 2^(3b) = 2^(5b) > 2^(4b) Boolean points.
+    (4) First-capture seam confinement, non-vacuity, and unconfined wall: the >= 20,
+    >= 20 * 17^(t - 1), and >= 267 * 257^(t - 1) seam bounds restrict fiber confinement to
+    first-capture variety seam steps (IsFirstCaptureSeamStep, excluding later steps such as []
+    once all variety points are captured); simultaneous satisfiability of all hypotheses is
+    kernel-certified for every t >= 1, b >= 1 by exists_satisfiable_confined_tblock_seam_refutation
+    and specialized to n = 13 by exists_satisfiable_confined_q3_seam_refutation; omitting
+    first-capture confinement permits a 3-line / 1-first-capture-step F4-sound refutation
+    violating hconf (res_xor_f4_q3_unconfined_wall).
+    (5) Submultiplicativity wall and open rims: naive exact multiplicativity on Q_3^-1(0)^2 over
+    F2 is refuted by the kernel-verified 33-sheet product cover pg32SqCover33 (33 < 36 = 6^2,
+    hyperbolic_b3_prod_submultiplicative_wall_f2). Remaining open rims: whether a genuinely
+    non-linear affine 19-sheet cover of Q_5^-1(0) over F2 exists (brackets [19, 20] and full-cube
+    [50, 51]), closing [88, 91] (F3) and [267, 274] (F4) at b = 5, and exact minAvoidCodim(m, b, K)
+    for higher rectangular pairs such as (3, 5), (4, 5), and (6, 7).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "HyperbolicResXor.sheet_mono_of_bool_sheet_mono"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.leak_res_eq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.leak_lin_eq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.leak_sem2_eq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.seam_conservation_cover"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.refutation_inputClauses_cover_bool"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.sheet_eq_affine_and_codim_invariance"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.f4_hyperbolic_b3_exact_cover_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_q3_seam_cover_ge_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_q3_unconfined_wall"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.exists_satisfiable_confined_tblock_seam_refutation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.exists_satisfiable_confined_q3_seam_refutation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_rect_matmul_unconditional_width_and_count"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_rect_matmul_f4_cover_ge_four_pow"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.f4_matmul_m2_exact_threshold"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.affine_sheet_in_prod_decouples"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_prod_cover_lb_general"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_tblock_q3_seam_cover_ge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_b3_prod_submultiplicative_wall_f2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_max_ts_inter_parity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_odd_fq_linear_cover_ineq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_odd_fq_affine_cover_ineq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_b5_f3_cover_ge_88"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_b5_f4_cover_ge_267"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_tblock_q5_seam_cover_ge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.ip_f2_b5_linear_cover_exact_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.hyperbolic_no_dim_b_sheet_in_nonzero_fiber"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.ip_f2_odd_affine_cover_ge_2pow2k_add_3"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.ip_f2_b5_affine_cover_bracket_19_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.ip_f2_b5_full_cube_cover_bracket_50_51"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.matmul_34_surjective_of_codim_le_3"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.matmul_34_exact_min_avoid_codim"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.matmul_34_sheet_cover_lb"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "HyperbolicResXor.res_xor_f4_matmul_34_upgraded_lb"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, comparator.json (Nanoda-ready), and verify_track31.py."
+      prompting_notes: >-
+        Mathematical proof design, zero-shard F_4 Res(xor) seam conservation and non-vacuity
+        witness construction, 33-sheet submultiplicativity wall, alternating-rank parity law,
+        Fano-plane elimination of N = 19 linear covers of Q_5^-1(0), shift-isometry and phiWeight
+        convex-slope all-affine F_2 >= 2^(2k) + 3 bound, field-universal GL_3 trace-inverse
+        surjectivity and minAvoidCodim(3, 4, K) = 4 classification, Lean 4 formalization, and
+        standalone Palomar packaging directed by Paul Miller with AI assistance. Verified strictly
+        against the Lean 4.36.0 kernel (`lake build Challenge`,
+        `lake build --wfail HyperbolicResXor Solution Audit`, and
+        `lake env lean -DwarningAsError=true Audit.lean`) with zero sorry in Solution.lean,
+        HyperbolicResXor.lean, and HyperbolicResXor/, zero custom axioms, zero native_decide, zero
+        maxHeartbeats overrides, and independent Python verification
+        (`python3 -W error -B verify_track31.py`).
+
+fidelity:
+  divergences: >-
+    Faithful direct modularization of rhofloor/RhoFloor/Frontier/Track31.lean (5,931 lines)
+    together with its pure-Mathlib4 Track 20 / Track 17 prerequisites into seven standalone
+    modules under HyperbolicResXor/ (Defs, Track20Rect, Track20Hyperbolic, Track20OddCovers,
+    F4ResXorSeam, OddHyperbolicCovers, Matmul34Exact, each < 2,500 lines), exposing all 34
+    substantive headline theorems through Solution.lean against the standalone pure-Mathlib4
+    Challenge.lean interface, while keeping the 5 F4 field-law theorems under HyperbolicResXor.F4
+    and 14 supporting / embedded foundational theorems public under HyperbolicResXor.Proofs. In
+    Challenge.lean and Solution.lean, res_xor_f4_q3_unconfined_wall states Clauses and pf
+    existentially (fixing only the canonical 7-variable polynomial system F and coordinate
+    projection pi) and hyperbolic_b3_prod_submultiplicative_wall_f2 states the 33-sheet cover
+    existentially without leaking pg32SqCover33 or explicit clause/refutation witnesses in
+    Challenge.lean; the concrete witness theorems remain in HyperbolicResXor/F4ResXorSeam.lean.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge`,
+    `lake build --wfail HyperbolicResXor Solution Audit`, and
+    `lake env lean -DwarningAsError=true Audit.lean`). Audit.lean verifies exact kernel Expr
+    equality of all 40 shared Challenge definitions (37 definition_names matching comparator.json
+    1-to-1 + 3 Prop projections/instances, including all inductive constructors) and all 34
+    headline theorem signatures (matching comparator.json 1-to-1) between Challenge and Solution,
+    and verifies that every audited Solution foundation lies strictly in
+    {propext, Classical.choice, Quot.sound}. External human peer review has not yet been conducted.
+
+alignment:
+  namespace: "HyperbolicResXor"
+  statements:
+    - source: "PROOF.md Section 1 (Scalar-extension sheet monotonicity)"
+      lean: "HyperbolicResXor.sheet_mono_of_bool_sheet_mono"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Exact K-leakage for resolution steps)"
+      lean: "HyperbolicResXor.leak_res_eq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Exact K-leakage for linear-combination steps)"
+      lean: "HyperbolicResXor.leak_lin_eq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Exact K-leakage for binary Sem-Lin steps)"
+      lean: "HyperbolicResXor.leak_sem2_eq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Universal K-sound Res(xor) first-capture seam conservation law)"
+      lean: "HyperbolicResXor.seam_conservation_cover"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Input-clause cover of the Boolean cube)"
+      lean: "HyperbolicResXor.refutation_inputClauses_cover_bool"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Affine sheet representation and base-change codimension invariance)"
+      lean: "HyperbolicResXor.sheet_eq_affine_and_codim_invariance"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Exact b = 3 hyperbolic F4 cover = 20)"
+      lean: "HyperbolicResXor.f4_hyperbolic_b3_exact_cover_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (First-capture fiber-confined Q_3 F4-sound Res(xor) seam bound >= 20)"
+      lean: "HyperbolicResXor.res_xor_f4_q3_seam_cover_ge_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Unconfined 1-step rim-sealing wall on 7-variable Q_3 system)"
+      lean: "HyperbolicResXor.res_xor_f4_q3_unconfined_wall"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Kernel-certified non-vacuity witness for all t >= 1, b >= 1)"
+      lean: "HyperbolicResXor.exists_satisfiable_confined_tblock_seam_refutation"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Direct n = 13 non-vacuity corollary for Q_3 >= 20 seam bound)"
+      lean: "HyperbolicResXor.exists_satisfiable_confined_q3_seam_refutation"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Unconditional rectangular X * Y^T width >= b - m + 2 and >= 2^(b - m + 2) input line indices)"
+      lean: "HyperbolicResXor.res_xor_f4_rect_matmul_unconditional_width_and_count"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Exponential F4-domain clause-cover lower bound >= 4^(b - m + 2))"
+      lean: "HyperbolicResXor.res_xor_f4_rect_matmul_f4_cover_ge_four_pow"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (m = 2 F4 specialization >= 4^b paired with exact minAvoidCodim(2, b, F4) = b)"
+      lean: "HyperbolicResXor.f4_matmul_m2_exact_threshold"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Coupled-product affine sheet decoupling over every field K)"
+      lean: "HyperbolicResXor.affine_sheet_in_prod_decouples"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Exponential t-block hyperbolic cover lower bound L * (q^(b - 1) + 1)^(t - 1))"
+      lean: "HyperbolicResXor.hyperbolic_prod_cover_lb_general"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Exponential t-block Q_3 F4-sound Res(xor) seam bound >= 20 * 17^(t - 1))"
+      lean: "HyperbolicResXor.res_xor_f4_tblock_q3_seam_cover_ge"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Strict submultiplicativity wall 33 < 36 on Q_3^-1(0)^2 over F2)"
+      lean: "HyperbolicResXor.hyperbolic_b3_prod_submultiplicative_wall_f2"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Arbitrary-field hyperbolic two-family maximal totally singular intersection parity)"
+      lean: "HyperbolicResXor.hyperbolic_max_ts_inter_parity"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Universal F_q odd-b quadratic linear-cover inequality)"
+      lean: "HyperbolicResXor.hyperbolic_odd_fq_linear_cover_ineq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Universal F_q all-affine odd-b quadratic cover inequality, q >= 3)"
+      lean: "HyperbolicResXor.hyperbolic_odd_fq_affine_cover_ineq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Upgraded F_3 Q_5^-1(0) all-affine cover lower bound >= 88)"
+      lean: "HyperbolicResXor.hyperbolic_b5_f3_cover_ge_88"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Upgraded F_4 Q_5^-1(0) all-affine cover lower bound >= 267)"
+      lean: "HyperbolicResXor.hyperbolic_b5_f4_cover_ge_267"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Exponential t-block Q_5 F4-sound Res(xor) seam bound >= 267 * 257^(t - 1))"
+      lean: "HyperbolicResXor.res_xor_f4_tblock_q5_seam_cover_ge"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Exact linear cover classification cover_linear(Q_5^-1(0), F2) = 20)"
+      lean: "HyperbolicResXor.ip_f2_b5_linear_cover_exact_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Sharp nonzero-fiber dimension bound finrank W < b over every field K)"
+      lean: "HyperbolicResXor.hyperbolic_no_dim_b_sheet_in_nonzero_fiber"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Unconditional all-affine F2 odd-b lower bound >= 2^(2k) + 3 for all k >= 2)"
+      lean: "HyperbolicResXor.ip_f2_odd_affine_cover_ge_2pow2k_add_3"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Tightened all-affine Q_5^-1(0) bracket [19, 20] over F2)"
+      lean: "HyperbolicResXor.ip_f2_b5_affine_cover_bracket_19_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Tightened full 10-bit cube monochromatic cover bracket [50, 51] for Q_5 over F2)"
+      lean: "HyperbolicResXor.ip_f2_b5_full_cube_cover_bracket_50_51"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Field-universal codimension-3 surjectivity for (3, 4) X * Y^T)"
+      lean: "HyperbolicResXor.matmul_34_surjective_of_codim_le_3"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Exact field-universal classification minAvoidCodim(3, 4, K) = 4)"
+      lean: "HyperbolicResXor.matmul_34_exact_min_avoid_codim"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Upgraded finite-field (3, 4) avoiding sheet-cover lower bound >= |K|^4)"
+      lean: "HyperbolicResXor.matmul_34_sheet_cover_lb"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Upgraded (3, 4) F4-sound Res(xor) lower bounds: width >= 4, >= 16 input line indices, >= 256 F4 sheets)"
+      lean: "HyperbolicResXor.res_xor_f4_matmul_34_upgraded_lb"
+      module: "Solution"
+      status: "proved"
+    - source: "Supporting F4 Foundation (Fintype.card F4 = 4)"
+      lean: "HyperbolicResXor.F4.card_eq_four"
+      module: "HyperbolicResXor.F4ResXorSeam"
+      status: "proved"
+    - source: "Supporting F4 Foundation (omega^2 + omega + 1 = 0)"
+      lean: "HyperbolicResXor.F4.omega_sq_add_omega_add_one"
+      module: "HyperbolicResXor.F4ResXorSeam"
+      status: "proved"
+    - source: "Supporting F4 Foundation (omega1^2 + omega1 + 1 = 0)"
+      lean: "HyperbolicResXor.F4.omega1_sq_add_omega1_add_one"
+      module: "HyperbolicResXor.F4ResXorSeam"
+      status: "proved"
+    - source: "Supporting Encoding Lemma (rectMatmulUnsatPoly Boolean unsatisfiability)"
+      lean: "HyperbolicResXor.Proofs.rectMatmulUnsatPoly_bool_unsat"
+      module: "HyperbolicResXor.F4ResXorSeam"
+      status: "proved"
+    - source: "Supporting Encoding Lemma (rectMatmulUnsatPoly F4 matrix-fiber containment)"
+      lean: "HyperbolicResXor.Proofs.rectMatmulUnsatPoly_f4_contains_fiber"
+      module: "HyperbolicResXor.F4ResXorSeam"
+      status: "proved"
+    - source: "Embedded Foundation (Rectangular X * Y^T codimension b - m + 1 surjectivity over every field K)"
+      lean: "HyperbolicResXor.Proofs.matmul_surjective_of_codim_le_b_sub_m_add_one"
+      module: "HyperbolicResXor.Track20Rect"
+      status: "proved"
+    - source: "Embedded Foundation (Rectangular X * Y^T avoiding sheet-cover lower bound >= |K|^(b - m + 2))"
+      lean: "HyperbolicResXor.Proofs.matmul_rect_sheet_cover_lb"
+      module: "HyperbolicResXor.Track20Rect"
+      status: "proved"
+    - source: "Embedded Foundation (Zero-row avoiding witness of codimension b)"
+      lean: "HyperbolicResXor.Proofs.matmul_rect_zero_row_avoiding_witness"
+      module: "HyperbolicResXor.Track20Rect"
+      status: "proved"
+    - source: "Embedded Foundation (Exact m = 2 rectangular avoiding codimension minAvoidCodim(2, b, K) = b)"
+      lean: "HyperbolicResXor.Proofs.matmul_m2_rect_exact_min_avoid_codim"
+      module: "HyperbolicResXor.Track20Rect"
+      status: "proved"
+    - source: "Embedded Foundation (Nonempty pairwise intersection of b-dimensional zero-fiber hyperbolic sheets)"
+      lean: "HyperbolicResXor.Proofs.hyperbolic_dim_b_sheets_nonempty_inter_general"
+      module: "HyperbolicResXor.Track20Hyperbolic"
+      status: "proved"
+    - source: "Embedded Foundation (Exact hyperbolic zero-fiber cardinality |Q_b^-1(0)| = q^(b - 1)(q^b + q - 1))"
+      lean: "HyperbolicResXor.Proofs.hyperbolic_fiber0_card_general"
+      module: "HyperbolicResXor.Track20Hyperbolic"
+      status: "proved"
+    - source: "Embedded Foundation (Affine-to-linear hyperbolic sheet lifting for |K| >= 3)"
+      lean: "HyperbolicResXor.Proofs.hyperbolic_affine_sheet_lifts_to_linear"
+      module: "HyperbolicResXor.Track20Hyperbolic"
+      status: "proved"
+    - source: "Embedded Foundation (Exact Q_3^-1(0) cover = q^2 + q over every finite field F_q)"
+      lean: "HyperbolicResXor.Proofs.hyperbolic_b3_exact_cover_general"
+      module: "HyperbolicResXor.Track20Hyperbolic"
+      status: "proved"
+    - source: "Embedded Foundation (Universal F_q odd-b upper bound at b = 5: 91 over F_3, 274 over F_4)"
+      lean: "HyperbolicResXor.Proofs.hyperbolic_b5_fiber0_cover_ub_fq"
+      module: "HyperbolicResXor.Track20OddCovers"
+      status: "proved"
+    - source: "Embedded Foundation (Explicit 20-sheet linear 5-subspace cover of Q_5^-1(0) over F_2)"
+      lean: "HyperbolicResXor.Proofs.ip_f2_b5_cover_le_20"
+      module: "HyperbolicResXor.Track20OddCovers"
+      status: "proved"
+    - source: "Embedded Foundation (Explicit 51-sheet monochromatic cover of Q_5 on the full 10-bit cube over F_2)"
+      lean: "HyperbolicResXor.Proofs.ip_f2_b5_full_cube_cover_le_51"
+      module: "HyperbolicResXor.Track20OddCovers"
+      status: "proved"
