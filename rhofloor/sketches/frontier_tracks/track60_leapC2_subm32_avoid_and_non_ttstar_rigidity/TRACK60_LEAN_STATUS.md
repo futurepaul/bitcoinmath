@@ -6,12 +6,12 @@ Stage 2 on `track60/neon-leapC2-subm32-avoid-and-non-ttstar-rigidity` uses Lean 
 
 | Module | Lines | Public theorems | Public definitions and abbreviations | Private declarations | SHA-256 |
 |---|---:|---:|---:|---:|---|
-| Track60Depth2DyadicAndSubspaceWalls | 851 | 16 | 14 | 31 | `220ea30385a0eaa29fa9a693a5d154754c4461c0e529a22f05ba2bf8cff9c031` |
-| Track60NC03LinearAndTraceAvoid | 998 | 13 | 24 | 33 | `4c5526b8df18a5ebc5581988c50024cd30751c35385477dd2a012fa8a7c9d1b2` |
+| Track60Depth2DyadicAndSubspaceWalls | 851 | 16 | 14 | 31 | `32da244939d74854b72b84b52a33cec7dbfb2bf54423b8963afb0299d269204a` |
+| Track60NC03LinearAndTraceAvoid | 1076 | 14 | 26 | 34 | `8c39859e81aae5301648174f59486864ed1c60288dc08d6819ddb8f599d98522` |
 | Track60TiledCosetAvoidAndGBHardness | 268 | 7 | 10 | 7 | `022c34a05627799b6379ae44a630375a783fb8b8e2812e900c8d1c2fb240f621` |
-| Track60 | 85 | 1 | 0 | 0 | `12e2129c4a6d8acf3224065e0df3e47633be1f6f2cf056686474c4f18e99ffa3` |
+| Track60 | 87 | 1 | 0 | 0 | `0217072611a574e277653ca5d25c49808341d839d3cadd328cac41244a702edf` |
 
-The four sources contain 2,202 lines and 156 named declarations. There are 37 public theorems including the capstone, 48 public definitions or abbreviations and 71 private declarations. The independent driver also discovers all 30 additional constants emitted under the public namespace by Lean. The total of 115 audited names splits into 16 with no dependencies, four using only propext, five using propext and Quot.sound, and 90 using those two and Classical.choice. The generated driver checks the entire right-associated capstone against the types of the 36 source theorems in order using `Lean.Meta.isDefEq`.
+The four sources contain 2,282 lines and 160 named declarations. There are 38 public theorems including the capstone, 50 public definitions or abbreviations and 72 private declarations. The independent driver also discovers all 34 additional constants emitted under the public namespace by Lean. The total of 122 audited names splits into 16 with no dependencies, 4 using only propext, 6 using propext and Quot.sound, and 96 using those two and Classical.choice. The generated driver checks the entire right-associated capstone against the types of the 37 source theorems in order using `Lean.Meta.isDefEq`.
 
 ## Immutable inputs
 
@@ -126,44 +126,48 @@ Each entry points at the declaration itself. Private declarations are included f
 - [greedy_sharpness](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L392)
 - [AndXor](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L417)
 - [linearizedGate](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L420)
-- [cherry_forced_linearization](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L433)
-- [dot_sq](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L518)
-- [dot_nn](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L522)
-- [gram_dot](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L526)
-- [gram_trace](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L531)
-- [gram_power](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L538)
-- [moment_ratio](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L550)
-- [moment_power](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L568)
-- [andXor_pureZ_trace_soundness](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L579)
-- [partitionsGE2](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L627)
-- [blocks_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L630)
-- [first](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L645)
-- [first_spec](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L648)
-- [same_first](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L652)
-- [pattern_ok](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L657)
-- [walk](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L663)
-- [walk_succ](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L667)
-- [walk_cons](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L671)
-- [walk_congr](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L681)
-- [word_count](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L692)
-- [walkMatrix](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L729)
-- [walkWeight](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L732)
-- [expand_walk](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L736)
-- [SingletonCancellation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L767)
-- [independent_centered_cancellation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L772)
-- [weight_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L783)
-- [diagonal_bound](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L791)
-- [dilation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L848)
-- [dilation_even](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L851)
-- [matching_walk_trace_expectation_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L869)
-- [pairedMatrix](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L902)
-- [pairVec](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L907)
-- [single_bilinear](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L909)
-- [paired_identity](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L914)
-- [traceMargin](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L929)
-- [local_cost](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L933)
-- [pair_size](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L956)
-- [andXor_trace_certificate](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L964)
+- [CherryStep](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L433)
+- [CherryReachable](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L444)
+- [cherryReachable_inv](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L450)
+- [cherry_forced_linearization](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L497)
+- [cherry_matching_reachable_of_disjoint](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L576)
+- [dot_sq](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L596)
+- [dot_nn](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L600)
+- [gram_dot](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L604)
+- [gram_trace](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L609)
+- [gram_power](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L616)
+- [moment_ratio](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L628)
+- [moment_power](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L646)
+- [andXor_pureZ_trace_soundness](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L657)
+- [partitionsGE2](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L705)
+- [blocks_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L708)
+- [first](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L723)
+- [first_spec](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L726)
+- [same_first](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L730)
+- [pattern_ok](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L735)
+- [walk](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L741)
+- [walk_succ](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L745)
+- [walk_cons](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L749)
+- [walk_congr](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L759)
+- [word_count](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L770)
+- [walkMatrix](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L807)
+- [walkWeight](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L810)
+- [expand_walk](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L814)
+- [SingletonCancellation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L845)
+- [independent_centered_cancellation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L850)
+- [weight_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L861)
+- [diagonal_bound](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L869)
+- [dilation](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L926)
+- [dilation_even](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L929)
+- [matching_walk_trace_expectation_le](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L947)
+- [pairedMatrix](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L980)
+- [pairVec](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L985)
+- [single_bilinear](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L987)
+- [paired_identity](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L992)
+- [traceMargin](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L1007)
+- [local_cost](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L1011)
+- [pair_size](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L1034)
+- [andXor_trace_certificate](../../../RhoFloor/Frontier/Track60NC03LinearAndTraceAvoid.lean#L1042)
 
 ### Track60TiledCosetAvoidAndGBHardness
 
@@ -281,7 +285,10 @@ exit 0
 'RhoFloor.Track60.residual' depends on axioms: [propext, Quot.sound]
 'RhoFloor.Track60.greedy_sharpness' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.AndXor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.CherryStep' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.CherryReachable' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.cherry_forced_linearization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.cherry_matching_reachable_of_disjoint' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.andXor_pureZ_trace_soundness' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.partitionsGE2' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.walk' does not depend on any axioms
@@ -327,11 +334,13 @@ exit 0
 'RhoFloor.Track60.walkMatrix.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.tiled_gabidulin_space._proof_2' depends on axioms: [propext, Quot.sound]
 'RhoFloor.Track60.extractBlock.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.CherryReachable._unsafe_rec' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.wt.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.chi2.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.galeBerlekamp._proof_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.EasyGate._proof_1' depends on axioms: [propext]
 'RhoFloor.Track60.productLaw.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.CherryReachable._sunfold' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.polarity.eq_1' does not depend on any axioms
 'RhoFloor.Track60.pairVec.eq_1' does not depend on any axioms
 'RhoFloor.Track60.weightEnum._proof_1' depends on axioms: [propext]
@@ -340,13 +349,15 @@ exit 0
 'RhoFloor.Track60.weightEnum.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.tile.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.walkMatrix.congr_simp' depends on axioms: [propext, Classical.choice, Quot.sound]
+'RhoFloor.Track60.CherryReachable.match_1' depends on axioms: [propext, Quot.sound]
+'RhoFloor.Track60.CherryReachable._f' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.lit.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.mux.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.pairedMatrix.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.AndXor.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.probeMatrix.eq_1' depends on axioms: [propext, Classical.choice, Quot.sound]
 'RhoFloor.Track60.rowLaw._proof_1' depends on axioms: [propext]
-Confirmed 36 conjuncts by definitional equality.
+Confirmed 37 conjuncts by definitional equality.
 ```
 
 ## Finite verifier
@@ -358,7 +369,7 @@ B1  200 + 32 + 24 truth tables, m+1, 2m, 3m, and all 31 residual subsets
 B2  both cherry exits, 512 signs, mean trace 558, positive margin 1536, and induced matchings
 B3  256 Gabidulin words, tight bad-tile counts, fifth candidate, 151552 affine range checks
 B4  all 530 sign matrices of orders one through three and an unbalanced control
-Sources  3 provenance and 4 Lean digests, 156 anchors, no unused helpers
-Kernel  85 authored, 30 generated, 36 exact conjuncts
+Sources  3 provenance and 4 Lean digests, 160 anchors, no unused helpers
+Kernel  88 authored, 34 generated, 37 exact conjuncts
 PASS  Track 60
 ```

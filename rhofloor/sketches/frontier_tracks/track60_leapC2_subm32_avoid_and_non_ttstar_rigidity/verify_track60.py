@@ -21,10 +21,10 @@ STAGE1 = {
     "probe_track60.py": "d9171ea973139d2dad143e66b9ae79660d6e653c650f3b89618049836f98d29d",
 }
 LEAN = {
-    "Track60Depth2DyadicAndSubspaceWalls": "220ea30385a0eaa29fa9a693a5d154754c4461c0e529a22f05ba2bf8cff9c031",
-    "Track60NC03LinearAndTraceAvoid": "4c5526b8df18a5ebc5581988c50024cd30751c35385477dd2a012fa8a7c9d1b2",
+    "Track60Depth2DyadicAndSubspaceWalls": "32da244939d74854b72b84b52a33cec7dbfb2bf54423b8963afb0299d269204a",
+    "Track60NC03LinearAndTraceAvoid": "8c39859e81aae5301648174f59486864ed1c60288dc08d6819ddb8f599d98522",
     "Track60TiledCosetAvoidAndGBHardness": "022c34a05627799b6379ae44a630375a783fb8b8e2812e900c8d1c2fb240f621",
-    "Track60": "12e2129c4a6d8acf3224065e0df3e47633be1f6f2cf056686474c4f18e99ffa3",
+    "Track60": "0217072611a574e277653ca5d25c49808341d839d3cadd328cac41244a702edf",
 }
 DECL = re.compile(r"^(private )?(theorem|def|abbrev) ([\w.]+)", re.M)
 BLOCKED = re.compile(r"sorry|admit|axiom|native_decide|unsafe|implemented_by|extern |"
@@ -554,7 +554,7 @@ def transcript(text, name):
 
 
 def audit_check(text, public, statements):
-    assert sha256((text + "\n").encode()).hexdigest() == "390d1843975d8a8e3edaef6e7cc9d35a95d14db1f32bb37a12484923355d9077"
+    assert sha256((text + "\n").encode()).hexdigest() == "4089436e757ef5c7e46b71732e2d71205002f771a7978036ff039f71ffb6cff3"
     lines = text.replace(",\n ", ", ").splitlines()
     assert lines.pop() == f"Confirmed {len(statements)} conjuncts by definitional equality."
     seen = []
@@ -566,8 +566,8 @@ def audit_check(text, public, statements):
         deps = set(m[2].split(", ")) if m[2] else set()
         assert deps <= {"propext", "Classical.choice", "Quot.sound"}
         tally[len(deps)] += 1
-    assert seen[:len(public)] == public and len(seen) == len(set(seen)) == 115
-    assert tally == {0: 16, 1: 4, 2: 5, 3: 90}
+    assert seen[:len(public)] == public and len(seen) == len(set(seen)) == 122
+    assert tally == {0: 16, 1: 4, 2: 6, 3: 96}
     return len(seen)
 
 
@@ -582,7 +582,7 @@ def report(anchors, public, statements, count):
 
 def integrity(live):
     anchors, public, statements, inventory = sources()
-    assert (len(anchors), len(public), len(statements)) == (156, 85, 36)
+    assert (len(anchors), len(public), len(statements)) == (160, 88, 37)
     tree = ast.parse(Path(__file__).read_text())
     funcs = {n.name for n in tree.body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
     calls = {n.func.id for n in ast.walk(tree) if isinstance(n, ast.Call) and isinstance(n.func, ast.Name)}

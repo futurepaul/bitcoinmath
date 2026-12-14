@@ -430,86 +430,164 @@ private theorem linearizedGate (a b : Lit m) (c : Fin m) (γ : Bit)
   · exact ⟨_,lin (lit a z) b, fun x hx => by simp [AndXor,lit,ha x z hx hz]⟩
   exact ⟨_,lin (lit b z) a, fun x hx => by simp [AndXor,lit,hb x z hx hz,mul_comm]⟩
 
+def CherryStep (G : Printer m N) (a b : Fin N → Lit m) (c : Fin N → Fin m) (γ : Dial N)
+    (K : Finset (Fin m)) (S : Finset (Fin N)) (y : Dial N)
+    (K' : Finset (Fin m)) (S' : Finset (Fin N)) (y' : Dial N) : Prop :=
+  let T := Sᶜ.filter fun i => (a i).1 ∈ K ∨ (b i).1 ∈ K
+  let U := Sᶜ \ T
+  ∃ i ∈ U, ∃ j ∈ U, ∃ l : Lit m,
+    i ≠ j ∧ c i = c j ∧ l ∈ ({a i, b i} : Finset _) ∧ l ∈ ({a j, b j} : Finset _) ∧
+    K' = insert l.1 K ∧ S' = insert i (insert j S) ∧
+    y' = Function.update (Function.update y i (γ i)) j (γ j + 1) ∧
+    ∃ x, Fits G S' y' x
+
+def CherryReachable (G : Printer m N) (a b : Fin N → Lit m) (c : Fin N → Fin m) (γ : Dial N) :
+    ℕ → Finset (Fin m) → Finset (Fin N) → Dial N → Prop
+  | 0, K, S, y => K = ∅ ∧ S = ∅ ∧ y = 0
+  | k + 1, K', S', y' => ∃ K S y, CherryReachable G a b c γ k K S y ∧
+      CherryStep G a b c γ K S y K' S' y'
+
+private theorem cherryReachable_inv (G : Printer m N) (a b : Fin N → Lit m)
+    (c : Fin N → Fin m) (γ : Dial N)
+    (hg : ∀ x i, G x i = AndXor (a i) (b i) (c i) (γ i) x) :
+    ∀ {k K S y}, CherryReachable G a b c γ k K S y →
+      K.card = k ∧ S.card ≤ 2 * k ∧ (∃ x, Fits G S y x) ∧ ∀ v ∈ K, FixedOn (Fits G S y) v
+  | 0, K, S, y, h => by
+      rcases h with ⟨rfl, rfl, rfl⟩
+      exact ⟨by simp, by simp, ⟨0, fun _ hi => (notMem_empty _ hi).elim⟩, by simp⟩
+  | k + 1, K', S', y', ⟨K, S, y, hprev, i, hi, j, hj, l, hij, he, hli, hlj, hK', hS', hy', hsat⟩ => by
+      subst hK'; subst hS'; subst hy'
+      obtain ⟨hK, hS, _, hf⟩ := cherryReachable_inv G a b c γ hg hprev
+      have free (p) (hp : p ∈ Sᶜ \ Sᶜ.filter fun q => (a q).1 ∈ K ∨ (b q).1 ∈ K) :
+          p ∉ S ∧ (a p).1 ∉ K ∧ (b p).1 ∉ K := by
+        simp only [mem_sdiff, mem_compl, mem_filter, not_and, not_or] at hp
+        exact ⟨hp.1, hp.2 hp.1⟩
+      have hn : l.1 ∉ K := by
+        simp only [mem_insert, mem_singleton] at hli
+        rcases hli with rfl|rfl
+        · exact (free i hi).2.1
+        exact (free i hi).2.2
+      have keep (x) (hx : Fits G (insert i (insert j S))
+          (Function.update (Function.update y i (γ i)) j (γ j + 1)) x) : Fits G S y x := by
+        intro p hp
+        have hi' : p ≠ i := by rintro rfl; exact (free _ hi).1 hp
+        have hj' : p ≠ j := by rintro rfl; exact (free _ hj).1 hp
+        simpa [hi', hj'] using hx p (by simp [hp])
+      have forced (x) (hx : Fits G (insert i (insert j S))
+          (Function.update (Function.update y i (γ i)) j (γ j + 1)) x) : lit l x ≠ 0 := by
+        intro h0
+        have hzero (p) (hl : l ∈ ({a p, b p} : Finset _)) : G x p = x (c p) + γ p := by
+          rw [hg, AndXor]
+          simp only [mem_insert, mem_singleton] at hl
+          rcases hl with rfl|rfl <;> simp [h0]
+        have fi := hx i (by simp)
+        have fj := hx j (by simp)
+        rw [hzero i hli, he] at fi
+        rw [hzero j hlj] at fj
+        simp [hij] at fi fj
+        simp [fi] at fj
+      refine ⟨by rw [card_insert_of_notMem hn, hK],
+        (card_insert_le _ _).trans (by have := card_insert_le j S; omega),
+        hsat, fun v hv => ?_⟩
+      rcases mem_insert.mp hv with rfl|hv
+      · exact fun x w hx hw => add_right_cancel
+          ((show ∀ u v : Bit, u ≠ 0 → v ≠ 0 → u = v by decide) _ _ (forced x hx) (forced w hw))
+      exact fun x w hx hw => hf v hv x w (keep x hx) (keep w hw)
+
 theorem cherry_forced_linearization (G : Printer m N) (a b : Fin N → Lit m)
     (c : Fin N → Fin m) (γ : Dial N)
     (hg : ∀ x i, G x i = AndXor (a i) (b i) (c i) (γ i) x) :
-    (∃ y, G.Avoids y) ∨ ∃ U : Finset (Fin N), N-3*m ≤ U.card ∧
-      ∀ i ∈ U, ∀ j ∈ U, i ≠ j → c i = c j →
-        Disjoint ({a i,b i} : Finset _) {a j,b j} := by
+    ∃ k K S y, CherryReachable G a b c γ k K S y ∧
+      (∃ x, Fits G S y x) ∧
+      let T := Sᶜ.filter fun i => (a i).1 ∈ K ∨ (b i).1 ∈ K
+      let U := Sᶜ \ T
+      (m < T.card ∧ ∃ t : Dial N, G.Avoids (fun i => if i ∈ S then y i else t i)) ∨
+      (T.card ≤ m ∧ ∃ i ∈ U, ∃ j ∈ U, i ≠ j ∧ c i = c j ∧
+        ¬ Disjoint ({a i, b i} : Finset _) {a j, b j} ∧
+        G.Avoids (Function.update (Function.update y i (γ i)) j (γ j + 1))) ∨
+      (T.card ≤ m ∧ N - 3 * m ≤ U.card ∧
+        ∀ i ∈ U, ∀ j ∈ U, i ≠ j → c i = c j →
+          Disjoint ({a i, b i} : Finset _) {a j, b j}) := by
   classical
-  let good (K : Finset (Fin m)) := ∃ (S : Finset (Fin N)) (y : Dial N),
-    S.card ≤ 2*K.card ∧ ∀ v ∈ K, FixedOn (Fits G S y) v
-  let D := univ.filter good
-  have hd : ∅ ∈ D := mem_filter.mpr ⟨mem_univ _,∅,0,by simp⟩
-  obtain ⟨K,hk,hmax⟩ := exists_max_image D card ⟨_,hd⟩
-  obtain ⟨S,y,hc,hf⟩ := (mem_filter.mp hk).2
-  by_cases h : ∃ x, Fits G S y x
-  swap
-  · exact .inl ⟨y,fun x he => h ⟨x,fun i _ => congrFun he i⟩⟩
-  obtain ⟨z,hz⟩ := h
+  let D := (univ : Finset (Finset (Fin m))).filter fun K =>
+    ∃ k S y, CherryReachable G a b c γ k K S y
+  have hd : ∅ ∈ D := mem_filter.mpr ⟨mem_univ _, 0, ∅, 0, rfl, rfl, rfl⟩
+  obtain ⟨K, hk, hmax⟩ := exists_max_image D card ⟨_, hd⟩
+  obtain ⟨k, S, y, hreach⟩ := (mem_filter.mp hk).2
+  obtain ⟨hKeq, hSc, ⟨z, hz⟩, hf⟩ := cherryReachable_inv G a b c γ hg hreach
+  refine ⟨k, K, S, y, hreach, ⟨z, hz⟩, ?_⟩
+  dsimp only
   let T := Sᶜ.filter fun i => (a i).1 ∈ K ∨ (b i).1 ∈ K
+  let U := Sᶜ \ T
   by_cases ht : m < T.card
-  · have hl (i) : ∃ g : Dial m → Bit, AffineGate g ∧
+  · left
+    have hl (i) : ∃ g : Dial m → Bit, AffineGate g ∧
         (i ∈ T → ∀ x, Fits G S y x → G x i = g x) := by
       by_cases hi : i ∈ T
       · have h0 := (mem_filter.mp hi).2
-        obtain ⟨g,ha,he⟩ := linearizedGate (a i) (b i) (c i) (γ i) _
+        obtain ⟨g, ha, he⟩ := linearizedGate (a i) (b i) (c i) (γ i) _
           (h0.imp (hf _) (hf _)) z hz
-        exact ⟨g,ha,fun _ x hx => (hg x i).trans (he x hx)⟩
-      exact ⟨fun _ => 0,⟨0,0,by simp⟩,fun h => (hi h).elim⟩
+        exact ⟨g, ha, fun _ x hx => (hg x i).trans (he x hx)⟩
+      exact ⟨fun _ => 0, ⟨0, 0, by simp⟩, fun h => (hi h).elim⟩
     choose g ha he using hl
-    obtain ⟨t,hh⟩ := peel (fun x i => g i x) T ⊤ 0 (by simpa [Dial,Word] using ht)
+    obtain ⟨t, hh⟩ := peel (fun x i => g i x) T ⊤ 0 (by simpa [Dial, Word] using ht)
       (fun i _ => Or.inl (ha i))
-    refine .inl ⟨fun i => if i ∈ S then y i else t i,fun x hx => ?_⟩
-    have hfit : Fits G S y x := fun i hi => by simp [hx,hi]
+    refine ⟨ht, t, fun x hx => ?_⟩
+    have hfit : Fits G S y x := fun i hi => by simp [hx, hi]
     apply hh x Submodule.mem_top
     intro i hi
     change g i x = t i
-    rw [← he i hi x hfit,hx]
+    rw [← he i hi x hfit, hx]
     simp [mem_compl.mp (mem_filter.mp hi).1]
   right
-  let U := Sᶜ \ T
-  have hK : K.card ≤ m := by simpa using card_le_univ K
-  refine ⟨U,by unfold U; rw [card_sdiff_of_subset (show T ⊆ Sᶜ from filter_subset _ _),card_compl,Fintype.card_fin]; omega,
-    fun i hi j hj hij he => disjoint_left.mpr fun l hli hlj => ?_⟩
-  have free (p) (hp : p ∈ U) : p ∉ S ∧ (a p).1 ∉ K ∧ (b p).1 ∉ K := by
-    simp [U,T] at hp
-    exact ⟨hp.1,hp.2 hp.1⟩
-  have hn : l.1 ∉ K := by
-    simp only [mem_insert,mem_singleton] at hli
-    rcases hli with rfl|rfl
-    · exact (free i hi).2.1
-    exact (free i hi).2.2
-  let y' := Function.update (Function.update y i (γ i)) j (γ j + 1)
-  let S' := insert i (insert j S)
-  have keep (x) (hx : Fits G S' y' x) : Fits G S y x := by
-    intro p hp
-    have hi' : p ≠ i := by rintro rfl; exact (free _ hi).1 hp
-    have hj' : p ≠ j := by rintro rfl; exact (free _ hj).1 hp
-    simpa [y',hi',hj'] using hx p (by simp [S',hp])
-  have forced (x) (hx : Fits G S' y' x) : lit l x ≠ 0 := by
-    intro h0
-    have hzero (p) (hl : l ∈ ({a p,b p} : Finset _)) : G x p = x (c p) + γ p := by
-      rw [hg,AndXor]
-      simp only [mem_insert,mem_singleton] at hl
-      rcases hl with rfl|rfl <;> simp [h0]
-    have fi := hx i (by simp [S'])
-    have fj := hx j (by simp [S'])
-    rw [hzero i hli,he] at fi
-    rw [hzero j hlj] at fj
-    simp [y',hij] at fi fj
-    simp [fi] at fj
-  have hnew : insert l.1 K ∈ D := by
-    refine mem_filter.mpr ⟨mem_univ _,S',y',?_,fun v hv => ?_⟩
-    · rw [card_insert_of_notMem hn]
-      exact (card_insert_le _ _).trans (by have := card_insert_le j S; omega)
-    rcases mem_insert.mp hv with rfl|hv
-    · exact fun x w hx hw => add_right_cancel
-        ((show ∀ u v : Bit, u ≠ 0 → v ≠ 0 → u = v by decide) _ _ (forced x hx) (forced w hw))
-    exact fun x w hx hw => hf v hv x w (keep x hx) (keep w hw)
-  have := hmax _ hnew
-  rw [card_insert_of_notMem hn] at this
-  omega
+  have ht_le : T.card ≤ m := Nat.not_lt.mp ht
+  by_cases hch : ∃ i ∈ U, ∃ j ∈ U, i ≠ j ∧ c i = c j ∧
+      ¬ Disjoint ({a i, b i} : Finset _) {a j, b j}
+  · left
+    obtain ⟨i, hi, j, hj, hij, he, hnd⟩ := hch
+    obtain ⟨l, hli, hlj⟩ := Finset.not_disjoint_iff.mp hnd
+    have free (p) (hp : p ∈ U) : p ∉ S ∧ (a p).1 ∉ K ∧ (b p).1 ∉ K := by
+      simp only [U, T, mem_sdiff, mem_compl, mem_filter, not_and, not_or] at hp
+      exact ⟨hp.1, hp.2 hp.1⟩
+    have hn : l.1 ∉ K := by
+      simp only [mem_insert, mem_singleton] at hli
+      rcases hli with rfl|rfl
+      · exact (free i hi).2.1
+      exact (free i hi).2.2
+    refine ⟨ht_le, i, hi, j, hj, hij, he, hnd, fun x hx => ?_⟩
+    have hsat : ∃ x', Fits G (insert i (insert j S))
+        (Function.update (Function.update y i (γ i)) j (γ j + 1)) x' :=
+      ⟨x, fun p _ => congrFun hx p⟩
+    have hstep : CherryStep G a b c γ K S y (insert l.1 K) (insert i (insert j S))
+        (Function.update (Function.update y i (γ i)) j (γ j + 1)) :=
+      ⟨i, hi, j, hj, l, hij, he, hli, hlj, rfl, rfl, rfl, hsat⟩
+    have hnew : insert l.1 K ∈ D :=
+      mem_filter.mpr ⟨mem_univ _, k + 1, _, _, K, S, y, hreach, hstep⟩
+    have := hmax _ hnew
+    rw [card_insert_of_notMem hn] at this
+    omega
+  · right
+    have hK : K.card ≤ m := by simpa using card_le_univ K
+    refine ⟨ht_le, ?_, fun i hi j hj hij he => by_contra fun hnd => hch ⟨i, hi, j, hj, hij, he, hnd⟩⟩
+    change N - 3 * m ≤ #(Sᶜ \ T)
+    rw [card_sdiff_of_subset (show T ⊆ Sᶜ from filter_subset _ _), card_compl, Fintype.card_fin]
+    omega
+
+theorem cherry_matching_reachable_of_disjoint (G : Printer m N) (a b : Fin N → Lit m)
+    (c : Fin N → Fin m) (γ : Dial N)
+    (hdisj : ∀ i j : Fin N, i ≠ j → c i = c j →
+      Disjoint ({a i, b i} : Finset _) {a j, b j})
+    {k K S y} (hreach : CherryReachable G a b c γ k K S y) :
+    k = 0 ∧ K = ∅ ∧ S = ∅ ∧ y = 0 ∧
+      (Sᶜ.filter fun i => (a i).1 ∈ K ∨ (b i).1 ∈ K) = ∅ ∧
+      (Sᶜ \ (Sᶜ.filter fun i => (a i).1 ∈ K ∨ (b i).1 ∈ K)) = univ := by
+  cases k with
+  | zero =>
+      rcases hreach with ⟨rfl, rfl, rfl⟩
+      simp
+  | succ k =>
+      rcases hreach with ⟨_, _, _, _, i, _, j, _, l, hij, he, hli, hlj, _⟩
+      exact (Finset.disjoint_left.mp (hdisj i j hij he) hli hlj).elim
 end Peeling
 
 section Trace

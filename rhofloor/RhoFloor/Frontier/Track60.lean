@@ -33,6 +33,7 @@ theorem track60_master_capstone :
     (type_of% @mixed_232_linear_3m_avoid) ∧
     (type_of% @greedy_sharpness) ∧
     (type_of% @cherry_forced_linearization) ∧
+    (type_of% @cherry_matching_reachable_of_disjoint) ∧
     (type_of% @andXor_pureZ_trace_soundness) ∧
     (type_of% @independent_centered_cancellation) ∧
     (type_of% @matching_walk_trace_expectation_le) ∧
@@ -69,6 +70,7 @@ theorem track60_master_capstone :
    @mixed_232_linear_3m_avoid,
    @greedy_sharpness,
    @cherry_forced_linearization,
+   @cherry_matching_reachable_of_disjoint,
    @andXor_pureZ_trace_soundness,
    @independent_centered_cancellation,
    @matching_walk_trace_expectation_le,

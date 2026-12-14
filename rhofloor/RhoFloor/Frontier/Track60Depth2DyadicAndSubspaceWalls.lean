@@ -51,7 +51,7 @@ private theorem split_cost (c : Depth2LinearCircuit ι κ (ZMod 2) m)
     rw [hbad.2 j hj h0, mul_zero]
 
 /- The two branches pay respectively for a retained rank and a discarded rectangle.
-At the crossing the slack is the product (w - 2d)(4d - w). -/
+At the crossing (2*d ≤ w < 4*d), the slack is 2*w - 2*d - w^2/(4*d) = ((4*d - w)*(w - 2*d) + 2*d*w)/(4*d). -/
 private def reserve (w d : ℝ) := if 2*d ≤ w then 2*w-d else w^2/(2*d)
 
 private theorem reserve_bounds {w d : ℝ} (hw : 0 ≤ w) (hd : 0 < d) :
