@@ -1268,17 +1268,18 @@ private lemma sum_sdiff_self_eq_zero {α : Type*} [DecidableEq α] (S : Finset �
     ∑ x ∈ S \ S, f x = 0 := by
   rw [Finset.sdiff_self, Finset.sum_empty]
 
-/-- **Universal Weighted-Minorant `MAJ ∘ XOR` Lower Bound (With Optional Tiny Band Tolerance):**
-If `target : (Fin m → Bool) → ℝ` takes values in `{-1, 0, 1}` and is computed by `MAJ_s ∘ Poly_1`,
-`S_good ⊆ S_idx`, on `S_good` we have `0 ≤ W_minor i ≤ target (proj i) * W_agree i` and
-`target (proj i) ≠ 0` whenever `W_minor i > 0` (or `target (proj i) ∈ {-1, 1}` on `S_good`),
-while outside `S_good` (`S_idx \ S_good`) both `∑ |W_minor|` and `∑ |W_agree|` are `≤ E_band`,
-then `DC_coeff * 2^m - E_minor - E_band ≤ s * (E_agree + E_band)`. -/
+/-- **Universal Weighted-Minorant `MAJ ∘ XOR` Lower Bound (With Optional Tiny Band Tolerance & Promise Masking):**
+If `target : (Fin m → Bool) → ℝ` takes values in `{-1, 0, 1}` and is computed by `MAJ_s ∘ Poly_1`
+(requiring strict majority agreement only on inputs where `target x ≠ 0`, i.e., masked to `0` off
+the promise set), `S_good ⊆ S_idx`, on `S_good` we have `0 ≤ W_minor i ≤ target (proj i) * W_agree i`
+and either `target (proj i) ∈ {-1, 1}` or `W_minor i = W_agree i = 0`, while outside `S_good`
+(`S_idx \ S_good`) both `∑ |W_minor|` and `∑ |W_agree|` are `≤ E_band`, then
+`DC_coeff * 2^m - E_minor - E_band ≤ s * (E_agree + E_band)`. -/
 theorem maj_poly1_lower_of_weighted_minorant {m s : ℕ} {ι : Type*} [DecidableEq ι]
     (S_idx S_good : Finset ι) (hsub : S_good ⊆ S_idx)
     (proj : ι → (Fin m → Bool)) (target : (Fin m → Bool) → ℝ)
     (W_agree W_minor : ι → ℝ) (DC_coeff E_agree E_minor E_band : ℝ)
-    (htarget_pm : ∀ i ∈ S_good, target (proj i) = 1 ∨ target (proj i) = -1)
+    (htarget_pm : ∀ i ∈ S_good, (target (proj i) = 1 ∨ target (proj i) = -1) ∨ (W_minor i = 0 ∧ W_agree i = 0))
     (hmin_nn : ∀ i ∈ S_good, 0 ≤ W_minor i)
     (hmin_pt : ∀ i ∈ S_good, W_minor i ≤ target (proj i) * W_agree i)
     (hagree_ub : ∀ u : Fin m → Bool,
@@ -1292,34 +1293,35 @@ theorem maj_poly1_lower_of_weighted_minorant {m s : ℕ} {ι : Type*} [Decidable
   have hpt : ∀ i ∈ S_good,
       W_minor i ≤ W_agree i * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by
     intro i hi
-    have hpm := htarget_pm i hi
-    have hne : target (proj i) ≠ 0 := by rcases hpm with h | h <;> simp [h]
-    have hpos := hsign (proj i) hne
-    let zInt : ℤ := (if target (proj i) = 1 then 1 else -1) *
-      ∑ j : Fin s, (if polys j (proj i) = 0 then (1 : ℤ) else -1)
-    have hz_eq : (zInt : ℝ) = target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by
-      dsimp only [zInt]
-      push_cast
-      refine congrArg₂ (· * ·) ?_ ?_
-      · rcases hpm with h | h
-        · simp [h]
-        · rw [h]; norm_num
-      · refine Finset.sum_congr rfl fun j _ => by
-          unfold Track33.z2SignR; split_ifs <;> norm_num
-    have hge1 : 1 ≤ target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by
-      rw [← hz_eq] at hpos ⊢
-      have hposZ : (0 : ℤ) < zInt := by exact_mod_cast hpos
-      exact_mod_cast (by omega : (1 : ℤ) ≤ zInt)
-    have htw_nn : 0 ≤ target (proj i) * W_agree i := (hmin_nn i hi).trans (hmin_pt i hi)
-    have htsq : target (proj i) * target (proj i) = 1 := by rcases hpm with h | h <;> simp [h]
-    calc W_minor i ≤ target (proj i) * W_agree i := hmin_pt i hi
-      _ = (target (proj i) * W_agree i) * 1 := (mul_one _).symm
-      _ ≤ (target (proj i) * W_agree i) *
-            (target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i))) :=
-          mul_le_mul_of_nonneg_left hge1 htw_nn
-      _ = (target (proj i) * target (proj i)) *
-            (W_agree i * ∑ j : Fin s, Track33.z2SignR (polys j (proj i))) := by ring
-      _ = W_agree i * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by rw [htsq, one_mul]
+    rcases htarget_pm i hi with hpm | ⟨hm0, ha0⟩
+    · have hne : target (proj i) ≠ 0 := by rcases hpm with h | h <;> simp [h]
+      have hpos := hsign (proj i) hne
+      let zInt : ℤ := (if target (proj i) = 1 then 1 else -1) *
+        ∑ j : Fin s, (if polys j (proj i) = 0 then (1 : ℤ) else -1)
+      have hz_eq : (zInt : ℝ) = target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by
+        dsimp only [zInt]
+        push_cast
+        refine congrArg₂ (· * ·) ?_ ?_
+        · rcases hpm with h | h
+          · simp [h]
+          · rw [h]; norm_num
+        · refine Finset.sum_congr rfl fun j _ => by
+            unfold Track33.z2SignR; split_ifs <;> norm_num
+      have hge1 : 1 ≤ target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by
+        rw [← hz_eq] at hpos ⊢
+        have hposZ : (0 : ℤ) < zInt := by exact_mod_cast hpos
+        exact_mod_cast (by omega : (1 : ℤ) ≤ zInt)
+      have htw_nn : 0 ≤ target (proj i) * W_agree i := (hmin_nn i hi).trans (hmin_pt i hi)
+      have htsq : target (proj i) * target (proj i) = 1 := by rcases hpm with h | h <;> simp [h]
+      calc W_minor i ≤ target (proj i) * W_agree i := hmin_pt i hi
+        _ = (target (proj i) * W_agree i) * 1 := (mul_one _).symm
+        _ ≤ (target (proj i) * W_agree i) *
+              (target (proj i) * ∑ j : Fin s, Track33.z2SignR (polys j (proj i))) :=
+            mul_le_mul_of_nonneg_left hge1 htw_nn
+        _ = (target (proj i) * target (proj i)) *
+              (W_agree i * ∑ j : Fin s, Track33.z2SignR (polys j (proj i))) := by ring
+        _ = W_agree i * ∑ j : Fin s, Track33.z2SignR (polys j (proj i)) := by rw [htsq, one_mul]
+    · rw [hm0, ha0, zero_mul]
   have hsum_good_lb : DC_coeff * (2 ^ m : ℝ) - E_minor - E_band ≤ ∑ i ∈ S_good, W_minor i := by
     have hpart : ∑ i ∈ S_idx, W_minor i =
         (∑ i ∈ S_good, W_minor i) + ∑ i ∈ S_idx \ S_good, W_minor i :=
@@ -2729,7 +2731,7 @@ theorem quad_lsb_mc_and_maj_general
     have hM := maj_poly1_lower_of_weighted_minorant Finset.univ Finset.univ (Finset.Subset.refl _) id
       (fun x => Track33.z2SignR (Track25.boolToZ2 (lsbTarget x))) W_agree W_minor
       (1 / 2) B_sq ((1 / 2) * B_sq) 0
-      (fun x _ => by unfold Track33.z2SignR; split_ifs <;> simp)
+      (fun x _ => Or.inl (by unfold Track33.z2SignR; split_ifs <;> simp))
       (fun x _ => sq_nonneg _)
       (fun x _ => hmin_pt x)
       hagree_ub hbot (by simp) (by simp) hmaj
@@ -2936,19 +2938,21 @@ theorem quad_msb_mc_and_maj_general
     exact maj_poly1_lower_of_weighted_minorant Finset.univ S_good (Finset.subset_univ _) id
       (fun x => Track33.z2SignR (Track25.boolToZ2 (msbTarget x))) W_agree W_minor
       (1 / 2) B_sq ((1 / 2) * B_sq) E_band
-      (fun x _ => by unfold Track33.z2SignR; split_ifs <;> simp)
+      (fun x _ => Or.inl (by unfold Track33.z2SignR; split_ifs <;> simp))
       (fun x _ => sq_nonneg _)
       hgood_pt hagree_ub hbot hband_min hband_err hmaj
 
 /-! ### 6.2 Universal Paired-Sine Master Theorem (Powers BOTH `QR_p` Square Root & Forward `lift_x`!) -/
 
-/-- **Universal Paired-Sine Master Theorem (`MC` & `MAJ ∘ XOR`):**
+/-- **Universal Paired-Sine Master Theorem (`MC` & Promise-Only `MAJ ∘ XOR`):**
 Applies simultaneously to BOTH:
 - Unary `QR_p` modular square root (`S_idx = {t : (t²).val < 2^m}`, `proj t = bitEncode m (t²).val`,
   `val t = t`, `B_nondc = B_dc = B_sq` → ratio `7 B_sq`), AND
 - Forward elliptic point decompression `lift_x` (`S_idx = {xy ∈ E_aff : x < 2^m}`,
   `proj xy = bitEncode m xy.1.val`, `val xy = xy.2`, `B_nondc = 4 B_sq`, `B_dc = 3 B_sq + 2√p`
-  → ratio `27 B_sq + 2√p`)! -/
+  → ratio `27 B_sq + 2√p`)!
+Both the `MC` bound and the `MAJ ∘ XOR` bound are genuinely promise-only: off the `promise` domain,
+the masked real target equals `0 : ℝ`, imposing zero constraint on the `MAJ ∘ XOR` circuit. -/
 theorem paired_sine_master_mc_and_maj
     {p m : ℕ} [hp : Fact p.Prime] (hp5 : 5 ≤ p) {ι : Type*} [DecidableEq ι]
     (S_idx : Finset ι) (proj : ι → (Fin m → Bool)) (coord : ι → ZMod p)
@@ -2960,6 +2964,8 @@ theorem paired_sine_master_mc_and_maj
       ‖(∑ i ∈ S_idx, (Track33.z2SignR (Track33.bitInner u (proj i)) : ℂ)) -
         (if u = fun _ => false then ((2 ^ m : ℕ) : ℂ) else 0)‖ ≤ B_dc)
     (target : (Fin m → Bool) → Bool)
+    (promise : (Fin m → Bool) → Prop) [∀ x, Decidable (promise x)]
+    (hprom : ∀ i ∈ S_idx, coord i ≠ 0 → promise (proj i))
     (S_good : Finset ι) (hsub : S_good ⊆ S_idx)
     (hgood_eq : ∀ i ∈ S_good, coord i ≠ 0 →
       target (proj i) = decide (p < 2 * (evenTwin (coord i)).val))
@@ -2967,7 +2973,8 @@ theorem paired_sine_master_mc_and_maj
     (hband_min : ∑ i ∈ S_idx \ S_good, |pairedSineMinor p (coord i)| ≤ E_band) :
     (∀ C : MCCircuit m 1, (∀ i ∈ S_idx, coord i ≠ 0 → C.eval (proj i) ⟨0, Nat.zero_lt_one⟩ = target (proj i)) →
       (2 ^ m : ℝ) ≤ (2 ^ C.mcSize : ℝ) * (6 * B_nondc + B_dc + 8 * E_band)) ∧
-    (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun x => Track33.z2SignR (Track25.boolToZ2 (target x))) →
+    (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+      (fun x => if promise x then Track33.z2SignR (Track25.boolToZ2 (target x)) else 0) →
       (1 / 4 : ℝ) * (2 ^ m : ℝ) - ((1 / 4 : ℝ) * B_dc + (1 / 2 : ℝ) * B_nondc) - E_band ≤
         (s : ℝ) * (B_nondc + E_band)) := by
   have : NeZero p := ⟨hp.out.ne_zero⟩
@@ -3158,11 +3165,22 @@ theorem paired_sine_master_mc_and_maj
       rw [hzero, Track33.bitInner_zero_left]
     simp only [finrank_bot, pow_zero, div_one, hbot_eq, one_mul] at hbot
     exact maj_poly1_lower_of_weighted_minorant S_idx S_good hsub proj
-      (fun x => Track33.z2SignR (Track25.boolToZ2 (target x))) W_agree W_minor
+      (fun x => if promise x then Track33.z2SignR (Track25.boolToZ2 (target x)) else 0) W_agree W_minor
       (1 / 4) B_nondc ((1 / 4) * B_dc + (1 / 2) * B_nondc) E_band
-      (fun i _ => by unfold Track33.z2SignR; split_ifs <;> simp)
+      (fun i hi => by
+        by_cases h0 : coord i = 0
+        · exact Or.inr ⟨by simp [W_minor, h0, pairedSineMinor_zero],
+            by simp [W_agree, h0, pairedSineAgree_zero]⟩
+        · left
+          rw [ite_eq_left (hprom i (hsub hi) h0)]
+          unfold Track33.z2SignR; split_ifs <;> simp)
       (fun i _ => (paired_sine_minorant hp5 hodd (coord i)).1)
-      hgood_pt hagree_ub hbot hband_min hband_err hmaj
+      (fun i hi => by
+        by_cases h0 : coord i = 0
+        · simp [W_minor, W_agree, h0, pairedSineAgree_zero, pairedSineMinor_zero]
+        · rw [ite_eq_left (hprom i (hsub hi) h0)]
+          exact hgood_pt i hi)
+      hagree_ub hbot hband_min hband_err hmaj
 
 /-! ### 6.3 Helper Converting `2^m ≤ 2^{mcSize} * C * 2^E` to `Nat` Lower Bound `mcSize ≥ k` -/
 
@@ -3767,9 +3785,9 @@ theorem p521_quad_low88_track25_sharing_ge_91 :
 
 /-! ### 6.7 Flagship Group 3: Unary `QR_p` Modular Square Root (`MSB(even-√y)` & `LSB(small-√y)`) -/
 
-/-- **[FLAGSHIP B3a — Bitcoin `secp256k1` Unary `QR_p` Modular Square Root (`MC, B₂ NL ≥ 21`, `MAJ ∘ XOR ≥ 1,900,000`)]:**
+/-- **[FLAGSHIP B3a — Bitcoin `secp256k1` Unary `QR_p` Modular Square Root (`MC, B₂ NL ≥ 21`, Promise-Only `MAJ ∘ XOR ≥ 1,900,000`)]:**
 Applies to BOTH `y ↦ bit_255(even-√y)` AND `y ↦ LSB(small-√y)` on all nonzero quadratic residues
-`y < 2^255`! -/
+`y < 2^255` (arbitrary circuit behavior allowed off the promise domain, including for `MAJ ∘ XOR`)! -/
 theorem secp256k1_qr_sqrt_floors :
     (∀ C : MCCircuit 255 1,
       (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
@@ -3778,7 +3796,8 @@ theorem secp256k1_qr_sqrt_floors :
       (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
         B.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtEvenMSB y) → 21 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun y => Track33.z2SignR (Track25.boolToZ2 (secpSqrtEvenMSB y))) → 1_900_000 ≤ s) ∧
+      (fun y => if ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)
+        then Track33.z2SignR (Track25.boolToZ2 (secpSqrtEvenMSB y)) else 0) → 1_900_000 ≤ s) ∧
     (∀ C : MCCircuit 255 1,
       (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
         C.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtSmallLSB y) → 21 ≤ C.mcSize) ∧
@@ -3786,7 +3805,8 @@ theorem secp256k1_qr_sqrt_floors :
       (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
         B.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtSmallLSB y) → 21 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun y => Track33.z2SignR (Track25.boolToZ2 (secpSqrtSmallLSB y))) → 1_900_000 ≤ s) := by
+      (fun y => if ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)
+        then Track33.z2SignR (Track25.boolToZ2 (secpSqrtSmallLSB y)) else 0) → 1_900_000 ≤ s) := by
   have hp5 : 5 ≤ Secp256k1.p := secp_p_basic_bounds.1
   have hodd : Odd Secp256k1.p := Secp256k1.p_prime.odd_of_ne_two (by omega)
   set S_idx : Finset (ZMod Secp256k1.p) :=
@@ -3878,7 +3898,10 @@ theorem secp256k1_qr_sqrt_floors :
     nlinarith [show (0 : ℝ) < (2 : ℝ) ^ 36 by positivity]
   have hm_even := paired_sine_master_mc_and_maj hp5 S_idx proj id (by positivity) (by positivity) (by positivity)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    secpSqrtEvenMSB S_good (goodSubFinset_subset _ _)
+    secpSqrtEvenMSB
+    (fun y => ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p))
+    (fun t ht ht0 => ⟨t, ht0, (hproj_dec t ht).symm⟩)
+    S_good (goodSubFinset_subset _ _)
     (fun t ht _ => by
       have htS := (mem_goodSubFinset.mp ht).1
       have hnot := (mem_goodSubFinset.mp ht).2
@@ -3889,7 +3912,10 @@ theorem secp256k1_qr_sqrt_floors :
     hband_agr hband_min
   have hm_small := paired_sine_master_mc_and_maj hp5 S_idx proj id (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    secpSqrtSmallLSB S_idx (Finset.Subset.refl _)
+    secpSqrtSmallLSB
+    (fun y => ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p))
+    (fun t ht ht0 => ⟨t, ht0, (hproj_dec t ht).symm⟩)
+    S_idx (Finset.Subset.refl _)
     (fun t ht ht0 => by
       dsimp only [secpSqrtSmallLSB, id] at ht0 ⊢
       rw [hproj_dec t ht, canonicalSmallSqrt_sq (by omega) t]
@@ -3929,9 +3955,9 @@ theorem secp256k1_qr_sqrt_floors :
       (DC := 1 / 4) (Ca := 21503 / 10000) (Cm := (3 / 4) * (21503 / 10000))
       (by omega) (by norm_num) (by norm_num) (by omega) (by linarith)
 
-/-- **[FLAGSHIP B3b — `NIST P-521` Unary `QR_p` Modular Square Root (`MC, B₂ NL ≥ 46`, `MAJ ∘ XOR ≥ 90,000,000,000,000`)]:**
+/-- **[FLAGSHIP B3b — `NIST P-521` Unary `QR_p` Modular Square Root (`MC, B₂ NL ≥ 46`, Promise-Only `MAJ ∘ XOR ≥ 90,000,000,000,000`)]:**
 Applies to BOTH `y ↦ bit_520(even-√y)` AND `y ↦ LSB(small-√y)` on all nonzero quadratic residues
-`y < 2^520`! -/
+`y < 2^520` (arbitrary circuit behavior allowed off the promise domain, including for `MAJ ∘ XOR`)! -/
 theorem p521_qr_sqrt_floors :
     (∀ C : MCCircuit 520 1,
       (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
@@ -3940,7 +3966,8 @@ theorem p521_qr_sqrt_floors :
       (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
         B.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtEvenMSB y) → 46 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun y => Track33.z2SignR (Track25.boolToZ2 (p521SqrtEvenMSB y))) → 90_000_000_000_000 ≤ s) ∧
+      (fun y => if ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)
+        then Track33.z2SignR (Track25.boolToZ2 (p521SqrtEvenMSB y)) else 0) → 90_000_000_000_000 ≤ s) ∧
     (∀ C : MCCircuit 520 1,
       (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
         C.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtSmallLSB y) → 46 ≤ C.mcSize) ∧
@@ -3948,7 +3975,8 @@ theorem p521_qr_sqrt_floors :
       (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
         B.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtSmallLSB y) → 46 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun y => Track33.z2SignR (Track25.boolToZ2 (p521SqrtSmallLSB y))) → 90_000_000_000_000 ≤ s) := by
+      (fun y => if ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)
+        then Track33.z2SignR (Track25.boolToZ2 (p521SqrtSmallLSB y)) else 0) → 90_000_000_000_000 ≤ s) := by
   have hp5 : 5 ≤ p521_p := p521_p_basic_bounds.1
   have hodd : Odd p521_p := p521_p_prime.odd_of_ne_two (by omega)
   set S_idx : Finset (ZMod p521_p) :=
@@ -3970,7 +3998,10 @@ theorem p521_qr_sqrt_floors :
     exact ⟨fun η hη => (hq.1 η hη).trans hB, hq.2.trans hB⟩
   have hm_even := paired_sine_master_mc_and_maj hp5 S_idx proj id (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    p521SqrtEvenMSB S_idx (Finset.Subset.refl _)
+    p521SqrtEvenMSB
+    (fun y => ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p))
+    (fun t ht ht0 => ⟨t, ht0, (hproj_dec t ht).symm⟩)
+    S_idx (Finset.Subset.refl _)
     (fun t ht _ => by
       dsimp only [p521SqrtEvenMSB, id]
       rw [hproj_dec t ht, canonicalEvenSqrt_sq (by omega) t]
@@ -3978,7 +4009,10 @@ theorem p521_qr_sqrt_floors :
     (sum_sdiff_self_eq_zero _ _).le (sum_sdiff_self_eq_zero _ _).le
   have hm_small := paired_sine_master_mc_and_maj hp5 S_idx proj id (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    p521SqrtSmallLSB S_idx (Finset.Subset.refl _)
+    p521SqrtSmallLSB
+    (fun y => ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p))
+    (fun t ht ht0 => ⟨t, ht0, (hproj_dec t ht).symm⟩)
+    S_idx (Finset.Subset.refl _)
     (fun t ht ht0 => by
       dsimp only [p521SqrtSmallLSB, id] at ht0 ⊢
       rw [hproj_dec t ht, canonicalSmallSqrt_sq (by omega) t]
@@ -4025,9 +4059,10 @@ lemma p521_aff_card_eq :
   simp only [Finset.sum_const, Nat.card_Icc, nsmul_eq_mul, mul_one, Nat.add_sub_cancel] at hsum
   exact_mod_cast hsum.symm
 
-/-- **[FLAGSHIP B4a — Literal Forward Bitcoin BIP-340 `lift_x` (`y² = x³ + 7 mod secp_p`) (`MC, B₂ NL ≥ 19`, `MAJ ∘ XOR ≥ 480,000`)]:**
+/-- **[FLAGSHIP B4a — Literal Forward Bitcoin BIP-340 `lift_x` (`y² = x³ + 7 mod secp_p`) (`MC, B₂ NL ≥ 19`, Promise-Only `MAJ ∘ XOR ≥ 480,000`)]:**
 Applies to BOTH `x ↦ bit_255(y_even(x))` AND `x ↦ LSB(y_small(x))` on all valid `x`-coordinates
-`x < 2^255` with `y² = x³ + 7` solvable (`y ≠ 0`)! -/
+`x < 2^255` with `y² = x³ + 7` solvable (`y ≠ 0`) (arbitrary circuit behavior allowed off the
+promise domain, including for `MAJ ∘ XOR`)! -/
 theorem secp256k1_forward_lift_x_floors :
     (∀ C : MCCircuit 255 1,
       (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
@@ -4036,7 +4071,8 @@ theorem secp256k1_forward_lift_x_floors :
       (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
         B.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXEvenMSB x) → 19 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun x => Track33.z2SignR (Track25.boolToZ2 (secpLiftXEvenMSB x))) → 480_000 ≤ s) ∧
+      (fun x => if ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7
+        then Track33.z2SignR (Track25.boolToZ2 (secpLiftXEvenMSB x)) else 0) → 480_000 ≤ s) ∧
     (∀ C : MCCircuit 255 1,
       (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
         C.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXSmallLSB x) → 19 ≤ C.mcSize) ∧
@@ -4044,7 +4080,8 @@ theorem secp256k1_forward_lift_x_floors :
       (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
         B.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXSmallLSB x) → 19 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun x => Track33.z2SignR (Track25.boolToZ2 (secpLiftXSmallLSB x))) → 480_000 ≤ s) := by
+      (fun x => if ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7
+        then Track33.z2SignR (Track25.boolToZ2 (secpLiftXSmallLSB x)) else 0) → 480_000 ≤ s) := by
   have hp5 : 5 ≤ Secp256k1.p := secp_p_basic_bounds.1
   have hodd : Odd Secp256k1.p := Secp256k1.p_prime.odd_of_ne_two (by omega)
   let S_idx : Finset (ZMod Secp256k1.p × ZMod Secp256k1.p) :=
@@ -4147,7 +4184,11 @@ theorem secp256k1_forward_lift_x_floors :
   have hm_even := paired_sine_master_mc_and_maj hp5 S_idx proj Prod.snd
     (by positivity) (by positivity) (by positivity)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    secpLiftXEvenMSB S_good (goodSubFinset_subset _ _)
+    secpLiftXEvenMSB
+    (fun x => ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7)
+    (fun xy hxy hy0 => ⟨xy.2, hy0, by
+      rw [hproj_dec xy hxy]; have := (mem_ellipticAffSub.mp hxy).1; simpa using this⟩)
+    S_good (goodSubFinset_subset _ _)
     (fun xy hxy _ => by
       have hxyS := (mem_goodSubFinset.mp hxy).1
       have hnot := (mem_goodSubFinset.mp hxy).2
@@ -4161,7 +4202,11 @@ theorem secp256k1_forward_lift_x_floors :
   have hm_small := paired_sine_master_mc_and_maj hp5 S_idx proj Prod.snd
     (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    secpLiftXSmallLSB S_idx (Finset.Subset.refl _)
+    secpLiftXSmallLSB
+    (fun x => ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7)
+    (fun xy hxy hy0 => ⟨xy.2, hy0, by
+      rw [hproj_dec xy hxy]; have := (mem_ellipticAffSub.mp hxy).1; simpa using this⟩)
+    S_idx (Finset.Subset.refl _)
     (fun xy hxy hy0 => by
       have heq : xy.2 ^ 2 = xy.1 ^ 3 + 7 := by
         have := (mem_ellipticAffSub.mp hxy).1; simpa using this
@@ -4206,9 +4251,10 @@ theorem secp256k1_forward_lift_x_floors :
       (Cm := (11 / 4) * (21503 / 10000) + 1 / 1000000)
       (by omega) (by norm_num) (by norm_num) (by omega) (by linarith)
 
-/-- **[FLAGSHIP B4b — Literal Forward `NIST P-521` Point Decompression (`y² = x³ - 3x + b₅₂₁ mod p521_p`) (`MC, B₂ NL ≥ 44`, `MAJ ∘ XOR ≥ 22,000,000,000,000`)]:**
+/-- **[FLAGSHIP B4b — Literal Forward `NIST P-521` Point Decompression (`y² = x³ - 3x + b₅₂₁ mod p521_p`) (`MC, B₂ NL ≥ 44`, Promise-Only `MAJ ∘ XOR ≥ 22,000,000,000,000`)]:**
 Applies to BOTH `x ↦ bit_520(y_even(x))` AND `x ↦ LSB(y_small(x))` on all valid `x`-coordinates
-`x < 2^520` with `y² = x³ - 3x + b₅₂₁` solvable (`y ≠ 0`)! -/
+`x < 2^520` with `y² = x³ - 3x + b₅₂₁` solvable (`y ≠ 0`) (arbitrary circuit behavior allowed off
+the promise domain, including for `MAJ ∘ XOR`)! -/
 theorem p521_forward_decompress_floors :
     (∀ C : MCCircuit 520 1,
       (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
@@ -4221,7 +4267,10 @@ theorem p521_forward_decompress_floors :
           (p521_b : ZMod p521_p)) →
         B.eval x ⟨0, Nat.zero_lt_one⟩ = p521DecompressEvenMSB x) → 44 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun x => Track33.z2SignR (Track25.boolToZ2 (p521DecompressEvenMSB x))) →
+      (fun x => if ∃ y : ZMod p521_p, y ≠ 0 ∧
+        y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) +
+          (p521_b : ZMod p521_p)
+        then Track33.z2SignR (Track25.boolToZ2 (p521DecompressEvenMSB x)) else 0) →
       22_000_000_000_000 ≤ s) ∧
     (∀ C : MCCircuit 520 1,
       (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
@@ -4234,7 +4283,10 @@ theorem p521_forward_decompress_floors :
           (p521_b : ZMod p521_p)) →
         B.eval x ⟨0, Nat.zero_lt_one⟩ = p521DecompressSmallLSB x) → 44 ≤ B.nonlinearGateCount) ∧
     (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
-      (fun x => Track33.z2SignR (Track25.boolToZ2 (p521DecompressSmallLSB x))) →
+      (fun x => if ∃ y : ZMod p521_p, y ≠ 0 ∧
+        y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) +
+          (p521_b : ZMod p521_p)
+        then Track33.z2SignR (Track25.boolToZ2 (p521DecompressSmallLSB x)) else 0) →
       22_000_000_000_000 ≤ s) := by
   have hp5 : 5 ≤ p521_p := p521_p_basic_bounds.1
   have hodd : Odd p521_p := p521_p_prime.odd_of_ne_two (by omega)
@@ -4268,7 +4320,12 @@ theorem p521_forward_decompress_floors :
   have hm_even := paired_sine_master_mc_and_maj hp5 S_idx proj Prod.snd
     (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    p521DecompressEvenMSB S_idx (Finset.Subset.refl _)
+    p521DecompressEvenMSB
+    (fun x => ∃ y : ZMod p521_p, y ≠ 0 ∧
+      y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) +
+        (p521_b : ZMod p521_p))
+    (fun xy hxy hy0 => ⟨xy.2, hy0, by rw [hproj_dec xy hxy]; exact (mem_ellipticAffSub.mp hxy).1⟩)
+    S_idx (Finset.Subset.refl _)
     (fun xy hxy _ => by
       have heq := (mem_ellipticAffSub.mp hxy).1
       dsimp only [p521DecompressEvenMSB]
@@ -4278,7 +4335,12 @@ theorem p521_forward_decompress_floors :
   have hm_small := paired_sine_master_mc_and_maj hp5 S_idx proj Prod.snd
     (by positivity) (by positivity) (le_refl 0)
     (fun u η hη => (htw u).1 η hη) (fun u => (htw u).2)
-    p521DecompressSmallLSB S_idx (Finset.Subset.refl _)
+    p521DecompressSmallLSB
+    (fun x => ∃ y : ZMod p521_p, y ≠ 0 ∧
+      y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) +
+        (p521_b : ZMod p521_p))
+    (fun xy hxy hy0 => ⟨xy.2, hy0, by rw [hproj_dec xy hxy]; exact (mem_ellipticAffSub.mp hxy).1⟩)
+    S_idx (Finset.Subset.refl _)
     (fun xy hxy hy0 => by
       have heq := (mem_ellipticAffSub.mp hxy).1
       dsimp only [p521DecompressSmallLSB]

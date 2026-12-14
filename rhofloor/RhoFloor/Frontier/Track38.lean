@@ -48,12 +48,12 @@ paired-sine minorants:
    - `secp256k1_quad_low27_track25_sharing_ge_30`: `MC, B₂ NL ≥ 30` via Track 25 bias-sharing (`d = 27, m_bias = 3`).
    - `p521_quad_low95_and_full_mc_ge_95`: `MC, B₂ NL ≥ 95` (95 low bits & full-width canonical).
    - `p521_quad_low88_track25_sharing_ge_91`: `MC, B₂ NL ≥ 91` via Track 25 bias-sharing (`d = 88, m_bias = 3`).
-3. **Unary `QR_p` Modular Square Root (`y ↦ bit_{255/520}(even-√y)` & `y ↦ LSB(small-√y)`):**
-   - `secp256k1_qr_sqrt_floors`: `MC, B₂ NL ≥ 21`, `MAJ ∘ XOR ≥ 1,900,000`.
-   - `p521_qr_sqrt_floors`: `MC, B₂ NL ≥ 46`, `MAJ ∘ XOR ≥ 90,000,000,000,000`.
-4. **Forward Elliptic Point Decompression (`y² = x³ + 7` BIP-340 `lift_x` & `y² = x³ - 3x + b₅₂₁` `NIST P-521`):**
-   - `secp256k1_forward_lift_x_floors`: `MC, B₂ NL ≥ 19`, `MAJ ∘ XOR ≥ 480,000`.
-   - `p521_forward_decompress_floors`: `MC, B₂ NL ≥ 44`, `MAJ ∘ XOR ≥ 22,000,000,000,000`.
+3. **Unary `QR_p` Modular Square Root (`y ↦ bit_{255/520}(even-√y)` & `y ↦ LSB(small-√y)`, promise-only on `MC`, `B₂`, and `MAJ ∘ XOR`):**
+   - `secp256k1_qr_sqrt_floors`: `MC, B₂ NL ≥ 21`, promise-only `MAJ ∘ XOR ≥ 1,900,000`.
+   - `p521_qr_sqrt_floors`: `MC, B₂ NL ≥ 46`, promise-only `MAJ ∘ XOR ≥ 90,000,000,000,000`.
+4. **Forward Elliptic Point Decompression (`y² = x³ + 7` BIP-340 `lift_x` & `y² = x³ - 3x + b₅₂₁` `NIST P-521`, promise-only on `MC`, `B₂`, and `MAJ ∘ XOR`):**
+   - `secp256k1_forward_lift_x_floors`: `MC, B₂ NL ≥ 19`, promise-only `MAJ ∘ XOR ≥ 480,000`.
+   - `p521_forward_decompress_floors`: `MC, B₂ NL ≥ 44`, promise-only `MAJ ∘ XOR ≥ 22,000,000,000,000`.
 -/
 
 @[expose] public section
@@ -64,6 +64,7 @@ set_option exponentiation.threshold 1024
 
 namespace RhoFloor.Frontier.Track38
 
+open scoped Classical
 open RhoFloor.BitcoinPQShrincsVsP521Floor (p521_p p521_b)
 
 /-- **Track 38 Master Capstone Theorem (`Army 1 × Army 2`, Blueprint B3.1):**
@@ -112,50 +113,62 @@ theorem track38_master_capstone :
      (∀ B : B2Circuit 521 521, (∀ x : Fin 521 → Bool, Track33.bitDecode x < p521_p → B.eval x = p521QuadFull x) → 95 ≤ B.nonlinearGateCount) ∧
      (∀ C : MCCircuit 520 88, C.computes (p521QuadLow 88) → 91 ≤ C.mcSize) ∧
      (∀ B : B2Circuit 520 88, B.computes (p521QuadLow 88) → 91 ≤ B.nonlinearGateCount)) ∧
-    -- Front B3: Unary `QR_p` modular square root (`secp256k1` ≥ 21 / 1.9e6; `P-521` ≥ 46 / 9e13)
+    -- Front B3: Unary `QR_p` modular square root (`secp256k1` ≥ 21 / promise-only 1.9e6; `P-521` ≥ 46 / promise-only 9e13)
     (((∀ C : MCCircuit 255 1,
         (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
           C.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtEvenMSB y) → 21 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 255 1,
         (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
           B.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtEvenMSB y) → 21 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun y => Track33.z2SignR (Track25.boolToZ2 (secpSqrtEvenMSB y))) → 1_900_000 ≤ s) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun y => if ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)
+          then Track33.z2SignR (Track25.boolToZ2 (secpSqrtEvenMSB y)) else 0) → 1_900_000 ≤ s) ∧
       (∀ C : MCCircuit 255 1,
         (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
           C.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtSmallLSB y) → 21 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 255 1,
         (∀ y : Fin 255 → Bool, (∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)) →
           B.eval y ⟨0, Nat.zero_lt_one⟩ = secpSqrtSmallLSB y) → 21 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun y => Track33.z2SignR (Track25.boolToZ2 (secpSqrtSmallLSB y))) → 1_900_000 ≤ s)) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun y => if ∃ t : ZMod Secp256k1.p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod Secp256k1.p)
+          then Track33.z2SignR (Track25.boolToZ2 (secpSqrtSmallLSB y)) else 0) → 1_900_000 ≤ s)) ∧
      ((∀ C : MCCircuit 520 1,
         (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
           C.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtEvenMSB y) → 46 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 520 1,
         (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
           B.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtEvenMSB y) → 46 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun y => Track33.z2SignR (Track25.boolToZ2 (p521SqrtEvenMSB y))) → 90_000_000_000_000 ≤ s) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun y => if ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)
+          then Track33.z2SignR (Track25.boolToZ2 (p521SqrtEvenMSB y)) else 0) → 90_000_000_000_000 ≤ s) ∧
       (∀ C : MCCircuit 520 1,
         (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
           C.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtSmallLSB y) → 46 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 520 1,
         (∀ y : Fin 520 → Bool, (∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)) →
           B.eval y ⟨0, Nat.zero_lt_one⟩ = p521SqrtSmallLSB y) → 46 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun y => Track33.z2SignR (Track25.boolToZ2 (p521SqrtSmallLSB y))) → 90_000_000_000_000 ≤ s))) ∧
-    -- Front B4: Forward Bitcoin BIP-340 `lift_x` (`≥ 19` / `480k`) & `NIST P-521` decompression (`≥ 44` / `2.2e13`)
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun y => if ∃ t : ZMod p521_p, t ≠ 0 ∧ t ^ 2 = (Track33.bitDecode y : ZMod p521_p)
+          then Track33.z2SignR (Track25.boolToZ2 (p521SqrtSmallLSB y)) else 0) → 90_000_000_000_000 ≤ s))) ∧
+    -- Front B4: Forward Bitcoin BIP-340 `lift_x` (`≥ 19` / promise-only `480k`) & `NIST P-521` decompression (`≥ 44` / promise-only `2.2e13`)
     (((∀ C : MCCircuit 255 1,
         (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
           C.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXEvenMSB x) → 19 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 255 1,
         (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
           B.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXEvenMSB x) → 19 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun x => Track33.z2SignR (Track25.boolToZ2 (secpLiftXEvenMSB x))) → 480_000 ≤ s) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun x => if ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7
+          then Track33.z2SignR (Track25.boolToZ2 (secpLiftXEvenMSB x)) else 0) → 480_000 ≤ s) ∧
       (∀ C : MCCircuit 255 1,
         (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
           C.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXSmallLSB x) → 19 ≤ C.mcSize) ∧
       (∀ B : B2Circuit 255 1,
         (∀ x : Fin 255 → Bool, (∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7) →
           B.eval x ⟨0, Nat.zero_lt_one⟩ = secpLiftXSmallLSB x) → 19 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun x => Track33.z2SignR (Track25.boolToZ2 (secpLiftXSmallLSB x))) → 480_000 ≤ s)) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun x => if ∃ y : ZMod Secp256k1.p, y ≠ 0 ∧ y ^ 2 = (Track33.bitDecode x : ZMod Secp256k1.p) ^ 3 + 7
+          then Track33.z2SignR (Track25.boolToZ2 (secpLiftXSmallLSB x)) else 0) → 480_000 ≤ s)) ∧
      ((∀ C : MCCircuit 520 1,
         (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
           y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)) →
@@ -164,7 +177,10 @@ theorem track38_master_capstone :
         (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
           y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)) →
           B.eval x ⟨0, Nat.zero_lt_one⟩ = p521DecompressEvenMSB x) → 44 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun x => Track33.z2SignR (Track25.boolToZ2 (p521DecompressEvenMSB x))) → 22_000_000_000_000 ≤ s) ∧
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun x => if ∃ y : ZMod p521_p, y ≠ 0 ∧
+          y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)
+          then Track33.z2SignR (Track25.boolToZ2 (p521DecompressEvenMSB x)) else 0) → 22_000_000_000_000 ≤ s) ∧
       (∀ C : MCCircuit 520 1,
         (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
           y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)) →
@@ -173,7 +189,10 @@ theorem track38_master_capstone :
         (∀ x : Fin 520 → Bool, (∃ y : ZMod p521_p, y ≠ 0 ∧
           y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)) →
           B.eval x ⟨0, Nat.zero_lt_one⟩ = p521DecompressSmallLSB x) → 44 ≤ B.nonlinearGateCount) ∧
-      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s (fun x => Track33.z2SignR (Track25.boolToZ2 (p521DecompressSmallLSB x))) → 22_000_000_000_000 ≤ s))) :=
+      (∀ s : ℕ, Track33.ComputedByMajOfPolyDeg 1 s
+        (fun x => if ∃ y : ZMod p521_p, y ≠ 0 ∧
+          y ^ 2 = (Track33.bitDecode x : ZMod p521_p) ^ 3 + (-3 : ZMod p521_p) * (Track33.bitDecode x : ZMod p521_p) + (p521_b : ZMod p521_p)
+          then Track33.z2SignR (Track25.boolToZ2 (p521DecompressSmallLSB x)) else 0) → 22_000_000_000_000 ≤ s))) :=
   ⟨fun D r hD hr => beyondSharpTarget_mc_ge_add_sub_one D r hD hr,
    ⟨modMul_253_mc_ge_21_on_valid, modMul_253_b2_nl_ge_21_on_valid,
     modMul_509_mc_ge_24_on_valid, modMul_509_b2_nl_ge_24_on_valid⟩,

@@ -15,7 +15,7 @@ This document presents the complete mathematical proofs formalized unconditional
 Let `PolyLe N d` be the `𝔽₂`-subspace of Boolean functions `F2Fun N = (Fin N → Bool) → ZMod 2` spanned by monomials of degree `≤ d`.
 - By induction on `g`, wire `N + t` (`0 ≤ t < g`) of an `MCProgram N g` lies in `PolyLe N (t + 2)` (`mcProgram_gate_mem_polyLe`).
 - For a coordinate face `F = (base, free)` of dimension `F.dim = |F.free|`, `faceSum F f = ∑_{x ∈ facePoints F} f x` vanishes on `PolyLe N (F.dim - 1)` (`faceSum_eq_zero_of_mem_polyLe`).
-- Consequently, on any face `F` with `F.dim ≥ D ≥ 2`, the first `D - 2` AND gates (`t < D - 2`, degree `≤ D - 1`) vanish identically under `faceSum F`. Thus the face-row vector `faceRow F func ∈ (Fin m → ZMod 2)` lies in the `𝔽₂`-span of the remaining `g - (D - 2)` gate output masks, forcing `r ≤ g - (D - 2)`, i.e., **`g ≥ D + r - 2`**.
+- Consequently, on any face `F` with `F.dim ≥ D ≥ 2`, the first `D - 2` AND gates (`t < D - 2`, degree `≤ D - 1`) vanish identically under `faceSum F`. Thus the face-row vector `faceRow F func ∈ (Fin m → ZMod 2)` lies in the `𝔽₂`-span of the remaining `g - (D - 2)` gate output masks, forcing `r ≤ g - (D - 2)`, i.e., **`g ≥ D + r - 2`** (recovering Boyar–Find 2018, *TCS* 720:36–46, §3.1 Theorem 5, DOI `10.1016/j.tcs.2018.02.023`, and its explicit `2n - 3` precedent at `D = n - 1, r = n`).
 
 ### 3. Universal Top-Degree `D`-Blade Decomposability at Equality `MC = D + r - 2`
 **Theorem (`exists_nonzero_prefix_circuit_of_eq_bound`):** Suppose `C : MCCircuit N m` computes `func` on `P` with `C.mcSize = D + m - 2` (`D ≥ 2, m ≥ 1`). The last `m - 1` gates (`t = D - 1, ..., D + m - 3`) define a linear map `Φ : (Fin m → ZMod 2) → (Fin (m - 1) → ZMod 2)` on output combinations. Since `finrank (Fin m → ZMod 2) = m > m - 1`, `ker Φ ≠ ⊥`, yielding a **nonzero** `c : Fin m → ZMod 2` whose linear combination `∑_j c_j · func_j` depends **only** on the prefix `C'` of the first **`D - 1`** AND gates!
@@ -24,7 +24,12 @@ Let `PolyLe N d` be the `𝔽₂`-subspace of Boolean functions `F2Fun N = (Fin 
 1. Every `(D + 1)`-face vanishes (`faceSum G (C'.eval · 0) = 0`), since `C'.eval · 0 ∈ PolyLe N D`.
 2. There exists a `D × N` matrix `L : Fin D → Fin N → ZMod 2` such that for **every** `D`-face `F` with bijection `e : Fin D ≃ F.free`,
    $$\mathrm{faceSum}(F, C') = \det\bigl(L_{r, e(c)}\bigr)_{r, c \in \mathrm{Fin}\, D} \in \mathbb{F}_2.$$
-*Proof sketch:* By induction on `g = C'.mcSize`: at `g = 0`, `C'` is affine (degree `≤ 1`), trivially a `1`-blade. At step `g → g + 1`, the new gate is `A · B` where `A, B` are affine combinations of the previous `g` wires. Each previous wire has degree `≤ g + 1` and only the single last gate `w_{g-1}` can have degree `g + 1`, whose top `(g + 1)`-form is a decomposable blade `linProd L_0` (mod `PolyLe N g`). Writing `A = α w_{g-1} + A'` and `B = β w_{g-1} + B'` with `A', B' ∈ PolyLe N g`, over `𝔽₂` we have `w_{g-1}^2 = w_{g-1} ∈ PolyLe N (g + 1)`, so the only possible degree-`(g + 2)` contribution comes from `w_{g-1} · (β A' + α B')`, which can reach degree `g + 2` only when multiplying `linProd L_0` by a degree-`1` linear form `ℓ` — yielding a single `(g + 2)`-blade `linProd (snoc L_0 ℓ)`! Over `𝔽₂`, expanding `linProd L` into monomials and summing over `facePoints F` kills every non-bijective assignment and leaves `∑_{σ ∈ S_D} ∏_r L_{r, e(σ(r))} = det(L_{r, e(c)})`.
+*Proof sketch (first-gate peeling induction, `mcProgram_affine_topDegree_blade`):* We induct on `g = C'.mcSize` simultaneously over all input widths `N`:
+- At `g = 0`, `C'` is affine (linear form plus constant), trivially a `1`-blade modulo `PolyLe N 0`.
+- At step `g + 1`, we peel the **first** AND gate (`peelFirstGate P`), whose output is the quadratic `q(x) = L_1(x) · R_1(x) ∈ PolyLe N 2` (product of two affine forms in `x`), and replace its wire by a fresh input variable `t = x_N` to obtain a `g`-AND circuit `P'` on `N + 1` variables `(x, t)`. By the induction hypothesis on `(g, N + 1)`, the output `A'(P'(x, t))` agrees modulo `PolyLe (N + 1) g` with a single `(g + 1)`-blade `linProd M(x, t)`.
+  - If column `t` of `M` is identically `0`, then `linProd M(x, q(x))` already lies in `PolyLe N (g + 1)` and substituting the quadratic `q ∈ PolyLe N 2` into the degree-`≤ g` error term lands in `PolyLe N (g + 1)` (`polyLe_subst_quad`, since `t` appears with degree `≤ 1` in every multilinear monomial), so the zero `(g + 2)`-blade works.
+  - Otherwise, pick a row `r₀` with `M_{r₀, t} = 1` and add row `r₀` to every other row `r ≠ r₀` having `M_{r, t} = 1` to obtain `M'`. Determinant row-operation invariance over `𝔽₂` (`faceSum_linProd_rowAdd`) gives `linProd M + linProd M' ∈ PolyLe (N + 1) g`, while isolating `t` strictly into row `r₀`. Expanding row `r₀` as `ℓ_{r₀}(x) + t` writes `linProd M'(x, t) = a(x) + t · b(x)`, where `a(x) = ℓ_{r₀}(x) · b(x) ∈ PolyLe N (g + 1)` and `b(x) = ∏_{r ≠ r₀} ℓ_r(x)` is a decomposable `g`-blade in `x` alone. Substituting `t = q(x) = L_1(x) · R_1(x)` turns `t · b(x)` into `L_1(x) · R_1(x) · b(x)`, whose top degree-`(g + 2)` part (dropping constants in `L_1, R_1`) is the single decomposable `(g + 2)`-blade `linProd L` formed by `b(x)` together with the linear parts of `L_1` and `R_1` modulo `PolyLe N (g + 1)`, while the `PolyLe (N + 1) g` error maps into `PolyLe N (g + 1)` via `polyLe_subst_quad`.
+Over `𝔽₂`, expanding `linProd L` into monomials and summing over `facePoints F` kills every non-bijective assignment and leaves `∑_{σ ∈ S_D} ∏_r L_{r, e(σ(r))} = det(L_{r, e(c)})`.
 
 ### 4. Two Universal Obstructions Beyond `D + r - 2` (`MC, B₂ NL ≥ D + r - 1`)
 
@@ -62,7 +67,7 @@ Partitioning `[0, 2^w)` by quotient `q = ⌊x·y / p⌋` (`0 ≤ q ≤ k = ⌊(2
 At `k = 15`, consider the `534`-dim quarter face `x < 2^{519}, y < 2^{15}` (`519 + 15 = 534`).
 - For every `y = u · 2^e < 2^{15}` (`u` odd), multiplying by `2^e mod (2^{521} - 1)` is an exact cyclic left rotation by `e` bits (`bitZ2_mul_two_pow_mod_p521`).
 - `P521Cert15A/B.lean` certifies `p521Tree15 14 0 = p521QuarterVal15` in pure Core Lean (`rfl`, default recursion/heartbeat budgets).
-- Crucially, `p521QuarterVal15` has **odd Hamming weight `263`**, so the circulant matrix of its `521` cyclic bit-rotations is invertible over `𝔽₂` (`combineRot521Tree p521QuarterVal15 p521RotInvMask15 10 0 = 1`).
+- Invertibility of the `521 × 521` circulant matrix generated by the `521` cyclic bit-rotations of `p521QuarterVal15` (weight `263`) is proved directly over `𝔽₂` by exhibiting the explicit inverse word `p521RotInvMask15` and certifying `combineRot521Tree p521QuarterVal15 p521RotInvMask15 10 0 = 1` (i.e., `a · a⁻¹ ≡ 1 (mod X^{521} - 1)` in `𝔽₂[X] / (X^{521} - 1)`).
 - Every rotated face `p521RotFace15 s` (`s ∈ Fin 521`) has dimension `534` and fixes two consecutive bits of `x` to `0` (forcing `x < 2^{521} - 1 = p`) and `y < 2^{15} < p`, so every point lies in `ValidP521Pair`.
 - Applying `mc_ge_of_face_full_span` and `b2_nl_ge_of_face_full_span` yields **`MC ≥ 534 + 521 - 2 = 1,053`** and **`B₂ NL ≥ 1,053`**.
 
@@ -78,7 +83,7 @@ At `k = 12` (`y < 4,096` for `w = 255`, `y < 2,048` for `w = 254`):
 
 ### 1. Pure-Mathlib4 Quadratic Gauss Sums & Track 18 Elliptic Curve Weil Bounds
 - **Quadratic Gauss Sum (`norm_gauss_sq_sum_eq_sqrt`):** For any odd prime `p` and `a, c ∈ ZMod p` with `c ≠ 0`, squaring the modulus of `S = ∑_{x ∈ ZMod p} e((c x^2 + a x) / p)` gives `|S|^2 = ∑_{x, y} e((c(x-y)(x+y) + a(x-y))/p) = ∑_d e((c d^2 + a d)/p) ∑_y e(2 c d y / p) = p` (since `2 c ≠ 0` kills all `d ≠ 0`), hence **`|S| = √p`**.
-- **2-Term Riesz–Weil / Lyapunov Bridge (`Track34`):** Combining `Track34`'s exact 2-term Lyapunov weights (`secpC2`, `p521C2`) with the Gauss sum (`|S| = √p`) or Track 18's unconditional sharp Weil bounds on literal `secp256k1` and `NIST P-521` (`P521UnconditionalWeil.elliptic_expSum_sharp_weil_*`, `≤ 3√p` / `≤ 4√p`) bounds the Walsh correlation of every affine linear combination over `[0, 2^m)` (`m = 255` for `secp256k1`, `m = 520` for `NIST P-521`).
+- **2-Term Riesz–Weil / Lyapunov Bridge (`Track34`):** Combining `Track34`'s exact 2-term Lyapunov weights (`λ₂ = 1323/1000`, `Cw₂ = 263/200`, giving `secpL1_2term = (21503/10000) · 2^{103}` and `p521L1_2term = (500001/300000) · (263/200) · (6177/6250) · 2^{210}`) with the Gauss sum (`|S| = √p`) or Track 18's unconditional sharp Weil bounds on literal `secp256k1` and `NIST P-521` (`P521UnconditionalWeil`, `≤ 3√p` / `≤ 4√p`) bounds the Walsh correlation of every affine linear combination over `[0, 2^m)` (`m = 255` for `secp256k1`, `m = 520` for `NIST P-521`).
 
 ### 2. Tiny-Band Lemma for Literal `bit_255` on Bitcoin `secp256k1`
 On `NIST P-521` (`p = 2^{521} - 1`), the threshold `2^{520}` is exact (`y ≥ 2^{520} ↔ 2y > p`). On Bitcoin `secp256k1` (`p = 2^{256} - 2^{32} - 977`), `p/2 < 2^{255}` leaves a tiny band `p/2 < y < 2^{255}` of width `(2^{32} + 977)/2` where `sin(2π y / p)` disagrees in sign with `bit_255(y)`.
@@ -86,21 +91,28 @@ On `NIST P-521` (`p = 2^{521} - 1`), the threshold `2^{520}` is exact (`y ≥ 2^
 - Summing over all inputs adds at most `2^{256} · 2^{-220} = 2^{36}` to the weighted sum — over `190` bits below the main signal `2^{255}` — completely absorbed by `10^{-6}` rational slack for **all three** unary families (`x²`, `QR_p √y`, and forward `lift_x`)!
 
 ### 3. Single-Bit Flagships (`MC`, `B₂`, & `MAJ ∘ XOR`)
-Via `Track34`'s `mc_ge_of_weighted_minorant` and `maj_poly1_lower_of_weighted_minorant` (with exact `1/2` vs `1/4` sign-weighting on `QR_p` and curve `x`-coordinates):
-- **Unary Modular Squaring `x ↦ x² mod p`** (LSB `bit 0` & literal MSB `bit 255`/`bit 520`):
+Via `Track33Core`'s `mc_lower_of_weighted_minorant` and `UnaryFieldMC.lean`'s `maj_poly1_lower_of_weighted_minorant` / `paired_sine_master_mc_and_maj` (with exact `1/2` sign-weighting on total squaring and exact `1/4` paired-sine weighting with **promise-masked real targets** `0 : ℝ` off the promise domain for `QR_p` square roots and elliptic decompression, so arbitrary circuit behavior is allowed outside the promise domain for `MC`, `B₂`, and `MAJ ∘ XOR` alike):
+- **Unary Modular Squaring `x ↦ x² mod p`** (total on `Fin 255 → Bool` / `Fin 520 → Bool`, LSB `bit 0` & literal MSB `bit 255`/`bit 520`):
   - `secp256k1`: `MC, B₂ NL ≥ 22`, `MAJ ∘ XOR ≥ 3,900,000`.
   - `NIST P-521`: `MC, B₂ NL ≥ 47`, `MAJ ∘ XOR ≥ 180,000,000,000,000`.
-- **Unary `QR_p` Modular Square Root** (`y ↦ bit_{255/520}(\text{even-}\sqrt{y})` & `y ↦ \text{LSB}(\text{small-}\sqrt{y})`, using the exact `2`-to-`1` squaring bijection `x ↦ x²` on `𝔽_p^\times`):
-  - `secp256k1`: `MC, B₂ NL ≥ 21`, `MAJ ∘ XOR ≥ 1,900,000`.
-  - `NIST P-521`: `MC, B₂ NL ≥ 46`, `MAJ ∘ XOR ≥ 90,000,000,000,000`.
-- **Literal Forward BIP-340 `lift_x` (`y² = x³ + 7 mod secp_p`) & `NIST P-521` Point Decompression (`y² = x³ - 3x + b_{521} mod P-521`)** (`x ↦ bit_{255/520}(y_{\text{even}}(x))` & `x ↦ \text{LSB}(y_{\text{small}}(x))`):
-  - `secp256k1`: `MC, B₂ NL ≥ 19`, `MAJ ∘ XOR ≥ 480,000`.
-  - `NIST P-521`: `MC, B₂ NL ≥ 44`, `MAJ ∘ XOR ≥ 22,000,000,000,000`.
+- **Unary `QR_p` Modular Square Root** (`y ↦ bit_{255/520}(\text{even-}\sqrt{y})` & `y ↦ \text{LSB}(\text{small-}\sqrt{y})`, promise-only on nonzero quadratic residues `y < 2^m` via the exact `2`-to-`1` squaring bijection `x ↦ x²` on `𝔽_p^\times`):
+  - `secp256k1`: `MC, B₂ NL ≥ 21`, promise-only `MAJ ∘ XOR ≥ 1,900,000`.
+  - `NIST P-521`: `MC, B₂ NL ≥ 46`, promise-only `MAJ ∘ XOR ≥ 90,000,000,000,000`.
+- **Literal Forward BIP-340 `lift_x` (`y² = x³ + 7 mod secp_p`) & `NIST P-521` Point Decompression (`y² = x³ - 3x + b_{521} mod P-521`)** (`x ↦ bit_{255/520}(y_{\text{even}}(x))` & `x ↦ \text{LSB}(y_{\text{small}}(x))`, promise-only on valid `x < 2^m` with `y ≠ 0`):
+  - `secp256k1`: `MC, B₂ NL ≥ 19`, promise-only `MAJ ∘ XOR ≥ 480,000`.
+  - `NIST P-521`: `MC, B₂ NL ≥ 44`, promise-only `MAJ ∘ XOR ≥ 22,000,000,000,000`.
 
 ### 4. Multi-Output & Canonical Full-Width Unary Squaring (`MC, B₂ NL ≥ 32` & `≥ 95`)
 For the low `d` output bits of `x ↦ x² mod p` on `x ∈ [0, 2^m)`:
 - **Direct Affine-Independence (`mc_ge_d_of_indep_mod_aff`):** If every nonzero output combination `v ∈ {0,1}^d \ {0}` and every input mask `u` satisfies `|∑_{x < 2^m} (-1)^{⟨u,x⟩ + ⟨v, f(x)⟩}| < 2^m`, then no nonzero linear combination of the `d` outputs is affine over `𝔽₂`, so the `d` outputs are linearly independent modulo affine functions and therefore require **`MC, B₂ NL ≥ d`**!
-- Decomposing `[0, p)` into `Q` full blocks of `2^d` plus a small remainder `gap` (`secp256k1`: `d = 32, Q = 2^{224} - 1, gap = 977`; `NIST P-521`: `d = 95, Q = 2^{426}, gap = 1`) yields strict `< 2^m` correlation bounds, proving:
+- Covering `[0, p)` by `Q` full blocks of width `2^d` satisfying the exact block-overshoot identity **`Q · 2^d = p + gap`** (`secp256k1`: `d = 32, Q = 2^{224} - 1, gap = 977` and `d = 27, Q = 2^{229} - 2^5, gap = 977`; `NIST P-521`: `d = 95, Q = 2^{426}, gap = 1` and `d = 88, Q = 2^{433}, gap = 1`) and subtracting the `gap`-element overshoot `[p, Q · 2^d)` yields strict `< 2^m` (direct) and `≤ 2^{m - 3}` (Track 25 sharing) correlation bounds, proving:
   - **Bitcoin `secp256k1` (`d = 32` low bits & full-width canonical `0 ≤ x < p`):** **`MC, B₂ NL ≥ 32`** (plus Track 25 bias-sharing at `d = 27, m_bias = 3`: **`MC, B₂ NL ≥ 30`**, strictly beyond output rank `27`).
   - **`NIST P-521` (`d = 95` low bits & full-width canonical `0 ≤ x < p`):** **`MC, B₂ NL ≥ 95`** (plus Track 25 bias-sharing at `d = 88, m_bias = 3`: **`MC, B₂ NL ≥ 91`**, strictly beyond output rank `88`).
 - **Canonical Full-Width Lifting (`restrictLastFalseProj`):** Restricting the MSB input bit `x_{255} = 0` (`secp256k1`) or `x_{520} = 0` (`P-521`) and projecting onto the `d` low output bits uses **0 extra AND gates**, lifting `MC, B₂ NL ≥ 32` (`secp256k1`) and `≥ 95` (`P-521`) directly to any circuit computing full-width `x ↦ x² mod p` on all canonical inputs `0 ≤ x < p`!
+
+---
+
+## Attribution & Precedents
+- **Boyar–Find (2018):** J. Boyar & M. G. Find, *The multiplicative complexity of vector valued Boolean functions*, Theoretical Computer Science 720:36–46, §3.1 Theorem 5 (DOI `10.1016/j.tcs.2018.02.023`), establishing the `D + r - 2` repeated-degree quotient-rank bound and its explicit `2n - 3` precedent.
+- **Sibling exterior-obstruction discovery:** `cave-math/geometry/product/README.md` starting at commit `1baba66` (after `a6ccaa8`), together with Track 28's strip-reciprocity baseline (`1,052` / `515`).
+- **Analytic & exponential-sum infrastructure:** `RhoFloor.WeilCharSumEngine`, `RhoFloor.Frontier.Track18` (`P521UnconditionalWeil`), `Track25` (`sharing_mcCircuit_ge_d_add_m`), `Track33Core`, and `Track34`.

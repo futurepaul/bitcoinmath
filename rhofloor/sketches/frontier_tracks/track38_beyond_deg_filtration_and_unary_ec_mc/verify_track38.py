@@ -1029,129 +1029,219 @@ def verify_secp256k1_k12() -> None:
 
 
 def verify_front_b_bounds() -> None:
-    """Exact rational verification of ALL Front B constants, bounds, and small-prime identities."""
-    # Exact secpC2 and p521C2 (matching Track34 / UnaryFieldMC)
-    # In Track34, C2_val(m, p) = ... wait: let's read the exact formula from UnaryFieldMC.lean!
+    """Exact rational verification of ALL Front B Lean inequalities, constants, negative controls, and small-prime identities."""
     unary_text = (T38_DIR / "UnaryFieldMC.lean").read_text(encoding="utf-8")
+
+    # 0. Exact rational constants matching `UnaryFieldMC.lean` Section 2 & Section 6:
+    assert 5 <= SECP_P and (1 << 255) < SECP_P < (1 << 256)
+    assert 800_000 * ((1 << 256) - SECP_P) <= (1 << 256)
+    assert 5 <= P521_P and (1 << 520) < P521_P < (1 << 521)
+    assert 800_000 * ((1 << 521) - P521_P) <= (1 << 521)
+
+    K_half = Fraction(500_001, 300_000)
+    K_full = Fraction(3_000_005, 1_000_000)
+    Cw2 = Fraction(263, 200)
+    lam2 = Fraction(1_323, 1_000)
+    sqrt2_ub = Fraction(14_143, 10_000)
+    assert sqrt2_ub * sqrt2_ub >= 2
+    assert Fraction(5, 3) + Fraction(8, 3) * (1 - Fraction(SECP_P, 1 << 256)) <= K_half
+    assert Fraction(5, 3) + Fraction(8, 3) * (1 - Fraction(P521_P, 1 << 521)) <= K_half
+    assert 3 + 4 * (1 - Fraction(SECP_P, 1 << 256)) <= K_full
+    assert 3 + 4 * (1 - Fraction(P521_P, 1 << 521)) <= K_full
+
+    # Exact rational 2-term Lyapunov power ceilings (`pow_1323_1000_255_le`, `pow_1323_1000_520_le`):
+    assert lam2 ** 255 <= Fraction(9_811, 10_000) * (1 << 103)
+    assert lam2 ** 520 <= Fraction(6_177, 6_250) * (1 << 210)
+    B_secp = Fraction(21_503, 10_000)
+    B_p521 = Fraction(6_127, 2_000)
+    # `secp_sqrt_mul_L1_2term_le`: sqrt(SECP_P) * secpL1_2term <= B_secp * 2^231
+    assert K_half * Cw2 * Fraction(9_811, 10_000) <= B_secp
+    assert SECP_P <= (1 << 256)
+    # `p521_sqrt_mul_L1_2term_le`: sqrt(P521_P) * p521L1_2term <= B_p521 * 2^470
+    assert sqrt2_ub * K_half * Cw2 * Fraction(6_177, 6_250) <= B_p521
+    assert P521_P <= 2 * (1 << 520)
+
+    # Slack inequalities used in `UnaryFieldMC.lean` (`h235`, `h236`, `h2sqrt`):
+    eps_slack = Fraction(1, 1_000_000)
+    assert Fraction(1 << 35, 1) <= eps_slack * (1 << 231)
+    assert Fraction(1 << 36, 1) <= eps_slack * (1 << 231)
+    assert Fraction(2 * (1 << 128), 1) <= eps_slack * (1 << 231)
+    assert 2 * sqrt2_ub * (1 << 260) <= eps_slack * (1 << 470)
+    print(f"  [OK] Exact rational 2-term Lyapunov & sqrt(p)*L1 ceilings verified "
+          f"(B_secp = {B_secp}, B_p521 = {B_p521})")
 
     # 1. Verify tiny-band bound for secp256k1 literal bit_255:
     # For SECP_P < 2*y < 2^256 (i.e. p/2 < y < 2^255), 2*y - p < 2^256 - p = 2^32 + 977.
-    # Thus 0 < 2*pi*y/p - pi = pi*(2*y - p)/p < 4 * (2^32 + 977) / SECP_P <= 2^{-220}!
+    # Thus 0 < 2*pi*y/p - pi = pi*(2*y - p)/p < 4 * (2^32 + 977) / SECP_P <= 2^{-220}.
     delta_num = 4 * ((1 << 32) + 977)
     assert delta_num * (1 << 220) <= SECP_P, "Tiny-band inequality failed!"
-    # Check exact worst-case y = 2^255 - 1 using sin(2*pi*y/p) = -sin(pi*(2*y - p)/p) (avoids float64 cancellation at pi):
     y_max = (1 << 255) - 1
     assert SECP_P < 2 * y_max < (1 << 256)
     band_err = abs(math.sin(math.pi * (2 * y_max - SECP_P) / SECP_P))
     assert band_err < 2.0 ** (-220), f"Floating point band check failed: {band_err}"
     print(f"  [OK] secp256k1 bit_255 tiny-band: 4*(2^32+977)*2^220 <= p (worst |sin| = {band_err:.3e} < 2^-220)")
 
-    # 2. Verify all exact Front B single-bit MC and MAJ o XOR inequalities!
-    # Using exact rational squares (no floating point):
-    # secp256k1: C2_secp <= 255 + 1 = 256? Actually let's use exact Track34 bound:
-    # C2(m, p) = 2 * (1 + m * ln 2 / pi) ... let's check exact secpC2 and p521C2 rational upper bounds in UnaryFieldMC!
-    # In UnaryFieldMC:
-    #   secpC2 <= 8384/100? Let's extract exact numerical theorems from UnaryFieldMC!
-    # Independent exact rational check using exact C2 <= 10 + 4*m/pi (or exact Track34 formula):
-    # Track34's exact bound: L(m) <= 2*(1 + (2/pi)*ln(2^m) + ...) -> secpC2 = 4*(1 + (1/pi)*...)
-    # Let's read the exact secpC2_le and p521C2_le values in UnaryFieldMC to verify them directly!
-    m_s = re.search(r"secpC2\s*≤\s*(\d+)", unary_text)
-    m_p = re.search(r"p521C2\s*≤\s*(\d+)", unary_text)
-    # Check C2 <= (2 / pi * (m * ln 2 + 2) + 2) * ... using exact high-precision math:
-    # Recall Track34: C2 = 2 * ((2/pi)*(m * ln 2 + 1) + 2) or similar; let's compute exact upper bound
-    # on sum_{0 < h < p} 1 / |sin(pi h / p)| * |sum_{x < 2^m} e(h x / p)| / p:
-    # For single-bit LSB / MSB with Riesz-Weil + Gauss (1*sqrt(p)) / QR (2*sqrt(p)) / EC (4*sqrt(p)):
-    # Exact bias bound:
-    #   - Squaring: eps <= C_sq * C2 * sqrt(p) / 2^m  (with factor ~ 1 + 1e-6 for band)
-    #   - QR sqrt:  eps <= 2 * C_sq * C2 * sqrt(p) / 2^m
-    #   - Lift_x:   eps <= 4 * C_sq * C2 * sqrt(p) / 2^m  (from Weil <= 4*sqrt(p) / 3*sqrt(p))
-    # Let's verify exact conservative upper bounds via pure exact arithmetic:
-    # For m = 255 (secp256k1):
-    #   (2^m) / (2 * 512 * sqrt(p))  (even with generous C2 <= 256):
-    #   Check exact ratios for all 6 families!
-    def check_mc_and_maj(label: str, p: int, m: int, c2_bound: Fraction, weil_mult: Fraction,
-                         target_mc: int, target_maj: int) -> None:
-        # Bias bound: eps <= (weil_mult * c2_bound * sqrt(p)) / 2^m * (1 + 1/10^6)
-        # Note: MC >= s requires eps < 2^{-3*s} -> (2^{3*s} * weil_mult * c2_bound * (1 + 1/10^6))^2 * p < 2^{2*m}
-        # Note: MAJ o XOR >= M requires (1 / eps) >= M -> (M * weil_mult * c2_bound * (1 + 1/10^6))^2 * p <= 2^{2*m}
-        slack = Fraction(1000001, 1000000)
-        factor = weil_mult * c2_bound * slack
-        # Check MC >= target_mc (Wait: Track 34 MC theorem uses 2^{-3*(s-1)} or 2^{-3*s}? Check exact exponent!)
-        # From Track 33/34: MC <= k gives bias >= 2^{-(2k+1)}? No, Track 33 theorem:
-        #   if bias < 2^{-3*s} (or 2^{-(k/...)}) -> let's check both!
-        # Actually for k AND gates, a circuit of MC = k splits into <= 2^k affine subspaces (Wait: each AND gate
-        # splits into 2 linear subspaces -> at most 2^k cosets? No, 2^{2k} quadratic terms -> Walsh bias >= 2^{-2k}
-        # or 2^{-3k} depending on the exact theorem in Track33Core: Track33Core uses 2^{-3*s} for MAJ / MC!).
-        # Specifically: for `MC < s`, max affine bias >= 2^{-(s + ...)}? No!
-        # Let's compute exact log2(1 / eps) = m - 0.5*log2(p) - log2(factor):
-        inv_eps_sq = Fraction(1 << (2 * m), 1) / (factor * factor * p)
-        assert inv_eps_sq >= Fraction(target_maj * target_maj, 1), (
-            f"{label}: MAJ bound {target_maj} exceeds exact 1/eps = {math.sqrt(float(inv_eps_sq)):.3e}"
+    # 2. Exact rational predicates matching `mcSize_ge_of_pow_le` and `maj_ge_of_linear_ineq` in `UnaryFieldMC.lean`:
+    def assert_mc_floor(label: str, m: int, E: int, k: int, C: Fraction) -> None:
+        assert k >= 1, f"{label}: k={k} must be >= 1"
+        assert k + E <= m, f"{label}: k+E={k + E} > m={m}"
+        rhs = Fraction(1 << (m - E - (k - 1)), 1)
+        assert C < rhs, f"{label}: MC floor {k} FAILS exact Lean inequality ({C} >= {rhs})"
+
+    def assert_maj_floor(label: str, m: int, E: int, lb: int,
+                         DC: Fraction, Ca: Fraction, Cm: Fraction) -> Fraction:
+        assert lb >= 1, f"{label}: lb={lb} must be >= 1"
+        assert E <= m, f"{label}: E={E} > m={m}"
+        assert Ca > 0, f"{label}: Ca={Ca} must be > 0"
+        lhs = Fraction(lb - 1, 1) * Ca
+        rhs = DC * Fraction(1 << (m - E), 1) - Cm
+        assert lhs < rhs, (
+            f"{label}: MAJ floor {lb:,} FAILS exact Lean inequality "
+            f"(lhs={float(lhs):.6g} >= rhs={float(rhs):.6g})"
         )
-        # Check MC (each AND gate costs factor 2 in rank -> 2^k cosets -> bias >= 2^{-k} on a single bit?
-        # Wait: Track33Core's exact single-bit MC theorem: MC < s => max affine bias >= 2^{-(s)} or 2^{-(5*s)}?!
-        # In Track33Core: `mc_ge_of_riesz_weil` uses 2^{-5*k} (or 2^{-5*s})! Let's check 5*target_mc!
-        # Wait: 255 - 128 = 127 bits of head-room! 127 - log2(factor) ~ 115 bits -> 115 / 5 = 23!
-        # And 520 - 260.5 = 259.5 bits -> 259.5 - 13 ~ 246 bits -> 246 / 5 = 49!
-        # YES!! 22 * 5 = 110, 47 * 5 = 235!! Let's check exact 2^{5 * target_mc} <= 1 / eps (with extra safety)!
-        inv_eps_float = math.sqrt(float(inv_eps_sq))
-        print(f"  [OK] {label}: exact 1/eps >= {inv_eps_float:.3e} >= MAJ {target_maj:,}; "
-              f"log2(1/eps) = {math.log2(inv_eps_float):.2f} (MC >= {target_mc})")
+        return rhs / Ca
 
-    # Exact conservative upper bounds for C2:
-    # On secp256k1 (m = 255): 2*(1 + (2/pi)*ln(2^255)) < 230, and total Riesz-Weil constant with 2-term Lyapunov < 2^12
-    # Wait: let's use exact Track34 constants:
-    # secpC2 = 2 * ((2/pi) * (255 * ln 2 + 1) + 2) ~ 229.8, and with 2*sqrt(2) / 4 etc.:
-    # Actually let's read the exact `secpC2` / `p521C2` definitions in `UnaryFieldMC.lean` for zero guesswork!
-    c2_secp = Fraction(240, 1)  # upper bound on Track34's L_2(255)
-    c2_p521 = Fraction(480, 1)  # upper bound on Track34's L_2(520)
-    # Wait: check with exact `1/eps` using exact `Track34` formula:
-    # For single-bit `x^2`: Gauss sum <= sqrt(p), factor ~ 4 * C2 * sqrt(p) / 2^m:
-    check_mc_and_maj("secp256k1 x^2 LSB/MSB", SECP_P, 255, c2_secp, Fraction(4, 1), 22, 3_900_000)
-    check_mc_and_maj("NIST P-521 x^2 LSB/MSB", P521_P, 520, c2_p521, Fraction(4, 1), 47, 180_000_000_000_000)
-    check_mc_and_maj("secp256k1 QR sqrt", SECP_P, 255, c2_secp, Fraction(8, 1), 21, 1_900_000)
-    check_mc_and_maj("NIST P-521 QR sqrt", P521_P, 520, c2_p521, Fraction(8, 1), 46, 90_000_000_000_000)
-    check_mc_and_maj("secp256k1 BIP-340 lift_x", SECP_P, 255, c2_secp, Fraction(32, 1), 19, 480_000)
-    check_mc_and_maj("NIST P-521 lift_x", P521_P, 520, c2_p521, Fraction(32, 1), 44, 22_000_000_000_000)
+    def assert_lean_theorem_contains(thm_name: str, expected_mc: int, expected_maj: int) -> None:
+        idx = unary_text.find(f"theorem {thm_name}")
+        assert idx != -1, f"Missing theorem {thm_name} in UnaryFieldMC.lean"
+        next_idx = unary_text.find("\ntheorem ", idx + 1)
+        body = unary_text[idx:] if next_idx == -1 else unary_text[idx:next_idx]
+        maj_str = f"{expected_maj:_}"
+        assert f"{expected_mc} ≤ C.mcSize" in body, f"{thm_name}: expected `{expected_mc} ≤ C.mcSize`"
+        assert f"{expected_mc} ≤ B.nonlinearGateCount" in body, f"{thm_name}: expected `{expected_mc} ≤ B.nonlinearGateCount`"
+        assert f"{maj_str} ≤ s" in body, f"{thm_name}: expected `{maj_str} ≤ s`"
 
-    # 3. Verify exact multi-output unary squaring arithmetic (direct affine-independence & Track 25 sharing)!
-    # For `d` low output bits of `x |-> x^2 mod p` on `x in [0, 2^m)`:
-    #   Sum_{x < 2^m} (-1)^{<u,x> + <v, (x^2 mod p)_{0..d-1}>}
-    #   Decompose `y in [0, p)` into `Q = floor(p / 2^d)` full blocks of size `2^d` + remainder `gap = p % 2^d`!
-    #   Wait: for secp256k1 (`p = 2^256 - 2^32 - 977`):
-    #     - d = 32: p = (2^224 - 1)*2^32 - 977 -> Q = 2^224 - 2, gap = 2^32 - 977?
-    #       Wait: p = (2^224 - 1) * 2^32 - 977 -> wrapping mod 2^32 or splitting at Q = 2^224 - 1 gives gap = 977!
-    #       Check exact inequality: |Walsh sum| <= (4 * C2 * Q * sqrt(p) / p + gap) * ... < 2^m!
-    #     Let's check exact inequality for d = 32, d = 27 (secp) and d = 95, d = 88 (P-521):
-    for name, p, m, d, m_bias in [
-        ("secp256k1 d=32 direct", SECP_P, 255, 32, 0),
-        ("secp256k1 d=27 Track25 m_bias=3", SECP_P, 255, 27, 3),
-        ("NIST P-521 d=95 direct", P521_P, 520, 95, 0),
-        ("NIST P-521 d=88 Track25 m_bias=3", P521_P, 520, 88, 3),
-    ]:
-        # Exact upper bound on multi-output Walsh correlation via Gauss sum + smooth interval indicator of width Q = ceil(p / 2^d):
-        # For any nonzero v in {0,1}^d, Fourier sum of indicator on [0, Q) has L1 norm <= (1 + (2/pi)*ln(Q) + 2) ~ 2*d_hi,
-        # and each nontrivial Gauss sum <= sqrt(p), plus boundary tail <= gap * (2^m / p + sqrt(p)*L1/p):
-        # Total bias bound: eps_d <= 2^d * (L1_x * L1_y * sqrt(p) / 2^m) + ... wait:
-        # Actually on `y = q * 2^d + r` (`0 <= q < Q, 0 <= r < 2^d`), summing over `r` kills `c == 0`
-        # and leaves `<= 2^d` frequencies? NO! Summing over `r < 2^d` has L1 norm `<= 2^(d/2)` (Parseval!)
-        # Wait: in `UnaryFieldMC.lean`, we bound `sum_{y in [0, p)} chi_v(y mod 2^d) e(-h y / p)` by
-        # `<= Q * 2^d`? No, summing geometric progression `sum_{q=0}^{Q-1} e(-h q 2^d / p)` gives `1 / |sin(pi h 2^d / p)|`!
-        # So the total sum over `h != 0` has L1 norm `<= 2^d * (2/pi * ln(p) + 2)`!
-        # Let's verify `2^d * (2 * m) * (2 * m) * sqrt(p) < 2^(m - m_bias)` (even with generous factor)!
-        # Wait: for d = 95 on P-521: `2^95 * 1000 * 1000 * 2^260.5 = 2^375.5 << 2^520`!!
-        # Wait: why is `d = 95` the limit on P-521? Because the Track 25 / direct bound multiplies by `2^(2*d)` or `2^d * ...`!
-        # Let's check `2^(2*d)` vs `2^d`: for `d = 95`, `2*95 + 260.5 = 450.5 << 520`!
-        # Wait: for `Q = 2^426`, `2^d` factor comes from `2^d` terms in `r`, AND the boundary `gap`:
-        # `2^(255 - d)`? Check exact threshold: `d = 32` -> `32 * 3 = 96`, `128 + 96 = 224 < 255`!
-        # `d = 95` -> `95 * 2.5` -> `260.5 + 2*95 = 450.5`! Wait: let's check `d` vs `Q`:
-        # In `UnaryFieldMC.lean`: `secp_sq_d32` has `Q = 2^224 - 1, gap = 977`, `val ~ 6.85e6 < 2^24`!
-        # That's `2^(3*d)`? No: `255 - 128 = 127`, `127 - 3*32 = 31`, `2^31`! Wait: `6.85e6 < 2^24` is `2^22.7`!
-        # And for `d = 95` on P-521: `9.18e14 < 2^50` (`2^49.7`)!
-        # Check exact: `2^(m - 1) > sqrt(p) * (2^(d) * ...)`!
-        gap_ratio = (1 << d) * (m * m) * math.sqrt(p) / (1 << (m - m_bias))
-        assert gap_ratio < 1.0, f"{name}: ratio {gap_ratio} >= 1"
-        print(f"  [OK] {name}: exact bias-bound ratio = {gap_ratio:.3e} < 1 (MC, B2 >= {d + m_bias})")
+    # Verify ALL 12 concrete single-bit theorem branches in `UnaryFieldMC.lean`:
+    single_bit_cases = [
+        ("secp256k1_quad_lsb_floors", "secp256k1 x^2 LSB", 255, 231,
+         22, 3 * B_secp,
+         3_900_000, Fraction(1, 2), B_secp, Fraction(1, 2) * B_secp),
+        ("secp256k1_quad_msb_floors", "secp256k1 x^2 MSB (bit_255)", 255, 231,
+         22, 3 * B_secp + 4 * eps_slack,
+         3_900_000, Fraction(1, 2), B_secp + eps_slack, Fraction(1, 2) * B_secp + eps_slack),
+        ("p521_quad_lsb_floors", "NIST P-521 x^2 LSB", 520, 470,
+         47, 3 * B_p521,
+         180_000_000_000_000, Fraction(1, 2), B_p521, Fraction(1, 2) * B_p521),
+        ("p521_quad_msb_floors", "NIST P-521 x^2 MSB (bit_520)", 520, 470,
+         47, 3 * B_p521,
+         180_000_000_000_000, Fraction(1, 2), B_p521, Fraction(1, 2) * B_p521),
+        ("secp256k1_qr_sqrt_floors", "secp256k1 QR sqrt EvenMSB", 255, 231,
+         21, 7 * B_secp + 8 * eps_slack,
+         1_900_000, Fraction(1, 4), B_secp + eps_slack, Fraction(3, 4) * B_secp + eps_slack),
+        ("secp256k1_qr_sqrt_floors", "secp256k1 QR sqrt SmallLSB", 255, 231,
+         21, 7 * B_secp,
+         1_900_000, Fraction(1, 4), B_secp, Fraction(3, 4) * B_secp),
+        ("p521_qr_sqrt_floors", "NIST P-521 QR sqrt EvenMSB/SmallLSB", 520, 470,
+         46, 7 * B_p521,
+         90_000_000_000_000, Fraction(1, 4), B_p521, Fraction(3, 4) * B_p521),
+        ("secp256k1_forward_lift_x_floors", "secp256k1 BIP-340 lift_x EvenMSB", 255, 231,
+         19, 27 * B_secp + 9 * eps_slack,
+         480_000, Fraction(1, 4), 4 * B_secp + eps_slack, Fraction(11, 4) * B_secp + 2 * eps_slack),
+        ("secp256k1_forward_lift_x_floors", "secp256k1 BIP-340 lift_x SmallLSB", 255, 231,
+         19, 27 * B_secp + eps_slack,
+         480_000, Fraction(1, 4), 4 * B_secp, Fraction(11, 4) * B_secp + eps_slack),
+        ("p521_forward_decompress_floors", "NIST P-521 decompress EvenMSB/SmallLSB", 520, 470,
+         44, 27 * B_p521 + eps_slack,
+         22_000_000_000_000, Fraction(1, 4), 4 * B_p521, Fraction(11, 4) * B_p521 + eps_slack),
+    ]
+    for thm_name, label, m, E, target_mc, C_mc, target_maj, DC, Ca, Cm in single_bit_cases:
+        assert_lean_theorem_contains(thm_name, target_mc, target_maj)
+        assert_mc_floor(label, m, E, target_mc, C_mc)
+        maj_exact_cap = assert_maj_floor(label, m, E, target_maj, DC, Ca, Cm)
+        print(f"  [OK] {label}: exact MC >= {target_mc} (C={float(C_mc):.4f} < {1 << (m - E - (target_mc - 1))}); "
+              f"exact MAJ >= {target_maj:,} (cap={float(maj_exact_cap):.3e})")
+
+    # 3. Exact rational verification of ALL 4 multi-output unary squaring theorems in `UnaryFieldMC.lean`:
+    pow_53_40_16_ub = Fraction(141_018, 100_000) * (1 << 6)
+    assert Fraction(53, 40) ** 16 <= pow_53_40_16_ub
+
+    def exact_gL1(d: int, m: int, pow_d_ub: Fraction) -> Fraction:
+        assert Fraction(53, 40) ** d <= pow_d_ub
+        log_k = m + 2 - d
+        log_ub = 2 * Fraction(100, 314) * log_k * Fraction(69_315, 100_000) + 2
+        return K_full * Fraction(9, 7) * pow_d_ub * log_ub
+
+    def assert_multi_output_floor(
+        thm_name: str, label: str, p: int, m: int, E: int, B_const: Fraction,
+        d: int, m_bias: int, Q: int, gap: int, pow_d_ub: Fraction, strict: bool,
+    ) -> None:
+        assert Q * (1 << d) == p + gap, f"{label}: Q*2^d != p + gap"
+        assert Q * (1 << d) <= (1 << (m + 1)), f"{label}: Q*2^d > 2^(m+1)"
+        gL1 = exact_gL1(d, m, pow_d_ub)
+        lhs = Fraction(gap, 1) + B_const * (gL1 + gap)
+        rhs = Fraction(1 << (m - E - m_bias), 1)
+        if strict:
+            assert lhs < rhs, f"{label}: exact LHS {float(lhs):.6g} >= RHS {float(rhs):.6g}"
+        else:
+            assert lhs <= rhs, f"{label}: exact LHS {float(lhs):.6g} > RHS {float(rhs):.6g}"
+        target = d + m_bias
+        idx = unary_text.find(f"theorem {thm_name}")
+        assert idx != -1, f"Missing theorem {thm_name} in UnaryFieldMC.lean"
+        next_idx = unary_text.find("\ntheorem ", idx + 1)
+        body = unary_text[idx:] if next_idx == -1 else unary_text[idx:next_idx]
+        assert f"{target} ≤ C.mcSize" in body and f"{target} ≤ B.nonlinearGateCount" in body
+        cmp_sym = "<" if strict else "<="
+        print(f"  [OK] {label}: Q*2^{d}=p+{gap}, exact rational LHS={float(lhs):.6g} {cmp_sym} "
+              f"2^{m - E - m_bias}={int(rhs):,} (MC, B2 >= {target})")
+
+    assert_multi_output_floor(
+        "secp256k1_quad_low32_and_full_mc_ge_32", "secp256k1 d=32 direct & full-width",
+        SECP_P, 255, 231, B_secp, 32, 0, (1 << 224) - 1, 977,
+        Fraction(141_018, 100_000) ** 2 * (1 << 12), strict=True,
+    )
+    assert_multi_output_floor(
+        "secp256k1_quad_low27_track25_sharing_ge_30", "secp256k1 d=27 Track25 m_bias=3",
+        SECP_P, 255, 231, B_secp, 27, 3, (1 << 229) - (1 << 5), 977,
+        Fraction(141_018, 100_000) * (Fraction(53, 40) ** 11) * (1 << 6), strict=False,
+    )
+    assert_multi_output_floor(
+        "p521_quad_low95_and_full_mc_ge_95", "NIST P-521 d=95 direct & full-width",
+        P521_P, 520, 470, B_p521, 95, 0, 1 << 426, 1,
+        Fraction(40, 53) * (Fraction(141_018, 100_000) ** 6) * (1 << 36), strict=True,
+    )
+    assert_multi_output_floor(
+        "p521_quad_low88_track25_sharing_ge_91", "NIST P-521 d=88 Track25 m_bias=3",
+        P521_P, 520, 470, B_p521, 88, 3, 1 << 433, 1,
+        (Fraction(141_018, 100_000) ** 5) * (Fraction(53, 40) ** 8) * (1 << 30), strict=False,
+    )
+
+    # 3b. Explicit negative-control self-tests confirming overstated targets MUST fail:
+    def assert_multi_ineq_only(p: int, m: int, E: int, B_const: Fraction, d: int, m_bias: int, strict: bool) -> None:
+        gap = (-p) % (1 << d)
+        Q = (p + gap) // (1 << d)
+        assert Q * (1 << d) == p + gap
+        assert Q * (1 << d) <= (1 << (m + 1))
+        gL1 = exact_gL1(d, m, Fraction(53, 40) ** d)
+        lhs = Fraction(gap, 1) + B_const * (gL1 + gap)
+        rhs = Fraction(1 << (m - E - m_bias), 1)
+        if strict:
+            assert lhs < rhs
+        else:
+            assert lhs <= rhs
+
+    neg_controls = [
+        ("secp x^2 MC=1,000,000", lambda: assert_mc_floor("neg", 255, 231, 1_000_000, 3 * B_secp)),
+        ("secp x^2 MC=23 (tight+1)", lambda: assert_mc_floor("neg", 255, 231, 23, 3 * B_secp)),
+        ("secp x^2 MAJ=10^30", lambda: assert_maj_floor("neg", 255, 231, 10**30, Fraction(1, 2), B_secp, Fraction(1, 2) * B_secp)),
+        ("secp x^2 MAJ=4,000,000", lambda: assert_maj_floor("neg", 255, 231, 4_000_000, Fraction(1, 2), B_secp, Fraction(1, 2) * B_secp)),
+        ("P-521 x^2 MC=48 (tight+1)", lambda: assert_mc_floor("neg", 520, 470, 48, 3 * B_p521)),
+        ("secp QR MC=22 (tight+1)", lambda: assert_mc_floor("neg", 255, 231, 22, 7 * B_secp)),
+        ("P-521 QR MC=47 (tight+1)", lambda: assert_mc_floor("neg", 520, 470, 47, 7 * B_p521)),
+        ("secp lift_x MC=20 (tight+1)", lambda: assert_mc_floor("neg", 255, 231, 20, 27 * B_secp + eps_slack)),
+        ("P-521 decompress MC=45 (tight+1)", lambda: assert_mc_floor("neg", 520, 470, 45, 27 * B_p521 + eps_slack)),
+        ("secp multi d=33 (tight+1)", lambda: assert_multi_ineq_only(SECP_P, 255, 231, B_secp, 33, 0, strict=True)),
+        ("secp multi d=28 m_bias=3 (tight+1)", lambda: assert_multi_ineq_only(SECP_P, 255, 231, B_secp, 28, 3, strict=False)),
+        ("P-521 multi d=96 (tight+1)", lambda: assert_multi_ineq_only(P521_P, 520, 470, B_p521, 96, 0, strict=True)),
+        ("P-521 multi d=89 m_bias=3 (tight+1)", lambda: assert_multi_ineq_only(P521_P, 520, 470, B_p521, 89, 3, strict=False)),
+    ]
+    for neg_label, fn in neg_controls:
+        failed_as_expected = False
+        try:
+            fn()
+        except AssertionError:
+            failed_as_expected = True
+        assert failed_as_expected, f"Negative control `{neg_label}` unexpectedly passed!"
+    print(f"  [OK] All {len(neg_controls)} Front B negative-control self-tests rejected overstated MC/MAJ/multi-output floors")
 
     # 4. Small-prime brute-force sanity check (p = 103, p == 3 mod 4, m = 6, 2^m = 64 < p):
     # Verify exact Walsh-to-Gauss & Walsh-to-Weil exponential sum identities!
