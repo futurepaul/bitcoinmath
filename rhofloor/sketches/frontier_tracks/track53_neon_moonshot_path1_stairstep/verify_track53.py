@@ -299,7 +299,21 @@ def cubics():
     u = [a ^ int(x & 3 == 3) for x, a in enumerate(v)]
     uv = [a*b for a, b in zip(u, v)]
     assert degree(u) == degree(v) == degree(uv) == 3 and low(uv)
-    passed("C1a 595 pairs of cubic monomials, 2667 codimension-two flats, rank-three control")
+    # Non-vacuous product-coset regression: uv == tau has slice rank 3 (not low),
+    # while its minimum-weight fiber (weight 16 <= 32) is a nonempty cubic with slice rank <= 2.
+    u = [t ^ int((x & 67) == 0) for x, t in enumerate(tau)]
+    v = [t ^ int((x & 36) == 0 and parity(x & 3)) for x, t in enumerate(tau)]
+    uv = [a*b for a, b in zip(u, v)]
+    assert uv == tau and degree(u) == degree(v) == degree(uv) == 3 and not low(uv)
+    count = Counter(zip(u, v))
+    assert [count[ij] for ij in product(range(2), repeat=2)] == [52, 16, 16, 44]
+    i, j = min(product(range(2), repeat=2), key=lambda ij: count[ij])
+    h = [int((a, b) == (i, j)) for a, b in zip(u, v)]
+    assert h == [(a*b) ^ b for a, b in zip(u, v)]
+    assert sum(h) == 16 and degree(h) == 3 and low(h)
+    combo = [(a*b) ^ ((1-j)*a) ^ ((1-i)*b) for a, b in zip(u, v)]
+    assert anf(h) ^ anf(combo) <= {0}
+    passed("C1a 595 pairs of cubic monomials, 2667 codimension-two flats, non-vacuous tau product-coset witness")
 
 
 def prefix_det():

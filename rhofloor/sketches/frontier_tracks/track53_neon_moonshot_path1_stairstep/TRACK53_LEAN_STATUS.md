@@ -252,7 +252,7 @@ PASS A4 all 6561 entries at m=7, 120 profiles, unique pair profile, rank-four co
 PASS B1 all tuples, deletions, weighted stars and cell loads through Q3 including vertices
 PASS B2 Mobius-16 and shifted Q4 coefficients 2 and 1 for block sizes 1, 2, 4
 PASS B3 1029 translated faces, loops r=0..32, signed area and incorrect cochain control
-PASS C1a 595 pairs of cubic monomials, 2667 codimension-two flats, rank-three control
+PASS C1a 595 pairs of cubic monomials, 2667 codimension-two flats, non-vacuous tau product-coset witness
 PASS C1b 5053 output masks, 200 determinant contractions over GF(2) and GF(4)
 PASS C2 both fibers have the required evaluation ranks, AI 2/2/3, threshold fails at 2
 PASS C3 all 18 proper images at N=2,3, sharp s=0, Sylvester rank and orthogonality k=0..8
