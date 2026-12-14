@@ -77,12 +77,12 @@ sources:
       Sibling exterior-obstruction discovery inspiring the top-degree D-blade decomposability,
       3-term Plucker identity, and Hodge-dual rank <= 2 obstructions formalized from scratch in
       BeyondDegreeCore.lean.
-  - title: "On the multiplicative complexity of Boolean functions"
+  - title: "On the multiplicative complexity of Boolean functions over the basis (∧,⊕,1)"
     authors:
       - "Joan Boyar"
       - "Rene Peralta"
       - "Denis Pochuev"
-    id: "https://doi.org/10.1016/S0304-3975(99)00306-0"
+    id: "https://doi.org/10.1016/S0304-3975(99)00182-6"
     type: "paper"
     relationship: "adapts"
     location: "Theoretical Computer Science 235(1) (2000), pp. 43-57 (see also Schnorr 1988, 1989 and Boyar-Find 2015 p. 4)"

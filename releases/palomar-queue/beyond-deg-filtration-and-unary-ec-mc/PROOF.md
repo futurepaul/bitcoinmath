@@ -20,7 +20,7 @@ Independent mathematical verification (exact `floor_sum` & dyadic certificate re
 Let `F2Fun N := (Fin N → Bool) → ZMod 2`, `monom S x := ∏ i ∈ S, boolToZ2 (x i)`, and `PolyLe N d` be the $\mathbb{F}_2$-span of $\{\mathrm{monom}(S) \mid |S| \le d\}$.
 
 - **Prefix-gate degree (`mcProgram_gate_mem_polyLe`):** Gate $t$ ($0 \le t < g$) of an `MCProgram N g` lies in `PolyLe N (t + 2)` (proved by first-gate peeling induction via `peelFirstGate` and `polyLe_subst_quad`: substituting a quadratic $q \in \mathrm{PolyLe}(N, 2)$ into the last coordinate of any $f \in \mathrm{PolyLe}(N + 1, d)$ lands in $\mathrm{PolyLe}(N, d + 1)$).
-- **Coordinate-face annihilation (`faceSum_eq_zero_of_mem_polyLe`):** For a coordinate face `F = ⟨base, free⟩` of dimension `F.dim = |F.free|`, `faceSum F f := ∑ x ∈ facePoints F, f x` vanishes on `PolyLe N (F.dim - 1)` by coordinate-flip involution on any $j \in F.\mathrm{free} \setminus S$.
+- **Coordinate-face annihilation (`faceSum_eq_zero_of_mem_polyLe`):** For a coordinate face `F = ⟨base, free⟩` of dimension `F.dim = |F.free|` and any degree `d < F.dim`, `faceSum F f := ∑ x ∈ facePoints F, f x` vanishes on `PolyLe N d` by coordinate-flip involution on any $j \in F.\mathrm{free} \setminus S$.
 - **Degree-filtration bound (`mc_ge_of_face_rowSpan_finrank`, `mc_ge_of_face_full_span`):** On any face $F$ with $F.\mathrm{dim} \ge D \ge 2$ lying inside the promise $P$, all inputs, constants, and the first $D - 2$ `AND` gates ($t < D - 2$, degree $\le D - 1$) vanish under `faceSum F`. Thus each vector `faceRow F func` lies in the $\mathbb{F}_2$-span of the remaining $g - (D - 2)$ gate output masks, forcing $r \le g - (D - 2)$, i.e., **$g \ge D + r - 2$**. This generalizes J. Boyar & M. G. Find (2018, *Theoretical Computer Science* 720:36–46, §3.1 Theorem 5, DOI `10.1016/j.tcs.2018.02.023`), where Theorem 5 explicitly proves the $2n - 3$ instance at $D = n - 1, r = n$.
 
 ### 1.3 Universal Top-Degree `D`-Blade Decomposability at Equality (`MC = D + r - 2`)
@@ -121,7 +121,7 @@ For any odd $p \ge 5$, `paired_sine_minorant` establishes:
 - **Unary Modular Squaring `x ↦ x² mod p` (total on `Fin 255 → Bool` / `Fin 520 → Bool`, LSB & literal MSB):**
   - `secp256k1_quad_lsb_floors`, `secp256k1_quad_msb_floors`: **`MC, B₂ NL ≥ 22`**, **`MAJ ∘ XOR ≥ 3,900,000`**.
   - `p521_quad_lsb_floors`, `p521_quad_msb_floors`: **`MC, B₂ NL ≥ 47`**, **`MAJ ∘ XOR ≥ 180,000,000,000,000`**.
-- **Unary `QR_p` Modular Square Root (`y ↦ bit_{255/520}(even-√y)` & `y ↦ LSB(small-√y)`, promise-only on nonzero quadratic residues `y < 2^m` via the 2-to-1 squaring bijection `t ↦ t²` on $\mathbb{F}_p^\times$):**
+- **Unary `QR_p` Modular Square Root (`y ↦ bit_{255/520}(even-√y)` & `y ↦ LSB(small-√y)`, promise-only on nonzero quadratic residues `y < 2^m` via the two-to-one surjection onto nonzero quadratic residues `t ↦ t²` on $\mathbb{F}_p^\times$):**
   - `secp256k1_qr_sqrt_floors`: **`MC, B₂ NL ≥ 21`**, promise-only **`MAJ ∘ XOR ≥ 1,900,000`**.
   - `p521_qr_sqrt_floors`: **`MC, B₂ NL ≥ 46`**, promise-only **`MAJ ∘ XOR ≥ 90,000,000,000,000`**.
 - **Forward Bitcoin BIP-340 `lift_x` (`y² = x³ + 7 mod secp_p`) & `NIST P-521` Point Decompression (`y² = x³ - 3x + b₅₂₁ mod p521_p`), promise-only on valid `x < 2^m` with `y ≠ 0`:**
