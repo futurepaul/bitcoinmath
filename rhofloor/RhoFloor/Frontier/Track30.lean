@@ -11,69 +11,55 @@ public import Mathlib.Tactic
 public import RhoFloor.Frontier.Track23
 
 /-!
-# Track 30: Beyond the Track 23 `MM_n` Frontier — Coset Dickson One-Sided Arbitrary-Degree Preprocessing (`d_mix`), Coupled Diagonal Extraction Beyond `h = n²` (`f2MatSq`), Tight Rank-`r` Affine Degree-4 Peeling (`d₂ + (r - 1) · d₃`), & Exact Rim Walls
+# Track 30: Beyond the Track 23 `MM_n` Frontier — Coset Dickson (`d_mix`), Off-Diagonal & Coupled Diagonal Compression Beyond `h = n²` (`f2MatSq`), Tight Rank-`r` Affine Degree-4 Peeling, & Exact Rim Walls
 
 Self-contained Lean 4 formalization importing strictly `Mathlib.*` and `RhoFloor.Frontier.Track23`
-(100% pure Mathlib4 + Track 23; zero Era-1/2 shards; zero holes, zero custom postulates,
-zero kernel-bypassing tactics; standard Lean logic only).
+(zero Era-1/2 shards; standard Lean logic only).
 
-## Breakthrough & Rim-Sealing Overview
-
-1. **Section 1 — Coset Dickson Cross-Polar Rank Theorem & Affine-Shifted Cross-Polar Bridges:**
-   - `coset_dickson_cross_polar_rank_le_two`: On ANY direct-sum / coupled split `(p₁, p₂)` (arbitrary
-     coupling `Λ ≠ 0`), every quarter-weight function `f(A, B) = g(A, B) + h(B)` with `IsDegLe 2 g`
-     and **arbitrary-degree** pure-`B` `h(B)` has cross-polar `𝔽₂` bilinear rank `≤ 2` with ZERO cuts
-     (clean Walsh + linear-algebra proof via `r + rank(ψ) ≤ 1 ⇒ rank(φ) ≤ 2r + rank(ψ) ≤ 2`).
-   - `pureB_cross_polar_zero` / `aff_mul_pureB_cross_polar_rank_le_one` (and symmetric `A`-anchored
-     versions): Arbitrary-degree pure-`B` wires have cross-polar rank `0`, and individual
-     `Aff(A, B) · Pure_B` gates have cross-polar rank `≤ 1` with ZERO cuts even under `Λ ≠ 0`.
-   - `cross_polar_rect_tensor_rank_le_B`, `cross_polar_rect_tensor_rank_le_A`, and
-     `separable_polarForm_affine_tensor_rank_le`: Affine-shifted universal cross-polar tensor-rank
-     bridges (affine shifts `s = (A₀, B₀)` cancel identically in `polarForm`).
-2. **Section 2 — Front A: End-to-End `d_mix` Sharpening & Explicit `≥ n²` Separation Circuit:**
-   - `d_mix(P) = min(mixedCubicSpanDimB P, mixedCubicSpanDimA P)` mod `Deg_≤2 + Pure_B` / `Pure_A`.
-   - `track30_deg3_mc_f2mm_d_mix`: `f2MMTensorRank (n - Nat.sqrt (d_mix C.program)) ≤ 3150 * C.mcSize`.
-   - `track30_pureB_prep_mc_f2mm`: Arbitrary-degree `Pure_B` preprocessing + `Aff · Pure_B` +
-     degree-3 / affine-stepped circuits keep full `n - Nat.sqrt (mixedCubicSpanDimB C.program)` at
-     ZERO cut cost for pure-`B` and `Aff · Pure_B` gates.
-   - `track30_pureB_separation_exceeds_nsq`: Explicit degree-3 circuit family computing `f2MM n` for
-     every `n ≥ 2` with `cubicSpanDim ≥ n²` (total Track 23 collapse: `n - ⌊√cubicSpanDim⌋ = 0`)
-     while `d_mix = 0` (ZERO cut loss: full `MM_n` extracted!).
+## Overview
+1. **Section 1 — Coset Dickson Cross-Polar Rank & Affine-Shifted Bridges:**
+   - `coset_dickson_cross_polar_rank_le_two`: On any coupled split `(p₁, p₂)` (`Λ ≠ 0` allowed),
+     every quarter-weight `f(A, B) = g(A, B) + h(B)` (`IsDegLe 2 g`, arbitrary-degree `h(B)`) has
+     cross-polar `𝔽₂` rank `≤ 2` with zero cuts (`r + rank(ψ) ≤ 1 ⇒ rank(φ) ≤ 2r + rank(ψ) ≤ 2`).
+   - `pureB_cross_polar_zero` / `aff_mul_pureB_cross_polar_rank_le_one` (and `A`-anchored duals):
+     `Pure_B` has cross-polar rank `0`; individual `Aff · Pure_B` gates have cross-polar rank `≤ 1`.
+   - `cross_polar_rect_tensor_rank_le_B` / `_A`, `separable_polarForm_affine_tensor_rank_le`.
+2. **Section 2 — Front A (`d_mix` Sharpening & Explicit Separation):**
+   - `track30_pureB_prep_mc_f2mm` & `track30_pureA_prep_mc_f2mm`: One-sided arbitrary-degree `Pure_B`
+     (resp. `Pure_A`) preprocessing + individual `Aff · Pure_B` (resp. `Aff · Pure_A`) + deg-3 gates
+     with deg-`≤ 3` operands yield `n - Nat.sqrt (mixedCubicSpanDimB/A C.program)` (individual
+     `Aff · Pure_B` gates have rank-`≤ 1` cross-polar form, though mixed terms like `a₀ b₀ b₁` may
+     still enter `mixedCubicSpanDimB`).
+   - `track30_deg3_mc_f2mm_d_mix`: For all deg-`≤ 3` circuits computing `f2MM n`,
+     `f2MMTensorRank (n - Nat.sqrt (d_mix C.program)) ≤ 3150 * C.mcSize`.
+   - `track30_pureB_separation_exceeds_nsq`: Explicit deg-3 circuit (`n ≥ 2`, `n²` pure-`B` cubic
+     preprocessing wires unused by outputs) with `cubicSpanDim ≥ n²` vs `d_mix = 0`.
 3. **Section 3 — Front A Rim Walls (`30A`, `30B`, `30C`):**
-   - `wall30A_coupling_asymmetry_pureA` (`rk = 6 > 2`) & `wall30A_coupling_asymmetry_quadA_linB`
-     (`rk = 4 > 2`) at `n_A = n_B = 4, Λ = I`.
-   - `wall30B_product_subspace_uncoupled_cut`: Quarter-weight `(a₀ + b₀) ∑_{i=1}^k a_i b_i` leaves
-     cross-polar rank `≥ k - 1` under EVERY single uncoupled hyperplane cut.
-   - `wall30C_linear_span_trap_affA_quadB`: Quarter-weight `b₀ ∑_{i=1}^k a_i b_i ∈ Span(Aff_A · Quad_B)`
-     has exact cross-polar rank `k`.
-4. **Section 4 — Front B1: Asymmetric `(h_A, h_B)` Extraction, Balanced-Cut Wall (`30D`), Coupled
-   Diagonal Extraction Beyond `h = n²` (`(7/6) n²`), & Degree-3 `f2MatSq` (`A ↦ A²`) Lower Bound:**
-   - `asymmetric_rect_extraction_sharp` & `asymmetric_square_extraction_sharp`: Exact two-sided
-     `(h_A, h_B)` condition `⌊h_A / D⌋ + ⌊h_B / D⌋ < D` (reaches `h = n² + n - 2 > n²` at `c = 1`).
-   - `wall30D_balanced_product_annihilation`: Exact balanced wall `h_A = h_B = n² / 2` (`A * B ≡ 0`).
-   - `coupled_diagonal_extraction_beyond_nsq`: Over EVERY field `K`, for ANY `U ≤ Mat_n(K)` of
-     codimension `≤ h₀` (total codimension `h = n² + h₀` in `Mat_n(K)²`!), extracts exact
-     `MM_{n/2 - Nat.sqrt (3 * h₀ / 2)}` (breaking the `h = n²` wall all the way to `h = (7/6) n²`!).
-   - `wall30D_diagonal_nilpotent_annihilation`: Exact diagonal wall at `h₀ = ⌈3n²/4⌉` (`h = 7n²/4`).
-   - `track30_deg3_matsq_beyond_nsq`: First unconditional arbitrary-depth degree-3 circuit lower
-     bound for matrix squaring `f2MatSq n` (`A ↦ A²` on `n²` inputs):
-     `f2MMTensorRank (n / 2 - Nat.sqrt (3 * cubicSpanDim C.program / 2)) ≤ 3150 * C.mcSize`.
-5. **Section 5 — Front B2: Tight Rank-`r` Affine Degree-4 Peeling (`d₂ + (r - 1) · d₃`) & Exact
-   Degree-4 Quarter-Weight Dichotomy Wall (`30E`):**
-   - `radical_free_quad_affine_const_codim_le` & `tight_symp_half_rank_affine_collapse`: Every
-     radical-free quadratic of symplectic half-rank `≤ r` (covering BOTH Arf invariants `0` and `1`!)
-     collapses to constant on an AFFINE subspace of codimension `≤ r` (saving a full cut over
-     Track 23's `r + 1`), AND `HasTightSympHalfRankLe r` is strictly preserved under arbitrary affine
-     restrictions!
+   - `wall30A_coupling_asymmetry_pureA` (`a₀ a₂ (a₁ + a₃)`, `wt = 32/256`, `rk ≥ 6`) &
+     `wall30A_coupling_asymmetry_quadA_linB` (`(a₀ a₁ + a₂ a₃) b₀`, `wt = 48/256`, `rk ≥ 4`) at `Λ = I`.
+   - `wall30B_product_subspace_uncoupled_cut`: Quarter-weight `(a₀ + b₀) ∑_{i=1}^k a_i b_i` collapses
+     in 1 coupled cut, while every single uncoupled hyperplane leaves cross-polar rank `≥ k - 1`.
+   - `wall30C_linear_span_trap_affA_quadB`: Quarter-weight `b₀ ∑_{i=1}^k a_i b_i` has cross-polar rank `k`.
+4. **Section 4 — Front B1 (Asymmetric `(h_A, h_B)`, Off-Diagonal `5/4 n²` & Block-Orthogonal `7/6 n²`
+   Diagonal Compression, `f2MatSq`, & Wall `30D`):**
+   - `asymmetric_rect_extraction_sharp` / `_square_`: Exact condition `⌊h_A / D⌋ + ⌊h_B / D⌋ < D`;
+     `wall30D_balanced_product_annihilation` at `h_A = h_B = n² / 2`.
+   - `offdiag_diagonal_extraction_beyond_nsq` (`J(A, B) = [[0, A], [B, 0]]` + Track 23): Extracts
+     `MM_{n / 2 - Nat.sqrt h₀}` (`c > 0 ↔ h₀ < (n / 2)^2`, diagonal codim `n² + codim U` up to `5/4 n²`).
+   - `coupled_diagonal_extraction_beyond_nsq`: Companion `P * T = 0` extraction of
+     `MM_{n / 2 - Nat.sqrt (3 * h₀ / 2)}` (`c > 0 ↔ 3 * h₀ < 2 * (n / 2)^2`, up to `7/6 n²`).
+   - `wall30D_diagonal_nilpotent_annihilation`: Nilpotent block wall at `codim = ⌈3n²/4⌉`.
+   - `track30_deg3_matsq_sharp_quarter_nsq` & `track30_deg3_matsq_beyond_nsq`: Deg-3 `f2MatSq n` bounds.
+5. **Section 5 — Front B2 (Tight Rank-`r` Affine Degree-4 Peeling & Wall `30E`):**
+   - `radical_free_quad_affine_const_codim_le` & `tight_symp_half_rank_affine_collapse`: Radical-free
+     quadratics of half-rank `≤ r` (both Arf `0` and `1`) collapse to constant on an affine subspace
+     of codim `≤ r`, and `HasTightSympHalfRankLe r` is invariant under affine restrictions.
    - `track30_tight_rank_bounded_deg4_beyond_track23` & `track30_rank2_quad_factor_deg4_zero_d3_penalty`:
-     For every `r ≥ 1`,
-     `f2MMTensorRank (n - Nat.sqrt (degQuotDim C.program 2 + (r - 1) * degQuotDim C.program 3)) ≤ 3150 * C.mcSize`
-     (simultaneously beating Track 12's `2 d₂ + (r - 1) d₃` AND Track 23's `d₂ + r d₃`!; at `r = 1`,
-     ZERO `d₃` penalty!).
-   - `wall30E_deg4_quarter_weight_dichotomy`: Single-AND-gate degree-4 product
-     `f_k = (∑_{i=1}^k a_i b_i)(∑_{i=1}^k c_i d_i)` has strictly sub-quarter weight, resists EVERY
-     affine subspace of codimension `< k` from dropping to `IsDegLe 3`, AND has `polarForm`
-     separable rank `≥ k²`!
+     Codimension budget `d₂ + (r - 1) d₃` (zero `d₃` penalty at `r = 1`), compared with Track 23
+     (`d₂ + r d₃` on a broader factor class) and Track 12 (`2 d₂ + (r - 1) d₃` with multiplier `2`).
+   - `wall30E_deg4_quarter_weight_dichotomy`: `f_k = (∑_{i=1}^k a_i b_i)(∑_{i=1}^k c_i d_i)` has
+     sub-quarter weight, resists every affine codim-`< k` subspace from `IsDegLe 3`, and has
+     `polarForm` separable rank `≥ k²`.
 -/
 
 @[expose] public section
@@ -2355,10 +2341,11 @@ lemma polarized_rank_nullity_split_canonical_A {K : Type*} [Field K] {n : ℕ}
     have hpeq' : p = (A, Λ' A) := Prod.ext h2 h1
     rwa [← hpeq']
 
-/-- **`[FRONT A HEADLINE 1 — ARBITRARY-DEGREE PURE-B PREPROCESSING + AFF·PURE_B + DEG-3]`:**
+/-- **`[FRONT A HEADLINE 1 — ONE-SIDED ARBITRARY-DEGREE PURE-B PREPROCESSING + AFF·PURE_B + DEG-3]`:**
 For EVERY `n : ℕ` and EVERY `MCCircuit C` computing `f2MM n` satisfying `IsDeg3OrPureBPrep C.program`
-(allowing arbitrarily many arbitrary-degree pure-`B` preprocessing gates AND individual
-`Aff(A, B) · Pure_B` gates at ZERO cut cost!):
+(allowing arbitrarily many arbitrary-degree pure-`B` preprocessing gates, individual `Aff(A, B) · Pure_B`
+gates with zero-cut rank-`≤ 1` cross-polar decompositions, and deg-3 gates with deg-`≤ 3` operands;
+note mixed `Aff · Pure_B` wires such as `a₀ b₀ b₁` may still contribute to `mixedCubicSpanDimB`):
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor \sqrt{\mathrm{mixedCubicSpanDimB}(C)} \rfloor}\right) \;\le\; 3150 \cdot \mathrm{mcSize}(C). $$ -/
 theorem track30_pureB_prep_mc_f2mm {n : ℕ}
     (C : MCCircuit (n * n + n * n) (n * n))
@@ -3202,8 +3189,9 @@ private lemma pureBSeparationCircuit_cubicSpanDim_ge {n : ℕ} (hn : 2 ≤ n) :
   exact hfin_le
 
 /-- **`[FRONT A SEPARATION COROLLARY — SHATTERING cubicSpanDim ≥ n² AT ZERO CUT LOSS]`:**
-For EVERY `n ≥ 2`, `pureBSeparationCircuit n` is an explicit arbitrary-depth degree-3 circuit
-computing `f2MM n` such that:
+For EVERY `n ≥ 2`, `pureBSeparationCircuit n` is an explicit degree-3 circuit computing `f2MM n`
+(whose `n²` pure-`B` cubic preprocessing wires are unused by the outputs, demonstrating that
+`cubicSpanDim` is fooled by dead/pure-side cubic preprocessing whereas `d_mix` ignores it) such that:
 1. `cubicSpanDim ≥ n * n` (so Track 23's extraction size `n - Nat.sqrt (cubicSpanDim)` collapses to **`0`**!),
 2. `d_mix = 0` (so Track 30's extraction size `n - Nat.sqrt (d_mix)` retains the **FULL `n`** with ZERO cut loss!), and
 3. `f2MMTensorRank n ≤ 3150 * (pureBSeparationCircuit n).mcSize`! -/
@@ -3729,10 +3717,11 @@ end FrontARimWalls
 
 /-!
 ## Section 4: Front B1 — Asymmetric `(h_A, h_B)` Extraction, Balanced-Cut Wall 30D,
-## Coupled Diagonal Compression Beyond `h = n²` (`(7/6) n²`), & Degree-3 Matrix Squaring `f2MatSq`
+## Off-Diagonal (`5/4 n²`) & Direct Block-Orthogonal (`7/6 n²`) Diagonal Compression Beyond `h = n²`,
+## & Degree-3 Matrix Squaring `f2MatSq`
 
-We establish both the exact boundary of worst-case balanced subspaces and a genuine breakthrough
-past the `h = n²` codimension wall on coupled diagonal subspaces:
+We establish both the exact boundary of worst-case balanced subspaces and two diagonal extraction
+theorems breaking past the `h = n²` codimension wall on coupled diagonal subspaces `{(A, A) | A ∈ U}`:
 
 1. **`asymmetric_rect_extraction_sharp` & `asymmetric_square_extraction_sharp`:** Over EVERY field
    `K`, using the canonical polarized split `V_A = {A | (A, 0) ∈ V}`, `V_B = π_B(V)` with
@@ -3745,19 +3734,24 @@ past the `h = n²` codimension wall on coupled diagonal subspaces:
    alone CANNOT break the worst-case `h = n²` barrier: for every `n, r ≤ n`, the explicit product
    subspace `V_A × V_B` with `h_A = (n - r) * n`, `h_B = r * n`, `h_A + h_B = n²` (100% balanced
    `h_A = h_B = n² / 2` when `n = 2 m, r = m`) satisfies `A * B = 0` identically over every field `K`.
-3. **`coupled_diagonal_extraction_beyond_nsq`:** Genuine breakthrough past `h = n²`! Over EVERY field
-   `K`, for ANY subspace `U ≤ Mat_n(K)` of codimension `≤ h₀` (whose diagonal embedding
-   `W_diag = {(A, A) | A ∈ U} ≤ Mat_n(K)²` has total codimension `n² + h₀ > n²`), two-stage
-   block-orthogonal compression (`P * T = 0`) extracts exact `MM_{n / 2 - ⌊√(3 h₀ / 2)⌋}` via the
-   anticommutator `P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y`, remaining strictly positive all the
-   way to `h₀ < n² / 6` (total codimension `h < (7/6) n²`)!
-4. **`wall30D_diagonal_nilpotent_annihilation`:** Exact diagonal rim wall over every field `K`: the
+3. **`offdiag_diagonal_extraction_beyond_nsq` (`5/4 n²`):** Over EVERY field `K`, for ANY `U ≤ Mat_n(K)`
+   with `codim U ≤ h₀` (diagonal codimension `n² + codim U ≤ n² + h₀`, strictly `> n²` when `U` is a
+   proper subspace), pulling back `U` along the standard off-diagonal embedding `J(A, B) = [[0, A], [B, 0]]`
+   (`m = n / 2`) and applying `Track23.polarized_sharp_square_extraction` extracts exact
+   `MM_{n / 2 - Nat.sqrt h₀}` via `P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y` — strictly positive
+   whenever `h₀ < (n / 2)^2` (asymptotic rate `1/4`, total diagonal codimension up to `(5/4) n²`).
+4. **`coupled_diagonal_extraction_beyond_nsq` (`7/6 n²` companion):** Direct two-stage
+   block-orthogonal compression (`P * T = 0`) extracting exact `MM_{n / 2 - Nat.sqrt (3 * h₀ / 2)}` —
+   strictly positive whenever `3 * h₀ < 2 * (n / 2)^2` (asymptotic rate `1/6`, total diagonal
+   codimension up to `(7/6) n²`).
+5. **`wall30D_diagonal_nilpotent_annihilation`:** Exact diagonal rim wall over every field `K`: the
    upper-right nilpotent block `U_nil ≤ Mat_n(K)` of codimension `n² - (n / 2) * (n - n / 2)`
-   (`≈ 3 n² / 4`, total codimension `≈ (7/4) n²`) satisfies `A₁ * A₂ = 0` and
+   (`⌈3 n² / 4⌉`, total diagonal codimension `≈ (7/4) n²`) satisfies `A₁ * A₂ = 0` and
    `A₁ * A₂ + A₂ * A₁ = 0` identically.
-5. **`track30_deg3_matsq_beyond_nsq`:** First unconditional arbitrary-depth degree-3 multiplicative-
-   complexity lower bound for Matrix Squaring `f2MatSq n` (`A ↦ A²` on `n²` inputs):
-   `f2MMTensorRank (n / 2 - Nat.sqrt (3 * cubicSpanDim C.program / 2)) ≤ 3150 * C.mcSize`.
+6. **`track30_deg3_matsq_sharp_quarter_nsq` & `track30_deg3_matsq_beyond_nsq`:** Arbitrary-depth
+   degree-3 multiplicative-complexity bounds for Matrix Squaring `f2MatSq n` (`A ↦ A²` on `n²` inputs):
+   `f2MMTensorRank (n / 2 - Nat.sqrt (cubicSpanDim C.program)) ≤ 3150 * C.mcSize` (strictly positive
+   whenever `cubicSpanDim C.program < (n / 2)^2`) and the companion `3 * cubicSpanDim / 2` bound.
 -/
 
 section FrontB1BeyondCodimN2
@@ -4083,13 +4077,15 @@ theorem wall30D_balanced_product_annihilation (K : Type*) [Field K] {n r : ℕ} 
     · rw [hB k j hk, mul_zero]
     · rw [hA i k (by omega), zero_mul]
 
-/-- **`[FRONT B1 BREAKTHROUGH — COUPLED DIAGONAL EXTRACTION BEYOND h = n² UP TO (7/6) n²]`:**
+/-- **`[FRONT B1 COMPANION — DIRECT BLOCK-ORTHOGONAL DIAGONAL EXTRACTION (7/6 n² ASYMPTOTIC)]`:**
 Over EVERY field `K`, for ANY `n, h₀ : ℕ` and ANY subspace `U ≤ Mat_n(K)` of codimension `≤ h₀`
 (so the coupled diagonal subspace `W_diag = {(A, A) | A ∈ U} ≤ Mat_n(K)²` has total codimension
-`n² + codim(U) > n²` whenever `U ≠ ⊤`), two-stage block-orthogonal compression extracts exact
-`MM_{n / 2 - ⌊√(3 h₀ / 2)⌋}` via the anticommutator `P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y`
-with `Φ₁ X, Φ₂ Y ∈ U`!
-This stays strictly positive all the way to `h₀ < n² / 6` (total codimension `h < (7/6) n²`)! -/
+`n² + codim(U) ≤ n² + h₀`, strictly `> n²` whenever `U` is a proper subspace), direct two-stage
+block-orthogonal compression (`P * T = 0`) extracts exact `MM_{n / 2 - ⌊√(3 h₀ / 2)⌋}` via the
+anticommutator `P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y` with `Φ₁ X, Φ₂ Y ∈ U`.
+The extracted size is strictly positive iff `3 * h₀ < 2 * (n / 2)^2` (asymptotic rate `1/6`,
+total diagonal codimension asymptotically up to `(7/6) n²`; see `offdiag_diagonal_extraction_beyond_nsq`
+for the sharper `n / 2 - ⌊√h₀⌋` / `(5/4) n²` bound via the off-diagonal squaring embedding). -/
 theorem coupled_diagonal_extraction_beyond_nsq {K : Type*} [Field K] {n h₀ : ℕ}
     (U : Submodule K (Matrix (Fin n) (Fin n) K))
     (hcodim : n * n - finrank K U ≤ h₀) :
@@ -4339,6 +4335,132 @@ theorem coupled_diagonal_extraction_beyond_nsq {K : Type*} [Field K] {n h₀ : �
       _ = 0 := by rw [hPT_zero, Matrix.zero_mul]
   rw [Matrix.mul_add, Matrix.add_mul, hterm1, hterm2, add_zero]
 
+/-- **`[FRONT B1 UPGRADE — OFF-DIAGONAL DIAGONAL EXTRACTION BEYOND h = n² UP TO (5/4) n²]`:**
+Over EVERY field `K`, for ANY `n, h₀ : ℕ` and ANY subspace `U ≤ Mat_n(K)` with `codim U ≤ h₀`
+(so the diagonal embedding `W_diag = {(A, A) | A ∈ U} ≤ Mat_n(K)²` has total codimension
+`n² + codim U ≤ n² + h₀`, strictly `> n²` whenever `U` is proper), pulling `U` back along the
+standard off-diagonal squaring embedding `J(A, B) = [[0, A], [B, 0]]` (`m = n / 2`, zero-padded
+for odd `n`) and applying `Track23.polarized_sharp_square_extraction` extracts exact
+`MM_{n / 2 - Nat.sqrt h₀}` via `P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y` with `Φ₁ X, Φ₂ Y ∈ U`.
+The extracted size is strictly positive iff `h₀ < (n / 2)^2` (asymptotic rate `1/4`, total diagonal
+codimension asymptotically up to `(5/4) n²`). -/
+theorem offdiag_diagonal_extraction_beyond_nsq {K : Type*} [Field K] {n h₀ : ℕ}
+    (U : Submodule K (Matrix (Fin n) (Fin n) K))
+    (hcodim : n * n - finrank K U ≤ h₀) :
+    let c := n / 2 - Nat.sqrt h₀
+    ∃ (Φ₁ Φ₂ : Matrix (Fin c) (Fin c) K →ₗ[K] Matrix (Fin n) (Fin n) K)
+      (P : Matrix (Fin c) (Fin n) K)
+      (Q : Matrix (Fin n) (Fin c) K),
+      (∀ X, Φ₁ X ∈ U) ∧
+      (∀ Y, Φ₂ Y ∈ U) ∧
+      (∀ X Y, P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y) := by
+  intro c
+  let m : ℕ := n / 2
+  have h2m : m + m ≤ n := by dsimp only [m]; omega
+  let J : (Matrix (Fin m) (Fin m) K × Matrix (Fin m) (Fin m) K) →ₗ[K] Matrix (Fin n) (Fin n) K :=
+    { toFun := fun AB => Matrix.of fun i j =>
+        if h1 : i.1 < m ∧ m ≤ j.1 ∧ j.1 < m + m then AB.1 ⟨i.1, h1.1⟩ ⟨j.1 - m, by omega⟩
+        else if h2 : m ≤ i.1 ∧ i.1 < m + m ∧ j.1 < m then AB.2 ⟨i.1 - m, by omega⟩ ⟨j.1, h2.2.2⟩
+        else 0
+      map_add' := fun AB₁ AB₂ => by
+        ext i j; simp only [Matrix.add_apply, Matrix.of_apply, Prod.fst_add, Prod.snd_add]
+        split_ifs <;> simp
+      map_smul' := fun s AB => by
+        ext i j; simp only [Matrix.smul_apply, Matrix.of_apply, Prod.smul_fst, Prod.smul_snd, RingHom.id_apply]
+        split_ifs <;> simp }
+  have hJ_ur : ∀ (A B : Matrix (Fin m) (Fin m) K) (i j : Fin m),
+      J (A, B) ⟨i.1, by omega⟩ ⟨m + j.1, by omega⟩ = A i j := fun A B i j => by
+    have hc : i.1 < m ∧ m ≤ m + j.1 ∧ m + j.1 < m + m := ⟨i.isLt, by omega, by omega⟩
+    simp only [J, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, dite_eq_left hc, Nat.add_sub_cancel_left, Fin.eta]
+  have hJ_ll : ∀ (A B : Matrix (Fin m) (Fin m) K) (i j : Fin m),
+      J (A, B) ⟨m + i.1, by omega⟩ ⟨j.1, by omega⟩ = B i j := fun A B i j => by
+    have hnc : ¬ (m + i.1 < m ∧ m ≤ j.1 ∧ j.1 < m + m) := by omega
+    have hc : m ≤ m + i.1 ∧ m + i.1 < m + m ∧ j.1 < m := ⟨by omega, by omega, j.isLt⟩
+    simp only [J, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, dite_eq_right hnc, dite_eq_left hc,
+      Nat.add_sub_cancel_left, Fin.eta]
+  have hJ_inj : Function.Injective J := by
+    rw [injective_iff_map_eq_zero]; rintro ⟨A, B⟩ h0
+    apply Prod.ext <;> ext i j
+    · simpa [hJ_ur] using congrFun (congrFun h0 ⟨i.1, by omega⟩) ⟨m + j.1, by omega⟩
+    · simpa [hJ_ll] using congrFun (congrFun h0 ⟨m + i.1, by omega⟩) ⟨j.1, by omega⟩
+  let V : Submodule K (Matrix (Fin m) (Fin m) K × Matrix (Fin m) (Fin m) K) := U.comap J
+  have hcodimV : (m * m + m * m) - finrank K V ≤ h₀ := by
+    let eV : V ≃ₗ[K] ↥(U ⊓ LinearMap.range J) := LinearEquiv.ofBijective
+      ({ toFun := fun x => ⟨J x.1, x.2, x.1, rfl⟩
+         map_add' := fun _ _ => Subtype.ext (map_add J _ _)
+         map_smul' := fun s _ => Subtype.ext (map_smul J s _) } : V →ₗ[K] ↥(U ⊓ LinearMap.range J))
+      ⟨fun _ _ h => Subtype.ext (hJ_inj (congrArg Subtype.val h)),
+       fun ⟨M, hMU, AB, hAB⟩ => ⟨⟨AB, by change J AB ∈ U; rwa [hAB]⟩, Subtype.ext hAB⟩⟩
+    have hrg : finrank K (LinearMap.range J) = m * m + m * m := by
+      rw [LinearMap.finrank_range_of_inj hJ_inj, Module.finrank_prod, finrank_matrix_fin]
+    have hsup := Submodule.finrank_sup_add_finrank_inf_eq U (LinearMap.range J)
+    have hsup_le : finrank K ↥(U ⊔ LinearMap.range J) ≤ n * n := by
+      have h := Submodule.finrank_le (U ⊔ LinearMap.range J); rwa [finrank_matrix_fin] at h
+    have hU_le : finrank K U ≤ n * n := by have h := Submodule.finrank_le U; rwa [finrank_matrix_fin] at h
+    rw [hrg, ← eV.finrank_eq] at hsup; omega
+  obtain ⟨ΦA, ΦB, Λ, P₀, Q₀, hMem, hEx⟩ := polarized_sharp_square_extraction V hcodimV
+  let Φ₁ : Matrix (Fin c) (Fin c) K →ₗ[K] Matrix (Fin n) (Fin n) K :=
+    J.comp ((LinearMap.inl K (Matrix (Fin m) (Fin m) K) (Matrix (Fin m) (Fin m) K)).comp ΦA)
+  let Φ₂ : Matrix (Fin c) (Fin c) K →ₗ[K] Matrix (Fin n) (Fin n) K :=
+    J.comp (LinearMap.prod (Λ.comp ΦB) ΦB)
+  let P : Matrix (Fin c) (Fin n) K := Matrix.of fun i k => if h : k.1 < m then P₀ i ⟨k.1, h⟩ else 0
+  let Q : Matrix (Fin n) (Fin c) K := Matrix.of fun k j => if h : k.1 < m then Q₀ ⟨k.1, h⟩ j else 0
+  refine ⟨Φ₁, Φ₂, P, Q, fun X => by simpa [Φ₁, V] using hMem X 0,
+    fun Y => by simpa [Φ₂, V] using hMem 0 Y, fun X Y => ?_⟩
+  have hsum_lt : ∀ (f : Fin n → K), (∀ k : Fin n, ¬ k.1 < m → f k = 0) →
+      ∑ k : Fin n, f k = ∑ k : Fin m, f ⟨k.1, by omega⟩ := fun f hf => by
+    rw [← Finset.sum_subset (Finset.filter_subset (fun k : Fin n => k.1 < m) Finset.univ)
+      (fun k _ hk => hf k (by simpa using hk))]
+    exact Finset.sum_bij (fun k hk => ⟨k.1, (Finset.mem_filter.mp hk).2⟩)
+      (fun _ _ => Finset.mem_univ _) (fun _ _ _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
+      (fun k' _ => ⟨⟨k'.1, by omega⟩, by simp [k'.isLt], Fin.ext rfl⟩) (fun _ _ => rfl)
+  have hsum_mid : ∀ (f : Fin n → K), (∀ k : Fin n, ¬ (m ≤ k.1 ∧ k.1 < m + m) → f k = 0) →
+      ∑ k : Fin n, f k = ∑ r : Fin m, f ⟨m + r.1, by omega⟩ := fun f hf => by
+    rw [← Finset.sum_subset (Finset.filter_subset (fun k : Fin n => m ≤ k.1 ∧ k.1 < m + m) Finset.univ)
+      (fun k _ hk => hf k (by simpa using hk))]
+    exact Finset.sum_bij (fun k hk => ⟨k.1 - m, by have := (Finset.mem_filter.mp hk).2; omega⟩)
+      (fun _ _ => Finset.mem_univ _)
+      (fun k₁ hk₁ k₂ hk₂ h => by
+        have h1 := (Finset.mem_filter.mp hk₁).2; have h2 := (Finset.mem_filter.mp hk₂).2
+        have hv := congrArg Fin.val h; dsimp only at hv; exact Fin.ext (by omega))
+      (fun r _ => ⟨⟨m + r.1, by omega⟩, by simp [r.isLt], Fin.ext (by simp)⟩)
+      (fun k hk => by
+        have hkr := (Finset.mem_filter.mp hk).2
+        congr 1; exact Fin.ext (by dsimp only; omega))
+  have hTL_mul : ∀ (A C B : Matrix (Fin m) (Fin m) K) (i j : Fin m),
+      (J (A, 0) * J (C, B)) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = (A * B) i j := fun A C B i j => by
+    rw [Matrix.mul_apply, Matrix.mul_apply, hsum_mid]
+    · exact Finset.sum_congr rfl fun r _ => by rw [hJ_ur, hJ_ll]
+    · intro k hk
+      have h1 : ¬ (i.1 < m ∧ m ≤ k.1 ∧ k.1 < m + m) := fun h => hk h.2
+      have h2 : ¬ (m ≤ i.1 ∧ i.1 < m + m ∧ k.1 < m) := by omega
+      have hJ0 : J (A, 0) ⟨i.1, by omega⟩ k = 0 := by
+        simp only [J, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, dite_eq_right h1, dite_eq_right h2]
+      rw [hJ0, zero_mul]
+  have hTL_rev : ∀ (A C B : Matrix (Fin m) (Fin m) K) (i j : Fin m),
+      (J (C, B) * J (A, 0)) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = 0 := fun A C B i j => by
+    rw [Matrix.mul_apply]
+    refine Finset.sum_eq_zero fun k _ => ?_
+    have hnc1 : ¬ (k.1 < m ∧ m ≤ j.1 ∧ j.1 < m + m) := by omega
+    have hJ0 : J (A, 0) k ⟨j.1, by omega⟩ = 0 := by
+      simp only [J, LinearMap.coe_mk, AddHom.coe_mk, Matrix.of_apply, dite_eq_right hnc1]; split_ifs <;> rfl
+    rw [hJ0, mul_zero]
+  have hPMQ : ∀ M : Matrix (Fin n) (Fin n) K,
+      P * M * Q = P₀ * (Matrix.of fun i j : Fin m => M ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) * Q₀ := by
+    intro M; ext i j; rw [Matrix.mul_apply, Matrix.mul_apply, hsum_lt _ (fun l hl => by simp [Q, hl])]
+    refine Finset.sum_congr rfl fun l' _ => ?_
+    simp only [Q, Matrix.of_apply, dite_eq_left l'.isLt]
+    congr 1; rw [Matrix.mul_apply, Matrix.mul_apply, hsum_lt _ (fun k hk => by simp [P, hk])]
+    exact Finset.sum_congr rfl fun k' _ => by simp [P, k'.isLt]
+  rw [hPMQ]
+  have hblock : (Matrix.of fun i j : Fin m => (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩) =
+      ΦA X * ΦB Y := by
+    ext i j
+    change (J (ΦA X, 0) * J (Λ (ΦB Y), ΦB Y)) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ +
+      (J (Λ (ΦB Y), ΦB Y) * J (ΦA X, 0)) ⟨i.1, by omega⟩ ⟨j.1, by omega⟩ = (ΦA X * ΦB Y) i j
+    rw [hTL_mul, hTL_rev, add_zero]
+  rw [hblock, hEx X Y]
+
 /-- **`[WALL 30D (PART 2) — DIAGONAL NILPOTENT ANNIHILATION AT h₀ = ⌈3 n² / 4⌉]`:**
 Over EVERY field `K` and for EVERY `n : ℕ`, the upper-right strictly nilpotent block
 `U_nil ≤ Mat_n(K)` has exact codimension `n² - (n / 2) * (n - n / 2)` (`≈ 3 n² / 4`, corresponding
@@ -4399,18 +4521,20 @@ lemma boolToZ2_f2MatSq_flatten {n : ℕ} (A : Matrix (Fin n) (Fin n) (ZMod 2)) (
   rw [heq]
   exact boolToZ2_f2MM_packMatPair A A i j
 
-/-- **`[FRONT B1 CIRCUIT APPLICATION — FIRST UNCONDITIONAL ARBITRARY-DEPTH DEGREE-3 MATRIX SQUARING LOWER BOUND]`:**
-For EVERY `n : ℕ` and EVERY arbitrary-depth degree-3 multiplicative-complexity circuit
-`C : MCCircuit (n * n) (n * n)` computing Matrix Squaring `f2MatSq n` (`A ↦ A²` over `𝔽₂`):
-$$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{\lfloor n / 2 \rfloor - \lfloor \sqrt{3 \cdot \mathrm{cubicSpanDim}(C) / 2} \rfloor}\right)
-  \;\le\; 3150 \cdot \mathrm{mcSize}(C). $$
-Remains strictly positive all the way to `cubicSpanDim C < n² / 6` (total diagonal codimension
-`n² + cubicSpanDim < (7/6) n²` inside `Mat_n(𝔽₂)²`)! -/
-theorem track30_deg3_matsq_beyond_nsq {n : ℕ}
+/-- Private bridge: any anticommutator `MM_c` extraction on `U ≤ Mat_n(𝔽₂)` (`codim U ≤ cubicSpanDim`)
+yields `f2MMTensorRank c ≤ 3150 * C.mcSize` for any degree-3 circuit computing `f2MatSq n`. -/
+private lemma matsq_tensor_rank_of_anticomm_extraction {n c : ℕ}
     (C : MCCircuit (n * n) (n * n))
     (hcomp : C.computes (f2MatSq n))
-    (hdeg3 : IsDegLeProgram 3 C.program) :
-    f2MMTensorRank (n / 2 - Nat.sqrt (3 * cubicSpanDim C.program / 2)) ≤ 3150 * C.mcSize := by
+    (hdeg3 : IsDegLeProgram 3 C.program)
+    (hextract : ∀ U : Submodule (ZMod 2) (Matrix (Fin n) (Fin n) (ZMod 2)),
+      n * n - finrank (ZMod 2) U ≤ cubicSpanDim C.program →
+      ∃ (Φ₁ Φ₂ : Matrix (Fin c) (Fin c) (ZMod 2) →ₗ[ZMod 2] Matrix (Fin n) (Fin n) (ZMod 2))
+        (P : Matrix (Fin c) (Fin n) (ZMod 2))
+        (Q : Matrix (Fin n) (Fin c) (ZMod 2)),
+        (∀ X, Φ₁ X ∈ U) ∧ (∀ Y, Φ₂ Y ∈ U) ∧
+        (∀ X Y, P * (Φ₁ X * Φ₂ Y + Φ₂ Y * Φ₁ X) * Q = X * Y)) :
+    f2MMTensorRank c ≤ 3150 * C.mcSize := by
   have hdeg3_top : ∀ i : Fin (n * n + C.mcSize),
       IsDegLe 3 (fun x : (⊤ : Submodule (ZMod 2) (Fin (n * n) → ZMod 2)) => C.program.wireZ2 i x.1) :=
     fun i => isDegLe_comp_linear (⊤ : Submodule (ZMod 2) (Fin (n * n) → ZMod 2)).subtype (hdeg3 i)
@@ -4424,8 +4548,7 @@ theorem track30_deg3_matsq_beyond_nsq {n : ℕ}
       rw [LinearMap.range_eq_top.mpr eFlat.surjective]; exact le_top)
     rw [← hmap, eFlat.finrank_map_eq]
   have hcodimU : n * n - finrank (ZMod 2) U ≤ cubicSpanDim C.program := by rw [hdimU]; exact hcodimW
-  set c := n / 2 - Nat.sqrt (3 * cubicSpanDim C.program / 2)
-  obtain ⟨Φ₁, Φ₂, P, Q, hΦ₁U, hΦ₂U, hanti⟩ := coupled_diagonal_extraction_beyond_nsq U hcodimU
+  obtain ⟨Φ₁, Φ₂, P, Q, hΦ₁U, hΦ₂U, hanti⟩ := hextract U hcodimU
   -- For every output coordinate `(i, j)`, express `polarForm (out_{ij})` in the span of `G r · H r`!
   have hout_span : ∀ i j : Fin n, ∃ coeff : Fin (3150 * C.mcSize) → ZMod 2,
       ∀ x y : W, polarForm (fun z : W =>
@@ -4536,6 +4659,36 @@ theorem track30_deg3_matsq_beyond_nsq {n : ℕ}
             have h2 : ¬ (c' = b ∧ d = j) := fun ⟨hcb, hdj⟩ => h ⟨rfl, hcb.symm, hdj⟩
             simp [E2, Matrix.single, h2]
           · simp [E1, Matrix.single, h1] }
+
+/-- **`[FRONT B1 HEADLINE — DEGREE-3 MATRIX SQUARING VIA OFF-DIAGONAL EMBEDDING (5/4 n²)]`:**
+For EVERY `n : ℕ` and EVERY arbitrary-depth degree-3 multiplicative-complexity circuit
+`C : MCCircuit (n * n) (n * n)` computing Matrix Squaring `f2MatSq n` (`A ↦ A²` over `𝔽₂`),
+combining Track 23's degree-3 peeling with the standard off-diagonal squaring reduction
+`J(A, B) = [[0, A], [B, 0]]` and `Track23.polarized_sharp_square_extraction` yields:
+$$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{\lfloor n / 2 \rfloor - \lfloor \sqrt{\mathrm{cubicSpanDim}(C)} \rfloor}\right)
+  \;\le\; 3150 \cdot \mathrm{mcSize}(C). $$
+The extracted size is strictly positive iff `cubicSpanDim C.program < (n / 2)^2` (asymptotic rate
+`1/4`, total diagonal codimension `n² + codim(U)` asymptotically up to `(5/4) n²`). -/
+theorem track30_deg3_matsq_sharp_quarter_nsq {n : ℕ}
+    (C : MCCircuit (n * n) (n * n))
+    (hcomp : C.computes (f2MatSq n))
+    (hdeg3 : IsDegLeProgram 3 C.program) :
+    f2MMTensorRank (n / 2 - Nat.sqrt (cubicSpanDim C.program)) ≤ 3150 * C.mcSize :=
+  matsq_tensor_rank_of_anticomm_extraction C hcomp hdeg3
+    (fun U hU => offdiag_diagonal_extraction_beyond_nsq U hU)
+
+/-- **`[FRONT B1 COMPANION — DEGREE-3 MATRIX SQUARING VIA DIRECT BLOCK-ORTHOGONAL COMPRESSION]`:**
+Companion bound via direct `P * T = 0` block-orthogonal compression (`coupled_diagonal_extraction_beyond_nsq`):
+$$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{\lfloor n / 2 \rfloor - \lfloor \sqrt{3 \cdot \mathrm{cubicSpanDim}(C) / 2} \rfloor}\right)
+  \;\le\; 3150 \cdot \mathrm{mcSize}(C), $$
+strictly positive iff `3 * cubicSpanDim C.program < 2 * (n / 2)^2` (asymptotic rate `1/6`). -/
+theorem track30_deg3_matsq_beyond_nsq {n : ℕ}
+    (C : MCCircuit (n * n) (n * n))
+    (hcomp : C.computes (f2MatSq n))
+    (hdeg3 : IsDegLeProgram 3 C.program) :
+    f2MMTensorRank (n / 2 - Nat.sqrt (3 * cubicSpanDim C.program / 2)) ≤ 3150 * C.mcSize :=
+  matsq_tensor_rank_of_anticomm_extraction C hcomp hdeg3
+    (fun U hU => coupled_diagonal_extraction_beyond_nsq U hU)
 
 end FrontB1BeyondCodimN2
 
@@ -5455,14 +5608,19 @@ private lemma peel_above3_tight_rank_bounded {N m r : ℕ} (hr_pos : 1 ≤ r)
         have hW_le : finrank (ZMod 2) W ≤ finrank (ZMod 2) K := Submodule.finrank_mono hleW
         exact ⟨W, s_W, le_trans hleW hleK, by omega, hallW⟩
 
-/-- **`[FRONT B2 HEADLINE BREAKTHROUGH — TIGHT BOUNDED-RANK DEGREE-4 BEYOND TRACK 12 & TRACK 23]`:**
+/-- **`[FRONT B2 HEADLINE — TIGHT RADICAL-FREE RANK-r DEGREE-4 PEELING (d₂ + (r - 1) · d₃)]`:**
 For EVERY `n : ℕ`, EVERY `r ≥ 1`, and EVERY unbounded-degree circuit `C` computing `f2MM n`
-satisfying `IsTightRankBoundedAbove3 r C.program` (covering all unbalanced / homogeneous / Arf-0
-and Arf-1 quadratic factors of symplectic half-rank `≤ r`, plus arbitrary quadratics of half-rank
-`≤ r - 1`):
+satisfying `IsTightRankBoundedAbove3 r C.program` (every gate exceeding degree 3 factors with a
+quadratic of symplectic half-rank `≤ r - 1` or a **radical-free** quadratic of half-rank `≤ r`,
+i.e., whose linear part vanishes on the radical — covering both `Arf = 0` and `Arf = 1` classes,
+though NOT all homogeneous quadratics such as `x y + x z + y z` or arbitrary rank-2 quadratics
+such as `x y + z`):
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor \sqrt{d_2(C) + (r - 1) \cdot d_3(C)} \rfloor}\right)
   \;\le\; 3150 \cdot \mathrm{mcSize}(C). $$
-Simultaneously beats BOTH Track 12 (`2 d₂ + (r - 1) d₃`) AND Track 23 (`d₂ + r d₃`) for EVERY `r ≥ 1`! -/
+On this factor class, the codimension budget `d₂ + (r - 1) d₃` sharpens Track 23's `d₂ + r d₃`
+whenever `d₃ > 0` (at the same multiplier `3150`; Track 23 accepts a broader factor class without
+radical-freeness) and sharpens Track 12's `2 d₂ + (r - 1) d₃` whenever `d₂ > 0` (at rank multiplier
+`3150` vs Track 12's `2`). -/
 theorem track30_tight_rank_bounded_deg4_beyond_track23 {n r : ℕ} (hr_pos : 1 ≤ r)
     (C : MCCircuit (n * n + n * n) (n * n))
     (hcomp : C.computes (f2MM n))
