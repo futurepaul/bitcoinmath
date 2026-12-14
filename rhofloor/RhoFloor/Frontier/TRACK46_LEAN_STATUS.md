@@ -108,7 +108,7 @@ The independent Python checks enumerate binary examples and test finite arithmet
 ```text
 PASS  Track46RectCore 998, Track46Rect 4002, Track46Hyperbolic 1744, Track46 338
 PASS  50 public proofs with exact anchors, source digests, imports and raw token checks
-PASS  Stage 1 hashes unchanged, no local file URIs in tracked Lean, Markdown or Python
+PASS  Stage 1 hashes unchanged, no local file URIs across all 11 Track 46 files
 PASS  All 512 binary triple shifts, 64 quadratic minors, span regression and F4 roots
 PASS  Unique affine lifts for all 720 binary symplectic maps in dimension four
 PASS  Q2 has 15 maximal sheets and 390 four-sheet covers up to order (60 repeated)
