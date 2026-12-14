@@ -1,0 +1,292 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "bitcoin-taproot-full-e1"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization (zero étale cohomology,
+    zero unproved analytic hypotheses, zero G4) of: (1) complete E1 Lang-twisted
+    sharp Weil exponential-sum bounds (<= 4 sqrt(p) and <= 3 sqrt(p) for ALL group
+    characters chi, both alpha != 0 and alpha = 0) on all smooth short Weierstrass
+    elliptic curves over F_p (p >= 5), cofactor-1 and NIST a = -3 curves, Bitcoin's
+    literal secp256k1, and literal NIST P-521 (with Ben Carman's 27-step ECPP proof
+    of Nat.Prime p521_n); (2) exact 50/50 BIP-340 y_parity balance and LSB(x)
+    equidistribution on secp256k1; and (3) unconditional exponential non-generic
+    circuit and communication lower bounds (signRank, UPP, THR_W o RealLTF,
+    MAJ_s o evalLTF, and unrestricted THR_s o THR) for additive Taproot / BIP-32
+    key-tweak parity on literal secp256k1 and literal NIST P-521.
+  authors:
+    - "Paul Miller"
+    - "Ben Carman"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CC"
+    - "cs.CR"
+  msc2020:
+    - "11L07"
+    - "11G20"
+    - "68Q17"
+
+sources:
+  - title: "On exponential sums in finite fields"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://doi.org/10.2307/2373048"
+    type: "paper"
+    relationship: "background"
+    location: "American Journal of Mathematics 88(1) (1966), 71-105"
+    note: "Classical L-function degree and sharp sqrt(p) exponential-sum bounds along algebraic curves over finite fields."
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki 15 (1972/1973), Exp. No. 430, 234-241"
+    note: "Elementary polynomial-method engine adapted in LangWeilStage1.lean and LangWeilStage2.lean to multi-pole Lang-Artin-Schreier covers over smooth elliptic curves."
+  - title: "On the number of points of a hyperelliptic curve over a finite prime field"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://doi.org/10.1070/IM1969v003n05ABEH000834"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181"
+    note: "Foundational elementary polynomial method for point counting on curves over finite fields without étale cohomology."
+  - title: "On Exponential Sums and Group Generators for Elliptic Curves over Finite Fields"
+    authors:
+      - "David Kohel"
+      - "Igor E. Shparlinski"
+    id: "kohel-shparlinski-2000"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Algorithmic Number Theory (2000), Theorem 1"
+    note: "Classical sharp group-character-twisted elliptic Weil bounds (<= 4 sqrt(p) for eta != 0 and <= 3 sqrt(p) for eta = 0, xi != 0) formalized unconditionally without étale cohomology in LangWeilStage1.lean and LangWeilStage2.lean."
+  - title: "Primality testing using elliptic curves"
+    authors:
+      - "Shafi Goldwasser"
+      - "Joe Kilian"
+    id: "https://doi.org/10.1145/320211.320213"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of the ACM 46(4) (1999), 450-472"
+    note: "Self-contained kernel-verified Goldwasser-Kilian ECPP verifier (BitcoinTaprootFullE1/ECPP.lean) and 27-step unconditional ECPP primality certificate for NIST P-521's 521-bit group order p521_n (BitcoinTaprootFullE1/P521.lean), originally contributed by Ben Carman."
+  - title: "A linear lower bound on the unbounded error probabilistic communication complexity"
+    authors:
+      - "Jürgen Forster"
+    id: "forster-2002"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of Computer and System Sciences (2002)"
+    note: "Forster's exact sign-rank theorem formalized with zero general-position assumptions and extended to weighted partial-to-total sign-rank bounds in BitcoinTaprootFullE1/ForsterMurogaEngine.lean."
+  - title: "Probabilistic communication complexity"
+    authors:
+      - "Ramamohan Paturi"
+      - "Janos Simon"
+    id: "paturi-simon-1986"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of Computer and System Sciences (1986)"
+    note: "Unbounded-error UPP communication lower bound in terms of sign-rank formalized in BitcoinTaprootFullE1/ForsterMurogaEngine.lean."
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: "Exact parameters for Bitcoin's secp256k1 and NIST P-521 (secp521r1) formalized in BitcoinTaprootFullE1/Model.lean, Secp256k1.lean, and P521.lean."
+
+related_formalizations:
+  - id: "bitcoinmath@48fe997"
+    relationship: "adapts"
+    note: "Composes Track 21 (split at line 8,727 into LangWeilStage1.lean and LangWeilStage2.lean), Track 22 (TaprootFloors.lean), the pure-Mathlib4 Forster/UPP/staircase/Hadamard-Muroga engine (ForsterMurogaEngine.lean), WeilCharSumEngine.lean, Secp256k1.lean, and Ben Carman's ECPP.lean + P521.lean into one standalone pure-Mathlib4 package with every file strictly under 9,000 lines."
+
+status:
+  scope: >-
+    Proves unconditionally inside the Lean 4 kernel: (1) full E1 Lang-twisted sharp
+    Weil bounds (<= 4 p^(m/2) and <= 4 sqrt(p) for eta != 0; <= 3 p^(m/2) and <= 3 sqrt(p)
+    for eta = 0, xi != 0; exact -1 for xi = eta = 0, chi != 1) across all smooth short
+    Weierstrass elliptic curves over F_p (p >= 5), cofactor-1 curves under explicit Hasse
+    margins, NIST a = -3 curves, literal secp256k1, and literal NIST P-521 (with ECPP-verified
+    p521_n_prime); (2) exact 50/50 BIP-340 y_parity balance and LSB(x) equidistribution on
+    secp256k1; and (3) unconditional exponential non-generic signRank, UPP, THR_W o RealLTF,
+    MAJ_s o evalLTF, and unrestricted THR_s o THR lower bounds for forward additive key-tweak
+    parity (a, b) |-> parity((a + b) G) on literal secp256k1 and literal NIST P-521 (modeling
+    convention false at infinity a + b = 0). Forward key-tweak parity is distinct from discrete
+    logarithm inversion x(kG) |-> LSB(k), and L-polynomial root purity / exact degree equality
+    are outside scope.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_ne_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_eq_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.elliptic_lang_expSum_zero_zero_eq_neg_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.cofactor_one_full_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.nist_type_a_neg3_full_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_full_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.p521_full_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_yParity_exact_balance"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_xLsb_unconditional_equidistribution"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_taproot_yParity_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_taproot_xLsb_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.secp256k1_taproot_direct_signMatrix_opNorm_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.p521_taproot_yParity_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinTaprootFullE1.p521_taproot_xLsb_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, and Comparator configuration."
+      prompting_notes: >-
+        Elementary full-E1 proof architecture, Taproot key-tweak circuit lower-bound transfer,
+        and Lean 4 formalization directed by Paul Miller with AI assistance, incorporating
+        Ben Carman's Goldwasser-Kilian ECPP verifier and 27-step NIST P-521 primality
+        certificate, verified exclusively against the Lean 4.36.0 kernel and Audit.lean with
+        zero sorry outside Challenge.lean and zero native_decide.
+
+fidelity:
+  divergences: >-
+    Splits Track21.lean cleanly at the Section 5 / Section 6 boundary into
+    LangWeilStage1.lean (8,503 lines) and LangWeilStage2.lean (7,614 lines), extracts
+    the pure-Mathlib4 Forster/UPP/staircase/Hadamard-Muroga engine into
+    ForsterMurogaEngine.lean (5,376 lines), and wires Track 21's unconditional E1 bounds
+    and Ben Carman's ECPP NIST P-521 primality proof directly into TaprootFloors.lean
+    (2,662 lines) so both Bitcoin secp256k1 and literal NIST P-521 Taproot/key-tweak
+    circuit lower bounds hold with zero analytic hypotheses and zero abstract curve records.
+    Every Lean source file is strictly under 9,000 physical lines.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean compares Challenge and Solution
+    kernel environments (exact levelParams, type, and kernel value equality for all
+    80 shared definitions/types/instances, and exact levelParams and statement-type equality
+    for all 27 model theorems and 14 headline theorems) and confirms every audited
+    Solution foundation lies strictly in {propext, Classical.choice, Quot.sound} with zero
+    sorryAx in Challenge definitions and model theorems.
+
+alignment:
+  namespace: "BitcoinTaprootFullE1"
+  statements:
+    - source: "PROOF.md theorem index (elliptic_lang_expSum_sharp_weil_eta_ne_zero)"
+      lean: "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_ne_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (elliptic_lang_expSum_sharp_weil_eta_eq_zero)"
+      lean: "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_eq_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (elliptic_lang_expSum_zero_zero_eq_neg_one)"
+      lean: "BitcoinTaprootFullE1.elliptic_lang_expSum_zero_zero_eq_neg_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (cofactor_one_full_E1_sharp_weil)"
+      lean: "BitcoinTaprootFullE1.cofactor_one_full_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (nist_type_a_neg3_full_E1_sharp_weil)"
+      lean: "BitcoinTaprootFullE1.nist_type_a_neg3_full_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_full_E1_sharp_weil)"
+      lean: "BitcoinTaprootFullE1.secp256k1_full_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_full_E1_sharp_weil)"
+      lean: "BitcoinTaprootFullE1.p521_full_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_yParity_exact_balance)"
+      lean: "BitcoinTaprootFullE1.secp256k1_yParity_exact_balance"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_xLsb_unconditional_equidistribution)"
+      lean: "BitcoinTaprootFullE1.secp256k1_xLsb_unconditional_equidistribution"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_taproot_yParity_unconditional_floors)"
+      lean: "BitcoinTaprootFullE1.secp256k1_taproot_yParity_unconditional_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_taproot_xLsb_unconditional_floors)"
+      lean: "BitcoinTaprootFullE1.secp256k1_taproot_xLsb_unconditional_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_taproot_direct_signMatrix_opNorm_unconditional)"
+      lean: "BitcoinTaprootFullE1.secp256k1_taproot_direct_signMatrix_opNorm_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_taproot_yParity_unconditional_floors)"
+      lean: "BitcoinTaprootFullE1.p521_taproot_yParity_unconditional_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_taproot_xLsb_unconditional_floors)"
+      lean: "BitcoinTaprootFullE1.p521_taproot_xLsb_unconditional_floors"
+      module: "Solution"
+      status: "proved"

@@ -1,0 +1,27 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_ne_zero",
+    "BitcoinTaprootFullE1.elliptic_lang_expSum_sharp_weil_eta_eq_zero",
+    "BitcoinTaprootFullE1.elliptic_lang_expSum_zero_zero_eq_neg_one",
+    "BitcoinTaprootFullE1.cofactor_one_full_E1_sharp_weil",
+    "BitcoinTaprootFullE1.nist_type_a_neg3_full_E1_sharp_weil",
+    "BitcoinTaprootFullE1.secp256k1_full_E1_sharp_weil",
+    "BitcoinTaprootFullE1.p521_full_E1_sharp_weil",
+    "BitcoinTaprootFullE1.secp256k1_yParity_exact_balance",
+    "BitcoinTaprootFullE1.secp256k1_xLsb_unconditional_equidistribution",
+    "BitcoinTaprootFullE1.secp256k1_taproot_yParity_unconditional_floors",
+    "BitcoinTaprootFullE1.secp256k1_taproot_xLsb_unconditional_floors",
+    "BitcoinTaprootFullE1.secp256k1_taproot_direct_signMatrix_opNorm_unconditional",
+    "BitcoinTaprootFullE1.p521_taproot_yParity_unconditional_floors",
+    "BitcoinTaprootFullE1.p521_taproot_xLsb_unconditional_floors"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
