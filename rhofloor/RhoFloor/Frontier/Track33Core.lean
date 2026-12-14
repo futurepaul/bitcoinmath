@@ -7,8 +7,8 @@ public import RhoFloor.Frontier.Track25
 # Track 33 Core Engine: Finite-Sum Discrete Trapezoidal Kernel, 1-Term Rational Lyapunov Riesz–Weil,
 Affine-Subspace Collapse, Minorants, & Smooth Cubic Shift-Product Non-Squareness
 
-Pure-Mathlib + `Track25` lightweight core (zero `MeasureTheory`, zero curve-specific imports) for
-`RhoFloor.Frontier.Track33`:
+Pure-Mathlib + `Track25` lightweight core (uses finite sums throughout — no `MeasureTheory` lemmas
+invoked — and zero curve-specific imports; imports `Mathlib`) for `RhoFloor.Frontier.Track33`:
 1. **Section 1 (`A1.1`):** Discrete Fejér & centered trapezoidal reproducing kernel `T_{A, B}` with
    exact zero-aliasing reproduction on `Fin M` and prime-modulus `L¹` bounds `K_half`, `K_full`.
 2. **Section 2 (`A1.2` + `A2.1`):** 1-term rational Lyapunov certificate `w(θ) = 1 + (2/7)|sin(πθ)|`

@@ -12,18 +12,19 @@ public import RhoFloor.Frontier.Track33Core
 # Track 33: Unconditional Arbitrary-Depth Bitcoin `secp256k1` & `NIST P-521` `MC`, `MAJ ∘ XOR`,
 Taproot Symmetric ECDLP, BIP-340 `lift_x`, Arbitrary-Partition `signRank`, & Multi-Output Floors
 
-Imports the zero-`MeasureTheory` Riesz–Weil + affine-collapse engine from
+Imports the finite-sum Riesz–Weil + affine-collapse engine (no `MeasureTheory` lemmas invoked) from
 `RhoFloor.Frontier.Track33Core` and proves all Tier A-I (`A1.4`) and Tier A-II (`A2.1`, `A2.2`)
 zero-hypothesis unconditional theorems on literal Bitcoin `secp256k1` and `NIST P-521`:
 
 - **Section 4 (`A1.4`):** Zero-hypothesis full `E1` sharp Weil on `NIST P-521`, curve membership
   (`MC ≥ 21 / 46`, `MAJ ∘ XOR > 2^{20.92} / 2^{45.83}`), Taproot symmetric ECDLP (`MC ≥ 19 / 44`),
-  BIP-340 `lift_x(x) ↦ lsb(k)` (`MC ≥ 18 / 43`, zero `G4`!), and scalar multiplication single output
-  bits `k ↦ x_j(kG)` (LSB/MSB `MC ≥ 20 / 45`; EVERY bit `j`: `MC ≥ 12 / 36`).
+  BIP-340 `lift_x(x) ↦ lsb(k)` (`y` even, `MC ≥ 18 / 43`, zero `G4`!), and scalar multiplication
+  single output bits `k ↦ x_j(kG)` (LSB `MC ≥ 20 / 45`, MSB `MC ≥ 20 / 45`, EVERY bit `j`: `MC ≥ 12 / 36`).
 - **Section 5 (`A2.1`, `A2.2`, & Capstone):** Arbitrary `(242, 13)` / `(491, 29)` bit-partition
   `signRank(isValidX)` (`≥ 54`, `UPP ≥ 6` on `secp256k1`; `≥ 11760`, `UPP ≥ 14` on `NIST P-521`),
-  truncated multi-output `k ↦ x_{0..d-1}(kG)` via `Track25` (`MC ≥ 25` at `d = 22` on `secp256k1`,
-  `MC ≥ 84` at `d = 81` on `NIST P-521`), and the Unified Master Capstone Theorem.
+  truncated multi-output `k ↦ x_{0..d-1}(kG)` via `Track25` (`MC, C_{B₂}^{nl} ≥ 25` at `d = 22` on
+  `secp256k1`, `MC, C_{B₂}^{nl} ≥ 84` at `d = 81` on `NIST P-521`), and the Unified Master Capstone
+  Theorem (20 top-level conjuncts bundling all 22 concrete zero-hypothesis unconditional lower-bound theorems).
 -/
 
 @[expose] public section
@@ -4696,16 +4697,18 @@ theorem p521_smul_low81_b2_nl_ge_84 (C : Track25.B2Circuit 520 81)
 
 /-- **[UNIFIED TRACK 33 MASTER CAPSTONE — Zero-Hypothesis Unconditional Arbitrary-Depth Bitcoin
 `secp256k1` & `NIST P-521` Lower Bounds (Blueprint A Tier A-I + A-II)]:**
-Bundles all 18 concrete zero-hypothesis unconditional theorems proved purely from the 1-term
-rational Lyapunov Riesz–Weil engine (`λ = 53/40`) with zero unproved primality, order, cofactor,
-Weil, or `G4` hypotheses:
-1. Curve membership `isValidX`: `MC ≥ 21` / `MAJ ∘ XOR > 2^{20.92}` (`secp256k1`),
+Bundles all 22 concrete zero-hypothesis unconditional lower-bound theorems (20 top-level conjuncts)
+proved purely from the 1-term rational Lyapunov Riesz–Weil engine (transfer upper bound `λ = 53/40`)
+with zero unproved primality, order, cofactor, Weil, or `G4` hypotheses:
+1. Curve membership `isValidX` (255/520-bit domain): `MC ≥ 21` / `MAJ ∘ XOR > 2^{20.92}` (`secp256k1`),
    `MC ≥ 46` / `MAJ ∘ XOR > 2^{45.83}` (`NIST P-521`);
-2. Taproot symmetric ECDLP (`1_{n/4 < k < 3n/4}` from `x(kG)`): `MC ≥ 19` (`secp256k1`),
+2. Taproot symmetric ECDLP (`1_{n/4 < k < 3n/4}` from `x(kG) < 2^255 / 2^520`): `MC ≥ 19` (`secp256k1`),
    `MC ≥ 44` (`NIST P-521`);
-3. BIP-340 `lift_x(x) ↦ lsb(k)` (`y` even, zero `G4`): `MC ≥ 18` (`secp256k1`), `MC ≥ 43` (`NIST P-521`);
-4. Scalar multiplication single output bits `k ↦ x_j(kG)`: LSB/MSB `MC ≥ 20` / EVERY bit `MC ≥ 12`
-   (`secp256k1`); LSB/MSB `MC ≥ 45` / EVERY bit `MC ≥ 36` (`NIST P-521`);
+3. BIP-340 / even-`y` `lift_x(x) ↦ lsb(k)` (`x < 2^255 / 2^520`, zero `G4`): `MC ≥ 18` (`secp256k1`),
+   `MC ≥ 43` (`NIST P-521`);
+4. Scalar multiplication single output bits `k ↦ x_j(kG)` (`k ∈ [1, 2^255 / 2^520)`):
+   LSB `MC ≥ 20`, MSB `MC ≥ 20`, EVERY bit `MC ≥ 12` (`secp256k1`);
+   LSB `MC ≥ 45`, MSB `MC ≥ 45`, EVERY bit `MC ≥ 36` (`NIST P-521`);
 5. Arbitrary `(242, 13)` / `(491, 29)` bit-partition `signRank(isValidX)` & `UPP`:
    `signRank ≥ 54`, `UPP ≥ 6` (`secp256k1`); `signRank ≥ 11760`, `UPP ≥ 14` (`NIST P-521`);
 6. Truncated multi-output `k ↦ x_{0..d-1}(kG)` (`MCCircuit` & `B2Circuit`):
@@ -4727,7 +4730,7 @@ theorem track33_unconditional_bitcoin_p521_master_capstone :
         ∀ hlt : (affPointX (k.val • p521_G)).val < 2 ^ 520,
           C.eval (decodeFinBits (affPointX (k.val • p521_G)).val hlt) ⟨0, Nat.zero_lt_one⟩ =
             taprootMidScalarBit p521_n k) → 44 ≤ C.mcSize) ∧
-    -- 3. BIP-340 `lift_x(x) ↦ lsb(k)` (`y` even, zero `G4`!)
+    -- 3. BIP-340 / even-`y` `lift_x(x) ↦ lsb(k)` (`y` even, zero `G4`!)
     (∀ C : MCCircuit 255 1,
       (∀ k : ZMod Secp256k1.n, k ≠ 0 → (affPointY (k.val • Secp256k1.G)).val % 2 = 0 →
         ∀ hlt : (affPointX (k.val • Secp256k1.G)).val < 2 ^ 255,
@@ -4743,6 +4746,10 @@ theorem track33_unconditional_bitcoin_p521_master_capstone :
       (∀ k, k ≠ (fun _ => false) →
         C.eval k ⟨0, Nat.zero_lt_one⟩ = decide ((affPointX (bitDecode k • Secp256k1.G)).val % 2 = 1)) →
       20 ≤ C.mcSize) ∧
+    (∀ C : MCCircuit 255 1,
+      (∀ k, k ≠ (fun _ => false) →
+        C.eval k ⟨0, Nat.zero_lt_one⟩ = decide (((affPointX (bitDecode k • Secp256k1.G)).val / 2 ^ 255) % 2 = 1)) →
+      20 ≤ C.mcSize) ∧
     (∀ j < 256, ∀ C : MCCircuit 255 1,
       (∀ k, k ≠ (fun _ => false) →
         C.eval k ⟨0, Nat.zero_lt_one⟩ = decide (((affPointX (bitDecode k • Secp256k1.G)).val / 2 ^ j) % 2 = 1)) →
@@ -4750,6 +4757,10 @@ theorem track33_unconditional_bitcoin_p521_master_capstone :
     (∀ C : MCCircuit 520 1,
       (∀ k, k ≠ (fun _ => false) →
         C.eval k ⟨0, Nat.zero_lt_one⟩ = decide ((affPointX (bitDecode k • p521_G)).val % 2 = 1)) →
+      45 ≤ C.mcSize) ∧
+    (∀ C : MCCircuit 520 1,
+      (∀ k, k ≠ (fun _ => false) →
+        C.eval k ⟨0, Nat.zero_lt_one⟩ = decide (((affPointX (bitDecode k • p521_G)).val / 2 ^ 520) % 2 = 1)) →
       45 ≤ C.mcSize) ∧
     (∀ j < 521, ∀ C : MCCircuit 520 1,
       (∀ k, k ≠ (fun _ => false) →
@@ -4778,8 +4789,10 @@ theorem track33_unconditional_bitcoin_p521_master_capstone :
    secp256k1_bip340_lift_x_mc_ge_18,
    p521_bip340_lift_x_mc_ge_43,
    secp256k1_smul_x_lsb_mc_ge_20,
+   secp256k1_smul_x_msb_mc_ge_20,
    fun j hj C hC => secp256k1_smul_x_any_bit_mc_ge_12 j hj C hC,
    p521_smul_x_lsb_mc_ge_45,
+   p521_smul_x_msb_mc_ge_45,
    fun j hj C hC => p521_smul_x_any_bit_mc_ge_36 j hj C hC,
    fun S hS => ⟨secp256k1_isValidX_arbitrary_partition_signRank_ge_54 S hS,
      fun P hP => secp256k1_isValidX_arbitrary_partition_upp_ge_6 S hS P hP⟩,
