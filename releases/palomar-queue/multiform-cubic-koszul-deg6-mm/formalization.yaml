@@ -1,0 +1,458 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "multiform-cubic-koszul-deg6-mm"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization exporting 26 headline theorems across
+    three fronts plus a zero-hypothesis master capstone: (1) Front A — sharpened sufficient
+    single-form cubic x cubic contraction-rank threshold 14 (down from 22; open gap (6, 14])
+    and Boolean degree-6 corollary (cubic_wedge_cubic_koszul_rigidity_14,
+    cubic_mul_cubic_deg5_koszul_rigidity_14), infinite single-form Galois det_3 rigidity for
+    every m >= 7 (N = 3m >= 21, galois_det3_koszul_rigidity_all_m_ge_7), kernel-certified
+    9-term rigid alternating 3-form on F_2^{10} (exists_rigid_alt3_f2_10), and exact minimal
+    ambient dimension N = 10 among N >= 4 (cubic_wedge_cubic_exact_min_dim_10); (2) Front B —
+    zero-cut multi-form Lambda^1 ^ Lambda^3 -> Lambda^4 rigidity at 2s + 2
+    (multiform_lin_wedge_cubic_rigidity), zero-cut Lambda^2 ^ Lambda^3 -> Lambda^5 rigidity at
+    6s + 2 with zero rank cap on omega_i (multiform_quad_wedge_cubic_rigidity), universal
+    all-s multi-form Lambda^3 ^ Lambda^3 -> Lambda^6 Koszul rigidity at sufficient contraction
+    rank 9 s^2 + 9 s + 2 for nonzero tau != 0 with exact kernel dimension s(s + 1)/2
+    (multiform_cubic_wedge_cubic_koszul_rigidity), infinite multi-form Galois det_3 witnesses
+    (galois_det3_multiform_contraction_rank_exact, galois_det3_multiform_koszul_rigidity),
+    universal all-s Galois 6s obstruction family on (F_{2^{3s}})^3 ~= F_2^{9s}
+    (galois_cubic_obstruction_family_all_s), and unified threshold bounds bracketing (6, 14]
+    and (6s, 9s^2 + 9s + 2] (multiform_cubic_koszul_bounds_all_s); and (3) Front C — zero-cut
+    3-stage Boolean cascade (3, 3) -> (2, 3) -> (1, 3) -> 3
+    (multiform_cubic_mul_cubic_deg5_collapse, multiform_quad_mul_cubic_deg4_collapse,
+    multiform_lin_mul_cubic_deg3_collapse, multiform_cubic_mul_cubic_deg3_zero_cut_collapse),
+    hybrid (1, 3) + (2, 2) degree-4 decoupling and simultaneous Boolean collapse
+    (hybrid_lin_cubic_plus_quad_quad_decoupling, hybrid_deg6_cubic_and_deg4_quad_collapse),
+    zero-cut pure (3, 3) and simultaneous hybrid (2, 2) + (3, 3) circuit collapse and
+    unconditional tensor-rank extraction for f2MM n (under C.computes (f2MM n)) and f2MatSq n
+    (under C.computes (f2MatSq n)) (deg6_cubic_cubic_zero_cut_collapse_to_deg3,
+    track42_deg6_cubic_cubic_mm, track42_deg6_cubic_cubic_matsq_quarter_nsq,
+    hybrid_deg6_cubic_and_deg4_collapse_to_deg3, track42_hybrid_deg6_deg4_mm,
+    track42_hybrid_deg6_deg4_matsq_quarter_nsq), Rim Wall 42A disproving any universal
+    O(1)-cut annihilation guarantee for cubics with a rank-2 contraction
+    (low_contraction_rank_cubic_unbounded_kill_codim), and zero-hypothesis master capstone
+    (track42_master_capstone).
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "math.RA"
+    - "math.CO"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "15A75"
+    - "15A69"
+    - "94D10"
+
+sources:
+  - title: "Multi-Form Cubic x Cubic Koszul Rigidity (Lambda^3 ^ Lambda^3 -> Lambda^6), Exact N = 9 -> 10 Minimal Dimension, All-s 6s Galois Obstruction, Zero-Cut (3, 3) -> 3 & Hybrid (2, 2) + (3, 3) MM_n / f2MatSq Collapse, & Rim Wall 42A"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and 26-theorem concordance in PROOF.md, proved 100%
+      from scratch in Lean 4.36.0 over pure Mathlib4 v4.36.0.
+  - title: "First fall degree and Weil descent"
+    authors:
+      - "Timothy J. Hodges"
+      - "Christophe Petit"
+      - "Jacob Schlather"
+    id: "https://doi.org/10.1016/j.ffa.2014.07.001"
+    type: "paper"
+    relationship: "background"
+    location: "Finite Fields and Their Applications 30 (2014), Def. 2.1, Thms 3.3 & 5.1"
+    note: >-
+      Weil-descent mechanism producing nontrivial syzygies over extension fields F_{2^s}.
+      Extended in galois_cubic_obstruction_family_all_s to the cubic extension tower
+      K = F_{2^s} <= L = F_{2^{3s}} on L^3 ~= F_2^{9s} via dual pairing and K-basis
+      expansion of x |-> lamK(x * cof2 P) at exact uniform contraction rank 6s for all s >= 1.
+  - title: "On the minimal rank in non-reflexive operator spaces over finite fields"
+    authors:
+      - "Clément de Seguins Pazzis"
+    id: "https://arxiv.org/abs/1406.3367"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:1406.3367 (2014), Theorem 1.4"
+    note: >-
+      Algebraic reflexivity context for operator spaces over finite fields underlying the
+      embedded all-(s, k) symplectic rigidity backend in AllSKDichotomy.lean.
+  - title: "On ideals generated by two generic quadratic forms in the exterior algebra"
+    authors:
+      - "Verónica Crispin Quiñonez"
+      - "Samuel Lundqvist"
+      - "Gleb Nenashev"
+    id: "https://arxiv.org/abs/1803.08918"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:1803.08918 (2018)"
+    note: >-
+      Generic complex exterior-ideal syzygy context, distinct from our deterministic
+      contraction-rank theorems over F_2. No unverified global priority claim is made.
+  - title: "Boolean Functions for Cryptography and Coding Theory"
+    authors:
+      - "Claude Carlet"
+    id: "https://doi.org/10.1017/9781108606806"
+    type: "book"
+    relationship: "background"
+    location: "Cambridge University Press (2021)"
+    note: >-
+      Classical Boolean algebraic normal form, discrete directional derivatives, and
+      Reed-Muller degree framework underlying RM3Core.lean, ConstDegDCollapse.lean, and
+      Deg6MMCollapse.lean.
+  - title: "RM(3) four-fiber quarter-weight flattening and degree-quotient wire invariant"
+    authors:
+      - "Yuki Obuchi"
+      - "Yu Yoshimuta"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Credit to Yuki Obuchi (ObuchiYuki/quadratic-mc-gap) and Yu Yoshimuta
+      (my-name-is-yu/math) for the RM(3) four-fiber quarter-weight flattening and
+      degree-quotient foundation embedded in MultiformCubicKoszul/RM3Core.lean.
+  - title: "Asymptotic Spectra: Theory, Applications and Extensions"
+    authors:
+      - "Avi Wigderson"
+      - "Jeroen Zuiddam"
+    id: "https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf"
+    type: "paper"
+    relationship: "adapts"
+    location: "Survey article, Theorem 11.12 (starts p. 110), 2025"
+    note: >-
+      Classical large-field Strassen rectangular compression refined over arbitrary fields
+      (including F_2) in MultiformCubicKoszul/MMBase.lean.
+  - title: "Asymptotic Rank Speedup Theorems, Revisited"
+    authors:
+      - "Josh Alman"
+      - "Baitian Li"
+    id: "https://drops.dagstuhl.de/storage/00lipics/lipics-vol383-ccc2026/html/LIPIcs.CCC.2026.36/LIPIcs.CCC.2026.36.html"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. CCC 2026, Section 5.4"
+    note: >-
+      Contemporary matrix-compression context (Section 5.4) in bilinear complexity.
+  - title: "Relative Bilinear Complexity and Matrix Multiplication"
+    authors:
+      - "Volker Strassen"
+    id: "https://doi.org/10.1515/crll.1987.375-376.406"
+    type: "paper"
+    relationship: "background"
+    location: "J. Reine Angew. Math. 375/376 (1987), 406-443"
+    note: >-
+      Bilinear tensor-rank framework for matrix multiplication formalized in Defs.lean.
+  - title: "The Multiplicative Complexity of Boolean Functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. AAECC-6 (1988), LNCS 357 (1989), pp. 45-58"
+    note: >-
+      Arbitrary-depth Boolean multiplicative-complexity circuit model (MCCircuit over F_2).
+
+related_formalizations:
+  - id: "universal-exterior-koszul-all-k-s"
+    relationship: "adapts"
+    note: >-
+      Embeds the pure-Mathlib4 all-(s, k) symplectic Koszul rigidity, RM(3) peeling, and
+      MM_n / f2MatSq backend, sharpens single-form Lambda^3 ^ Lambda^3 rigidity from 22 down
+      to 14 (extending Galois det_3 rigidity from m >= 11 to m >= 7), certifies the exact
+      N = 9 -> 10 minimal ambient dimension, generalizes Lambda^3 ^ Lambda^3 rigidity to all
+      s >= 1 (9 s^2 + 9 s + 2 vs universal 6s Galois obstruction), proves zero-cut (3, 3) -> 3
+      and hybrid (2, 2) + (3, 3) MM_n / f2MatSq collapse, and establishes Rim Wall 42A.
+  - id: "quotient-dim-hybrid-deg5-koszul"
+    relationship: "adapts"
+    note: >-
+      Extends degree-4/5 symplectic peeling and MM_n / f2MatSq tensor-rank extraction into
+      genuine nonlinear x nonlinear degree-6 (3, 3) and simultaneous hybrid (2, 2) + (3, 3)
+      circuits.
+
+status:
+  scope: >-
+    All 26 headline theorems in Solution.lean (across 16 modular submodules in
+    MultiformCubicKoszul/, each < 2,725 lines; 21,210 total Lean lines across 20 .lean files)
+    are proved unconditionally in Lean 4.36.0 over pure Mathlib4 v4.36.0 with zero sorry,
+    zero custom axioms, zero native_decide, zero maxRecDepth overrides, zero maxHeartbeats
+    overrides, and zero linter.* overrides. Complete per-file set_option disclosure:
+    umbrella MultiformCubicKoszul.lean (18 L) has zero set_option directives; every other
+    .lean file (Audit.lean, Challenge.lean, Solution.lean, and all 16 modules under
+    MultiformCubicKoszul/) uses strictly set_option autoImplicit false and set_option
+    relaxedAutoImplicit false. Challenge.lean contains zero sorry in all 52 definition_names
+    (matching comparator.json 1-to-1, including all inductive constructors and non-Prop
+    structure projections) and 2 Prop structure projections, with sorry strictly on the 26
+    exported headline theorems. Key honest scope boundaries:
+    (1) Both the sharpened single-form contraction-rank threshold 14 (down from 22) and the
+    all-s multi-form threshold 9 s^2 + 9 s + 2 are sufficient, not proved tight, leaving the
+    open contraction-rank gaps (6, 14] at s = 1 (empirical m = 4 attains dim ker = 1 at rank 8)
+    and (6s, 9 s^2 + 9 s + 2] for s >= 2. multiform_cubic_wedge_cubic_koszul_rigidity
+    explicitly requires tau != 0 (excluding the 0-dimensional space where the universal rank
+    hypothesis holds vacuously while ker = 0). The exact minimal rigid ambient dimension N = 10
+    holds among N >= 4 (at N = 3, dim Lambda^3(F_2^3) = 1 trivially, and Lambda^3 = 0 for N <= 2).
+    (2) Front C's pure (3, 3) and hybrid (2, 2) + (3, 3) predicates
+    (IsDeg3OrHighRankCubicCubicProgram and IsDeg3OrHybridDeg4AndHighRankDeg6Program) require
+    existential earlier-wire factorizations for non-good gates whose chosen left cubic operands
+    satisfy uniform contraction rank across every nonzero linear combination (while (2, 2)
+    gates in G_2 carry zero rank cap), and the rebuilt pure degree-<= 3 program P' satisfies
+    degQuotDim P' 2 <= degQuotDim P 2 (resp. degQuotDimOn P' 2 W_2 <= degQuotDim P 2) while
+    re-expressing every globally IsDegLe 3 affine wire combination (zeroing non-good high-degree
+    gates). Rim Wall 42A (low_contraction_rank_cubic_unbounded_kill_codim) disproves any
+    universal O(1)-cut annihilation guarantee for cubics possessing a rank-2 contraction (noting
+    that individual decomposable cubics such as e_0 ^ e_1 ^ e_2 vanish on a hyperplane).
+    (3) All results are specific to characteristic 2 (ZMod 2). All four MM_n / f2MatSq
+    extraction bounds explicitly assume C.computes (f2MM n) resp. C.computes (f2MatSq n) and
+    are 100% unconditional in Lean; finite-size positivity requires total cut budget < n^2
+    (resp. < (n / 2)^2), and asymptotic lower bounds require an external super-linear bound on
+    f2MMTensorRank.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MultiformCubicKoszul.cubic_wedge_cubic_koszul_rigidity_14"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.cubic_mul_cubic_deg5_koszul_rigidity_14"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.galois_det3_koszul_rigidity_all_m_ge_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.exists_rigid_alt3_f2_10"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.cubic_wedge_cubic_exact_min_dim_10"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_lin_wedge_cubic_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_quad_wedge_cubic_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_cubic_wedge_cubic_koszul_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.galois_det3_multiform_contraction_rank_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.galois_det3_multiform_koszul_rigidity"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.galois_cubic_obstruction_family_all_s"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_cubic_koszul_bounds_all_s"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_cubic_mul_cubic_deg5_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_quad_mul_cubic_deg4_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_lin_mul_cubic_deg3_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.multiform_cubic_mul_cubic_deg3_zero_cut_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.hybrid_lin_cubic_plus_quad_quad_decoupling"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.hybrid_deg6_cubic_and_deg4_quad_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.deg6_cubic_cubic_zero_cut_collapse_to_deg3"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.track42_deg6_cubic_cubic_mm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.track42_deg6_cubic_cubic_matsq_quarter_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.hybrid_deg6_cubic_and_deg4_collapse_to_deg3"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.track42_hybrid_deg6_deg4_mm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.track42_hybrid_deg6_deg4_matsq_quarter_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.low_contraction_rank_cubic_unbounded_kill_codim"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MultiformCubicKoszul.track42_master_capstone"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+alignment:
+  source_document: "PROOF.md"
+  statements:
+    - source: "PROOF.md Section 2.1 (Sharpened sufficient single-form cubic x cubic Koszul rigidity at contraction rank >= 14)"
+      lean: "MultiformCubicKoszul.cubic_wedge_cubic_koszul_rigidity_14"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Boolean degree-6 cubic x cubic rigidity corollary at contraction rank >= 14)"
+      lean: "MultiformCubicKoszul.cubic_mul_cubic_deg5_koszul_rigidity_14"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Infinite single-form Galois det_3 rigidity family for all m >= 7, N >= 21)"
+      lean: "MultiformCubicKoszul.galois_det3_koszul_rigidity_all_m_ge_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Kernel-certified 9-term rigid alternating 3-form tau_10 on F_2^{10})"
+      lean: "MultiformCubicKoszul.exists_rigid_alt3_f2_10"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Exact minimal ambient dimension N = 10 among N >= 4)"
+      lean: "MultiformCubicKoszul.cubic_wedge_cubic_exact_min_dim_10"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Zero-cut multi-form Lambda^1 ^ Lambda^3 -> Lambda^4 rigidity at 2s + 2)"
+      lean: "MultiformCubicKoszul.multiform_lin_wedge_cubic_rigidity"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Zero-cut multi-form Lambda^2 ^ Lambda^3 -> Lambda^5 rigidity at 6s + 2 with zero rank cap on omega_i)"
+      lean: "MultiformCubicKoszul.multiform_quad_wedge_cubic_rigidity"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Multi-form Lambda^3 ^ Lambda^3 -> Lambda^6 Koszul rigidity at 9 s^2 + 9 s + 2 for tau != 0, dim ker = s(s + 1)/2)"
+      lean: "MultiformCubicKoszul.multiform_cubic_wedge_cubic_koszul_rigidity"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Exact uniform contraction rank 2m for multi-form Galois det_3, 1 <= s <= m)"
+      lean: "MultiformCubicKoszul.galois_det3_multiform_contraction_rank_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Infinite non-vacuous multi-form Galois det_3 rigidity for all 2m >= 9 s^2 + 9 s + 2)"
+      lean: "MultiformCubicKoszul.galois_det3_multiform_koszul_rigidity"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Universal all-s Galois 6s non-Koszul obstruction family on (F_{2^{3s}})^3 ~= F_2^{9s})"
+      lean: "MultiformCubicKoszul.galois_cubic_obstruction_family_all_s"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Unified all-s multi-form cubic Koszul threshold bounds bracketing (6, 14] and (6s, 9 s^2 + 9 s + 2])"
+      lean: "MultiformCubicKoszul.multiform_cubic_koszul_bounds_all_s"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Stage 1: zero-cut Boolean cubic x cubic degree-5 collapse)"
+      lean: "MultiformCubicKoszul.multiform_cubic_mul_cubic_deg5_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Stage 2: zero-cut Boolean quadratic x cubic degree-4 collapse)"
+      lean: "MultiformCubicKoszul.multiform_quad_mul_cubic_deg4_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Stage 3: zero-cut Boolean affine x cubic degree-3 collapse)"
+      lean: "MultiformCubicKoszul.multiform_lin_mul_cubic_deg3_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Complete zero-cut 3-stage Boolean (3, 3) -> 3 cascade with support preservation)"
+      lean: "MultiformCubicKoszul.multiform_cubic_mul_cubic_deg3_zero_cut_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Hybrid (1, 3) + (2, 2) degree-4 exterior decoupling)"
+      lean: "MultiformCubicKoszul.hybrid_lin_cubic_plus_quad_quad_decoupling"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Simultaneous hybrid Boolean (3, 3) + (2, 2) collapse on W)"
+      lean: "MultiformCubicKoszul.hybrid_deg6_cubic_and_deg4_quad_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.2 (Zero-cut pure (3, 3) circuit collapse to pure IsDegLe 3 with degQuotDim P' 2 <= degQuotDim P 2)"
+      lean: "MultiformCubicKoszul.deg6_cubic_cubic_zero_cut_collapse_to_deg3"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.2 (Zero-cut pure (3, 3) MM_n tensor-rank extraction bound under C.computes (f2MM n))"
+      lean: "MultiformCubicKoszul.track42_deg6_cubic_cubic_mm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.2 (Zero-cut pure (3, 3) f2MatSq n tensor-rank extraction bound under C.computes (f2MatSq n))"
+      lean: "MultiformCubicKoszul.track42_deg6_cubic_cubic_matsq_quarter_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Simultaneous hybrid (2, 2) + (3, 3) circuit collapse on W_2 of codimension <= 3 t_2^2 + 2 t_2 t_6 + 2 t_2)"
+      lean: "MultiformCubicKoszul.hybrid_deg6_cubic_and_deg4_collapse_to_deg3"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Simultaneous hybrid (2, 2) + (3, 3) MM_n tensor-rank extraction bound under C.computes (f2MM n))"
+      lean: "MultiformCubicKoszul.track42_hybrid_deg6_deg4_mm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Simultaneous hybrid (2, 2) + (3, 3) f2MatSq n tensor-rank extraction bound under C.computes (f2MatSq n))"
+      lean: "MultiformCubicKoszul.track42_hybrid_deg6_deg4_matsq_quarter_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.4 (Rim Wall 42A: unbounded annihilation codimension >= m for low-contraction-rank cubics)"
+      lean: "MultiformCubicKoszul.low_contraction_rank_cubic_unbounded_kill_codim"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.5 (Zero-hypothesis master capstone across Fronts A, B, and C)"
+      lean: "MultiformCubicKoszul.track42_master_capstone"
+      module: "Solution"
+      status: "proved"
