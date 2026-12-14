@@ -1,0 +1,26 @@
+# Track 55 • Stage 2
+
+The four Lean 4.36 modules export [track55_master_capstone](../../../RhoFloor/Frontier/Track55.lean#L13). The [proof draft](PROOF_DRAFT.md) gives the argument and the [verification record](TRACK55_LEAN_STATUS.md) indexes every declaration and reproduces the checks. Stage 1 is frozen at `32b92beca8f9ac0b8480852d8b780cc8adbc11fb`.
+
+## Boolean circuits
+
+- **A1.** For $d\ge2$, $r,A\ge1$, assume every gate has Boolean degree at most $d$, and every nonzero combination of the $r$ outputs has order-$d$ bias at most $2^{-A}$. Then [isDegDProgram_arbitrary_depth_bias_prefix_lb](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L407) gives $m\ge r+\lceil A/2^d\rceil-1$ at arbitrary depth. All averages are rational. [block_bias](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L521) gives the exact determinant product. For $k\ge1$ disjoint degree-$d$ monomials the floor is $\lceil k/2^d\rceil$ by [disjoint_block_floor](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L681).
+- **A1, many outputs.** A binary code of length $k$ has dimension at most $k$, so one bit per block cannot give $r=dk$ for $d>1$. [repeated_gt_inputs](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L743) gives explicit coordinate selections for $k>2^d,\ s\ge kd$. The stronger [linear_excess](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L863) uses [packet_distance](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L822) and [code_lifted_floor](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L654). With $s\ge4d,\ a>2^d,\ N=2ads$ there exist $N$ outputs on $N$ inputs requiring at least $N+\lceil a/2^d\rceil-1>N$ gates. At fixed $d,s$ the gain is linear. The distance proof is existential.
+- **A2.** For $k\ge1$ the product of two available quadratics on $4k$ bits has exterior slice rank at least $k$ and quadratic product rank one by [quartic_product_sliceRank_blowup](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L1161). For every $n$ the coordinate tensor of $e_4$ has a seven-piece partition decomposition by [mobius_phi4_e4_partRank_le_seven](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L995). [tensorBias_floor](../../../RhoFloor/Frontier/Track55DegDAnalyticRank.lean#L275) requires order at least two. A nonzero linear functional has zero bias.
+- **A3 and A4.** [deep_chain](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L73) proves literal ideal membership and [parameter_count](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L78) gives the two bit counts. [minimal_mcCircuit_absF_ge_two](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L821) gives product-span membership and absorption at least two for a necessary final multiplication. [B3_inflation_kill](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L924) gives an explicit six-bit counterexample to sufficiency of the inflated wire space. The verifier checks both original six-bit targets too.
+
+## Tensors and cubics
+
+| Case | Degree | Easy evaluation | Hard minor determinant | Lean certificate |
+| --- | ---: | ---: | ---: | --- |
+| G1, three-dimensional factors | 5 | −16 | 576 | [gap_G1](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L735) |
+| G2, matrix multiplication of size two | 6 | −6 | −64 | [gap_G2](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L755) |
+| G3, same tensor with equal weights | 7 | −4 | −35,389,440 | [G3_occurs](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L923), [gct_gap_G3_mm2_e7_det4_nonzero](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L895) |
+
+The G1 and G2 identities hold over every commutative ring. Lean proves restricted evaluation ranks $1,2$ for the two pairs, hard rank $4$ for the quartet, and [borderTensorRank_mm2_ge_five](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L664). The full complex multiplicity interpretation uses the character bounds derived in the draft and checked independently in Python. The column argument [row_length_pigeonhole](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L796) assumes within-block symmetry and a nonzero alternation over a characteristic-zero domain. [jacobian_full_rank](../../../RhoFloor/Frontier/Track55GCTMultiplicityGaps.lean#L1154) certifies all five sampled cofactor differentials over $\mathbb Q$.
+
+The universal identity [adj3_commutator_kernel_universal](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L63) for $s\ge3$ yields the determinant bound $24$ in dimension three. A permanent witness of rank $26$ gives [perm3_notin_orbitClosure_det3](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L724). The second Koszul map has rank $90$ and costs at most six per simple tensor, giving [koszul_K2_mm3_rank_90_lb_15](../../../RhoFloor/Frontier/Track55CommutatorKoszulAndAbsF.lean#L332). Closure statements in Lean use polynomial vanishing over $\mathbb Q$.
+
+## Open questions
+
+**WL55-A1 remains open.** No unrestricted intermediate-degree single-output lower bound above the input count follows. **WL55-A2 remains open.** These finite separations supply no growing family of boundary multiplicity gaps for padded permanent versus determinant.
