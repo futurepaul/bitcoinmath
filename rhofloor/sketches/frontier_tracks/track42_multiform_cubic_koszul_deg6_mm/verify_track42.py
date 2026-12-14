@@ -64,6 +64,7 @@ IRRED_POLY: Dict[int, int] = {
     6: 0b1000011,        # x^6 + x + 1
     7: 0b10000011,       # x^7 + x + 1
     9: 0b1000010001,     # x^9 + x^4 + 1
+    28: (1 << 28) | (1 << 3) | 1,  # x^28 + x^3 + 1 (irreducible over GF(2))
 }
 
 
@@ -346,15 +347,20 @@ def verify_front_b() -> None:
         print(f"  [PASS] Lambda^2 ^ Lambda^3 -> Lambda^5 (s={s}, F_2^12, rank=8): dim ker = {kdim}")
 
     # Multi-form Lambda^3 ^ Lambda^3 -> Lambda^6 on F_2^{12} (s = 2):
-    # 1) Two coordinates of F_{16} det_3 (uniform contraction rank 8 < 6*2 = 12):
-    #    EACH form individually has dim ker = 1, YET the pair has dim ker = 111 (108 non-Koszul syzygies!),
+    # 1) ALL 6 coordinate pairs (i, j) of F_{16} det_3 (uniform contraction rank 8 < 6*2 = 12):
+    #    EACH form individually has dim ker = 1, YET EVERY pair has dim ker = 111 (108 non-Koszul syzygies!),
     #    demonstrating that s = 1 rigidity at rank 8 does NOT imply s = 2 rigidity at rank 8!
-    nc33_gal, rw33_gal = build_multiform_wedge_matrix(12, 3, 3, taus4[:2])
-    ker33_gal = gf2_nullspace_dim(nc33_gal, rw33_gal)
-    assert ker33_gal == 111, f"Expected ker = 111 for F_16 det_3 pair on F_2^12, got {ker33_gal}"
+    gal_pair_kers = []
+    for i in range(4):
+        for j in range(i + 1, 4):
+            nc33_gal, rw33_gal = build_multiform_wedge_matrix(12, 3, 3, [taus4[i], taus4[j]])
+            kdim_ij = gf2_nullspace_dim(nc33_gal, rw33_gal)
+            assert kdim_ij == 111, f"Expected ker = 111 for F_16 det_3 pair ({i},{j}) on F_2^12, got {kdim_ij}"
+            gal_pair_kers.append(kdim_ij)
+    assert len(gal_pair_kers) == 6
     print(
-        f"  [PASS] Lambda^3 ^ Lambda^3 -> Lambda^6 (s=2, F_16 det_3 pair, F_2^12, rank=8 < 12): "
-        f"dim ker = {ker33_gal} (> 3, confirming threshold MUST grow with s!)"
+        "  [PASS] Lambda^3 ^ Lambda^3 -> Lambda^6 (s=2, ALL 6 F_16 det_3 pairs, F_2^12, rank=8 < 12): "
+        "dim ker = 111 for every pair (> 3, confirming threshold MUST grow with s!)"
     )
 
     # 2) Non-aligned s = 2 pair (tau_0 and cyclic coordinate shift on F_2^{12}):
@@ -398,12 +404,14 @@ def verify_front_b() -> None:
             return k_to_f2[F.mul(bK[i], UK(w0, w1, w2))] & 1
 
         # 1. Verify exact uniform contraction rank = 6s for nonzero combinations c and vectors v!
-        # Build F_2-functional bitmask for each tau_i on L
         basis_vecs = [unpack_vec3(m, 1 << idx) for idx in range(N)]
-        c_samples = [1 << i for i in range(s)] + [(1 << s) - 1]
-        if s >= 2:
-            c_samples.append(0b11)
-        v_samples = [1 << idx for idx in range(min(N, 9))] + [rng.randrange(1, 1 << N) for _ in range(15)]
+        c_samples = list(range(1, 1 << s))  # ALL 2^s - 1 nonzero combinations c
+        if s == 1:
+            v_samples = list(range(1, 1 << N))  # exhaustive over all 511 nonzero vectors
+            rk_mode = f"exhaustive ({len(c_samples)} comb x {len(v_samples)} nonzero vectors)"
+        else:
+            v_samples = [1 << idx for idx in range(min(N, 9))] + [rng.randrange(1, 1 << N) for _ in range(15)]
+            rk_mode = f"sampled ({len(c_samples)} combs x {len(v_samples)} nonzero vectors)"
         for c_mask in c_samples:
             for v_mask in v_samples:
                 vv = unpack_vec3(m, v_mask)
@@ -418,10 +426,16 @@ def verify_front_b() -> None:
                 rk = gf2_rank(rows)
                 assert rk == 6 * s, f"Obstruction s={s}: expected rank {6*s}, got {rk}"
 
-        # 2. Verify exact multi-form degree-6 syzygy sum_i (tau_i ^ u_i)(w0..w5) = 0 on random 6-tuples!
+        # 2. Verify exact multi-form degree-6 syzygy sum_i (tau_i ^ u_i)(w0..w5) = 0!
         combs3 = list(itertools.combinations(range(6), 3))
-        for _ in range(40):
-            ws = [unpack_vec3(m, rng.randrange(1, 1 << N)) for _ in range(6)]
+        if s == 1:
+            # Exhaustive over all C(9, 6) = 84 basis 6-tuples (proves alternating 6-form is identically 0!)
+            tuples6 = [tuple(basis_vecs[idx] for idx in comb) for comb in itertools.combinations(range(N), 6)]
+            syz_mode = f"exhaustive ({len(tuples6)} basis 6-tuples)"
+        else:
+            tuples6 = [[unpack_vec3(m, rng.randrange(1, 1 << N)) for _ in range(6)] for _ in range(40)]
+            syz_mode = f"sampled ({len(tuples6)} 6-tuples)"
+        for ws in tuples6:
             total = 0
             for S in combs3:
                 Sc = tuple(x for x in range(6) if x not in S)
@@ -429,9 +443,8 @@ def verify_front_b() -> None:
                     total ^= tau_eval(i, ws[S[0]], ws[S[1]], ws[S[2]]) & u_eval(i, ws[Sc[0]], ws[Sc[1]], ws[Sc[2]])
             assert total == 0, f"Syzygy failed at s={s}"
 
-        # 3. Verify strict non-Koszulness: on witness triple ((bL[0],0,0), (bL[1],0,0), (bL[2],0,0)),
-        #    tau_i = 0 for all i, while u_0 = 1 (after choosing k0 with lam0(bK[0]*k0) = 1)!
-        # Find k0 in K with lam0(bK[0] * k0) == 1
+        # 3. Verify strict non-Koszulness: on witness triple ((k0*bL[0],0,0), (bL[1],0,0), (bL[2],0,0)),
+        #    tau_i = 0 for all i, while u_0 = 1!
         k0 = next(x for x in k_to_f2 if (k_to_f2[F.mul(bK[0], x)] & 1) == 1)
         wit0 = (F.mul(k0, bL[0]), 0, 0)
         wit1 = (bL[1], 0, 0)
@@ -441,7 +454,7 @@ def verify_front_b() -> None:
         assert u_eval(0, wit0, wit1, wit2) == 1
         print(
             f"  [PASS] Galois 6s Obstruction (s={s}, L=GF(2^{m}), K=GF(2^{s}), N={N}): "
-            f"uniform rank = {6*s}, syzygy = 0 (40 tuples), strict non-Koszul witness verified"
+            f"uniform rank = {6*s} [{rk_mode}], syzygy = 0 [{syz_mode}], strict non-Koszul witness verified"
         )
 
 
@@ -467,10 +480,24 @@ def anf_degree(truth_table: List[int], n_vars: int) -> int:
     return deg
 
 
+def f2_deriv_iter(fn, dirs: Sequence[int], base: int = 0) -> int:
+    """Exact iterated directional derivative Delta_{dirs}(fn)(base) over GF(2)."""
+    k = len(dirs)
+    acc = 0
+    for mask in range(1 << k):
+        pt = base
+        for i in range(k):
+            if (mask >> i) & 1:
+                pt ^= dirs[i]
+        acc ^= fn(pt)
+    return acc
+
+
 def verify_front_c() -> None:
     print("=== FRONT C: Zero-Cut 3-Stage Boolean Cascade, Hybrid (1,3)+(2,2) Decoupling & Rim Wall 42A ===")
 
-    # C.1: Non-vacuous Zero-Cut 3-Stage Boolean Cascade on F_2^{12} (4096 points)
+    # C.1a: Small-space exact ANF/Mobius illustration on F_2^{12} (4096 points, exhaustive truth table)
+    # Note: rank = 8 < cubicKoszulRankBound(2) = 56 (below theorem threshold; illustrates exact algebraic cascade).
     F4 = GF2Ext(4)
     N = 12
     triples_c0 = det3_coord_triples(F4, 0)
@@ -483,12 +510,9 @@ def verify_front_c() -> None:
                 acc ^= 1
         return acc
 
-    # Build genuine cubics c0, c1 with lower-degree quadratic/linear/constant perturbations
     c0_tt = [eval_triples(triples_c0, x) ^ (((x >> 0) & 1) & ((x >> 5) & 1)) ^ ((x >> 11) & 1) ^ 1 for x in range(1 << N)]
     c1_tt = [eval_triples(triples_c1, x) ^ (((x >> 2) & 1) & ((x >> 7) & 1)) ^ ((x >> 3) & 1) for x in range(1 << N)]
 
-    # Symmetric Koszul matrix C = [[1, 1], [1, 0]] plus pure scalars e = [0, 1]:
-    # d0 = c0 + c1 + 0, d1 = c0 + 1  =>  c0*d0 + c1*d1 = c0^2 + c0*c1 + c1*c0 + c1 = c0 + c1 (degree 3!)
     d0_tt = [c0_tt[x] ^ c1_tt[x] for x in range(1 << N)]
     d1_tt = [c0_tt[x] ^ 1 for x in range(1 << N)]
     prod0_tt = [c0_tt[x] & d0_tt[x] for x in range(1 << N)]
@@ -501,12 +525,81 @@ def verify_front_c() -> None:
     assert anf_degree(sum_tt, N) == 3
     assert all(sum_tt[x] == (c0_tt[x] ^ c1_tt[x]) for x in range(1 << N))
     print(
-        "  [PASS] Zero-cut 3-stage Boolean cascade on F_2^{12}: "
+        "  [PASS] Small-space exact ANF/Mobius illustration on F_2^{12} (4096 pts, rank=8 < 56): "
         "deg(c_i*d_i)=6, deg(sum)=3, exact global identity sum c_i*d_i = c_0 + c_1 (0 cuts!)"
     )
 
+    # C.1b: Genuine theorem-threshold s = 2 Boolean cascade on (GF(2^{28}))^3 = F_2^{84}
+    # Satisfies the EXACT Lean threshold cubicKoszulRankBound(2) = 9*2^2 + 9*2 + 2 = 56!
+    F28 = GF2Ext(28)
+    N84 = 84
+    rng_c = random.Random(42004)
+    # Verify contraction rank = 56 across ALL 3 nonzero combinations c in {01, 10, 11} and 12 nonzero vectors!
+    v_samples_84 = [1 << i for i in (0, 1, 28, 29, 56, 57)] + [rng_c.randrange(1, 1 << N84) for _ in range(6)]
+    for c_mask in (0b01, 0b10, 0b11):
+        for v_mask in v_samples_84:
+            rk = det3_comb_contraction_rank(F28, c_mask, v_mask)
+            assert rk == 56, f"Expected rank 56 on GF(2^28)^3, got {rk}"
+
+    def eval_c0_84(x: int) -> int:
+        a, b, c = unpack_vec3(28, x)
+        return (F28.mul(F28.mul(a, b), c) & 1) ^ (((x >> 0) & 1) & ((x >> 29) & 1)) ^ ((x >> 83) & 1) ^ 1
+
+    def eval_c1_84(x: int) -> int:
+        a, b, c = unpack_vec3(28, x)
+        return ((F28.mul(F28.mul(a, b), c) >> 1) & 1) ^ (((x >> 1) & 1) & ((x >> 57) & 1)) ^ ((x >> 40) & 1)
+
+    # Verify topFormOn 3 of eval_c{0,1}_84 matches coord_{0,1}(det_3) on 20 random triples!
+    for _ in range(20):
+        t0, t1, t2 = (rng_c.randrange(1, 1 << N84) for _ in range(3))
+        d3 = F28.det3(unpack_vec3(28, t0), unpack_vec3(28, t1), unpack_vec3(28, t2))
+        assert f2_deriv_iter(eval_c0_84, [t0, t1, t2]) == (d3 & 1)
+        assert f2_deriv_iter(eval_c1_84, [t0, t1, t2]) == ((d3 >> 1) & 1)
+
+    def eval_d0_84(x: int) -> int:
+        return eval_c0_84(x) ^ eval_c1_84(x)
+
+    def eval_d1_84(x: int) -> int:
+        return eval_c0_84(x) ^ 1
+
+    def eval_p0_84(x: int) -> int:
+        return eval_c0_84(x) & eval_d0_84(x)
+
+    def eval_p1_84(x: int) -> int:
+        return eval_c1_84(x) & eval_d1_84(x)
+
+    def eval_sum_84(x: int) -> int:
+        return eval_p0_84(x) ^ eval_p1_84(x)
+
+    # Confirm genuine degree 6 for BOTH individual products c_i * d_i via nonzero 6th directional derivative!
+    found_deg6_p0 = False
+    found_deg6_p1 = False
+    for _ in range(80):
+        dirs6 = [rng_c.randrange(1, 1 << N84) for _ in range(6)]
+        if not found_deg6_p0 and f2_deriv_iter(eval_p0_84, dirs6) == 1:
+            found_deg6_p0 = True
+        if not found_deg6_p1 and f2_deriv_iter(eval_p1_84, dirs6) == 1:
+            found_deg6_p1 = True
+        if found_deg6_p0 and found_deg6_p1:
+            break
+    assert found_deg6_p0 and found_deg6_p1, "Failed to witness degree 6 on F_2^{84}"
+    # Confirm exact degree-3 collapse & global zero-cut identity on 2000 random points + 40 random 4-tuples!
+    for _ in range(2000):
+        x = rng_c.randrange(0, 1 << N84)
+        assert eval_sum_84(x) == (eval_c0_84(x) ^ eval_c1_84(x))
+    for _ in range(40):
+        dirs4 = [rng_c.randrange(1, 1 << N84) for _ in range(4)]
+        base = rng_c.randrange(0, 1 << N84)
+        assert f2_deriv_iter(eval_sum_84, dirs4, base) == 0
+    print(
+        "  [PASS] Theorem-threshold s=2 zero-cut Boolean cascade on (GF(2^{28}))^3 = F_2^{84}: "
+        "uniform rank = 56 (= 9*2^2+9*2+2, 3 combs x 12 vecs), Delta_6(c_i*d_i)=1 witnessed, "
+        "sum = c_0 + c_1 (2000 pts, Delta_4=0 on 40 4-tuples)"
+    )
+
     # C.2: Hybrid (1,3) + (2,2) Degree-4 Decoupling on F_2^{12}
-    # Take full-rank symplectic 2-form omega = sum_{k=0}^5 e_{2k} ^ e_{2k+1} (rank 12) and tau = det3_coord_0 (rank 8)
+    # Satisfies EXACT Lean hypotheses for s_2 = 1, s_6 = 1:
+    #   rank(omega) = 12 >= 4*1 + 2*1 + 2 = 8, and uniform contraction rank(tau) = 8 >= 2*1 + 2*1 + 2 = 6!
     omega_pairs = [(1 << (2 * k)) | (1 << (2 * k + 1)) for k in range(6)]
     q2_masks = [sum(1 << i for i in comb) for comb in itertools.combinations(range(N), 2)]
     q1_masks = [1 << i for i in range(N)]
@@ -525,7 +618,10 @@ def verify_front_c() -> None:
     hyb_ker = gf2_nullspace_dim(num_q2 + len(q1_masks), hyb_rows)
     # Only kernel element must be (eta = omega, L = 0), so dim ker = 1!
     assert hyb_ker == 1, f"Expected hybrid (1,3)+(2,2) ker=1 (forcing L=0), got {hyb_ker}"
-    print(f"  [PASS] Hybrid (1,3)+(2,2) degree-4 decoupling on F_2^{{12}}: dim ker = {hyb_ker} (forces L = 0!)")
+    print(
+        f"  [PASS] Hybrid (1,3)+(2,2) degree-4 decoupling on F_2^{{12}} "
+        f"(rank(omega)=12 >= 8, rank(tau)=8 >= 6): dim ker = {hyb_ker} (forces L = 0!)"
+    )
 
     # C.3: Rim Wall 42A — Low contraction rank 2 with unbounded kill codimension >= m
     rng = random.Random(42003)

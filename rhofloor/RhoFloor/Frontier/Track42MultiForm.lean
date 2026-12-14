@@ -2623,7 +2623,7 @@ private lemma multiform_cubic_symm {E : Type*} [AddCommGroup E] [Module (ZMod 2)
     _ = C0 j i := by rw [hij, zero_add]
 
 /-- **FRONT B FLAGSHIP POSITIVE THEOREM — Universal All-`s` Multi-Form Cubic × Cubic Koszul Rigidity (`Λ³ ∧ Λ³ → Λ⁶`):**
-On ANY finite-dimensional `𝔽₂`-space `E` and for EVERY `s ≥ 1`, if `τ₁, …, τ_s ∈ Λ³(E)` satisfy the uniform
+On ANY finite-dimensional `𝔽₂`-space `E` and for EVERY `s ≥ 1`, if `τ : Fin s → Λ³(E)` is nonzero (`τ ≠ 0`) and satisfies the uniform
 multi-form contraction-rank bound
 `∀ c ≠ 0, ∀ v ≠ 0, 9 * s ^ 2 + 9 * s + 2 ≤ sympRank(ι_v (∑_i c_i τ_i))`,
 then:
@@ -3496,4 +3496,3 @@ theorem multiform_cubic_koszul_bounds_all_s :
 end FrontBGaloisObstruction6s
 
 end RhoFloor.Frontier.Track42
-

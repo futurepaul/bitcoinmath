@@ -11,7 +11,7 @@ public import RhoFloor.Frontier.Track42Deg6MM
   and Rim Wall 42A
 
 This umbrella module re-exports all three modular parts of Track 42:
-- `RhoFloor.Frontier.Track42SingleForm`: Front A (sharp `s = 1` contraction-rank threshold `14`,
+- `RhoFloor.Frontier.Track42SingleForm`: Front A (sufficient `s = 1` contraction-rank threshold `14`,
   Galois `det₃` rigidity for all `m ≥ 7`, kernel-certified minimal rigid 3-form on `𝔽₂^{10}`,
   and exact `N = 9 → 10` transition).
 - `RhoFloor.Frontier.Track42MultiForm`: Front B (zero-cut `Λ¹ ∧ Λ³ → Λ⁴` at `2s + 2`, zero-cut
@@ -40,7 +40,7 @@ open RhoFloor.Frontier.Track39
 
 /-- **TRACK 42 MASTER CAPSTONE (Zero-Hypothesis Summary across Fronts A, B, and C):**
 Packages in a single zero-hypothesis theorem:
-1. **Front A (Sharp `s = 1` Rigidity & Exact `N = 9 → 10` Minimal Dimension):**
+1. **Front A (Sufficient `s = 1` Rigidity at Rank `14` & Exact `N = 9 → 10` Minimal Dimension):**
    Galois `det₃` rigidity for every `m ≥ 7` (`rank ≥ 14`), plus exact transition `N = 9 → 10`.
 2. **Front B (All-`s` Multi-Form `Λ³ ∧ Λ³ → Λ⁶` Upper & Lower Threshold Bounds):**
    For every `s ≥ 1`, non-vacuous Koszul rigidity (`dim ker = s(s + 1)/2`) at uniform contraction
@@ -48,8 +48,8 @@ Packages in a single zero-hypothesis theorem:
    rank `= 6 s`.
 3. **Front C (Degree-6 `MM_n` / `f2MatSq` Collapse & Rim Wall 42A):**
    Zero-cut `(3, 3)` and hybrid `(2, 2) + (3, 3)` `MM_n` & `f2MatSq` tensor-rank headlines,
-   paired with Rim Wall 42A proving that rank-`2` contractions never yield `O(1)`-codimension
-   annihilating subspaces. -/
+   paired with Rim Wall 42A disproving any universal `O(1)`-codimension annihilation guarantee
+   for cubics possessing a rank-`2` contraction. -/
 theorem track42_master_capstone :
     -- Front A.1: Infinite s = 1 Galois det₃ rigidity for all m ≥ 7 (rank 2m ≥ 14)
     (∀ m : ℕ, 7 ≤ m →

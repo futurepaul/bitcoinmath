@@ -15,7 +15,7 @@ public import RhoFloor.Frontier.Track36
 public import RhoFloor.Frontier.Track39
 
 /-!
-# Track 42 (Part I): Sharp Single-Form `Λ³ ∧ Λ³ → Λ⁶` Rigidity (`14` & Minimal `N = 10`),
+# Track 42 (Part I): Sharpened Single-Form `Λ³ ∧ Λ³ → Λ⁶` Rigidity (`14` & Exact `N = 10`),
   Multi-Form Cubic × Cubic Koszul Rigidity (`9 s² + 9 s + 2`), and Universal All-`s`
   Galois `6s` Obstruction Family
 
@@ -39,7 +39,7 @@ open RhoFloor.Frontier.Track36
 open RhoFloor.Frontier.Track39
 
 /-! ============================================================================
-    SECTION 1 (FRONT A): SHARP SINGLE-FORM `Λ³ ∧ Λ³ → Λ⁶` RIGIDITY AT `14`
+    SECTION 1 (FRONT A): SHARPENED SINGLE-FORM `Λ³ ∧ Λ³ → Λ⁶` RIGIDITY AT `14`
     (DOUBLE-CONTRACTION PROOF) & KERNEL-CERTIFIED MINIMAL RIGID `N = 10` FORM
     ============================================================================ -/
 
@@ -346,7 +346,7 @@ lemma codim_iInf_ker_le {E : Type*} [AddCommGroup E] [Module (ZMod 2) E]
     have := Submodule.finrank_le (LinearMap.range φ); rwa [Module.finrank_fin_fun] at this
   omega
 
-/-- **FRONT A HEADLINE — Sharp Single-Form Cubic × Cubic Contraction-Rank Rigidity (`14`, down from Track 39's `22`!):**
+/-- **FRONT A HEADLINE — Sharpened Single-Form Cubic × Cubic Contraction-Rank Rigidity (`14`, down from Track 39's `22`!):**
 On ANY finite-dimensional `𝔽₂`-space `E`, if a nonzero 3-form `τ ∈ Λ³(E)` satisfies
 `∀ v ≠ 0, 14 ≤ sympRank(ι_v τ)`, then EVERY degree-6 syzygy `τ ∧ u = 0` (`u ∈ Λ³(E)`) is
 100% Koszul-trivial (`u = 0 ∨ u = τ`), hence `finrank (ker (τ ∧ ·)) = 1`!

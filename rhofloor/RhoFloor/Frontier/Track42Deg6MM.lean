@@ -33,7 +33,7 @@ This module connects Parts I–II (`Track42SingleForm`, `Track42MultiForm`) dire
    `track42_deg6_cubic_cubic_matsq_quarter_nsq`, `track42_hybrid_deg6_deg4_mm`,
    `track42_hybrid_deg6_deg4_matsq_quarter_nsq`)**:
    - Pure high-contraction-rank `(3, 3)` gates collapse to pure degree-`≤ 3` with **0 extra
-     subspace cuts** (`degQuotDim C.program 2` unchanged!).
+     subspace cuts** (`degQuotDim P' 2 ≤ degQuotDim P 2`).
    - Simultaneous `t₂` completely unstructured `(2, 2)` gates + `t₆` high-contraction-rank
      `(3, 3)` gates collapse with codimension `≤ 3 t₂² + 2 t₂ t₆ + 2 t₂`.
 4. **Rim Wall 42A (`low_contraction_rank_cubic_unbounded_kill_codim`)**:
@@ -62,7 +62,7 @@ open RhoFloor.Frontier.Track39
     SECTION 1: ZERO-CUT 3-STAGE BOOLEAN CASCADE & HYBRID `(1, 3) + (2, 2)` DECOUPLING
     ============================================================================ -/
 
-/-- Unified sharp uniform contraction-rank threshold for `s`-tuple `Λ³ ∧ Λ³ → Λ⁶` rigidity:
+/-- Unified sufficient uniform contraction-rank threshold for `s`-tuple `Λ³ ∧ Λ³ → Λ⁶` rigidity:
 `14` at `s = 1` (from `cubic_wedge_cubic_koszul_rigidity_14`), and `9 s² + 9 s + 2` for `s ≥ 2`
 (from `multiform_cubic_wedge_cubic_koszul_rigidity`). -/
 def cubicKoszulRankBound (s : ℕ) : ℕ :=
@@ -572,10 +572,10 @@ private lemma isGoodWire42_deg3 {N m : ℕ} (P : MCProgram N m) (j : Fin (N + m)
     rwa [hj_eq]
 
 /-- A program `P : MCProgram N m` is a *high-contraction-rank `(3, 3)` cubic × cubic program*
-if every non-good gate (`¬ IsGoodDeg3Gate P g`) is a product `c_g · d_g` of two `IsDegLe 3`
-affine wire combinations, and the top 3-forms of the left cubic operands `{c_g : g ∈ G_hi}`
-satisfy the Track 42 uniform contraction-rank bound `cubicKoszulRankBound G_hi.card`
-(`14` for a lone `(3, 3)` gate; `9 s² + 9 s + 2` for `s ≥ 2` gates). -/
+if there exist earlier-wire `IsDegLe 3` affine factorizations `c_g · d_g` for every non-good
+gate (`¬ IsGoodDeg3Gate P g`) whose chosen left cubic operands `{c_g : g ∈ G_hi}` satisfy the
+sufficient uniform contraction-rank bound `cubicKoszulRankBound G_hi.card` across every nonzero
+linear combination (`14` for `|G_hi| = 1`; `9 s² + 9 s + 2` for `s = |G_hi| ≥ 2`). -/
 def IsDeg3OrHighRankCubicCubicProgram {N m : ℕ} (P : MCProgram N m) : Prop :=
   ∃ (Lc Ld : ∀ g : Fin m, MCAffine (N + g.1)),
     (∀ g : Fin m, ¬ IsGoodDeg3Gate P g →
@@ -592,9 +592,9 @@ def IsDeg3OrHighRankCubicCubicProgram {N m : ℕ} (P : MCProgram N m) : Prop :=
               (∑ g : G, a g • topFormOn 3 _ (hc g)) v).bilin)
 
 /-- **Zero-Cut Master `(3, 3)` Cubic × Cubic Collapse to Pure Degree-`≤ 3`:**
-EVERY high-contraction-rank `(3, 3)` program `P : MCProgram N m` collapses on the ENTIRE ambient
-space `𝔽₂^N` (ZERO subspace cuts!) to a pure `IsDegLe 3` program `P' : MCProgram N m` with
-`degQuotDim P' 2 ≤ degQuotDim P 2` that preserves every degree-`≤ 3` affine wire combination! -/
+EVERY high-contraction-rank `(3, 3)` program `P : MCProgram N m` collapses on ALL of `𝔽₂^N`
+(ZERO cuts!) to a pure `IsDegLe 3` program `P'` (`degQuotDim P' 2 ≤ degQuotDim P 2`) that
+re-expresses every globally `IsDegLe 3` affine wire combination (zeroing non-good gates). -/
 theorem deg6_cubic_cubic_zero_cut_collapse_to_deg3 {N m : ℕ} (P : MCProgram N m)
     (h33 : IsDeg3OrHighRankCubicCubicProgram P) :
     ∃ P' : MCProgram N m,
@@ -948,10 +948,10 @@ theorem track42_deg6_cubic_cubic_matsq_quarter_nsq {n : ℕ}
     SECTION 3: SIMULTANEOUS HYBRID `(2, 2) + (3, 3)` COLLAPSE IN `MM_n` & `f2MatSq`
     ============================================================================ -/
 
-/-- Hybrid `(2, 2) + (3, 3)` program: non-good gates partition into `G₂` (`|G₂| ≤ t₂`, completely
-unstructured `(2, 2)` gates with ZERO rank cap on either operand) and `G₆` (`|G₆| ≤ t₆`, `(3, 3)`
-cubic × cubic gates whose left cubic operands satisfy uniform contraction rank
-`≥ hybridCubicRankBound t₂ t₆`). -/
+/-- Hybrid `(2, 2) + (3, 3)` program: non-good gates partition into `G₂` (`|G₂| ≤ t₂`, existential
+earlier-wire `(2, 2)` factorizations with ZERO rank cap) and `G₆` (`|G₆| ≤ t₆`, existential
+earlier-wire `(3, 3)` factorizations whose chosen left cubic operands satisfy uniform contraction
+rank `≥ hybridCubicRankBound t₂ t₆` across every nonzero linear combination). -/
 def IsDeg3OrHybridDeg4AndHighRankDeg6Program (t₂ t₆ : ℕ) {N m : ℕ} (P : MCProgram N m) : Prop :=
   ∃ (G₂ G₆ : Finset (Fin m))
     (Lq Lp Lc Ld : ∀ g : Fin m, MCAffine (N + g.1)),
