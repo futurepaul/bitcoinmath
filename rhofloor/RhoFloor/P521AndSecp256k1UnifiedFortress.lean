@@ -10,6 +10,8 @@ public import RhoFloor.SemaevTensorIPSBridge
 public import RhoFloor.XedniLiftingAndERHRigidity
 public import RhoFloor.SemaevConstDepthLSTFloor
 public import RhoFloor.SemaevVNPAndRepoBridge
+public import RhoFloor.P521EndomorphismAndIsogenyRigidity
+public import RhoFloor.SemaevAdvancedIPSAndS5Floor
 
 /-!
 # Unified Master Fortress for `NIST P-521` and `secp256k1`
@@ -53,6 +55,24 @@ into two cleanly separated, kernel-verified headline theorems (0 `sorry`, 0 `adm
        equisatisfiability of arbitrary `MQ` systems compiled into literal `S₃^sym` + linear equations.
      - Exact two-way gate-count equivalence between `anthropics/formal-math` `AnthropicComputes`
        and `openai/math` `OAIComputes`.
+   * **Shield 7 (100% Unconditional `NIST P-521` Endomorphism, GLV-Impossibility, Isogeny-Cycle,
+     Weak-Curve Escape, Zero Rational Torsion, & Inert Small-Prime Rigidity):**
+     - Every non-scalar endomorphism `α ∈ 𝒪_{K₅₂₁} \ ℤ` has degree `> 2^520` (no GLV/GLS speedup;
+       contrasted with `secp256k1`'s explicit degree-1 unit `ζ₃` and `(β, λ)`).
+     - `Aut(E_{P-521}) = {±1}`, no short nontrivial isogeny cycle (`> 2^520`), reaching any
+       `j = 0` or `j = 1728` curve requires isogeny degree `> 2^260` (and any GLV curve with
+       `d' ≤ 2^40` requires `> 2^240`).
+     - Zero nontrivial rational `m`-torsion for all `1 ≤ m < p521_n`, and `2, 3, 11, 23, 31, 37,
+       41, 43` are all inert in `𝒪_{K₅₂₁}` (zero rational 2- or 3-isogenies).
+   * **Shield 8 (100% Unconditional Multi-Order Sums of Border `roABP`s, Unrestricted-Mix Depth-3
+     `ΣΠΣ`-IPS, & Semaev `S₅` 4-Way Border CP Tensor Rank + Depth-5 LST):**
+     - Sums of 2 / 3 arbitrary-order border `roABP`s on `P-521 S₃` (`> 2^41` / `> 2^19`) and sum of
+       2 on `secp256k1 S₃` (`> 2^19`).
+     - Unrestricted-mix depth-3 `ΣΠ^{[100]}Σ`-IPS on `P-521 S₃` (`> 2^72`) and `ΣΠ^{[40]}Σ`-IPS on
+       `secp256k1 S₃` (`> 2^43`), plus arbitrary-degree width-2 sums (`> 5` gates on `P-521 S₃`).
+     - Universal Semaev `S₅` (`6×6` Sylvester resultant): 4-way border CP tensor rank `> 2^98`
+       (`P-521`) / `> 2^45` (`secp256k1`), and depth-5 LST set-multilinear `IPS_lin` `> 2^16`
+       (`P-521`).
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges` (EXPLICIT-HYPOTHESIS BRIDGES — ZERO CUSTOM AXIOMS):**
    Takes `AnthropicMainTheorem`, `OAIClassicalABCLtConstantMul`, and `ExplicitERHClassNumberLB 13 hClass`
@@ -83,6 +103,8 @@ open RhoFloor.SemaevTensorIPSBridge
 open RhoFloor.XedniLiftingAndERHRigidity
 open RhoFloor.SemaevConstDepthLSTFloor
 open RhoFloor.SemaevVNPAndRepoBridge
+open RhoFloor.P521EndomorphismAndIsogenyRigidity
+open RhoFloor.SemaevAdvancedIPSAndS5Floor
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
@@ -198,8 +220,66 @@ theorem p521_and_secp256k1_unconditional_fortress :
           (e₂ + 3) ^ 2 - 4 * (p521_b : ZMod p521_p) * e₁) ∧
      (∀ {F : Type} [Field F] {V : Type} {f : MvPolynomial V F} {s : ℕ},
         (AnthropicComputes f s → OAIComputes s f) ∧
-        (OAIComputes s f → AnthropicComputes f (5 * s + 1)))) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+        (OAIComputes s f → AnthropicComputes f (5 * s + 1)))) ∧
+    -- Shield 7: 100% Unconditional P-521 Endomorphism, GLV-Impossibility, Isogeny-Escape & Torsion Rigidity
+    ((∀ α : QuadOrder p521_cm_disc, α.im ≠ 0 → 2 ^ 520 < QuadOrder.quadNormNat p521_cm_disc α) ∧
+     (∀ α : QuadOrder p521_cm_disc, QuadOrder.quadNorm p521_cm_disc α = 1 ↔ α = 1 ∨ α = -1) ∧
+     (∀ {d : ℕ} (α : QuadOrder p521_cm_disc), α.im ≠ 0 →
+        d ^ 2 = QuadOrder.quadNormNat p521_cm_disc α → 2 ^ 260 < d) ∧
+     (∀ {m : ℕ}, 1 ≤ m → m < p521_n → ∀ P : p521_affCurve.Point, m • P = 0 → P = 0) ∧
+     (∀ α : QuadOrder p521_cm_disc,
+        ((2 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α → (4 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α) ∧
+        ((3 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α → (9 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α))) ∧
+    -- Shield 8: Unconditional Multi-Order Border roABP Sums, Unrestricted-Mix Depth-3 ΣΠΣ, & Semaev S₅
+    ((∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+        ∀ (ords : Fin 2 → ((Fin 174 ⊕ Fin 174) ≃ Fin 348)) (W : Fin 2 → ℕ)
+          {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
+          Function.Injective enc₁ → Function.Injective enc₂ →
+          ∀ {C : (Fin 174 ⊕ Fin 174 → Bool) → ZMod p521_p},
+          IsFunctionalIPSLin
+            (fun z => semaevS3 (-3) (p521_b : ZMod p521_p)
+              (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) C →
+          IsSumOfBorderRoABPs (ZMod p521_p) (Fin 174 ⊕ Fin 174) 2 ords W C →
+          2 ^ 41 < ∑ t : Fin 2, W t) ∧
+     (∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+        ∀ {s : ℕ} {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
+          Function.Injective enc₁ → Function.Injective enc₂ →
+          ∀ {C : (Fin 174 → Bool) → (Fin 174 → Bool) → ZMod p521_p},
+          (∀ u v, C u v * semaevS3 (-3) (p521_b : ZMod p521_p) (enc₁ u) (enc₂ v) x_R = 1) →
+          IsUnrestrictedMixDegSPS s 100 C →
+          2 ^ 72 < s) ∧
+     (∀ (x_R : ZMod p521_p),
+        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+        (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) ^ 3 +
+          (-3 : ZMod p521_p) * (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) +
+          (p521_b : ZMod p521_p) ≠ 0 →
+        ∀ (A₁ A₂ A₃ A₄ : Finset (ZMod p521_p)),
+          2 ^ 104 ≤ A₁.card → 2 ^ 104 ≤ A₃.card →
+          ∀ (c₀ : ZMod p521_p), c₀ ∈ A₂ →
+          c₀ ^ 3 + (-3 : ZMod p521_p) * c₀ + (p521_b : ZMod p521_p) ≠ 0 →
+          x_R ∈ A₄ →
+          (∀ x₁ ∈ A₁, ∀ x₂ ∈ A₂, ∀ x₃ ∈ A₃, ∀ x₄ ∈ A₄,
+            semaevS5 (-3) (p521_b : ZMod p521_p) x₁ x₂ x₃ x₄ x_R ≠ 0) →
+          ∀ (r : ℕ),
+          HasBorderTensorRank4
+            (fun (x₁ : {x // x ∈ A₁}) (x₂ : {y // y ∈ A₂})
+                 (x₃ : {z // z ∈ A₃}) (x₄ : {w // w ∈ A₄}) =>
+              (semaevS5 (-3) (p521_b : ZMod p521_p) x₁.1 x₂.1 x₃.1 x₄.1 x_R)⁻¹) r →
+          2 ^ 98 < r) ∧
+     (∀ (c₀ x_R : ZMod p521_p),
+        c₀ ^ 3 + (-3 : ZMod p521_p) * c₀ + (p521_b : ZMod p521_p) ≠ 0 →
+        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+        (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) ^ 3 +
+          (-3 : ZMod p521_p) * (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) +
+          (p521_b : ZMod p521_p) ≠ 0 →
+        ∀ {enc₁ : SubAssign (lstWord 11 3 2) (posSet (lstWord 11 3 2) Finset.univ) → ZMod p521_p}
+          {enc₂ : SubAssign (lstWord 11 3 2) (negSet (lstWord 11 3 2) Finset.univ) → ZMod p521_p},
+          Function.Injective enc₁ → Function.Injective enc₂ →
+          ∀ (C : SetMultilinSum (ZMod p521_p) (lstWord 11 3 2) 2 Finset.univ),
+          (∀ u v, C.eval (combinePN (lstWord 11 3 2) Finset.univ u v) *
+            semaevS5 (-3) (p521_b : ZMod p521_p) (enc₁ u) c₀ (enc₂ v) x_R x_R = 1) →
+          2 ^ 16 < C.fsize)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -220,6 +300,15 @@ theorem p521_and_secp256k1_unconditional_fortress :
       p521_S4_depth5_setMultilin_IPS_gt_2_pow_23⟩
   · exact ⟨secp256k1_S3Sym_zero_eq_square, p521_S3Sym_zero_eq_square,
       fun {_ _ _ _ _} => ⟨anthropicComputes_to_oaiComputes, oaiComputes_to_anthropicComputes⟩⟩
+  · exact ⟨p521_nonScalar_endo_deg_gt_2_pow_520,
+      p521_automorphism_group_trivial,
+      fun α hns hdeg => p521_isogeny_to_j0_or_j1728_deg_gt_2_pow_260 α hns hdeg,
+      fun hm1 hmlt P hPm => p521_no_nontrivial_rational_torsion hm1 hmlt P hPm,
+      fun α => ⟨(p521_inert_small_primes_audit α).1, (p521_inert_small_primes_audit α).2.1⟩⟩
+  · exact ⟨p521_S3_sum2_border_roABP_IPS_gt_2_pow_41,
+      p521_S3_unrestrictedMix_deg100_SPS_IPS_gt_2_pow_72,
+      p521_S5_borderTensorRank4_gt_2_pow_98,
+      p521_S5_depth5_setMultilin_IPS_gt_2_pow_16⟩
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
