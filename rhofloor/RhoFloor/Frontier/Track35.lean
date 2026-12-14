@@ -12,40 +12,40 @@ public import RhoFloor.Frontier.Track23
 /-!
 # Track 35: Sharp General-`s` Exterior 4-Form Koszul Rigidity (`min_rank ≥ 4s + 2`),
   Exact Galois Obstruction Family `𝔽_{2^s}^4`, Unstructured `(2, 2)` Degree-4 `MM_n`
-  Collapse (`t₄ = o(n)`), & Exact `4r² + 8r + 2` Degree-4 `polarForm` Wall
+  Collapse (`deg4GateCount ≤ t₄`), & Exact `4r² + 8r + 2` Degree-4 `polarForm` Wall
 
 Self-contained Lean 4 formalization importing only Mathlib4 and `RhoFloor.Frontier.Track23`
 (transitive `RhoFloor` closure = 1 module; zero gaps, pure Lean kernel proofs).
 
-## Structure
+## Structure & Scholarly Context
 1. **Section 1 — Exterior 2-Forms, 3-Forms, & 4-Forms Over `𝔽₂`, Algebraic Bridge, & Linear Engine:**
-   - Coordinate-free alternating 2-forms `Alt2FormOn E`, matrix coordinates `Alt2Form N`,
-     wedge evaluations `Λ¹ ∧ Λ² → Λ³` and `Λ² ∧ Λ² → Λ⁴`, and graded contraction Leibniz rule.
+   - Coordinate-free `Alt2FormOn E`, matrix `Alt2Form N`, `Λ¹ ∧ Λ² → Λ³`, `Λ² ∧ Λ² → Λ⁴`, and contraction.
    - Exact Algebraic Bridge (`quad_mul_deg4_part_eq_wedge`, `sum_quad_mul_isDegLe3_iff_syzygy`):
-     the 4th discrete Boolean derivative of `q₁ · q₂` equals `ω₁ ∧ ω₂` identically, so
-     `IsDegLe 3 (∑ q_i · r_i) ↔ ∑ ω_i ∧ u_i = 0` in `Λ⁴`.
-   - Core linear-algebraic rank-restriction and kernel-duality toolkit.
-2. **Section 2 — Flagship General-`s` Exterior 4-Form Koszul Rigidity (`4s + 2`) & Sharp Galois Family `𝔽_{2^s}^4`:**
-   - Three-step contraction proof (Lemma L1: 3-form rigidity at `2s + 2`; Lemma L2: local-to-global
-     linear span at `2s + 2`; Lemma L3: wedge independence of `{ω_i ∧ ω_j : i < j}` at `2s + 2`).
-   - Flagship theorem `exterior_4form_koszul_rigidity_general_s` (`min_rank ≥ 4s + 2 ⇒ IsKoszulSyzygy`
-     and exact `finrank = s(s + 1)/2`), specializing to `s = 1` (`min_rank ≥ 6`) and sharp `s = 2`
-     (`min_rank ≥ 10`).
-   - Universal sharp Galois obstruction family `galois_obstruction_family_general_s` over
-     `GaloisField 2 s`: for every `s ≥ 1`, explicit `ω, u : Fin s → Alt2Form (4 * s)` with every
-     nonzero combination having full rank `4s` yet exhibiting a non-Koszul 4-form syzygy (with
-     explicit corollaries at `s = 1, 2, 3`).
-3. **Section 3 — Unstructured Arbitrary-Rank `(2, 2)` Degree-4 Gates in `MM_n` Circuits (`t₄ = o(n)`):**
-   - Iterative low-rank alternating-span peeling, chronological basis selection, affine-tail cuts,
-     and chronological degree-4 gate elimination wired directly into `Track23.deg3_non_erasure_one_cut_peeling`
-     and `Track23.polarized_sharp_square_extraction`.
-   - Unconditional `f2MMTensorRank (n - Nat.sqrt (d₂ + 2 * t₄² + 3 * t₄)) ≤ 3150 * C.mcSize`
-     (and the `d₂ + 4 * t₄² + 2 * t₄` corollary) for circuits with `t₄` completely unstructured
-     arbitrary-rank `(2, 2)` degree-4 gates.
-4. **Section 4 — Degree-4 Gate Anatomy, Exact 4-Term Fourier Identity, & Exact `4r² + 8r + 2` `polarForm` Wall:**
+     4th Boolean derivative of `q₁ · q₂` equals `ω₁ ∧ ω₂`, so `IsDegLe 3 (∑ q_i r_i) ↔ ∑ ω_i ∧ u_i = 0`.
+2. **Section 2 — General-`s` Exterior 4-Form Koszul Rigidity (`4s + 2`) & Sharp Galois Family `𝔽_{2^s}^4`:**
+   - Three-step binary contraction proof (L1: 3-form rigidity at `2s + 2`; L2: local-to-global linear
+     span at `2s + 2`, cf. de Seguins Pazzis 2014 `arXiv:1406.3367` Thm 1.4; L3: wedge independence).
+   - `exterior_4form_koszul_rigidity_general_s` (`min_rank ≥ 4s + 2 ⇒ IsKoszulSyzygy`, exact
+     `finrank = s(s + 1)/2`, cf. generic complex pencils in Crispin Quiñonez–Lundqvist–Nenashev 2018),
+     specializing to `s = 1` (`min_rank ≥ 6`) and `s = 2` (`min_rank ≥ 10`).
+   - Sharp Galois obstruction family `galois_obstruction_family_general_s` over `GaloisField 2 s`
+     (cf. Weil-descent degree-4 relations in Hodges–Petit–Schlather 2014): for every `s ≥ 1`, explicit
+     `ω, u : Fin s → Alt2Form (4 * s)` with `min_rank = 4s` yet exhibiting a non-Koszul 4-form syzygy.
+3. **Section 3 — Unstructured `(2, 2)` Degree-4 Gates in `MM_n` Circuits (`IsDeg3OrUnstructured22Program`):**
+   - Exact two-branch semantic class: every gate has an equivalent earlier-wire factorization that is
+     EITHER (a) a `deg ≤ 3` output with both operands `deg ≤ 3`, OR (b) a product of two `deg ≤ 2`
+     operands with unrestricted symplectic rank (nonlinear quartic reuse creating a cubic without a
+     `deg ≤ 3` factorization is excluded, e.g. `H = (ab·cd + 1 + ab)(c + d + cd) = c+d+cd+abc+abd`).
+     Proves the `deg4GateCount ≤ t₄` gate-count variant of B2.4 (`degQuotDim P 3 ≤ t₄` remains open).
+   - Peeling (`≤ 2 t₄² + t₄` cuts), affine-tail cuts (`≤ 2 t₄`), and chronological elimination feed
+     into `Track23.deg3_non_erasure_one_cut_peeling` to yield the improved upper bound
+     `f2MMTensorRank (n - Nat.sqrt (d₂ + 2 * t₄² + 3 * t₄)) ≤ 3150 * C.mcSize` (and `d₂ + 4 * t₄² + 2 * t₄`),
+     giving linear-scale extraction whenever `d₂ + 2 * t₄² + 3 * t₄ ≤ (1 - ε) * n²` (note `d₂ = degQuotDim P 2`
+     counts all wires mod `deg ≤ 2`, including quartic classes; Track 30 is a separate coupled track).
+4. **Section 4 — Degree-4 Gate Anatomy & Exact `4r² + 8r + 2` `polarForm` Wall:**
    - Exact 4-term Fourier identity over `ℤ` and every field of characteristic `≠ 2`.
-   - Exact Hamming weight `((2^(2r-1) - 2^(r-1))²)` and bias `1/2 + 2^{-r} - 2^{-(2r+1)} > 1/2`
-     of `disjointBentQuartic r`.
+   - Exact weight `(2^{2r-1} - 2^{r-1})²` (via Dickson-form symplectic quadratics) and bias `> 1/2`
+     of `disjointBentQuartic r` (the product of two disjoint bent quadratics on `4r` variables).
    - Exact separable `𝔽₂`-rank `= 4r² + 8r + 2` of `polarForm (disjointBentQuartic r)` for all `r ≥ 1`.
 -/
 
@@ -3837,12 +3837,12 @@ private lemma track35_unstructured_deg4_mm_peeling_of_le {n t₄ h : ℕ}
         simp_rw [Finset.mul_sum, Finset.sum_mul, mul_assoc]
         exact Finset.sum_comm
 
-/-- **`[HEADLINE BREAKTHROUGH (B2.4 — TIGHT BOUND)]`:**
+/-- **`[HEADLINE BREAKTHROUGH (B2.4 — IMPROVED UPPER BOUND, GATE-COUNT VARIANT)]`:**
 For EVERY `n, t₄ : ℕ` and EVERY `MCCircuit` `C` computing `f2MM n` satisfying
-`IsDeg3OrUnstructured22Program C.program` with at most `t₄` completely unstructured arbitrary-rank
-`(2, 2)` degree-4 gates (`deg4GateCount C.program ≤ t₄`, ZERO symplectic-rank cap!):
+`IsDeg3OrUnstructured22Program C.program` and `deg4GateCount C.program ≤ t₄` (ZERO symplectic-rank cap!):
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor\sqrt{d_2(C) + 2 t_4^2 + 3 t_4}\rfloor}\right) \;\le\; 3150 \cdot \mathrm{mcSize}(C). $$
-Conquers up to **`t₄ = o(n)` completely unstructured arbitrary-rank `(2, 2)` degree-4 gates**! -/
+Note `2 t₄² + 3 t₄` is an improved upper bound over `4 t₄² + 2 t₄` (not a proved optimal codimension;
+e.g. at `t₄ = 1`, `0` cuts suffice vs `5`), and `d₂ = degQuotDim C.program 2` counts all wires mod `deg ≤ 2`. -/
 theorem track35_unstructured_deg4_mm_peeling_tight {n t₄ : ℕ}
     (C : MCCircuit (n * n + n * n) (n * n))
     (hcomp : C.computes (f2MM n))
@@ -3867,10 +3867,10 @@ theorem track35_unstructured_deg4_mm_peeling {n t₄ : ℕ}
     · simp
     · nlinarith)
 
-/-- **`[LINEAR-SCALE COROLLARY — CONQUERING t₄ = o(n) UNSTRUCTURED ARBITRARY-RANK DEGREE-4 GATES]`:**
-For ANY `num < den`, whenever `den * (d₂ + 2 * t₄² + 3 * t₄) ≤ num * n²`, we obtain an
-unconditional linear-scale extraction `c ≥ ((den - num) * n) / (2 * den)` with
-`f2MMTensorRank c ≤ 3150 * C.mcSize`! -/
+/-- **`[LINEAR-SCALE COROLLARY — EXACT SUFFICIENT CONDITION d₂ + 2 t₄² + 3 t₄ ≤ (1 - ε) n²]`:**
+For ANY `num < den`, whenever `den * (d₂ + 2 * t₄² + 3 * t₄) ≤ num * n²` (where `d₂ = degQuotDim C.program 2`
+counts all wires mod `deg ≤ 2`, including quartic classes), we obtain an unconditional linear-scale extraction
+`c ≥ ((den - num) * n) / (2 * den)` with `f2MMTensorRank c ≤ 3150 * C.mcSize`! -/
 theorem track35_unstructured_deg4_mm_linear_scale {n t₄ num den : ℕ}
     (hnum : num < den)
     (C : MCCircuit (n * n + n * n) (n * n))
@@ -3940,7 +3940,7 @@ theorem walsh_quad_prod_four_term_sum {E : Type*} [Fintype E] (q₁ q₂ h : E �
 def sympQuad (r : ℕ) (u : Fin (2 * r) → ZMod 2) : ZMod 2 :=
   ∑ i : Fin r, u ⟨2 * i.val, by omega⟩ * u ⟨2 * i.val + 1, by omega⟩
 
-/-- Canonical disjoint-pair bent quartic `q₁ · q₂` on `𝔽₂^{4r}` (matching Blueprint B). -/
+/-- Product of two disjoint canonical symplectic bent quadratics `q₁ · q₂` on `𝔽₂^{4r}` (matching Blueprint B). -/
 def disjointBentQuartic (r : ℕ) (x : Fin (4 * r) → ZMod 2) : ZMod 2 :=
   (∑ i : Fin r, x ⟨2 * i.val, by omega⟩ * x ⟨2 * i.val + 1, by omega⟩) *
   (∑ i : Fin r, x ⟨2 * r + 2 * i.val, by omega⟩ * x ⟨2 * r + 2 * i.val + 1, by omega⟩)
