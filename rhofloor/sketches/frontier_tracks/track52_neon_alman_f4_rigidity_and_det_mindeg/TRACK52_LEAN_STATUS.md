@@ -514,6 +514,6 @@ B1-B5  SFPoly, RowMinorReduction, TwoTermSwap and 11440 degree-nine monomials ov
 B6  square and rectangular D_m, rank-one M(z,X), all 256 + 1024 + 1024 UT points OK
 N52.B1  rank 13, cubic nullity 130 - 116 = 14, extra cubic and all 330 flats OK
 Sources  17 modules, 3514 lines, 211 public declarations, 45 conjuncts OK
-Hygiene  zero forbidden tokens or local URLs, rational imports, three Stage 1 blobs OK
+Hygiene  zero forbidden tokens or local URLs, rational direct imports, three Stage 1 blobs OK
 Documentation  line anchors, source digests, inventory and dependency whitelist OK
 ```

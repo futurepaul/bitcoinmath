@@ -375,10 +375,11 @@ def check_audit(log):
         name, msg = entry.split("' ", 1)
         assert name == PREFIX+key
         if msg == "does not depend on any axioms":
-            continue
-        match = re.fullmatch(r"depends on axioms: \[([^]]+)\]", msg)
-        assert match, key
-        deps = {x.strip() for x in match[1].split(",")}
+            deps = set()
+        else:
+            match = re.fullmatch(r"depends on axioms: \[([^]]+)\]", msg)
+            assert match, key
+            deps = {x.strip() for x in match[1].split(",")}
         assert deps <= allowed, (key, deps)
         if key == "track52_master_capstone":
             assert deps == allowed
@@ -413,7 +414,7 @@ def hygiene():
     assert labels == re.findall(r"@(\w+)", master.split(" :=\n  ⟨", 1)[1])
     assert all(label in DECLS for label in labels)
     print(f"Sources  {len(FILES)} modules, {total} lines, {len(DECLS)} public declarations, 45 conjuncts OK")
-    print("Hygiene  zero forbidden tokens or local URLs, rational imports, three Stage 1 blobs OK")
+    print("Hygiene  zero forbidden tokens or local URLs, rational direct imports, three Stage 1 blobs OK")
     status = (HERE / "TRACK52_LEAN_STATUS.md").read_text(encoding="utf-8")
     assert inventory() in status
     build = status.split("## Build transcript\n", 1)[1].split("## Dependency transcript", 1)[0]
