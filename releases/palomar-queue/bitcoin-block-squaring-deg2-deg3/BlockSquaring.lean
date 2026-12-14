@@ -1,0 +1,9 @@
+module
+
+public import BlockSquaring.CurvePrimes
+public import BlockSquaring.Defs
+public import BlockSquaring.WeilCharSumEngine
+public import BlockSquaring.KernelAndLyapunov
+public import BlockSquaring.ShiftSmoothness
+public import BlockSquaring.BlockSquaringEngine
+public import BlockSquaring.CircuitFloors
