@@ -1037,7 +1037,7 @@ def verify_package_hygiene():
 
     always_bad_lean = re.compile(
         "|".join([tok_rho, tok_vcv, tok_uri, tok_mh, tok_mr, re.escape(tok_lint), tok_nd, tok_impl,
-                  r"\b" + tok_admit + r"\b", r"\b" + tok_unsafe + r"\b", r"\b" + tok_ext + r"\b"]),
+                  tok_admit, tok_unsafe, tok_ext]),
         flags=re.IGNORECASE,
     )
     strict_proof_bad = re.compile(

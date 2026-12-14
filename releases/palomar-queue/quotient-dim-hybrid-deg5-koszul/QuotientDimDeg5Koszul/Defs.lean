@@ -300,7 +300,7 @@ def wtZ2 {E : Type*} [Fintype E] (f : E → ZMod 2) : ℕ :=
   (Finset.univ.filter (fun x : E => f x = 1)).card
 
 /-- Existential affine-stepped property above degree `d`: every gate wire exceeding degree `d`
-admits an equivalent factorization `w_g = u * v` as products of affine combinations of earlier wires
+has an equivalent factorization `w_g = u * v` as products of affine combinations of earlier wires
 `< N + g`, where at least one factor is affine (`IsDegLe 1`). -/
 def IsAffineSteppedAbove {N m : ℕ} (d : ℕ) (P : MCProgram N m) : Prop :=
   ∀ (g : ℕ) (hg : g < m),
