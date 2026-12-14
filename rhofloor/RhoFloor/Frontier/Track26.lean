@@ -3792,7 +3792,7 @@ theorem p521_xonly_mobius_floor_2pow320 {D : ℕ}
 
 /-- **Upgrade B9b — Concrete Literal `NIST P-521` `3 B D` Polynomial-Bank Floor at `B = 2^320`:**
 Any exact `x`-only polynomial `RoutedRatBank` (`den j = 1`) on literal `NIST P-521` with `B = 2^320`
-non-`n`-antisymmetric used branches unconditionally requires **`2^199 < D`** and **`200 ≤ depth`**. -/
+non-`n`-antisymmetric used branches unconditionally requires **`2^199 < D`** (`D ≤ 2^depth → 200 ≤ depth`). -/
 theorem p521_xonly_poly_floor_2pow320 {D : ℕ}
     {bank : RoutedRatBank p521_p (2 ^ 320)}
     (hxonly : IsXOnlyRouter bank.route)
@@ -3821,8 +3821,8 @@ theorem p521_xonly_poly_floor_2pow320 {D : ℕ}
 (ZERO Trace-Exclusion Assumption!):**
 For ANY exact `x`-only single-shared-polynomial-wire circuit on literal `NIST P-521` with
 `B = 2^320` and nonconstant even part `deg A ≥ 1`:
-- **Möbius combiners** force **`2^198 < C.wire.totalDegree`** (**`199 ≤ depth`**),
-- **Affine combiners** force **`2^199 < C.wire.totalDegree`** (**`200 ≤ depth`**)! -/
+- **Möbius combiners** force **`2^198 < C.wire.totalDegree`** (`C.wire.totalDegree ≤ 2^depth → 199 ≤ depth`),
+- **Affine combiners** force **`2^199 < C.wire.totalDegree`** (`C.wire.totalDegree ≤ 2^depth → 200 ≤ depth`)! -/
 theorem p521_shared_poly_wire_floors_2pow320
     {C : SharedPolyWireCircuit p521_p (2 ^ 320)}
     (hxonly : IsXOnlyRouter C.route)
@@ -3854,9 +3854,9 @@ theorem p521_shared_poly_wire_floors_2pow320
 
 /-- **Upgrade B9b — Concrete Literal `NIST P-521` `6 B D` & Shared-Wire Floors at `B = 2^256`:**
 At `B = 2^256` buckets on literal `NIST P-521`:
-- Non-`n`-antisymmetric `RoutedRatBank`: **`2^262 < D`** (**`263 ≤ depth`**),
+- Non-`n`-antisymmetric `RoutedRatBank`: **`2^262 < D`** (`D ≤ 2^depth → 263 ≤ depth`),
 - Single shared polynomial wire (`deg A ≥ 1`, ZERO trace-exclusion): Möbius forces **`2^262 < D_w`**
-  (**`263 ≤ depth`**), affine forces **`2^263 < D_w`** (**`264 ≤ depth`**)! -/
+  (`D_w ≤ 2^depth → 263 ≤ depth`), affine forces **`2^263 < D_w`** (`D_w ≤ 2^depth → 264 ≤ depth`)! -/
 theorem p521_xonly_router_floors_2pow256 :
     (∀ {D : ℕ} {bank : RoutedRatBank p521_p (2 ^ 256)},
       IsXOnlyRouter bank.route →
@@ -3925,7 +3925,7 @@ single foundation-clean (`[propext, Classical.choice, Quot.sound]`), 0-heavy-sha
    - `86,600,000,000,000,000 < s` (`> 2^56 > 2^55`) for `Depth2MajCircuit 521 s`,
    - completely unrestricted `Depth2ThrCircuit 521 s` requires **`33 ≤ s`** (`34 ≤ TC0Circuit.size`)!
 3. **Upgrade B9b (`Track2` `x`-Only Rational-Bank & Shared-Wire Möbius Routers):** on literal
-   `NIST P-521` at `B = 2^320`: Möbius/rational banks force **`2^198 < D`**
+   `NIST P-521` at `B = 2^320`: non-`n`-antisymmetric used-branch rational banks force **`2^198 < D`**
    (`∀ depth, D ≤ 2^depth → 199 ≤ depth`), and shared-polynomial-wire circuits (`deg A ≥ 1`, ZERO
    trace-exclusion) force **`2^198 < D_w`** (Möbius, `D_w ≤ 2^depth → 199 ≤ depth`) and
    **`2^199 < D_w`** (affine, `D_w ≤ 2^depth → 200 ≤ depth`)! -/
