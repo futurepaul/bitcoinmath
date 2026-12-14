@@ -1,0 +1,393 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "exact-rect-avoid-and-q2k1-growth"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization exporting 25 headline theorems across
+    three fronts: (1) universal rectangular matrix-product surjectivity up to codimension
+    b - m + 2 for all 3 <= m < b over every field K (arbitrary characteristic, finite or
+    infinite), closing the entire infinite m = 3 rectangular family to the exact avoiding
+    codimension minAvoidCodim(3, b, K) = b for all b >= 4 (in particular exact
+    minAvoidCodim(3, 5, K) = 5), upgrading finite-field avoiding sheet-cover lower bounds to
+    >= |K|^(b - m + 3), and narrowing minAvoidCodim(4, 5, K) to [4, 5] and
+    minAvoidCodim(6, 7, K) to [4, 6]; (2) odd-b hyperbolic zero-fiber and full-cube affine
+    cover lower bounds over finite fields F_q via the Q_5 concentration-subspace W* + l_4
+    numerical incidence obstruction (F_4 >= 268, F_5 >= 643, F_9 >= 6617, F_13 >= 28678) and
+    over F_2 via universal affine maximal extension to dimension b, Quadratic and Linear
+    Corradi incidence inequalities over Z, super-constant all-affine growth
+    2^(2k) < 10 * (|I| - 2^(2k))^3 (k >= 2, yielding 2^(2k) + Omega(2^(2k/3))), discrete
+    Karamata-Corradi lower-bound jumps at Q_7 (>= 68 zero-fiber, >= 195 full 14-bit cube) and
+    Q_9 (>= 261 zero-fiber, >= 772 full 18-bit cube), the Q_5 19-sheet affine multiplicity
+    window (<= 18 unconditionally; >= 6 for dim-5 sheets), and a kernel-verified 6-sheet
+    genuinely non-linear 3-dimensional affine cover of Q_3^-1(0) with multiplicity <= 3; and
+    (3) upgraded non-vacuous F_4-sound Res(xor) lower bounds: t-block Q_5 first-capture seam
+    conservation >= 268 * 257^(t - 1) (paired with a kernel satisfiability witness at
+    n = 20t + 1), universal +1 codimension upgrades for all 3 <= m < b, m = 3 lower bounds
+    (b / 2^b / 4^b) paired with exact avoiding codimension b, concrete (3, 5) lower bounds
+    (5 / 32 / 1,024), and concrete (4, 5) lower bounds (4 / 16 / 256).
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.LO"
+    - "math.CO"
+    - "math.RA"
+  msc2020:
+    - "03F20"
+    - "51E20"
+    - "05B25"
+    - "15A63"
+    - "68Q17"
+
+sources:
+  - title: "Exact minAvoidCodim(3, b, K) = b, Universal Rectangular Surjectivity, F_q W* + l_4 & F_2 Super-Constant / Karamata-Corradi Hyperbolic Sheet Cover Lower Bounds, and Upgraded F_4-Sound Res(xor)"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and 25-theorem concordance in PROOF.md, proved 100%
+      from scratch in Lean 4.36.0 over pure Mathlib4 v4.36.0.
+  - title: "A characterization of flat spaces in a finite geometry and the uniqueness of the Hamming and the MacDonald codes"
+    authors:
+      - "R. C. Bose"
+      - "R. C. Burton"
+    id: "https://doi.org/10.1016/S0021-9800(66)80007-8"
+    type: "paper"
+    relationship: "background"
+    location: "J. Combin. Theory 1(1) (June 1966), pp. 96-104"
+    note: >-
+      Classical one-family projective flat-space cover theorem providing finite-geometry
+      backdrop for generator covers of hyperbolic quadrics Q^+(2b - 1, q).
+  - title: "Problem at the Schweitzer Competition"
+    authors:
+      - "K. Corrádi"
+    type: "paper"
+    relationship: "adapts"
+    location: "Mat. Lapok 20 (1969), pp. 159-162"
+    note: >-
+      Bounded-codegree incidence inequality formalized over Z (Quadratic and Linear variants)
+      in corradi_subset_bounds and combined with heavy/light splitting at B = floor(sqrt(2 s n))
+      and discrete Karamata majorization in F2OddGrowthAndKaramata.lean.
+  - title: "Sur une inégalité relative aux fonctions convexes"
+    authors:
+      - "J. Karamata"
+    type: "paper"
+    relationship: "adapts"
+    location: "Publ. Math. Univ. Belgrade 1 (1932), pp. 145-148"
+    note: >-
+      Discrete pure-Z Abel-summation majorization over phi(m) = (3 m^2 - 2 m - (m mod 2))/2
+      used to eliminate n = 67 at Q_7 and n = 259, 260 at Q_9 over F_2.
+  - title: "Minimal Covers of the Klein Quadric"
+    authors:
+      - "Jörg Eisfeld"
+      - "Leo Storme"
+      - "Péter Sziklai"
+    id: "https://doi.org/10.1006/jcta.2000.3157"
+    type: "paper"
+    relationship: "background"
+    location: "J. Combin. Theory Ser. A 95(1) (July 2001), pp. 145-157, Theorem 2.3 and Corollary 2.4"
+    note: >-
+      Exact minimum 2-cover size q^2 + q of the Klein quadric Q^+(5, q); embedded in
+      RectAvoidAndHyperbolicGrowth/Track20Hyperbolic.lean as foundational hyperbolic geometry.
+  - title: "Resolution over linear equations modulo two"
+    authors:
+      - "Dmitry Itsykson"
+      - "Dmitry Sokolov"
+    id: "https://doi.org/10.1016/j.apal.2019.102722"
+    type: "paper"
+    relationship: "adapts"
+    location: "Annals of Pure and Applied Logic 171(1) (2020), 102722, Section 6"
+    note: >-
+      Foundational Res(xor) proof system and semantic weakening calculus embedded in
+      RectAvoidAndHyperbolicGrowth/F4ResXorSeam.lean and upgraded in F4ResXorUpgrades.lean.
+
+related_formalizations:
+  - id: "hyperbolic-covers-matmul34-res-xor"
+    relationship: "adapts"
+    note: >-
+      Self-containedly embeds the pure-Mathlib4 Track 20 and Track 31 prerequisites into
+      Defs.lean, Track20Rect.lean, Track20Hyperbolic.lean, Track20OddCovers.lean,
+      F4ResXorSeam.lean, and OddHyperbolicCovers.lean, and advances to universal rectangular
+      codim-(b - m + 2) surjectivity (exact minAvoidCodim(3, b, K) = b for all b >= 4 and
+      exact (3, 5) = 5), F_q Q_5 W* + l_4 jumps (F_4 >= 268, F_5 >= 643, F_9 >= 6617,
+      F_13 >= 28678), super-constant F_2 all-affine odd-b growth 2^(2k) < 10 * s^3, discrete
+      Karamata-Corradi jumps at Q_7 and Q_9, the Q_5 19-sheet multiplicity window, the Q_3
+      6-sheet non-linear wall, and upgraded non-vacuous F_4-sound Res(xor) lower bounds.
+
+status:
+  scope: >-
+    All 25 headline theorems in Solution.lean (across 10 modular submodules in
+    RectAvoidAndHyperbolicGrowth/, each strictly < 3,500 lines; 18,802 total Lean lines across
+    14 .lean files) are proved unconditionally in Lean 4.36.0 over pure Mathlib4 v4.36.0 with
+    zero incomplete proofs, zero custom foundations, zero kernel-bypass decision tactics, zero
+    heartbeat or recursion-depth overrides, and zero linter suppressions. Complete per-file
+    set_option disclosure: umbrella RectAvoidAndHyperbolicGrowth.lean (12 L) contains zero
+    set_option directives; every other .lean file (Audit.lean, Challenge.lean, Solution.lean,
+    and all 10 modules under RectAvoidAndHyperbolicGrowth/) uses strictly
+    set_option autoImplicit false and set_option relaxedAutoImplicit false. Challenge.lean
+    contains zero incomplete definitions across all 35 definition_names (matching
+    comparator.json 1-to-1) and 3 Prop projections/instances, with stubs strictly on the 25
+    exported headline theorems. Key honest scope qualifications:
+    (1) Exactness vs. lower bounds: exactness is claimed strictly for avoiding codimension
+    (minAvoidCodim(3, b, K) = b for all b >= 4, and minAvoidCodim(3, 5, K) = 5); all cover
+    theorems (>= |K|^(b - m + 3), >= q^b at m = 3, F_4/F_5/F_9/F_13, Q_7, Q_9, 2^(2k) < 10 s^3)
+    and all Res(xor) theorems (>= 268 * 257^(t - 1), b / 2^b / 4^b, (3, 5) 5 / 32 / 1,024,
+    (4, 5) 4 / 16 / 256) are lower bounds only, with no matching upper-bound sheet covers or
+    Res(xor) refutations claimed.
+    (2) hyperbolic_b5_fq_wstar_obstruction exports the numerical coupled (g', l', l_4)
+    incidence inequalities on a deduplicated family S of 5-dimensional totally singular linear
+    subspaces (M = |S|), whereas geometric extraction of the concentration subspace W* is
+    proved in internal private helper fq_q5_extract_wstar; finite-field affine cover theorems
+    distinguish original cover size |I| from deduplicated M = |S| <= |I|.
+    (3) ip_f2_b5_affine19_mult_window proves max_p m(p) <= 18 unconditionally (before sheet
+    extension), whereas max_p m(p) >= 6 requires the explicit hypothesis that every sheet has
+    dimension 5 (achievable from any affine cover via hyperbolic_f2_affine_sheet_extends_to_dim_b).
+    (4) q3_f2_nonlinear_cover_6_wall exports existence of 6 dimension-3 affine sheets
+    contained in Q_3^-1(0), covering Q_3^-1(0), with pointwise multiplicity <= 3; the exact
+    histogram {1: 30, 3: 6} and tight weight 60 = 2 * 6 * 5 on the same 6 sheets are
+    independently verified in verify_track37.py (not exported as separate Lean conjuncts).
+    (5) Res(xor) width lower bounds apply to input clauses with nonempty falsifier sheet
+    (sheet F4 C).Nonempty; Boolean refutation counts count input-clause line indices derived
+    from avoiding codimension alone (on rectMatmulUnsatPoly, monochromatic cube covers yield
+    the stronger 3 * 2^(b - 1)); and F_4-domain cover bounds allow clause-dependent avoided
+    targets T_alpha.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_surjective_of_codim_le_b_sub_m_add_2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_m3_rect_exact_min_avoid_codim"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_rect_sheet_cover_lb_m3"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_35_exact_min_avoid_codim"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_45_min_avoid_codim_bracket_4_5"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.matmul_67_min_avoid_codim_bracket_4_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_fq_wstar_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f4_cover_ge_268"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f5_cover_ge_643"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f9_cover_ge_6617"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f13_cover_ge_28678"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.hyperbolic_f2_affine_sheet_extends_to_dim_b"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.corradi_subset_bounds"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_odd_affine_cover_cube_lb"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_b7_affine_cover_ge_68"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_b7_full_cube_cover_ge_195"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_b9_affine_cover_ge_261"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_b9_full_cube_cover_ge_772"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.ip_f2_b5_affine19_mult_window"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.q3_f2_nonlinear_cover_6_wall"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.res_xor_f4_tblock_q5_seam_cover_ge_268"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.res_xor_f4_rect_matmul_m3_upgraded_width_and_count"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_m3_exact_threshold"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_35_exact_lb"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_45_upgraded_lb"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+alignment:
+  statements:
+    - source: "PROOF.md Section 1.1-1.2 (Universal rectangular codim-(b - m + 2) surjectivity, 3 <= m < b, every field K)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_surjective_of_codim_le_b_sub_m_add_2"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 (Exact avoiding codimension minAvoidCodim(3, b, K) = b for all b >= 4, every field K)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_m3_rect_exact_min_avoid_codim"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 (Finite-field avoiding affine sheet-cover lower bound >= |K|^(b - m + 3), 3 <= m < b)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_rect_sheet_cover_lb_m3"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 (Exact avoiding codimension minAvoidCodim(3, 5, K) = 5 over every field K)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_35_exact_min_avoid_codim"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 (Tightened bracket minAvoidCodim(4, 5, K) in [4, 5] over every field K)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_45_min_avoid_codim_bracket_4_5"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 (Tightened bracket minAvoidCodim(6, 7, K) in [4, 6] over every field K)"
+      lean: "RectAvoidAndHyperbolicGrowth.matmul_67_min_avoid_codim_bracket_4_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (Universal F_q Q_5 W* + l_4 numerical coupled incidence inequalities on deduplicated S)"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_fq_wstar_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (F_4 Q_5^-1(0) all-affine cover lower bound >= 268, narrowing to [268, 274])"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f4_cover_ge_268"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (F_5 Q_5^-1(0) all-affine cover lower bound >= 643, narrowing to [643, 653])"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f5_cover_ge_643"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (F_9 Q_5^-1(0) all-affine cover lower bound >= 6617)"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f9_cover_ge_6617"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.1 (F_13 Q_5^-1(0) all-affine cover lower bound >= 28678)"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_b5_f13_cover_ge_28678"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Universal F_2 affine sheet maximal extension to dimension b inside Q_b^-1(0))"
+      lean: "RectAvoidAndHyperbolicGrowth.hyperbolic_f2_affine_sheet_extends_to_dim_b"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Quadratic and Linear Corradi incidence inequalities over Z)"
+      lean: "RectAvoidAndHyperbolicGrowth.corradi_subset_bounds"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Super-constant all-affine F_2 odd-b lower bound 2^(2k) < 10 * (|I| - 2^(2k))^3, k >= 2)"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_odd_affine_cover_cube_lb"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Q_7^-1(0) all-affine cover lower bound >= 68 over F_2, bracket [68, 82])"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_b7_affine_cover_ge_68"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Full 14-bit cube Q_7 monochromatic affine cover lower bound >= 195, bracket [195, 209])"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_b7_full_cube_cover_ge_195"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Q_9^-1(0) all-affine cover lower bound >= 261 over F_2, bracket [261, 274])"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_b9_affine_cover_ge_261"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Full 18-bit cube Q_9 monochromatic affine cover lower bound >= 772, bracket [772, 785])"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_b9_full_cube_cover_ge_772"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.4 (Q_5 19-sheet affine multiplicity window: <= 18 unconditional, >= 6 for dim-5 sheets)"
+      lean: "RectAvoidAndHyperbolicGrowth.ip_f2_b5_affine19_mult_window"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.4 (Explicit kernel-verified 6-sheet dim-3 non-linear Q_3^-1(0) affine cover with mult <= 3)"
+      lean: "RectAvoidAndHyperbolicGrowth.q3_f2_nonlinear_cover_6_wall"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Non-vacuous t-block Q_5 F_4-sound Res(xor) first-capture seam cover >= 268 * 257^(t - 1))"
+      lean: "RectAvoidAndHyperbolicGrowth.res_xor_f4_tblock_q5_seam_cover_ge_268"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (General-(m, b) 3 <= m < b F_4-sound Res(xor) rectangular width/count/cover lower bounds)"
+      lean: "RectAvoidAndHyperbolicGrowth.res_xor_f4_rect_matmul_m3_upgraded_width_and_count"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (m = 3, b >= 4 F_4-sound Res(xor) lower bounds b / 2^b / 4^b paired with exact avoiding codim b)"
+      lean: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_m3_exact_threshold"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete (3, 5) F_4-sound Res(xor) lower bounds: 5 / 32 / 1,024)"
+      lean: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_35_exact_lb"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete (4, 5) F_4-sound Res(xor) lower bounds: 4 / 16 / 256)"
+      lean: "RectAvoidAndHyperbolicGrowth.res_xor_f4_matmul_45_upgraded_lb"
+      module: "Solution"
+      status: "proved"
