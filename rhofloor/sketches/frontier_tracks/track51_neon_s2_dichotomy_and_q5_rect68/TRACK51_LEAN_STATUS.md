@@ -599,13 +599,14 @@ The standard-library checker computes its own examples. It does not import or ex
 
 ```text
 $ taskset -c 7 python3 -W error -B sketches/frontier_tracks/track51_neon_s2_dichotomy_and_q5_rect68/verify_track51.py
-A1/A2  276 direct tests and [77, 71, 74, 74] restriction tests for s=1..4
+A1/A2  277 direct tests (blade hits=1) and [142, 118, 100, 110] orig-deg<=D restriction tests (hi-ess=[1, 1, 1, 1]) for s=1..4
 A4a/b  n=6..12, all shears and pairing kernels, even subfields, cubic n>=7, Moore-5 n=11,12
 A4c    N=8..16, all first masks, r=1..4, all output masks and partite control
 51A-C  all s-spaces for s=1..3, h8 truth table (ess 13, div1 0), blade and ceiling controls
 B1/B2  504 inverse pairs, both pencil orientations, all binary 4x4 shifts, square and (6,8) controls
-H1/H4  b=3, verified 6 sheets on 36 zeros, dim V_s=3
-H1/H4  b=5, verified 31 sheets on 528 zeros, dim V_s=5
+H1/H4  b=3, verified 6 sheets on 36 zeros, dim V_s=3, coset checks=0
+H1/H4  b=3, verified 7 sheets on 36 zeros, dim V_s=2, coset checks=36
+H1/H4  b=5, verified 31 sheets on 528 zeros, dim V_s=5, coset checks=0
 H2/H3  exact partition and strict margins for 65534 pairs, k=2..16
 H5     k_lin=10..17 closed, four Fano cases checked, k_lin=9 survives the first bound
 Audit  7 Lean files, 173 public source declarations, 307 names, 32 conjuncts, 337 exact anchors

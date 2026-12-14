@@ -6,12 +6,12 @@
 
 | Result | Hypotheses and conclusion |
 |---|---|
-| `AllSExterior.lean:1476 mcCircuit_s2_exterior_dichotomy` | A1. For $N,D\ge2$, degree at most $D$ and at most $D+1$ ANDs, either a pure two-blade divides the degree-$D$ part or its essential dimension is at most $D+4$. |
+| `AllSExterior.lean:1476 mcCircuit_s2_exterior_dichotomy` | A1. For $N,D\ge2$, degree at most $D$ and at most $D+1$ ANDs, either a nonzero pure two-blade annihilates the degree-$D$ part in the exterior algebra or its essential dimension is at most $D+4$. |
 | `AllSExterior.lean:304 mcCircuit_all_s_exterior_dichotomy` | A2. For $1\le s\le N$, $D\ge2$, at most $D+s-1$ ANDs and degree at most $D$, there are $s-1$ independent masks. Either a further independent factor kills the exterior product or the restricted essential dimension is at most $D+2$. |
 | `AllSExterior.lean:460 mc_and_b2_nl_ge_add_s_of_exterior_obstruction` | A3. Under A2's dimension constraints, $m\ge1$ outputs of degree at most $D$ obstructing both branches for every nonzero combination give $D+m+s-1$. |
 | `AllSExterior.lean:1510 mc_and_b2_nl_ge_add_one_of_s2_obstruction` | The unrestricted A1 obstruction on each nonzero combination gives $D+m+1$ for $m\ge1$. |
 
-A1 uses a common two-gate argument covering all six regimes, including $D=2$. A2 encodes restrictions by multiplication in the Boolean ring. Its radical witness is contained in the common kernel of the masks.
+A1 uses a common two-gate argument covering all six regimes, including $D=2$. Throughout this brief, a pure $k$-blade "divisor" means a nonzero pure $k$-blade whose exterior product with the form vanishes (for $k=2$ this is weaker than literal divisibility, as witnessed by $h_8$). A2 encodes restrictions by multiplication in the Boolean ring. Its radical witness is contained in the common kernel of the masks.
 
 ## Explicit families and boundaries
 

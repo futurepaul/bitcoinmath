@@ -107,20 +107,28 @@ def has_blade(f, n):
 
 def exterior_checks():
     checked = [0] * 4
+    a2_hi = [0] * 4
     for s in range(1, 5):
         for d in range(2, 7):
             n = d + s + 3
             for _ in range(36):
                 wires = [{1 << i} for i in range(n)]
+                orig = [{1 << i} for i in range(n)]
                 masks = []
                 for j in range(d + s - 1):
-                    def form():
-                        mask = RNG.randrange(1, 1 << len(wires))
-                        v = reduce(xor, (wires[i] for i in bits(mask)), set())
-                        return v ^ ({0} if RNG.getrandbits(1) else set())
+                    def form(pool, cap=None):
+                        if cap is not None:
+                            cands = [i for i, w in enumerate(pool) if degree(w) <= cap]
+                        else:
+                            cands = list(range(len(pool)))
+                        idx = RNG.sample(cands, RNG.randint(1, min(len(cands), 4)))
+                        const = {0} if RNG.getrandbits(1) else set()
+                        return (reduce(xor, (wires[i] for i in idx), set()) ^ const,
+                                reduce(xor, (orig[i] for i in idx), set()) ^ const)
 
-                    f, g = form(), form()
                     if j < s - 1:
+                        f, of = form(orig, cap=1)
+                        g, og = form(orig, cap=max(1, d - 1))
                         # Choose a homogeneous normal on the current restriction.
                         if degree(f) > 1:
                             raise AssertionError("previous wires must first be reduced")
@@ -135,19 +143,53 @@ def exterior_checks():
                             f ^= {pivot} ^ subst
                         if pivot in g:
                             g ^= {pivot} ^ subst
+                    else:
+                        f, of = form(orig)
+                        g, og = form(orig)
                     wires.append(multiply(f, g))
+                    orig.append(multiply(of, og))
                 assert rank(masks) == s - 1
-                if degree(wires[-1]) > d:
+                if degree(orig[-1]) > d:
                     continue
+                assert degree(wires[-1]) <= d
                 top = {v for v in wires[-1] if v.bit_count() == d}
                 if dimension(top, n) > d + 2:
                     # Search in the free coordinates only.
                     free = [i for i, w in enumerate(wires[:n]) if w == {1 << i}]
                     assert len(free) == n - s + 1
                     assert rank(encode(change(top, 1 << i, True) for i in free)) < len(free)
+                    a2_hi[s - 1] += 1
                 checked[s - 1] += 1
-    assert min(checked) > 50
+        # Deterministic qualifying A2 witness with original unrestricted degree 4 and ess_dim 7 > 4+2.
+        n_det = 7 + (s - 1)
+        x = [{1 << i} for i in range(n_det)]
+        orig_det = list(x)
+        res_det = list(x)
+        det_masks = []
+        for j in range(s - 1):
+            u = x[7 + j]
+            det_masks.append(1 << (7 + j))
+            orig_det.append(multiply(u, x[0]))
+            res_det[7 + j] = set()
+            res_det.append(set())
+        a, b, c, dv, e, fv, g = x[:7]
+        z = multiply(a, b)
+        w = multiply(c ^ z, dv)
+        vv = multiply(e ^ w, fv)
+        h_det = multiply(a ^ c ^ e ^ z ^ w, g ^ w ^ vv)
+        orig_det.extend([z, w, vv, h_det])
+        res_det.extend([z, w, vv, h_det])
+        assert len(orig_det) - n_det == 4 + s - 1 and rank(det_masks) == s - 1
+        assert degree(orig_det[-1]) == 4 and degree(res_det[-1]) == 4
+        top_det = {v for v in res_det[-1] if v.bit_count() == 4}
+        assert dimension(top_det, n_det) == 7 > 4 + 2
+        free_det = list(range(7))
+        assert rank(encode(change(top_det, 1 << i, True) for i in free_det)) < len(free_det)
+        a2_hi[s - 1] += 1
+        checked[s - 1] += 1
+    assert min(checked) > 50 and all(c > 0 for c in a2_hi)
     direct = 0
+    a1_blade_hits = 0
     for d in range(2, 7):
         n = d + 5
         for _ in range(80):
@@ -159,8 +201,23 @@ def exterior_checks():
                 top = {v for v in wires[-1] if v.bit_count() == d}
                 if dimension(top, n) > d + 4:
                     assert has_blade({v ^ ((1 << n) - 1) for v in top}, n)
+                    a1_blade_hits += 1
                 direct += 1
-    print(f"A1/A2  {direct} direct tests and {checked} restriction tests for s=1..4")
+    # Deterministic qualifying A1 witness: 9-AND (D+1 at D=8, N=14) h8 circuit (ess_dim 13 > 12).
+    xh = [{1 << i} for i in range(14)]
+    ga = multiply(xh[0] ^ xh[2], xh[4] ^ xh[6])
+    gb = multiply(ga ^ xh[9], xh[8])
+    gt = [multiply(xh[2 * j], xh[2 * j + 1]) ^ xh[10 + j] ^ gb ^ {0} for j in range(4)]
+    gp0, gp1 = multiply(gt[0], gt[1]), multiply(gt[2], gt[3])
+    h8_poly = multiply(gp0, gp1)
+    assert degree(h8_poly) == 8
+    top_h8 = {v for v in h8_poly if v.bit_count() == 8}
+    assert dimension(top_h8, 14) == 13 > 8 + 4
+    assert has_blade({v ^ ((1 << 14) - 1) for v in top_h8}, 14)
+    a1_blade_hits += 1
+    direct += 1
+    assert a1_blade_hits > 0
+    print(f"A1/A2  {direct} direct tests (blade hits={a1_blade_hits}) and {checked} orig-deg<=D restriction tests (hi-ess={a2_hi}) for s=1..4")
 
 
 def symp(seq, pole):
@@ -314,7 +371,7 @@ def walls():
     print("51A-C  all s-spaces for s=1..3, h8 truth table (ess 13, div1 0), blade and ceiling controls")
 
 
-def cover_control(b):
+def cover_control(b, extra=None):
     size = 1 << b
     all_pts = range(size * size)
 
@@ -360,6 +417,9 @@ def cover_control(b):
 
         cover = [{move(x + size*y) for x in [0, u] for y in range(size) if not parity(u & y)}
                  for u in range(1, size)]
+    if extra is not None:
+        assert extra not in cover and extra <= zeros
+        cover = [extra] + cover
     s = len(cover) - size // 2
     assert set.union(*cover) == zeros
     assert set.union(*cover[:-1]) != zeros
@@ -368,11 +428,17 @@ def cover_control(b):
     freq = Counter(x for w in dirs for x in w)
     sat = {0} | {v for v in all_pts if freq[v] == s}
     assert all(u ^ v in sat and not polar(u, v) for u, v in product(sat, repeat=2))
+    coset_checks = 0
     for v in all_pts:
         if any(polar(v, u) for u in sat):
             assert freq[v] <= 1
         elif v not in sat:
-            assert all(freq[v] == freq[v ^ u] for u in sat)
+            for u in sat:
+                assert freq[v] == freq[v ^ u]
+                if u:
+                    coset_checks += 1
+    if extra is not None:
+        assert rank(sat) == 2 and coset_checks == 36
     origin = [a for a in cover if 0 in a]
     ell = Counter(x for a in origin for x in a)
     assert origin and len(origin) < len(cover)
@@ -400,7 +466,7 @@ def cover_control(b):
         assert all(not j & halves[0] or not j & halves[1] for j in origin)
         for p, q in product(*halves):
             assert polar(p, q) == quad(p ^ q) == 1 and ell[p] + ell[q] <= s
-    print(f"H1/H4  b={b}, verified {len(cover)} sheets on {len(zeros)} zeros, dim V_s={rank(sat)}")
+    print(f"H1/H4  b={b}, verified {len(cover)} sheets on {len(zeros)} zeros, dim V_s={rank(sat)}, coset checks={coset_checks}")
 
 
 def budgets():
@@ -657,6 +723,7 @@ def main():
     walls()
     matrices()
     cover_control(3)
+    cover_control(3, {0, 1, 16, 17, 32, 33, 48, 49})
     cover_control(5)
     budgets()
     window()
