@@ -70,10 +70,10 @@ sources:
       Covers Reed-Muller weights < 2.5 d_min = 5 * 2^{N-4}, which includes the equality case
       wt(f) = 2^{N-2} for RM(3, N). Our rm3_quarter_weight_dichotomy proves the exact dichotomy
       needed at wt <= 2^{N-2} completely from scratch without invoking KTA76.
-  - title: "Low-weight codewords and degree-drop phenomena in Reed-Muller codes"
+  - title: "The stability of the algebraic degree of Boolean functions when restricted to affine spaces"
     authors:
       - "Claude Carlet"
-      - "Aline Feukoua"
+      - "Serge Feukoua"
       - "Ana Salagean"
     id: "https://doi.org/10.1007/s10623-025-01702-z"
     type: "paper"
@@ -82,7 +82,7 @@ sources:
     note: >-
       Related low-weight and degree-drop phenomena in Reed-Muller codes (Corollary 9); see also
       Dickson (1901) for canonical alternating quadratic forms in characteristic 2.
-  - title: "On Vaughan-Lee's breadth bound for alternating trilinear forms"
+  - title: "Proof of a conjecture of Wiegold for nilpotent Lie algebras"
     authors:
       - "A. Skutin"
     id: "https://doi.org/10.1070/SM9350"
@@ -99,17 +99,17 @@ sources:
       - "Avi Wigderson"
       - "Jeroen Zuiddam"
     id: "https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf"
-    type: "book"
+    type: "paper"
     relationship: "adapts"
-    location: "Theorem 11.12 (p. 111), 2025"
+    location: "Survey article, Theorem 11.12 (starts p. 110), 2025"
     note: >-
       Classical Strassen rectangular compression over sufficiently large fields; our self-contained
       rect_row_filtration_sharp and polarized_sharp_square_extraction refine this to arbitrary
       fields (including F_2) without cubing, feeding into separable_polarForm_span_tensor_rank_le.
-  - title: "Matrix Multiplication and Compression Methods"
+  - title: "Asymptotic Rank Speedup Theorems, Revisited"
     authors:
       - "Josh Alman"
-      - "Bingkai Li"
+      - "Baitian Li"
     id: "https://drops.dagstuhl.de/storage/00lipics/lipics-vol383-ccc2026/html/LIPIcs.CCC.2026.36/LIPIcs.CCC.2026.36.html"
     type: "paper"
     relationship: "background"
