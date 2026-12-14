@@ -13,10 +13,10 @@ Throughout, let `F2Fun N := (Fin N → Bool) → ZMod 2` be the `𝔽₂`-algebr
   $$\Delta_u (f \cdot g)(x) \;=\; f(x)\,(\Delta_u g)(x) + (\Delta_u f)(x)\,g(x) + (\Delta_u f)(x)\,(\Delta_u g)(x),$$
   and lowers degree by at least `1`: `f ∈ PolyLe N d ⇒ Δ_u f ∈ PolyLt N d`.
 - **Linear forms & pure `D`-blades:** For `ℓ : Fin N → ZMod 2`, `evalLin ℓ x := ∑_i ℓ_i · boolToZ2 (x_i)`. For `L : Fin D → Fin N → ZMod 2`, `linProdOn L T := ∏_{i ∈ T} evalLin (L i)` and `linProd L := linProdOn L Finset.univ`. A direction `u : Fin N → Bool` satisfies `Annihilates L u` iff `∀ i, evalLin (L i) u = 0`.
-- **Zero-face Möbius extraction:** For `S ⊆ Fin N`, `zeroFace S` is the `|S|`-dimensional subcube setting all variables outside `S` to `false`. By Möbius inversion (`faceSum_zeroFace_monom_eq_ite`), for any `T ⊆ Fin N`,
-  $$\mathrm{faceSum}(\mathrm{zeroFace}\ S, \mathrm{monom}\ T) \;=\; [S \subseteq T].$$
-  In particular, if `f ∈ PolyLe N d` and `|S| = d`, `faceSum (zeroFace S) f` extracts the EXACT degree-`d` ANF coefficient of `monom S` in `f` (and vanishes identically on `PolyLt N d`).
-- **Full-`B₂` transfer:** Every unrestricted 16-gate `B2Circuit N m` with `g` nonlinear gates translates via `Track38.b2Circuit_to_mcCircuit` into an `MCCircuit N m` of `mcSize = g` computing the identical function, so EVERY `MCCircuit` theorem transfers verbatim to `B2Circuit.nonlinearGateCount`.
+- **Zero-face Möbius extraction:** For `S ⊆ Fin N`, `zeroFace S` is the `|S|`-dimensional subcube setting all variables outside `S` to `false`. By Möbius inversion (`faceSum_zeroFace_monom_eq_ite`, `SpareGateDichotomy.lean:L1063–1076`), for any `T ⊆ Fin N`,
+  $$\mathrm{faceSum}(\mathrm{zeroFace}\ S, \mathrm{monom}\ T) \;=\; [S = T].$$
+  In particular, for ANY `f : F2Fun N` and `S ⊆ Fin N`, `faceSum (zeroFace S) f` extracts the EXACT ANF coefficient of `monom S` in `f` (and vanishes identically on `PolyLt N |S|`).
+- **Full-`B₂` transfer & reverse compilation:** Every unrestricted 16-gate `B2Circuit N m` with `g` nonlinear gates translates via `Track38.b2Circuit_to_mcCircuit` into an `MCCircuit N m` of `mcSize = g` computing the identical function, so EVERY `MCCircuit` lower bound transfers verbatim to `B2Circuit.nonlinearGateCount`. Conversely, for `0 < N`, `Track43.mcCircuit_to_b2Circuit` compiles any `MCCircuit N m` into a `B2Circuit N m` with identical `nonlinearGateCount = mcSize`, giving formal matching `B₂` upper bounds (`pureBladeTarget_b2_nl_le`, `bivDimTarget3_b2_nl_le`, `s1SingleTarget3_b2_nl_le`).
 
 ---
 
@@ -24,7 +24,7 @@ Throughout, let `F2Fun N := (Fin N → Bool) → ZMod 2` be the `𝔽₂`-algebr
 
 ### 1.1 Bivector Contraction Operators
 
-Let `upperPairs D := { (i, j) ∈ Fin D × Fin D : i < j }` and `Biv D := upperPairs D → ZMod 2` represent bivectors `β = ∑_{i < j} β_{ij} e_i^* ∧ e_j^* ∈ Λ²(𝔽₂^D)`. Define:
+Let `upperPairs D := { (i, j) ∈ Fin D × Fin D : i < j }`. In Lean (`MixedDiffEngine.lean:L337`), `abbrev Biv (D : ℕ) := Fin D → Fin D → ZMod 2` represents bivectors as full `D × D` matrices over `𝔽₂`, while the contraction operators `contractBiv2`, `contractBiv4`, and symmetric accessor `bivGet` read ONLY the upper-triangular entries `(i, j) ∈ upperPairs D` (`i < j`), representing `β = ∑_{i < j} β_{ij} e_i^* ∧ e_j^* ∈ Λ²(𝔽₂^D)`. Define:
 - **Single contraction (`deg ≤ D - 2`):**
   $$\mathrm{contractBiv2}(L, \beta) \;=\; \sum_{i < j} \beta_{ij} \cdot \mathrm{linProdOn}\ L\ \bigl(\mathrm{univ} \setminus \{i, j\}\bigr).$$
 - **Double contraction (`deg ≤ D - 4`):**
@@ -33,14 +33,14 @@ Let `upperPairs D := { (i, j) ∈ Fin D × Fin D : i < j }` and `Biv D := upperP
 
 ### 1.2 Elementary Row-Addition Equivariance (`contractBiv2_rowAdd1`, `contractBiv4_rowAdd1`, `exists_rowReduce_biv`)
 
-For `r₀ ≠ t` and `α ∈ 𝔽₂`, adding `α · L_{r₀}` to row `t` (`rowAdd1 L r₀ t α`) leaves `linProd L` invariant modulo `PolyLe N (D - 1)` (actually `evalLin (L_{r₀})² = evalLin (L_{r₀})`, so the extra term has degree `≤ D - 1`!) and induces an explicit `𝔽₂`-linear involution `bivRowAdd1 r₀ t α : Biv D →ₗ Biv D`:
-$$(\mathrm{bivRowAdd1}\ r_0\ t\ \alpha\ \beta)_{ab} \;=\; \beta_{ab} + \alpha \cdot \begin{cases} \beta_{\{t, b\}} & \text{if } a = r_0, b \ne t, \\ \beta_{\{a, t\}} & \text{if } b = r_0, a \ne t, \\ 0 & \text{otherwise.} \end{cases}$$
-Direct expansion modulo `PolyLt N (D - 2)` and `PolyLt N (D - 4)` proves exact equivariance:
-- `contractBiv2 (rowAdd1 L r₀ t α) (bivRowAdd1 r₀ t α β) + contractBiv2 L β ∈ PolyLt N (D - 2)`,
-- `contractBiv4 (rowAdd1 L r₀ t α) (bivRowAdd1 r₀ t α β₁) (bivRowAdd1 r₀ t α β₂) + contractBiv4 L β₁ β₂ ∈ PolyLt N (D - 4)`,
-- and `Annihilates L u ↔ Annihilates (rowAdd1 L r₀ t α) u`.
+For `t ≠ r₀`, adding row `r₀` into row `t` (`rowAdd1 L t r₀`, `MixedDiffEngine.lean:L443`: `L'_t ← L_t + L_{r₀}`, other rows unchanged) leaves `linProd L` invariant modulo `PolyLe N (D - 1)` (actually `evalLin (L_{r₀})² = evalLin (L_{r₀})`, so the extra term has degree `≤ D - 1`!) and induces the explicit `𝔽₂`-linear map `bivRowAdd1 t r₀ : Biv D →ₗ[ZMod 2] Biv D` (`MixedDiffEngine.lean:L448–454`), which zeros entries with `¬(a < b)` and updates every upper-triangular entry `a < b` via:
+$$(\mathrm{bivRowAdd1}\ t\ r_0\ \beta)_{ab} \;=\; \begin{cases} \beta_{ab} + \mathrm{bivGet}\ \beta\ r_0\ b & \text{if } a = t,\; b \ne r_0, \\ \beta_{ab} + \mathrm{bivGet}\ \beta\ r_0\ a & \text{if } b = t,\; a \ne r_0, \\ \beta_{ab} & \text{otherwise} \end{cases}$$
+(i.e., on unordered pairs `{t, s}` with `s ≠ r₀`, `β'_{ts} ← β_{ts} + β_{r₀ s}`). Direct expansion modulo `PolyLt N (D - 2)` and `PolyLt N (D - 4)` proves exact equivariance:
+- `contractBiv2 L β + contractBiv2 (rowAdd1 L t r₀) (bivRowAdd1 t r₀ β) ∈ PolyLt N (D - 2)`,
+- `contractBiv4 L β₁ β₂ + contractBiv4 (rowAdd1 L t r₀) (bivRowAdd1 t r₀ β₁) (bivRowAdd1 t r₀ β₂) ∈ PolyLt N (D - 4)`,
+- and `Annihilates (rowAdd1 L t r₀) u ↔ Annihilates L u`.
 
-Iterating `rowAdd1` across all rows `t ≠ r₀` (`exists_rowReduce_biv`) transforms ANY matrix `L` and row-combination `c` with `c_{r₀} = 1` into a matrix `L'` with `L'_{r₀} = L_{r₀}`, `∀ t ≠ r₀, L'_t = L_t + c_t L_{r₀}`, and an invertible `𝔽₂`-linear map `T : Biv D →ₗ Biv D` preserving `linProd`, `Annihilates`, `contractBiv2`, and `contractBiv4` modulo their respective lower-degree subspaces!
+Iterating `rowAdd1` across `{r : c r = 1}` (`exists_rowReduce_biv`, `MixedDiffEngine.lean:L1326–1333`) transforms ANY matrix `M` and row-combination `c : Fin D → ZMod 2` satisfying **`c r₀ = 0`** into `M'_r = M_r + c_r M_{r₀}` (`M'_{r₀} = M_{r₀}`) together with an `𝔽₂`-linear map `T : Biv D →ₗ[ZMod 2] Biv D` (acting as an involution composition on upper-triangular coordinates) preserving `Annihilates`, `linProd`, `contractBiv2`, and `contractBiv4` modulo their respective lower-degree subspaces!
 
 ### 1.3 Proof of `mcProgram_mixed_diff_bivector` by First-Gate Peeling Induction on `g`
 
@@ -62,7 +62,7 @@ Apply the induction hypothesis to `(P', A)` at size `g` on `N + 1` variables! Th
 - `γ : (Fin (N + 1) → Bool) → Biv (g + 1)`,
 - and for `g ≥ 2`, a spanning set `S_γ` of cardinality `≤ g - 1`.
 
-Because `B(x) = Δ_{lastDir} F(x, 0) ∉ PolyLe N (g - 1)` (otherwise `g_0 · B ∈ PolyLe N (g + 1)`), the last-coordinate column `col_z` is **nonzero**: pick `r₀` with `col_z r₀ = 1`! Apply `exists_rowReduce_biv` to `M` with pivot `r₀` and vector `col_z`, zeroing out the `z`-coordinate in EVERY row `t ≠ r₀`! Thus without loss of generality:
+Because `B(x) = Δ_{lastDir} F(x, 0) ∉ PolyLt N g` (otherwise `g_0 · B ∈ PolyLt N (g + 2) = PolyLe N (g + 1)`, valid for every `g ≥ 0` including `g = 0` where `PolyLt N 0 = ⊥`), the last-coordinate column `col_z` is **nonzero**: pick `r₀` with `col_z r₀ = 1`! Apply `exists_rowReduce_biv` to `M` with pivot `r₀` and elimination mask `c r := if r = r₀ then 0 else col_z r` (satisfying `c r₀ = 0`), zeroing out the `z`-coordinate in EVERY row `t ≠ r₀`! Thus without loss of generality:
 - `M_{r₀}(x, z) = m₀(x) + z`,
 - `∀ t ≠ r₀, M_t(x, z) = L_t(x)` (independent of `z`!).
 
@@ -79,14 +79,16 @@ Now let `u : Fin N → Bool` satisfy `Annihilates L u`! Crucially:
   - Wait: what about the second term when `δ(u) = 1`? `Δ_{lastDir} F(x ⊕ u, g_0(x)) = B(x ⊕ u) ≡ ∏_{t ≠ r₀} L_t(x) (mod deg < g)` — which is EXACTLY `contractBiv2 L (basisBivLast)` where `basisBivLast` is the single basis bivector `e_{a_0}^* ∧ e_{a_1}^*`!
   - Setting `β(u) := liftBivLin (γ ũ) + δ(u) · basisBivLast` (`liftBiv_eq_add`) simultaneously satisfies:
     1. **First difference:** `Δ_u H + contractBiv2 L (β u) ∈ PolyLt N g`.
-    2. **Double difference:** Expanding `Δ_u Δ_v H` for `u, v ∈ Annihilates L` yields:
-       - `Δ_{ũ} Δ_{ṽ} F` at `(x, g_0(x))`, giving `contractBiv4 L (lift γ(ũ)) (lift γ(ṽ))`,
-       - PLUS the cross terms `δ(u) · Δ_{ṽ} B` and `δ(v) · Δ_{ũ} B`, which give `δ(u) · contractBiv4 L basisBivLast (lift γ(ṽ)) + δ(v) · contractBiv4 L (lift γ(ũ)) basisBivLast`,
-       - while `δ(u) δ(v) · Δ_{lastDir} Δ_{lastDir} F = 0` matches `contractBiv4 L basisBivLast basisBivLast = 0`!
-       Adding these together gives EXACTLY `contractBiv4 L (β u) (β v)` modulo `PolyLt N (g - 2)`!
-    3. **Dimension cap (`dim ℬ ≤ g = (g + 2) - 2`):**
-       - When `g = 1` (`D = 3`): `γ(ũ) ∈ Biv 2` is 1-dimensional, and `liftBivLin` kills the unique pair `(0, 1)` when `r₀` is dropped (actually for `g = 1`, `liftBivLin (γ ũ)` vanishes completely because `upperPairs 2` has ONLY `(0, 1)` which contains `r₀`, and substituting `z = g_0` drops any pair containing `r₀` into degree `< D - 2`!!), leaving ONLY `span {basisBivLast}` of cardinality `1 = D - 2`!
-       - When `g ≥ 2`: `β(u) ∈ span (S_γ.image liftBivLin ∪ {basisBivLast})`, whose cardinality is `≤ (g - 1) + 1 = g = D - 2`!
+    2. **Double difference (`boolDiff2_subst_eq_of_inv`, `MixedDiffEngine.lean:L1449–1462`):** Expanding `Δ_u Δ_v H` for `u, v ∈ Annihilates L` with `E := Δ_{lastDir}` and `y := (x, g_0(x))` yields the exact 4-term identity:
+       $$\Delta_u \Delta_v H(x) \;=\; \Delta_{\tilde u} \Delta_{\tilde v} F(y) \;+\; \delta(u)\, E(\Delta_{\tilde v} F)(y) \;+\; \delta(v)\, E(\Delta_{\tilde u} F)(y) \;+\; (\delta(u) + \delta(v))\, E(\Delta_{\tilde u} \Delta_{\tilde v} F)(y).$$
+       - The first term gives `contractBiv4 L (lift γ(ũ)) (lift γ(ṽ))` (modulo `PolyLt N (g - 2)`),
+       - the second and third cross terms give `δ(u) · contractBiv4 L basisBivLast (lift γ(ṽ)) + δ(v) · contractBiv4 L (lift γ(ũ)) basisBivLast` (modulo `PolyLt N (g - 2)`),
+       - while `δ(u) δ(v) · E(E(F)) = 0` matches `contractBiv4 L basisBivLast basisBivLast = 0`,
+       - and the fourth term `(δ(u) + δ(v)) · E(Δ_{ũ} Δ_{ṽ} F)(y)` lies in `PolyLt N (g - 2)` (`MixedDiffEngine.lean:L2553–2569`): by the IH, `Δ_{ũ} Δ_{ṽ} F + contractBiv4 M' (β' ũ) (β' ṽ) ∈ PolyLt (N + 1) (g - 3)` and `contractBiv4 M' (β' ũ) (β' ṽ) ∈ PolyLt (N + 1) (g - 2)`, so `Δ_{ũ} Δ_{ṽ} F ∈ PolyLt (N + 1) (g - 2)`. When `g ≥ 3`, `boolDiff_lastDir_subst_mem_polyLt` lowers degree by `1`, placing `x ↦ E(Δ_{ũ} Δ_{ṽ} F)(x, g_0(x)) ∈ PolyLt N (g - 3) ⊆ PolyLt N (g - 2)`; when `g ≤ 2`, `g - 2 = 0` forces `Δ_{ũ} Δ_{ṽ} F = 0`, so its `E`-derivative vanishes identically!
+       Adding all four terms gives EXACTLY `contractBiv4 L (β u) (β v)` modulo `PolyLt N (g - 2)`!
+    3. **Spanning-set bound (`∃ S, |S| ≤ g = (g + 2) - 2`, bounding `dim(span) ≤ D - 2`):**
+       - When `g = 1` (`D = 3`): `γ(ũ) ∈ Biv 2` only has the single upper pair `(0, 1)`, which contains `r₀`; `liftBivLin` drops every pair containing `r₀` (whose substitution into `z = g_0` falls below degree `D - 2`), leaving `β(u) = δ(u) • basisBivLast ∈ span {basisBivLast}` — a generating set `{basisBivLast}` of cardinality `1 = D - 2` (spanning a `≤ 1`-dimensional `𝔽₂`-subspace of at most `2` elements).
+       - When `g ≥ 2`: `β(u) ∈ span (S_γ.image liftBivLin ∪ {basisBivLast})`, a generating set of cardinality `≤ (g - 1) + 1 = g = D - 2` (bounding `dim(span) ≤ D - 2`)!
 
 This completes the induction with **zero case blowup** and yields `mcCircuit_mixed_diff_bivector` and `b2Circuit_mixed_diff_bivector`.
 
@@ -100,8 +102,8 @@ Suppose `H : F2Fun (D + K)` has top degree-`D` part equal to the single pure `D`
 1. Write `L = [A | E]` where `A` is the `D × D` left block and `E` is the `D × K` right block.
 2. Extracting `faceSum (zeroFace S) (linProd L)` on `S = {0,…,D-1}` yields `det(A) = 1` (`A ∈ GL_D(𝔽₂)`).
 3. Replacing column `k` of `A` by any extra column `D + j` yields `faceSum = 0`, so by Cramer's rule / `Matrix.det_updateCol_sum`, `E = 0` identically (`annihilates_extra_and_det_one`)! Thus EVERY extra unit vector `unitDir (D + j)` satisfies `Annihilates L (unitDir (D + j))`.
-4. Combining `rowSwap` (`contractBiv2_rowSwap`, `contractBiv4_rowSwap`) and `rowAdd1` (`exists_rowReduce_biv`), full `𝔽₂` Gaussian elimination on `A ∈ GL_D(𝔽₂)` transforms `L` into `idMat` (`[I_D | 0]`) while applying an **invertible** linear map `T : Biv D →ₗ Biv D` preserving both `contractBiv2` and `contractBiv4` modulo `PolyLt` (`exists_biv_to_identity`)!
-5. On `idMat`, `faceSum (zeroFace ({0,…,D-1} \ {i, j})) (contractBiv2 idMat β) = β_{ij}` (`faceSum_contractBiv2_idMat`), so `β` is **uniquely determined** by the degree-`(D - 2)` face sums of `Δ_u H`!
+4. Combining `rowSwap` (`contractBiv2_rowSwap`, `contractBiv4_rowSwap`) and `rowAdd1` (`exists_rowReduce_biv`), full `𝔽₂` Gaussian elimination on `A ∈ GL_D(𝔽₂)` transforms `L` into `idMat` (`[I_D | 0]`) while supplying an `𝔽₂`-linear map `T : Biv D →ₗ[ZMod 2] Biv D` preserving both `contractBiv2` and `contractBiv4` modulo `PolyLt` (`exists_biv_to_identity`, `PureBladeFamilies.lean:L482–486`; note that Lean only requires and states linearity of `T`, though mathematically `T` acts invertibly on the upper-triangular quotient `upperPairs D → ZMod 2`).
+5. On `idMat`, `faceSum (zeroFace ({0,…,D-1} \ {i, j})) (contractBiv2 idMat β) = β_{ij}` for every `i < j` (`faceSum_contractBiv2_idMat`), so the **upper-triangular coordinates `β_{ij}` (`i < j`)** of `β` are uniquely determined by the degree-`(D - 2)` face sums of `Δ_u H`!
 
 ### 2.2 Flagship 2 (`pureBladeTarget_mc_ge`, `_b2_nl_ge`, `_mc_le`)
 
@@ -114,7 +116,7 @@ $$f_D(x, y) \;=\; x_0 \cdots x_{D-1} + y_0 \cdot x_2 \cdots x_{D-1} + y_1 \cdot 
 
 For `D ≥ 3` on `N = 2D - 1` variables (`x_0,…,x_{D-1}, y_0,…,y_{D-2}`):
 $$g_D(x, y) \;=\; x_0 \cdots x_{D-1} + \sum_{j=0}^{D-2} y_j \cdot \prod_{k \ne 0,\, j+1} x_k.$$
-- **Lower bound (`MC, B₂ NL ≥ D`):** Assume `C.mcSize ≤ D - 1`. Flagship 1 + `exists_biv_to_identity` yields `β'(y_j) = singleBiv (0, j + 1)` for all `j : Fin (D - 1)`, all lying in `span S'` where `|S'| ≤ D - 2`. Because the `D - 1` vectors `singleBiv (0, j + 1)` are linearly independent in `Biv D`, `D - 1 ≤ finrank (span S') ≤ |S'| ≤ D - 2`, contradiction!
+- **Lower bound (`MC, B₂ NL ≥ D`):** Assume `C.mcSize ≤ D - 1`. Flagship 1 + `exists_biv_to_identity` yields transformed bivectors `β'(y_j)` whose upper-triangular coordinates match `singleBiv 0 (j + 1)` for all `j : Fin (D - 1)` (every such pair shares index `0`, so double contractions vanish, though Lean's proof reaches a contradiction directly via dimension without needing a separate standalone vanishing lemma). Projecting onto upper-triangular coordinates (`upperPairs D → ZMod 2`, `PureBladeFamilies.lean:L1283–1316`), all `D - 1` linearly independent images lie in the span of at most `D - 2` generators (`S'.image proj`), giving `D - 1 ≤ finrank ≤ |S'| ≤ D - 2`, contradiction!
 - **Exact witness at `D = 3, N = 5` (`bivDimTarget3_mc_le`):** `g_3(x_0, x_1, x_2, y_0, y_1) = x_0 x_1 x_2 + y_0 x_2 + y_1 x_1 = (x_0 x_1 + y_0) x_2 + y_1 x_1` takes literally **`3` AND gates**: `g_0 = x_0 x_1`, `g_1 = (g_0 + y_0) x_2`, `g_2 = y_1 x_1`, output `g_1 + g_2`!
 
 ---

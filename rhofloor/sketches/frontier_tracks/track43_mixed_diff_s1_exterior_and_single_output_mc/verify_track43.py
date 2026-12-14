@@ -158,12 +158,186 @@ def div_codim_and_ess_dim_from_triples(triples: Sequence[Tuple[int, int, int]], 
     return div_dim, ess_dim
 
 
+def gf2_basis(rows: Sequence[int]) -> List[int]:
+    """Return a linearly independent subset of `rows` over GF(2) (echelon basis of span)."""
+    pivots: List[int] = []
+    chosen: List[int] = []
+    for r in rows:
+        x = r
+        for b in pivots:
+            if (x ^ b) < x:
+                x ^= b
+        if x:
+            pivots.append(x)
+            pivots.sort(reverse=True)
+            chosen.append(r)
+    return chosen
+
+
+def complete_gf2_basis(ann_basis: Sequence[int], n: int) -> List[int]:
+    """
+    Given a linearly independent list `ann_basis` of length (n - d) in F_2^n,
+    return columns [e_0, ..., e_{d-1}, a_0, ..., a_{n-d-1}] forming an invertible n x n matrix
+    whose last (n - d) columns are `ann_basis`.
+    """
+    pivots: List[int] = []
+    for r in ann_basis:
+        x = r
+        for b in pivots:
+            if (x ^ b) < x:
+                x ^= b
+        assert x != 0
+        pivots.append(x)
+        pivots.sort(reverse=True)
+    comp: List[int] = []
+    for i in range(n):
+        vec = 1 << i
+        x = vec
+        for b in pivots:
+            if (x ^ b) < x:
+                x ^= b
+        if x:
+            pivots.append(x)
+            pivots.sort(reverse=True)
+            comp.append(vec)
+    assert len(comp) + len(ann_basis) == n
+    return comp + list(ann_basis)
+
+
+def pullback_tt(tt: Sequence[int], cols: Sequence[int]) -> List[int]:
+    """Pull back truth table H along linear bijection z |-> sum_j z_j * cols[j]."""
+    n = len(cols)
+    out = [0] * (1 << n)
+    for z in range(1 << n):
+        x = 0
+        m = z
+        j = 0
+        while m:
+            if m & 1:
+                x ^= cols[j]
+            m >>= 1
+            j += 1
+        out[z] = tt[x]
+    return out
+
+
+def biv_contract4_id(beta_u: Dict[Tuple[int, int], int], beta_v: Dict[Tuple[int, int], int], d: int) -> Dict[int, int]:
+    """
+    Compute exact degree-(d - 4) coefficients of contractBiv4(idMat d, beta_u, beta_v)
+    over GF(2) as a map {monomial_mask -> coeff_bit}.
+    """
+    full = (1 << d) - 1
+    out: Dict[int, int] = {}
+    for (i1, j1), c1 in beta_u.items():
+        if not c1:
+            continue
+        s1 = (1 << i1) | (1 << j1)
+        for (i2, j2), c2 in beta_v.items():
+            if not c2 or (s1 & ((1 << i2) | (1 << j2))):
+                continue
+            m = full ^ s1 ^ (1 << i2) ^ (1 << j2)
+            out[m] = out.get(m, 0) ^ 1
+    return {m: c for m, c in out.items() if c}
+
+
+def check_degree_limit_contractions(tt: Sequence[int], n: int, d: int) -> Tuple[bool, str, int, int]:
+    """
+    Independently verify ALL four conclusions of Flagship 1 in adapted coordinates [I_d | 0]:
+      1. Pure d-blade top part (div_dim == d, ess_dim == d, exact top monomial x'_0...x'_{d-1}).
+      2. Single-contraction identity Delta_u H' === contractBiv2(idMat d, beta(u)) (mod deg < d - 2)
+         across ALL degree-(d - 2) monomials (no leakage onto y' variables).
+      3. Double-contraction identity Delta_u Delta_v H' === contractBiv4(idMat d, beta(u), beta(v))
+         (mod deg < d - 4) across ALL degree-(d - 4) monomials and ALL annihilating pairs (u, v).
+      4. Bivector-space dimension cap dim span{beta(u)} <= d - 2 (for d >= 3).
+    Returns (ok, reason, biv_dim, nonzero_double_contractions).
+    """
+    anf = mobius_anf(list(tt), n)
+    if anf_degree(anf) != d:
+        return False, f"degree {anf_degree(anf)} != {d}", 0, 0
+    div_dim, ess_dim = div_codim_and_ess_dim_from_anf(anf, n, d)
+    if ess_dim != d or div_dim != d:
+        return False, f"not pure {d}-blade (div={div_dim}, ess={ess_dim})", 0, 0
+
+    ann_dirs = [u for u in range(1, 1 << n) if anf_degree(mobius_anf(bool_diff_tt(tt, u), n)) <= d - 2]
+    if len(ann_dirs) != (1 << (n - d)) - 1:
+        return False, f"unexpected annihilator count {len(ann_dirs)}", 0, 0
+
+    ann_basis = gf2_basis(ann_dirs)
+    assert len(ann_basis) == n - d
+    cols = complete_gf2_basis(ann_basis, n)
+    tt_p = pullback_tt(tt, cols)
+    anf_p = mobius_anf(tt_p, n)
+
+    full_d = (1 << d) - 1
+    top_d = [m for m, c in enumerate(anf_p) if c and m.bit_count() == d]
+    if top_d != [full_d]:
+        return False, f"adapted top_d {top_d} != [{full_d}]", 0, 0
+
+    # Annihilating directions in adapted coordinates are exactly non-zero vectors in span{e_d,...,e_{n-1}}
+    ann_p = [(k << d) for k in range(1, 1 << (n - d))]
+    upper_pairs = [(i, j) for i in range(d) for j in range(i + 1, d)]
+    d2_monoms_all = [m for m in range(1 << n) if m.bit_count() == d - 2]
+    d4_monoms_all = [m for m in range(1 << n) if m.bit_count() == d - 4] if d >= 4 else []
+
+    betas: Dict[int, Dict[Tuple[int, int], int]] = {}
+    biv_vecs: List[int] = []
+    for u in ann_p:
+        du_anf = mobius_anf(bool_diff_tt(tt_p, u), n)
+        if anf_degree(du_anf) > d - 2:
+            return False, f"annihilated diff exceeded deg {d - 2}", 0, 0
+        # Verify single-contraction identity on ALL degree-(d-2) monomials (no y' bits allowed)
+        for m in d2_monoms_all:
+            if du_anf[m] and (m & ~full_d):
+                return False, f"contractBiv2 leakage onto y' variable at mask {bin(m)}", 0, 0
+        beta_u: Dict[Tuple[int, int], int] = {}
+        vec = 0
+        for idx, (i, j) in enumerate(upper_pairs):
+            coeff = du_anf[full_d ^ (1 << i) ^ (1 << j)]
+            if coeff:
+                beta_u[(i, j)] = 1
+                vec |= 1 << idx
+        betas[u] = beta_u
+        biv_vecs.append(vec)
+
+    biv_dim = gf2_rank(biv_vecs)
+    if d >= 3 and biv_dim > d - 2:
+        return False, f"biv_dim {biv_dim} > {d - 2}", biv_dim, 0
+
+    # Verify double-contraction identity on ALL annihilating pairs (u, v) and ALL deg-(d-4) monomials
+    nonzero_dc = 0
+    if d >= 4:
+        for u in ann_p:
+            du_tt = bool_diff_tt(tt_p, u)
+            for v in ann_p:
+                duv_anf = mobius_anf(bool_diff_tt(du_tt, v), n)
+                if anf_degree(duv_anf) > d - 4:
+                    return False, f"double diff exceeded deg {d - 4}", biv_dim, nonzero_dc
+                expected = biv_contract4_id(betas[u], betas[v], d)
+                if expected:
+                    nonzero_dc += 1
+                for m in d4_monoms_all:
+                    if duv_anf[m] != expected.get(m, 0):
+                        return False, f"contractBiv4 mismatch at mask {bin(m)}", biv_dim, nonzero_dc
+
+    return True, "ok", biv_dim, nonzero_dc
+
+
+def pure_blade_target_tt(d: int) -> List[int]:
+    n = d + 2
+    m_main = (1 << d) - 1
+    m_y0 = (1 << d) | (m_main ^ 0b0011)
+    m_y1 = (1 << (d + 1)) | (m_main ^ 0b1100)
+    return eval_anf_from_monoms([m_main, m_y0, m_y1], n)
+
+
 # ---------------------------------------------------------------------------
 # 1. Verify Flagship 1: Mixed-Diff & Bivector-Contraction Theorem (Random D-1 Circuits)
 # ---------------------------------------------------------------------------
 def verify_flagship1() -> None:
     rng = random.Random(43001)
     checked = 0
+    nonzero_dc_circuits = 0
+    # Part A: 15 circuits each for D = 3, 4, 5 at N = D + 2 (45 total)
     for d in (3, 4, 5):
         n = d + 2
         g = d - 1
@@ -186,31 +360,56 @@ def verify_flagship1() -> None:
                 continue
             found += 1
             checked += 1
-            # Verify top degree-d part has a valid annihilator subspace of dim >= n - d
-            # (since top_d is a pure d-blade, essential dimension of top_d is exactly d).
-            div_dim, ess_dim = div_codim_and_ess_dim_from_anf(anf, n, d)
-            assert ess_dim == d, f"Expected pure {d}-blade (ess={d}), got ess={ess_dim}"
-            assert div_dim == d, f"Expected pure {d}-blade (div={d}), got div={div_dim}"
-            # Compute annihilating directions u (where deg(Delta_u H) <= d - 2)
-            ann_dirs = []
-            for u in range(1, 1 << n):
-                du_anf = mobius_anf(bool_diff_tt(tt, u), n)
-                if anf_degree(du_anf) <= d - 2:
-                    ann_dirs.append(u)
-            assert len(ann_dirs) == (1 << (n - d)) - 1
-            # Check bivector space dimension <= d - 2 (degree-(d-2) leading slices of Delta_u H)
-            d2_vecs = []
-            d2_monoms = [m for m in range(1 << n) if m.bit_count() == d - 2]
-            for u in ann_dirs:
-                du_anf = mobius_anf(bool_diff_tt(tt, u), n)
-                vec = 0
-                for bit_idx, m in enumerate(d2_monoms):
-                    if du_anf[m]:
-                        vec |= 1 << bit_idx
-                d2_vecs.append(vec)
-            biv_dim = gf2_rank(d2_vecs)
-            assert biv_dim <= d - 2, f"Bivector dim {biv_dim} exceeded D-2={d-2}!"
-    print(f"[PASS] Flagship 1: Verified mixed-diff pure-blade & dim(B) <= D-2 on {checked} degree-D (D-1)-AND circuits (D=3,4,5).")
+            ok, reason, biv_dim, nz_dc = check_degree_limit_contractions(tt, n, d)
+            assert ok, f"Flagship 1 failed at D={d}, N={n}: {reason}"
+            assert biv_dim <= d - 2
+            if nz_dc > 0:
+                nonzero_dc_circuits += 1
+        assert found == 15, f"Expected 15 samples at D={d}, N={n}, got {found}"
+
+    # Part B: Non-automatic bivector-dimension regime (n - d > d - 2): D = 4, N = 7 & D = 5, N = 9
+    extra_checked = 0
+    for d, n, target_cnt in ((4, 7, 10), (5, 9, 6)):
+        g = d - 1
+        found = 0
+        trials = 0
+        while found < target_cnt and trials < 4000:
+            trials += 1
+            gates = []
+            for idx in range(g):
+                w = n + idx
+                mL = rng.randrange(1, 1 << w)
+                mR = rng.randrange(1, 1 << w)
+                cL = rng.randrange(2)
+                cR = rng.randrange(2)
+                gates.append(((cL, mL), (cR, mR)))
+            out_aff = (rng.randrange(2), rng.randrange(1, 1 << (n + g)))
+            tt = eval_mc_circuit(n, gates, out_aff)
+            if anf_degree(mobius_anf(tt, n)) != d:
+                continue
+            found += 1
+            extra_checked += 1
+            ok, reason, biv_dim, nz_dc = check_degree_limit_contractions(tt, n, d)
+            assert ok, f"Flagship 1 (wide N) failed at D={d}, N={n}: {reason}"
+            assert biv_dim <= d - 2 < n - d
+            if nz_dc > 0:
+                nonzero_dc_circuits += 1
+        assert found == target_cnt, f"Expected {target_cnt} wide-N samples at D={d}, N={n}, got {found}"
+
+    assert nonzero_dc_circuits >= 9, f"Expected >= 9 circuits with nonzero contractBiv4, got {nonzero_dc_circuits}"
+
+    # Negative Control: pureBladeTarget at D = 4, 5 MUST be rejected by check_degree_limit_contractions!
+    for d in (4, 5):
+        ok, reason, _, _ = check_degree_limit_contractions(pure_blade_target_tt(d), d + 2, d)
+        assert (not ok) and ("contractBiv4 mismatch" in reason), (
+            f"Negative control failed: pureBladeTarget {d} was not rejected via contractBiv4 ({ok}, {reason})"
+        )
+
+    print(
+        f"[PASS] Flagship 1: Verified adapted contractBiv2/contractBiv4 & dim(B) <= D-2 on "
+        f"{checked} (N=D+2) + {extra_checked} (N=2D-1) degree-D (D-1)-AND circuits "
+        f"({nonzero_dc_circuits} nonzero double contractions; pureBladeTarget D=4,5 rejected)."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -269,18 +468,36 @@ def verify_flagship3() -> None:
         anf = mobius_anf(tt, n)
         top_monoms = [m for m, c in enumerate(anf) if c and m.bit_count() == d]
         assert top_monoms == [m_main]
-        # Verify ALL bivectors share index 0 (so every double contraction vanishes)
+        # Verify EVERY extracted bivector equals exact singleBiv(0, j + 1) (all sharing index 0),
+        # EVERY pairwise double contraction contractBiv4(beta(y_i), beta(y_j)) vanishes,
+        # EVERY double derivative Delta_{y_i} Delta_{y_j} g_D vanishes identically,
         # AND their span has exact dimension D - 1 > D - 2!
-        d2_monoms = [m for m in range(1 << d) if m.bit_count() == d - 2]
+        upper_pairs = [(i, k) for i in range(d) for k in range(i + 1, d)]
+        betas_j: List[Dict[Tuple[int, int], int]] = []
         rows = []
         for j in range(d - 1):
-            dj = mobius_anf(bool_diff_tt(tt, 1 << (d + j)), n)
+            dj_tt = bool_diff_tt(tt, 1 << (d + j))
+            dj = mobius_anf(dj_tt, n)
+            beta_j: Dict[Tuple[int, int], int] = {}
             vec = 0
-            for idx, m in enumerate(d2_monoms):
-                if dj[m]:
+            for idx, (a, b) in enumerate(upper_pairs):
+                if dj[m_main ^ (1 << a) ^ (1 << b)]:
+                    beta_j[(a, b)] = 1
                     vec |= 1 << idx
+            assert beta_j == {(0, j + 1): 1}, f"bivDimTarget {d} j={j}: expected {{(0,{j+1}):1}}, got {beta_j}"
+            betas_j.append(beta_j)
             rows.append(vec)
         assert gf2_rank(rows) == d - 1
+        for i in range(d - 1):
+            for j in range(d - 1):
+                assert biv_contract4_id(betas_j[i], betas_j[j], d) == {}, "Expected vanishing bivector wedge!"
+                duv = bool_diff_tt(bool_diff_tt(tt, 1 << (d + i)), 1 << (d + j))
+                assert all(v == 0 for v in duv), "Expected identically zero double derivative!"
+        # Negative control at D = 4: non-shared pairs {(0,1), (2,3), (0,3)} DO have a nonzero wedge!
+        if d == 4:
+            bad_betas = [{(0, 1): 1}, {(2, 3): 1}, {(0, 3): 1}]
+            assert biv_contract4_id(bad_betas[0], bad_betas[1], 4) == {0: 1}
+            assert any(biv_contract4_id(b1, b2, 4) for b1 in bad_betas for b2 in bad_betas)
         # Verify exact 3-AND witness at D = 3, N = 5!
         if d == 3:
             # g0 = x0 x1 (wire 5), g1 = (g0 ^ y0) x2 (wire 6), g2 = y1 x1 (wire 7), out = g1 ^ g2
@@ -291,7 +508,10 @@ def verify_flagship3() -> None:
             ]
             out_aff = (0, (1 << 6) | (1 << 7))
             assert eval_mc_circuit(5, gates, out_aff) == tt
-    print("[PASS] Flagship 3: Verified bivDimTarget D (D=3,4,5): pure D-blade, dim(B)=D-1>D-2, exact 3-AND witness at D=3.")
+    print(
+        "[PASS] Flagship 3: Verified bivDimTarget D (D=3,4,5): exact e_0^e_{j+1} bivectors, "
+        "all wedges & double diffs zero (non-shared negative control caught), dim(B)=D-1>D-2, exact 3-AND at D=3."
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -331,6 +551,7 @@ def verify_flagship4() -> None:
                 branch1_cnt += 1
             if b2:
                 branch2_cnt += 1
+        assert found == 40, f"Expected 40 circuits at D={d}, N={n}, got {found}"
     # Explicit Branch-2-only witness (div = 0, ess = D + 2) at D = 4, N = 7:
     # Rim Wall 43A (k = 3) embedded on 7 variables (4 AND gates, deg 4, div = 0, ess = 6 = D + 2).
     gates_b2 = [
@@ -343,9 +564,124 @@ def verify_flagship4() -> None:
     anf_b2 = mobius_anf(tt_b2, 7)
     div_b2, ess_b2 = div_codim_and_ess_dim_from_anf(anf_b2, 7, 4)
     assert anf_degree(anf_b2) == 4 and div_b2 == 0 and ess_b2 == 6
+
+    # Explicit Branch-1-only witness (div >= 1, ess = 8 > D + 2 = 7) at D = 5, N = 8:
+    # q0 = x5, q1 = x5 + x1 + x3, z = q0*q1, H = (z + x0)(x1*x2 + x6)(x3*x4 + x7).
+    # Note: top_5(F0) = x0*x1*x2*x3*x4 != 0, yet ess_dim(H) = 8 > 7 and neither q0 nor q1 divides H;
+    # the sum q0 + q1 = x1 + x3 is the Branch-1 linear divisor!
+    gates_b1 = [
+        ((0, 1 << 5), (0, (1 << 5) | (1 << 1) | (1 << 3))),            # g0 = q0*q1 (wire 8)
+        ((0, 1 << 1), (0, 1 << 2)),                                     # g1 = x1*x2 (wire 9)
+        ((0, 1 << 3), (0, 1 << 4)),                                     # g2 = x3*x4 (wire 10)
+        ((0, (1 << 8) | (1 << 0)), (0, (1 << 9) | (1 << 6))),           # g3 = (g0+x0)(g1+x6) (wire 11)
+        ((0, 1 << 11), (0, (1 << 10) | (1 << 7))),                      # g4 = g3*(g2+x7) (wire 12)
+    ]
+    tt_b1 = eval_mc_circuit(8, gates_b1, (0, 1 << 12))
+    anf_b1 = mobius_anf(tt_b1, 8)
+    div_b1, ess_b1 = div_codim_and_ess_dim_from_anf(anf_b1, 8, 5)
+    assert anf_degree(anf_b1) == 5 and div_b1 >= 1 and ess_b1 == 8
+    # Verify q0*H and q1*H have degree 6 while (q0+q1)*H has degree <= 5!
+    tt_q0 = [((x >> 5) & 1) for x in range(256)]
+    tt_q1 = [(((x >> 5) ^ (x >> 1) ^ (x >> 3)) & 1) for x in range(256)]
+    tt_sum = [tt_q0[x] ^ tt_q1[x] for x in range(256)]
+    assert anf_degree(mobius_anf([tt_q0[x] & tt_b1[x] for x in range(256)], 8)) == 6
+    assert anf_degree(mobius_anf([tt_q1[x] & tt_b1[x] for x in range(256)], 8)) == 6
+    assert anf_degree(mobius_anf([tt_sum[x] & tt_b1[x] for x in range(256)], 8)) <= 5
+
     print(
         f"[PASS] Flagship 4: Verified s=1 dichotomy on {checked} degree-D D-AND circuits (D=3,4, N=D+3; "
-        f"Branch1={branch1_cnt}, Branch2={branch2_cnt}, Branch2-only witness div={div_b2} ess={ess_b2}, violations=0)."
+        f"Branch1={branch1_cnt}, Branch2={branch2_cnt}, Branch2-only div={div_b2} ess={ess_b2}, "
+        f"Branch1-only D=5 N=8 div={div_b1} ess={ess_b1}, violations=0)."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 4b. Verify Flagship 5: Direct Multi-Output Prefix Extraction (MC <= D + m - 1)
+# ---------------------------------------------------------------------------
+def gf2_left_kernel_nonzero(rows: Sequence[int], ncols: int) -> int:
+    """
+    Given m rows (each a bitmask of width ncols, with ncols < m), return a nonzero
+    m-bit mask c such that XOR_{j : c_j=1} rows[j] == 0.
+    """
+    m = len(rows)
+    assert ncols < m
+    # Maintain echelon basis storing (reduced_row, combo_mask)
+    basis: List[Tuple[int, int]] = []
+    for j, r in enumerate(rows):
+        x = r
+        comb = 1 << j
+        for b_row, b_comb in basis:
+            if (x ^ b_row) < x:
+                x ^= b_row
+                comb ^= b_comb
+        if x == 0:
+            assert comb != 0
+            return comb
+        basis.append((x, comb))
+        basis.sort(key=lambda pair: pair[0], reverse=True)
+    raise AssertionError("Guaranteed nonzero left kernel failed")
+
+
+def verify_flagship5() -> None:
+    rng = random.Random(43005)
+    total = 0
+    exact_deg_d = 0
+    for d, m, n in ((3, 2, 6), (3, 3, 6), (4, 2, 7)):
+        rem = m - 1
+        g = d + rem
+        found = 0
+        trials = 0
+        while found < 15 and trials < 4000:
+            trials += 1
+            # General (D + m - 1)-AND circuit (first D gates unrestricted; tail gates can also feed from earlier wires)
+            gates = []
+            for idx in range(g):
+                w = n + idx
+                gates.append(((rng.randrange(2), rng.randrange(1, 1 << w)),
+                              (rng.randrange(2), rng.randrange(1, 1 << w))))
+            out_affs = []
+            tail_rows = []
+            for _j in range(m):
+                cO = rng.randrange(2)
+                mO = rng.randrange(1, 1 << (n + g))
+                out_affs.append((cO, mO))
+                tail_rows.append(mO >> (n + d))
+            # Require at least one output to genuinely depend on a tail gate >= D
+            if not any(tail_rows):
+                continue
+            tts = [eval_mc_circuit(n, gates, aff) for aff in out_affs]
+            if any(anf_degree(mobius_anf(tt, n)) > d for tt in tts):
+                continue
+            found += 1
+            # Extract nonzero left-kernel vector c cancelling all tail gates >= d
+            c_mask = gf2_left_kernel_nonzero(tail_rows, rem)
+            comb_c = 0
+            comb_m = 0
+            for j in range(m):
+                if c_mask & (1 << j):
+                    comb_c ^= out_affs[j][0]
+                    comb_m ^= out_affs[j][1]
+            assert (comb_m >> (n + d)) == 0, "Tail gates failed to cancel!"
+            prefix_tt = eval_mc_circuit(n, gates[:d], (comb_c, comb_m))
+            expected_tt = [0] * (1 << n)
+            for j in range(m):
+                if c_mask & (1 << j):
+                    for x in range(1 << n):
+                        expected_tt[x] ^= tts[j][x]
+            assert prefix_tt == expected_tt, "Prefix-extracted D-AND circuit mismatch!"
+            anf_p = mobius_anf(prefix_tt, n)
+            deg_p = anf_degree(anf_p)
+            assert deg_p <= d
+            if deg_p == d:
+                exact_deg_d += 1
+            div_p, ess_p = div_codim_and_ess_dim_from_anf(anf_p, n, d)
+            assert div_p >= 1 or ess_p <= d + 2, f"Flagship 5 extracted circuit violated dichotomy: div={div_p}, ess={ess_p}"
+            total += 1
+        assert found == 15, f"Expected 15 valid (D+m-1)-AND circuits at D={d}, m={m}, N={n}, got {found}"
+    assert exact_deg_d >= 10, f"Expected >= 10 exact-degree-D prefix extractions, got {exact_deg_d}"
+    print(
+        f"[PASS] Flagship 5: Verified direct prefix extraction & s=1 dichotomy on {total} "
+        f"(D+m-1)-AND multi-output circuits ({exact_deg_d} with exact extracted degree D)."
     )
 
 
@@ -552,6 +888,7 @@ def main() -> int:
     verify_flagship2()
     verify_flagship3()
     verify_flagship4()
+    verify_flagship5()
     verify_flagship6_and_7()
     verify_flagship8()
     verify_rim_walls_and_negative_controls()
