@@ -18,6 +18,9 @@ theorem track62_master_capstone :
     (type_of% @f2xF2_homSlp_l1Brooks_lb) ∧
     (type_of% @f2xF2_caterpillar_m1_lb) ∧
     (type_of% @f2xF2_caterpillar_homSlp_lb) ∧
+    (type_of% @track56_proofDag_to_track59_of_ne_one) ∧
+    (type_of% @f2xF2_track56_proofDag_l1Brooks_lb_2n_sub_3) ∧
+    (type_of% @f2xF2_track56_caterpillar_m1_lb) ∧
     (type_of% @totalVariation_piecewiseConst_rank_ceiling) ∧
     (type_of% @sanovHom_injective) ∧
     (type_of% @sanovHom_entry_bound) ∧
@@ -38,6 +41,9 @@ theorem track62_master_capstone :
     (type_of% @gold_apply) ∧
     (type_of% @gold_radical) ∧
     (type_of% @gf2n_gold_symplectic_rank_eq_pred) ∧
+    (type_of% @track38CircuitToLayer_eval) ∧
+    (type_of% @goldBool_symplecticMatrix_eq) ∧
+    (type_of% @goldBool_f2Degree_le_two) ∧
     (type_of% @gold_half_rank) ∧
     (type_of% @gf2n_inversion_sign) ∧
     (type_of% @gf2n_powerPerm_sign_jacobi) ∧
@@ -75,6 +81,9 @@ theorem track62_master_capstone :
    @f2xF2_homSlp_l1Brooks_lb,
    @f2xF2_caterpillar_m1_lb,
    @f2xF2_caterpillar_homSlp_lb,
+   @track56_proofDag_to_track59_of_ne_one,
+   @f2xF2_track56_proofDag_l1Brooks_lb_2n_sub_3,
+   @f2xF2_track56_caterpillar_m1_lb,
    @totalVariation_piecewiseConst_rank_ceiling,
    @sanovHom_injective,
    @sanovHom_entry_bound,
@@ -95,6 +104,9 @@ theorem track62_master_capstone :
    @gold_apply,
    @gold_radical,
    @gf2n_gold_symplectic_rank_eq_pred,
+   @track38CircuitToLayer_eval,
+   @goldBool_symplecticMatrix_eq,
+   @goldBool_f2Degree_le_two,
    @gold_half_rank,
    @gf2n_inversion_sign,
    @gf2n_powerPerm_sign_jacobi,

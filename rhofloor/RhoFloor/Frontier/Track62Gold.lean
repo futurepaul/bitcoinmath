@@ -2,8 +2,10 @@ module
 
 public import RhoFloor.Frontier.Track62Moore
 public import RhoFloor.Frontier.Track51.AllSExterior
+public import RhoFloor.BeyondDegreeMCFloor.Symplectic
 
-/-! The Gold polar form and the affine restriction argument for Track 38 circuits. -/
+/-! The Gold polar form and direct instantiation of `BeyondDegreeMCFloor.mc_ge_half_symplectic_rank`
+for Track 38 circuits. -/
 @[expose] public section
 noncomputable section
 namespace RhoFloor.Track62
@@ -132,102 +134,184 @@ theorem gf2n_gold_symplectic_rank_eq_pred (hc : Fintype.card K = 2^N)
   rw [finrank_pi, Fintype.card_fin, hk] at h
   exact show finrank 𝔽 (LinearMap.range M) = N - 1 by omega
 
-section Restrict
+section BeyondDegreeBridge
+omit [Fintype K] [Field K] [Algebra 𝔽 K]
+
+private theorem layer_boolToZ2 (x : Bool) : FullBasisGateElimFloor.boolToZ2 x = boolToZ2 x := by
+  cases x <;> rfl
+
+/-- Translate a Track 38 `MCAffine` form to a `LayerSliceMCFloor.MCAffine` form. -/
+def track38AffineToLayer {k : ℕ} (a : Frontier.Track38.MCAffine k) :
+    LayerSliceMCFloor.MCAffine k :=
+  ⟨a.const, a.mask⟩
+
+private theorem track38AffineToLayer_eval {k : ℕ} (a : Frontier.Track38.MCAffine k)
+    (v : Fin k → Bool) :
+    (track38AffineToLayer a).eval v = a.eval v := by
+  apply boolToZ2_injective
+  rw [← layer_boolToZ2, LayerSliceMCFloor.MCAffine.boolToZ2_eval, mcAffine_eval_z2]
+  simp only [LayerSliceMCFloor.MCAffine.evalZ2, track38AffineToLayer, layer_boolToZ2]
+
+/-- Translate a Track 38 `MCProgram` to a `LayerSliceMCFloor.MCProgram` preserving gate count. -/
+def track38ProgToLayer {n : ℕ} : {k : ℕ} →
+    Frontier.Track38.MCProgram n k → LayerSliceMCFloor.MCProgram n k
+  | 0, .nil => .empty
+  | _ + 1, .snoc prev gate =>
+      .gate (track38ProgToLayer prev)
+        ⟨track38AffineToLayer gate.left, track38AffineToLayer gate.right⟩
+
+private theorem track38ProgToLayer_evalWires {n : ℕ} : {k : ℕ} →
+    (P : Frontier.Track38.MCProgram n k) → (x : Fin n → Bool) →
+    (track38ProgToLayer P).allWires x = P.evalWires x
+  | 0, .nil, _ => rfl
+  | _ + 1, .snoc prev gate, x => by
+      simp only [track38ProgToLayer, LayerSliceMCFloor.MCProgram.allWires,
+        Frontier.Track38.MCProgram.evalWires, track38ProgToLayer_evalWires prev x,
+        track38AffineToLayer_eval]
+
+/-- Evaluation- and size-preserving translation from Track 38's `MCCircuit` to
+`LayerSliceMCFloor.MCCircuit`. -/
+def track38CircuitToLayer {n m : ℕ} (C : Frontier.Track38.MCCircuit n m) :
+    LayerSliceMCFloor.MCCircuit n m :=
+  ⟨C.mcSize, track38ProgToLayer C.prog, fun j => track38AffineToLayer (C.outputs j)⟩
+
+theorem track38CircuitToLayer_eval {n m : ℕ} (C : Frontier.Track38.MCCircuit n m)
+    (x : Fin n → Bool) :
+    (track38CircuitToLayer C).eval x = C.eval x := by
+  funext j
+  simp only [track38CircuitToLayer, LayerSliceMCFloor.MCCircuit.eval,
+    Frontier.Track38.MCCircuit.eval, track38ProgToLayer_evalWires, track38AffineToLayer_eval]
+
+end BeyondDegreeBridge
+
+/-- Boolean encoding of the Gold cubic trace form `x ↦ Tr(α · x³)` in basis `b`. -/
+def goldBool (b : Basis (Fin N) 𝔽 K) (α : K) (x : Fin N → Bool) : Bool :=
+  z2ToBool (Algebra.trace 𝔽 K (α * decode b x ^ 3))
+
+section GoldDegree
 omit [Fintype K]
-private def affineOn (W : Subspace 𝔽 K) (f : K → Bool) :=
-  ∃ (c : 𝔽) (l : Dual 𝔽 K), ∀ x ∈ W, boolToZ2 (f x) = c + l x
 
-private theorem affine_eval {s : ℕ} {W : Subspace 𝔽 K} {w : K → Fin s → Bool}
-    (hw : ∀ i, affineOn W (fun x => w x i)) (a : MCAffine s) :
-    affineOn W (fun x => a.eval (w x)) := by
-  unfold affineOn at hw
-  choose c l h using hw
-  refine ⟨boolToZ2 a.const + ∑ i, boolToZ2 (a.mask i) * c i,
-    ∑ i, boolToZ2 (a.mask i) • l i, fun x hx => ?_⟩
-  simp only [mcAffine_eval_z2, h _ x hx, LinearMap.sum_apply, LinearMap.smul_apply,
-    smul_eq_mul, mul_add, sum_add_distrib, add_assoc]
+private theorem decode_z2VecToBool (b : Basis (Fin N) 𝔽 K) (u : Fin N → 𝔽) :
+    decode b (FullBasisGateElimFloor.z2VecToBool u) = b.equivFun.symm u := by
+  unfold decode
+  congr 1
+  funext i
+  exact boolToZ2_z2ToBool (u i)
 
-private def encode (b : Basis (Fin N) 𝔽 K) (x : K) : Fin N → Bool :=
-  fun i => z2ToBool (b.repr x i)
+private theorem trace_cube_diff (α x y : K) :
+    Algebra.trace 𝔽 K (α * x ^ 3) + Algebra.trace 𝔽 K (α * (x + y) ^ 3) =
+      Algebra.trace 𝔽 K (α * y ^ 3) + gold α x y := by
+  let : CharP K 2 := charP_of_injective_algebraMap (algebraMap 𝔽 K).injective 2
+  rw [gold_apply, ← map_add, ← map_add, pow_succ (x + y) 2, add_pow_char]
+  congr 1
+  calc α * x ^ 3 + α * ((x ^ 2 + y ^ 2) * (x + y))
+      = (α * x ^ 3 + α * x ^ 3) + (α * y ^ 3 + α * (x * y ^ 2 + x ^ 2 * y)) := by ring
+    _ = _ := by rw [CharTwo.add_self_eq_zero, zero_add]
 
-variable [FiniteDimensional 𝔽 K] in
-private theorem restrict_program (b : Basis (Fin N) 𝔽 K) {k : ℕ} (P : MCProgram N k) :
-    ∃ W : Subspace 𝔽 K, N ≤ finrank 𝔽 W + k ∧
-      ∀ i, affineOn W (fun x => P.evalWires (encode b x) i) := by
-  induction P with
-  | nil =>
-    refine ⟨⊤, by simp [finrank_eq_card_basis b], fun i => ⟨0,b.coord i, fun x _ => ?_⟩⟩
-    simp [encode, MCProgram.evalWires, Basis.coord_apply]
-  | @snoc k P gate ih =>
-    obtain ⟨W,hd,hw⟩ := ih
-    obtain ⟨a,f,hf⟩ := affine_eval hw gate.left
-    obtain ⟨c,g,hg⟩ := affine_eval hw gate.right
-    refine ⟨W ⊓ LinearMap.ker f,?_,fun i => ?_⟩
-    · have hr := f.finrank_range_add_finrank_ker
-      have h1 : finrank 𝔽 (LinearMap.range f) ≤ 1 := by
-        simpa using (LinearMap.range f).finrank_le
-      have h2 := Submodule.finrank_sup_add_finrank_inf_eq W (LinearMap.ker f)
-      have h3 := (W ⊔ LinearMap.ker f : Subspace 𝔽 K).finrank_le
-      omega
-    · refine Fin.lastCases ?_ ?_ i
-      · refine ⟨a*c,a • g,fun x hx => ?_⟩
-        simp only [MCProgram.evalWires, Fin.snoc_last, boolToZ2_and, hf x hx.1, hg x hx.1,
-          LinearMap.mem_ker.mp hx.2, add_zero, LinearMap.smul_apply, smul_eq_mul, mul_add]
-      · intro j
-        obtain ⟨u,l,hl⟩ := hw j
-        exact ⟨u,l,fun x hx => by simpa only [MCProgram.evalWires, Fin.snoc_castSucc] using hl x hx.1⟩
-end Restrict
+private theorem goldBool_bilinearDeriv (b : Basis (Fin N) 𝔽 K) (α : K) (u v : Fin N → 𝔽) :
+    BeyondDegreeMCFloor.bilinearDeriv (goldBool b α) u v =
+      gold α (b.equivFun.symm u) (b.equivFun.symm v) := by
+  unfold BeyondDegreeMCFloor.bilinearDeriv goldBool
+  simp only [layer_boolToZ2, boolToZ2_z2ToBool, decode_z2VecToBool, map_add, map_zero,
+    zero_pow (by decide : 3 ≠ 0), mul_zero, add_zero]
+  rw [add_comm _ (Algebra.trace 𝔽 K (α * b.equivFun.symm u ^ 3)), trace_cube_diff,
+    add_right_comm, z2_add_self, zero_add]
 
-/-- The affine restriction proof of the half-rank bound in the Track 38
-model. The range on the restriction lies in its dual annihilator. -/
+/-- Exact correspondence between `BeyondDegreeMCFloor.symplecticMatrix` on `goldBool` and
+`goldMatrix`. -/
+theorem goldBool_symplecticMatrix_eq (b : Basis (Fin N) 𝔽 K) (α : K) :
+    BeyondDegreeMCFloor.symplecticMatrix (goldBool b α) = goldMatrix b α := by
+  ext i j
+  rw [BeyondDegreeMCFloor.symplecticMatrix, Matrix.of_apply, goldBool_bilinearDeriv,
+    goldMatrix, Matrix.of_apply]
+  have hb (k : Fin N) : b.equivFun.symm (Pi.single k 1) = b k := by
+    apply b.equivFun.injective
+    rw [LinearEquiv.apply_symm_apply]
+    ext r
+    simp [Pi.single_apply, eq_comm]
+  rw [hb i, hb j, gold_apply, gold_apply]
+  congr 2; ring
+
+private theorem decode_update_add (b : Basis (Fin N) 𝔽 K) (x : Fin N → Bool) (i : Fin N) :
+    decode b (Function.update x i true) = decode b (Function.update x i false) + b i := by
+  apply b.equivFun.injective
+  rw [map_add, decode, decode, LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply]
+  funext r
+  by_cases hr : r = i
+  · subst hr; simp [Basis.equivFun_apply]
+  · simp [Basis.equivFun_apply, hr]
+
+/-- The Gold cubic trace form `x ↦ Tr(α · x³)` has Boolean ANF degree at most 2 in characteristic 2. -/
+theorem goldBool_f2Degree_le_two (b : Basis (Fin N) 𝔽 K) (α : K) :
+    LayerSliceMCFloor.f2Degree (goldBool b α) ≤ 2 := by
+  rw [LayerSliceMCFloor.f2Degree_le_iff]
+  intro S hS
+  by_contra hgt
+  have hcard : 3 ≤ S.card := by omega
+  obtain ⟨i, hi⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
+  have hcard1 : 2 ≤ (S.erase i).card := by rw [Finset.card_erase_of_mem hi]; omega
+  obtain ⟨j, hj⟩ := Finset.card_pos.mp (by omega : 0 < (S.erase i).card)
+  have hcard2 : 1 ≤ ((S.erase i).erase j).card := by rw [Finset.card_erase_of_mem hj]; omega
+  obtain ⟨k, hk⟩ := Finset.card_pos.mp (by omega : 0 < ((S.erase i).erase j).card)
+  have hne_ji : j ≠ i := (Finset.mem_erase.mp hj).1
+  apply hS
+  have hdiff1 (x : Fin N → Bool) :
+      boolToZ2 (goldBool b α (Function.update x i false)) +
+        boolToZ2 (goldBool b α (Function.update x i true)) =
+      Algebra.trace 𝔽 K (α * (b i) ^ 3) +
+        gold α (decode b (Function.update x i false)) (b i) := by
+    simp only [goldBool, boolToZ2_z2ToBool, decode_update_add, trace_cube_diff]
+  let g1 : (Fin N → Bool) → Bool := fun x =>
+    z2ToBool (Algebra.trace 𝔽 K (α * (b i) ^ 3) +
+      gold α (decode b (Function.update x i false)) (b i))
+  have hg1 : FullBasisGateElimFloor.f2MonomialCoeff (goldBool b α) S =
+      FullBasisGateElimFloor.f2MonomialCoeff g1 (S.erase i) := by
+    rw [FullBasisGateElimFloor.f2MonomialCoeff_split _ _ hi]
+    unfold FullBasisGateElimFloor.f2MonomialCoeff
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => by
+      simp only [layer_boolToZ2, g1, boolToZ2_z2ToBool, hdiff1]
+  have hdiff2 (x : Fin N → Bool) :
+      boolToZ2 (g1 (Function.update x j false)) + boolToZ2 (g1 (Function.update x j true)) =
+      gold α (b j) (b i) := by
+    simp only [g1, boolToZ2_z2ToBool]
+    have hcomm (v : Bool) : Function.update (Function.update x j v) i false =
+        Function.update (Function.update x i false) j v :=
+      Function.update_comm hne_ji v false x
+    rw [hcomm false, hcomm true, decode_update_add, map_add, LinearMap.add_apply]
+    have h2 (z : 𝔽) : z + z = 0 := CharTwo.add_self_eq_zero z
+    set c := Algebra.trace 𝔽 K (α * (b i) ^ 3)
+    set t := gold α (decode b (Function.update (Function.update x i false) j false)) (b i)
+    calc (c + t) + (c + (t + gold α (b j) (b i)))
+        = (c + c) + (t + t) + gold α (b j) (b i) := by ring
+      _ = gold α (b j) (b i) := by rw [h2, h2, zero_add, zero_add]
+  let g2 : (Fin N → Bool) → Bool := fun _ => z2ToBool (gold α (b j) (b i))
+  have hg2 : FullBasisGateElimFloor.f2MonomialCoeff g1 (S.erase i) =
+      FullBasisGateElimFloor.f2MonomialCoeff g2 ((S.erase i).erase j) := by
+    rw [FullBasisGateElimFloor.f2MonomialCoeff_split _ _ hj]
+    unfold FullBasisGateElimFloor.f2MonomialCoeff
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => by
+      simp only [layer_boolToZ2, g2, boolToZ2_z2ToBool, hdiff2]
+  rw [hg1, hg2, FullBasisGateElimFloor.f2MonomialCoeff_split _ _ hk]
+  exact CharTwo.add_self_eq_zero _
+
+end GoldDegree
+
+/-- The half-rank lower bound in the Track 38 model, proved by translating directly into
+`LayerSliceMCFloor.MCCircuit` and instantiating `BeyondDegreeMCFloor.mc_ge_half_symplectic_rank`. -/
 theorem gold_half_rank (hc : Fintype.card K = 2^N) (ho : Odd N) (b : Basis (Fin N) 𝔽 K)
     {α : K} (ha : α ≠ 0) (R : MCCircuit N 1)
     (hR : ∀ x, boolToZ2 (R.eval x 0) = Algebra.trace 𝔽 K (α * decode b x ^ 3)) :
     N - 1 ≤ 2 * R.mcSize := by
-  obtain ⟨W, hd, hw⟩ := restrict_program b R.prog
-  obtain ⟨c,l,hl⟩ := affine_eval hw (R.outputs 0)
-  have he (x : K) (hx : x ∈ W) : Algebra.trace 𝔽 K (α * x^3) = c + l x := by
-    have h : decode b (encode b x) = x := by
-      apply b.equivFun.injective
-      rw [decode, LinearEquiv.apply_symm_apply]
-      funext i; exact boolToZ2_z2ToBool _
-    have e := hR (encode b x)
-    rw [h] at e
-    exact e.symm.trans (hl x hx)
-  have hc0 : c = 0 := by simpa using (he 0 W.zero_mem).symm
-  let M := (gold α).domRestrict W
-  have hle : LinearMap.range M ≤ W.dualAnnihilator := by
-    rintro _ ⟨x,rfl⟩
-    rw [Submodule.mem_dualAnnihilator]
-    intro y hy
-    change gold α x.val y = 0
-    rw [gold_apply, show α * (x.val * y^2 + x.val^2*y) =
-        α * (x.val+y)^3 - α * x.val^3 - α * y^3 by
-      let : CharP K 2 := charP_of_injective_algebraMap (algebraMap 𝔽 K).injective 2
-      have h : (x.val+y)^2 = x.val^2 + y^2 := add_pow_char _ _ 2
-      rw [pow_succ (x.val+y) 2,h]; ring,
-      map_sub, map_sub, he _ (W.add_mem x.property hy), he _ x.property, he _ hy, map_add, hc0]
-    abel
-  have hker : finrank 𝔽 (LinearMap.ker M) ≤ 1 := by
-    obtain ⟨z,_,hz⟩ := gold_radical hc ho ha
-    by_cases h : LinearMap.ker M = ⊥
-    · rw [h, finrank_bot]; omega
-    obtain ⟨v,hv,hn⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-    have hvz := ((hz v).mp (LinearMap.mem_ker.mp hv)).resolve_left
-      (fun e => hn (Subtype.ext e))
-    have hs : M.ker ≤ Submodule.span 𝔽 {v} := by
-      intro w hw
-      rcases (hz w).mp (LinearMap.mem_ker.mp hw) with he|he
-      · rw [show w = 0 from Subtype.ext he]; exact Submodule.zero_mem _
-      · rw [show w = v from Subtype.ext (he.trans hvz.symm)]
-        exact Submodule.subset_span (Set.mem_singleton _)
-    exact (Submodule.finrank_mono hs).trans (by rw [finrank_span_singleton hn])
-  have h1 := Submodule.finrank_mono hle
-  have h2 := Subspace.finrank_add_finrank_dualAnnihilator_eq W
-  rw [finrank_eq_card_basis b, Fintype.card_fin] at h2
-  have h3 := M.finrank_range_add_finrank_ker
-  have h4 : finrank 𝔽 (LinearMap.range M) + finrank 𝔽 W ≤ N := by rw [← h2, add_comm]; exact Nat.add_le_add_left h1 _
-  omega
+  have hcomp : ∀ x, (track38CircuitToLayer R).eval x 0 = goldBool b α x := fun x => by
+    rw [track38CircuitToLayer_eval]
+    apply boolToZ2_injective
+    rw [hR x, goldBool, boolToZ2_z2ToBool]
+  have hlb := BeyondDegreeMCFloor.mc_ge_half_symplectic_rank
+    (goldBool_f2Degree_le_two b α) (track38CircuitToLayer R) hcomp
+  rw [goldBool_symplecticMatrix_eq, gf2n_gold_symplectic_rank_eq_pred hc ho b ha] at hlb
+  exact hlb
 
 end
 end RhoFloor.Track62

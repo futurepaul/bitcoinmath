@@ -32,24 +32,26 @@ SOURCE = {
     "WISH_PROOFS.md": "8304a696be29c2d0015aee6e52dc4654bd9b05db20fb45290507f6d28963a23e",
     "probe_track62.py": "04a6ae4a57a6acefa18dd20e76bbfc2089abf7d1357deddd5eaa1e485e1a0f8e",
 }
+SHARED = {"RhoFloor/BeyondDegreeMCFloor/Symplectic.lean":
+          "85ae7ee9a7654849012f2e937d9511939dc7eebad4e46c5705dc63de555422ab"}
 LEAN = {
-    "Track62L1VectorBrooksAndSanov.lean": "107b3c58ea808bc9b708d763105ae0b431a2e0dc8e75776f42a6715040f4898a",
+    "Track62L1VectorBrooksAndSanov.lean": "4b3fecbef3eddc80260e83dcc557494a355da0a4c41d41257a355444b616fca1",
     "Track62WordDag.lean": "c93a463a8f3e81cda26c0ae9e4e382a44365be62c8690472d98ae99a4f6ceb0e",
     "Track62Moore.lean": "ec36be7e1a5d480d5fea41777762930325737ed32b2f4f599a5d1091db383bb4",
-    "Track62Gold.lean": "e21286b319fd7eed78726ddabdfedb0300dffe325f1b39eae06073722396ed3c",
+    "Track62Gold.lean": "8fa93ce4fff41fc0e4df6474f915d95c4a3f01f32349773a04e59fdd568820d4",
     "Track62Parity.lean": "5f6e71698b543802c2073640fe545971368eaeeaa67179fcaf50386cd5f25ee6",
     "Track62ToffoliMooreJacobiAndParity.lean": "e6f8389a5b48d69d690c4a9aff4cf2dfb243e956e8cee4f072f9746be2c2269b",
     "Track62AncillaFree.lean": "1816b3c9d07704296a89a4f84c302902e13931c2aa1b820eda4b675a37e55262",
     "Track62TwoSweepCnotAndDepth3Wall.lean": "9dc1f4e0a1fe5cfcce33208ecc1329267bd25c0303f31ce4b4414f6f3d65c161",
-    "Track62.lean": "ee4b0e1a5ef63b5ac3062e55614f15fe123bee6f7cd012d54c35914763b0f897",
+    "Track62.lean": "615846a772b7cecc79df746262daf3e47e73d5942cbfa1a93f0e1c72582d14aa",
 }
 RECORDS = {
-    "Build": "90585d18f3c78ab024397c9c489e19af895428eb0a0b9648912f3472c1f4523b",
-    "Audit": "e2a5f0f8fc752ec96c5f91a53b79ea0614879756018ccae04c739580815e9b87",
-    "Alignment": "e047599840f80549a598abe2a26ed2493d9ffc89c8d926cee7b4e57454bd1437",
-    "Verifier": "615ab5dc9c4d0004a62bce6f9d83397b95572c442c407d38a5186832afec15d7",
+    "Build": "b942984c508462ead83af602b5c51502790820de18d23ff1a84d94946c4d9cf5",
+    "Audit": "804e372b346ce61ca41db947e9e9d3884005a6a8934949c59b71b2c1717361f9",
+    "Alignment": "9e9d610bfb81645354abfef306df741aca1a063e63c979b8d07a0a29dd5553a1",
+    "Verifier": "db38e5be09a0747140f5e4701ee37fbe3444db330998a33d73d6200c941f0a7b",
 }
-BAN = re.compile(r"sorry|admit|axiom |native_decide|unsafe|implemented_by|extern |maxHeartbeats|maxRecDepth|linter\.", re.I)
+BAN = re.compile(r"sorry|admit|axiom|native_decide|unsafe|implemented_by|extern|maxHeartbeats|maxRecDepth|linter\.", re.I)
 DECL = re.compile(r"^(?:@\[[^]]+\] )?(private )?(theorem|lemma|def|abbrev|structure|inductive|instance) ([\w.]+)")
 NS = "RhoFloor.Track62."
 
@@ -84,11 +86,19 @@ def drivers(rows):
 run_cmd do
   let names : Array Name := #[""" + ",\n    ".join("\x60"+NS+n for n in names) + """]
   let env ← getEnv
+  let retract := \x60RhoFloor.Track56.slpDehn_ext_retraction_invariance
+  let halfRank := \x60RhoFloor.BeyondDegreeMCFloor.mc_ge_half_symplectic_rank
+  for (n, target) in [(\x60RhoFloor.Track62.gold_half_rank, halfRank),
+                      (\x60RhoFloor.Track62.f2xF2_track56_proofDag_l1Brooks_lb_2n_sub_3, retract),
+                      (\x60RhoFloor.Track62.f2xF2_track56_caterpillar_m1_lb, retract)] do
+    let info ← getConstInfo n
+    unless info.getUsedConstantsAsSet.contains target do
+      throwError "{n} does not directly use {target}"
   let modules := env.header.moduleNames.map fun n =>
     n.toString.startsWith "RhoFloor.Frontier.Track62"
   let owned := (env.constants.toList.map Prod.fst).filter fun n =>
     match env.getModuleIdxFor? n with
-    | some i => modules[i.toNat]! && !isPrivateName n
+    | some i => modules[i.toNat]!
     | none => false
   unless names.all owned.contains do throwError "missing public declaration"
   let rest := owned.filter fun n => !names.contains n
@@ -96,7 +106,13 @@ run_cmd do
     let deps := (← Lean.collectAxioms n).toList.mergeSort Name.quickLt
     unless deps.all (fun a => [\x60propext, \x60Classical.choice, \x60Quot.sound].contains a) do
       throwError "unexpected dependency for {n}"
-    IO.println s!"{n} | {String.intercalate ", " (deps.map toString)}."
+    unless isPrivateName n do
+      IO.println s!"{n} | {String.intercalate ", " (deps.map toString)}."
+  let files : Array Name := #[""" + ",\n    ".join("\x60RhoFloor.Frontier."+f for f in FILES) + """]
+  for file in files do
+    let group := owned.filter fun n => env.header.moduleNames[(env.getModuleIdxFor? n).get!.toNat]! == file
+    let priv := group.countP isPrivateName
+    IO.println s!"{file} checked {group.length - priv} public and {priv} private."
 """
     types = header + """
 run_cmd do
@@ -182,6 +198,16 @@ def check_words():
         assert not any(x[-i:] == y[:i] for x in zs for y in zs for i in range(1, min(len(x), len(y))))
         x = zs[0]
         y = word(inverse(x), zs[1])
+        for z in zs:
+            assert counts(zs, inverse(z)) == tuple(-c for c in counts(zs, z))
+        # Unsigned counts would give a defect of four on this cancelling pair.
+        xx = word(x, x)
+        forward, backward = counts(zs, xx), counts(zs, inverse(xx))
+        assert forward == (2,)+(0,)*(n-1) and backward == tuple(-c for c in forward)
+        cancelled = counts(zs, word(xx, inverse(xx)))
+        assert cancelled == (0,)*n
+        assert distance(cancelled, [u+v for u, v in zip(forward, backward, strict=True)]) == 0
+        assert distance(cancelled, [abs(u)+abs(v) for u, v in zip(forward, backward, strict=True)]) == 4
         assert counts(zs, y) == (0,)*n and word(x, y) == zs[1]
         assert distance(counts(zs, x), counts(zs, word(x, y))) == 2
         target, size = (), 1
@@ -237,7 +263,29 @@ def check_words():
                 previous = sums
         assert loops == word(front, inverse(path))
         assert len(loops) <= n*(2*(3*(n-1).bit_length()+5)+4)
-    return f"Brooks    15 sharp witnesses, {len(parts)**2} joins, 15 compressed targets, 3 telescoping walks"
+    return ("Brooks    15 sharp witnesses, 135 inverses, 15 doubled cancellations, "
+            f"{len(parts)**2} joins, 15 targets, 3 walks")
+
+
+def check_gershgorin():
+    # Enumerate possible shift counts, including the empty product.
+    for n in range(2, 201):
+        error = max(2*max(t-1, 0) for t in range(n))
+        scale = 2*n-3
+        assert error < scale and error == scale-1
+    for m in range(2, 51):
+        error = max(2*max(t-1, 0) for t in range(m))
+        # Differencing two sampled columns doubles the budget. The stated
+        # block size has five units of slack, so its predecessor still works.
+        assert 2*error < 4*m-3 and 2*error == 4*m-8
+    # At equality the columns coincide. One less unit of error restores full rank.
+    for scale in range(1, 201):
+        for off in (scale-1, scale):
+            a, b = (scale, off), (off, scale)
+            error = max(distance(a, (scale, 0)), distance(b, (0, scale)))
+            det = a[0]*b[1]-a[1]*b[0]
+            assert error == off and (det != 0) == (error < scale)
+    return "Gershgorin 199 spike thresholds, 49 block bounds, 200 strict/equality pairs"
 
 
 def check_walks():
@@ -568,14 +616,14 @@ def section(status, key):
 
 def records(rows):
     assert set(LEAN) == {f+".lean" for f in FILES}
-    for folder, pins in ((HERE, SOURCE), (FRONT, LEAN)):
+    for folder, pins in ((HERE, SOURCE), (ROOT, SHARED), (FRONT, LEAN)):
         for name, sha in pins.items():
             content = (folder / name).read_bytes()
             assert digest(content) == sha, name
             assert b"file"+b"://" not in content
     names = [r[2] for r in rows if not r[4]]
     thms = [r[2] for r in rows if not r[4] and r[3] == "theorem"][:-1]
-    assert (len(rows), len(names), len(thms)) == (214, 90, 57)
+    assert (len(rows), len(names), len(thms)) == (232, 102, 63)
     cap = (FRONT / "Track62.lean").read_text()
     assert re.findall(r"type_of% @([\w.]+)", cap) == thms
     assert re.findall(r"@([\w.]+)", cap.split(" :=")[1]) == thms
@@ -592,7 +640,7 @@ def records(rows):
             status = md
             assert [r[0] for r in refs] == list(positions)
     assert record_table(rows) in status
-    assert all(sha in status for sha in SOURCE.values())
+    assert all(sha in status for sha in (*SOURCE.values(), *SHARED.values()))
     for f in DOCS[:2]+("verify_track62.py",):
         assert digest((HERE / f).read_bytes()) in status
     blocks = {key: section(status, key) for key in ("Build", "Audit", "Alignment", "Verifier")}
@@ -602,22 +650,31 @@ def records(rows):
     assert "Build completed successfully" in blocks["Build"]
     assert blocks["Alignment"] == f"isDefEq checked all {len(thms)} theorem types in order.\n"
     audit, deps = [], set()
-    for line in blocks["Audit"].splitlines():
+    audit_lines = blocks["Audit"].splitlines()
+    summaries = audit_lines[-len(FILES):]
+    for line in audit_lines[:-len(FILES)]:
         item, sep, uses = line.partition(" | ")
         assert sep and uses.endswith(".")
         audit.append(item)
         if uses != ".":
             deps.update(uses[:-1].split(", "))
     assert audit[:len(names)] == [NS+n for n in names]
-    assert len(set(audit)) == len(audit) == 217
+    assert len(set(audit)) == len(audit) == 239
+    public = private = 0
+    for file, line in zip(FILES, summaries, strict=True):
+        match = re.fullmatch(r"RhoFloor\.Frontier\.(\w+) checked (\d+) public and (\d+) private\.", line)
+        assert match and match[1] == file
+        public += int(match[2])
+        private += int(match[3])
+    assert (public, private) == (len(audit), 433)
     assert deps == {"propext", "Classical.choice", "Quot.sound"}
     return blocks
 
 
 def report():
-    return "\n".join((check_words(), check_walks(), check_fields(), check_circuits(), check_linear(),
-                      check_profile(),
-                      "Record    12 source hashes, 214 anchors, 90 public declarations, 217 dependency checks, 57 conjuncts",
+    return "\n".join((check_words(), check_gershgorin(), check_walks(), check_fields(), check_circuits(),
+                      check_linear(), check_profile(),
+                      "Record    13 source hashes, 232 anchors, 102 public declarations, 672 dependency checks, 63 conjuncts",
                       "Track 62 checks passed.")) + "\n"
 
 

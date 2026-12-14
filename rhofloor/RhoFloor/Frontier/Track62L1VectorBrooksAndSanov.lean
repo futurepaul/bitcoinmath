@@ -1,6 +1,7 @@
 module
 
 public import RhoFloor.Frontier.Track59SlpVsLogAreaF2xF2
+public import RhoFloor.Frontier.Track56SlpDehnRetraction
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
 
 /-! Boundary counts for the actual binary Track 59 code, rank and area certificates. -/
@@ -608,6 +609,105 @@ theorem f2xF2_caterpillar_homSlp_lb (hm : 2 ≤ m) (P : ChainSlp Base)
       rw [List.map_cons]
       refine ⟨Fin.cons (v 0) w,?_⟩
       cases e : v 0 <;> simp [orderedProd,e,hw]
+
+def f2xF2BaseRelators : Set F₄ := { r | ∃ i j : Bool, r = square i j }
+
+def f2xF2EmptyDefs : Definitions F2xF2Gen 0 := fun i => i.elim0
+
+private theorem simulate_track56_run {W : Set F₄} {q : ℕ} {B : Track56.Bank F2xF2Gen}
+    (p : Track56.Run (Track56.ProofOp f2xF2BaseRelators W) ∅ q B) :
+    ∃ u S, Steps (f2xF2ExtRelators (s := 0) f2xF2EmptyDefs) Inv.inv (· * ·) (fun g x => g * x * g⁻¹)
+      q u S ∧ ∀ a ∈ B, FreeGroup.map Sum.inl a.1 ∈ S := by
+  induction p with
+  | nil => exact ⟨[], ∅, .start, by simp⟩
+  | @snoc k T a _ h ih =>
+    obtain ⟨u, S, hS, hmem⟩ := ih
+    cases h with
+    | @rel r hr =>
+      obtain ⟨i, j, rfl⟩ := hr
+      refine ⟨u, insert (FreeGroup.map Sum.inl (square i j)) S,
+        hS.base (.inl ⟨i, j, rfl⟩), ?_⟩
+      rintro b (rfl | hb)
+      · exact Set.mem_insert _ _
+      · exact Set.mem_insert_of_mem _ (hmem b hb)
+    | @inv x d hx =>
+      refine ⟨u, insert (FreeGroup.map Sum.inl x)⁻¹ S, hS.flip (hmem _ hx), ?_⟩
+      rintro b (rfl | hb)
+      · rw [_root_.map_inv]; exact Set.mem_insert _ _
+      · exact Set.mem_insert_of_mem _ (hmem b hb)
+    | @shift g x d _ hx =>
+      refine ⟨FreeGroup.map Sum.inl g :: u,
+        insert (FreeGroup.map Sum.inl g * FreeGroup.map Sum.inl x *
+          (FreeGroup.map Sum.inl g)⁻¹) S,
+        hS.shift (FreeGroup.map Sum.inl g) (hmem _ hx), ?_⟩
+      rintro b (rfl | hb)
+      · simp only [Track56.conjW, _root_.map_mul, _root_.map_inv]; exact Set.mem_insert _ _
+      · exact Set.mem_insert_of_mem _ (hmem b hb)
+    | @mul x y d e hx hy =>
+      refine ⟨u, insert (FreeGroup.map Sum.inl x * FreeGroup.map Sum.inl y) S,
+        hS.plus (hmem _ hx) (hmem _ hy), ?_⟩
+      rintro b (rfl | hb)
+      · rw [_root_.map_mul]; exact Set.mem_insert _ _
+      · exact Set.mem_insert_of_mem _ (hmem b hb)
+
+/-- Size-preserving simulation from Track 56 base proofs (with non-identity output, ruling out
+the empty-output branch) into Track 59's proof-DAG model. -/
+theorem track56_proofDag_to_track59_of_ne_one
+    (Q : Track56.ProofDag F2xF2Gen f2xF2BaseRelators) (hne : Q.evalProof ≠ 1) :
+    ∃ P : ProofDag (F2xF2Gen ⊕ Fin 0) (f2xF2ExtRelators (s := 0) f2xF2EmptyDefs),
+      P.evalProof = FreeGroup.map Sum.inl Q.evalProof ∧ P.proofSize = Q.proofSize := by
+  obtain ⟨u, S, hS, hmem⟩ := simulate_track56_run Q.proofCode
+  have hout : (Q.evalProof, Q.mulDepth) ∈ Q.proofs :=
+    Q.output.resolve_right (fun h => hne h.1)
+  exact ⟨⟨Q.proofSize, u, S, FreeGroup.map Sum.inl Q.evalProof, hS, hmem _ hout⟩, rfl, rfl⟩
+
+private theorem targetWord_ne_one (hn : 2 ≤ n) (M : ℕ) : f2xF2TargetWord n M ≠ 1 := by
+  intro heq
+  have h := target_hit n M ⟨0, by omega⟩
+  rw [heq, _root_.map_one, Travel.fee_one] at h
+  exact h rfl
+
+private theorem caterpillar_ne_one (hm : 2 ≤ m) : caterpillar (m*(4*m-3)) ≠ 1 := by
+  intro heq
+  have hpos : 0 < m*(4*m-3) := Nat.mul_pos (by omega) (by omega)
+  let j0 : Fin (m*(4*m-3)) := ⟨0, hpos⟩
+  have hne : (path (gamma 1 1) (caterpillar (m*(4*m-3)))).fee
+      ((catPrefix (Nat.clog 2 (m*(4*m-3))) (j0.val + 1), 1)⁻¹ : Base) ≠ 0 := by
+    simp only [caterpillar, fill_fee, cell_fee, catCells, dest_inl, Prod.inv_mk, Prod.mk_mul_mk,
+      f2xF2_treeCutDeltaCochain, inv_one, one_mul, ↓reduceIte]
+    apply ne_of_lt
+    apply Finset.sum_neg' (fun i _ => by split <;> norm_num)
+    exact ⟨j0, mem_univ _, by simp⟩
+  rw [heq, _root_.map_one, Travel.fee_one] at hne
+  exact hne rfl
+
+/-- Direct Track 56 retraction-integrated sharp `M = 2n - 3` separation in `F_2 × F_2`. -/
+theorem f2xF2_track56_proofDag_l1Brooks_lb_2n_sub_3
+    (D : Track56.Definitions F2xF2Gen s) (hn : 2 ≤ n)
+    (P : Track56.ProofDag (F2xF2Gen ⊕ Fin s) (Track56.extRelators f2xF2BaseRelators D))
+    (hP : P.evalProof = FreeGroup.map Sum.inl (f2xF2TargetWord n (2*n-3))) :
+    n+1 ≤ P.proofSize := by
+  obtain ⟨Q, hQeval, hQsize, _⟩ := Track56.slpDehn_ext_retraction_invariance D P
+  rw [hP, Track56.retract_inl] at hQeval
+  have hne : Q.evalProof ≠ 1 := hQeval ▸ targetWord_ne_one hn (2*n-3)
+  obtain ⟨P', hP'eval, hP'size⟩ := track56_proofDag_to_track59_of_ne_one Q hne
+  rw [hQeval] at hP'eval
+  have hlb := f2xF2_proofDag_l1Brooks_lb_2n_sub_3 (s := 0) f2xF2EmptyDefs hn P' hP'eval
+  omega
+
+/-- Direct Track 56 retraction-integrated zero-repetition `M = 1` Caterpillar separation. -/
+theorem f2xF2_track56_caterpillar_m1_lb
+    (D : Track56.Definitions F2xF2Gen s) (hm : 2 ≤ m)
+    (P : Track56.ProofDag (F2xF2Gen ⊕ Fin s) (Track56.extRelators f2xF2BaseRelators D))
+    (hP : P.evalProof = FreeGroup.map Sum.inl (caterpillar (m*(4*m-3)))) :
+    m+1 ≤ P.proofSize := by
+  obtain ⟨Q, hQeval, hQsize, _⟩ := Track56.slpDehn_ext_retraction_invariance D P
+  rw [hP, Track56.retract_inl] at hQeval
+  have hne : Q.evalProof ≠ 1 := hQeval ▸ caterpillar_ne_one hm
+  obtain ⟨P', hP'eval, hP'size⟩ := track56_proofDag_to_track59_of_ne_one Q hne
+  rw [hQeval] at hP'eval
+  have hlb := f2xF2_caterpillar_m1_lb (s := 0) f2xF2EmptyDefs hm P' hP'eval
+  omega
 
 def variation (x : ℕ → Fin n → ℚ) (t : ℕ) : ℚ :=
   ∑ r ∈ Finset.range t, ∑ i, |x (r+1) i - x r i|
