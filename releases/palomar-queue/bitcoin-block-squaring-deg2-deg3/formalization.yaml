@@ -1,0 +1,750 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "bitcoin-block-squaring-deg2-deg3"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization exporting Track 34
+    (Blueprint A Tier A-III): (1) pure finite-sum zero-aliasing sub-prime discrete
+    trapezoidal reproducing kernel (exact L1 constant (2^s+1)/(2^s-1), equaling 3 at
+    s = 1 and 5/3 at s = 2 and strictly improving over classical 5/3 for s >= 3,
+    approaching a 40% reduction from below) and 1-term (lambda_1 = 53/40)
+    and 2-term Bernstein/Putinar-certified (lambda_2 = 1323/1000) rational Lyapunov
+    Walsh-Riesz L1 transfer bounds; (2) universal 2-shift non-squareness for all
+    primes p >= 5 and kernel-verified global shift-smoothness on NIST P-521
+    (shift-resultant nonvanishing via irreducibility of its two cubic factors
+    c^3 - 9c +- s_0 using 16 x 32 + 8 + 1 = 521 squarings; the sextic itself is
+    reducible) and Bitcoin secp256k1 (-1323 and -7 cubic non-residuosity), plus
+    arbitrary-cardinality AdjoinRoot non-squareness; (3) general constant-degree-d,
+    degree-2, and degree-3 iterated dyadic block-squaring Boolean polynomial
+    non-correlation; and (4) literal zero-hypothesis circuit floors on Bitcoin
+    secp256k1 (isValidSecpXStrict: THR_W/MAJ o Poly_2 >= 79, THR_W/MAJ o Poly_3 >= 5,
+    h >= 7 helper ANDs even with unlimited free terminal ANDs) and NIST P-521
+    (isValidP521XStrict: THR_W/MAJ o Poly_2 >= 19,929, THR_W/MAJ o Poly_3 >= 48,
+    h >= 15 helper ANDs).
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CC"
+    - "cs.CR"
+  msc2020:
+    - "11L07"
+    - "11T23"
+    - "68Q17"
+
+sources:
+  - title: "Sommes des chiffres et nombres presque premiers"
+    authors:
+      - "Étienne Fouvry"
+      - "Christian Mauduit"
+    id: "https://doi.org/10.1007/BF01444238"
+    type: "paper"
+    relationship: "adapts"
+    location: "Mathematische Annalen 305 (1996), 571-599"
+    note: "Dyadic Walsh-Riesz L1 transfer framework adapted into self-contained finite-sum 1-term (53/40) and 2-term (1323/1000) Bernstein/Putinar rational Lyapunov certificates in BlockSquaring/KernelAndLyapunov.lean."
+  - title: "Méthodes de crible et fonctions sommes des chiffres"
+    authors:
+      - "Étienne Fouvry"
+      - "Christian Mauduit"
+    id: "https://doi.org/10.4064/aa-77-4-339-351"
+    type: "paper"
+    relationship: "adapts"
+    location: "Acta Arithmetica 77 (1996), 339-351"
+    note: "Companion Walsh-Riesz digit-sum transfer inequalities informing the rational Lyapunov transfer certificates in BlockSquaring/KernelAndLyapunov.lean."
+  - title: "On exponential sums in finite fields"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://doi.org/10.2307/2373048"
+    type: "paper"
+    relationship: "background"
+    location: "American Journal of Mathematics 88(1) (1966), 71-105"
+    note: "Classical Weil-type character-sum bounds along curves over finite fields."
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (published 1974), pp. 234-241"
+    note: "Elementary polynomial-method character-sum engine embedded in BlockSquaring/WeilCharSumEngine.lean."
+  - title: "On the number of points of a hyperelliptic curve over a finite prime field"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://www.mathnet.ru/eng/im2197"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181; Math. USSR-Izv. 3(5) (1969), 1103-1114"
+    note: "Elementary polynomial method for curve character sums without étale cohomology."
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: "Exact parameters for Bitcoin secp256k1 and NIST P-521 (secp521r1) formalized in BlockSquaring/CurvePrimes.lean and BlockSquaring/Defs.lean."
+  - title: "Natural Proofs"
+    authors:
+      - "Alexander A. Razborov"
+      - "Steven Rudich"
+    id: "https://doi.org/10.1006/jcss.1997.1494"
+    type: "paper"
+    relationship: "background"
+    location: "Journal of Computer and System Sciences 55(1) (1997), 24-35"
+    note: "Contextualizes the complexity boundary: degree-<= d non-correlation is a large property whose exhaustive truth-table verification takes 2^(Theta(m^d)) time (exceeding poly(2^m) for d > 1); bounds apply strictly to low-degree threshold and bounded-helper-AND classes and do not threaten PRFs in TC^0 or P/poly."
+
+related_formalizations:
+  - id: "bitcoin-taproot-full-e1"
+    relationship: "adapts"
+    note: >-
+      Reuses ONLY the pure-Mathlib4 Stepanov-Weil character-sum engine
+      (BlockSquaring/WeilCharSumEngine.lean, 5,102 lines, maxRecDepth 65536) and
+      Pocklington secp256k1_p_prime / Mathlib Lucas-Lehmer p521_p_prime field-primality
+      certificates (BlockSquaring/CurvePrimes.lean, 284 lines, maxRecDepth 16384;
+      distinct from Ben Carman's subsequent ECPP and P-521 group-order primality
+      modules, which are not needed or included). All five new Track 34 modules
+      (Defs.lean 232 L, KernelAndLyapunov.lean 1,328 L, ShiftSmoothness.lean 920 L,
+      BlockSquaringEngine.lean 1,028 L, CircuitFloors.lean 1,654 L) plus Solution.lean
+      (478 L) and Audit.lean (255 L) compile with default maxRecDepth, default
+      maxHeartbeats, zero linter overrides, and zero forbidden tokens.
+
+status:
+  scope: >-
+    Proves unconditionally inside the Lean 4.36.0 kernel (pure finite-sum proof in
+    all new Track 34 modules with zero explicit MeasureTheory usage; embedded
+    WeilCharSumEngine.lean imports Mathlib complex-analysis modules that transitively
+    pull Mathlib.MeasureTheory.*): (1) zero-aliasing sub-prime discrete trapezoidal
+    reproducing kernel with exact L1 constant (2^s+1)/(2^s-1) for A = 2^(k+s-1) <= p
+    and 1-term (53/40) / 2-term Bernstein-Putinar (1323/1000) Walsh-Riesz L1 bounds;
+    (2) universal 2-shift non-squareness for all primes p >= 5, kernel-verified
+    NIST P-521 shift-resultant nonvanishing via irreducibility of its two cubic
+    factors c^3 - 9c +- s_0 (16 x 32 + 8 + 1 = 521 squarings; the sextic itself is
+    reducible) and zero 2-torsion, self-contained secp256k1 global shift-smoothness
+    and zero 2-torsion, and AdjoinRoot arbitrary-cardinality product non-squareness;
+    (3) universal deg <= 2, general constant-deg-d, and explicit deg <= 3 block-squaring
+    Boolean correlation bounds strictly against degree-<= d GF(2) polynomials
+    (HasBoolDegLe d; NO Gowers U^(d+1) or restricted-subgroup U^3 uniformity claim);
+    (4) THR_W/MAJ o Poly_d correlation-to-size (strictly positive signed margin, ties
+    excluded, constant degree-0 bias counted in weight sum W / fan-in s), MCCircuit
+    helper-AND structural collapse with unlimited free terminal AND gates, and literal
+    full-width zero-hypothesis floors on Bitcoin secp256k1 (isValidSecpXStrict:
+    THR_W/MAJ o Poly_2 >= 79, THR_W/MAJ o Poly_3 >= 5, h >= 7 helper ANDs) and
+    NIST P-521 (isValidP521XStrict: THR_W/MAJ o Poly_2 >= 19,929, THR_W/MAJ o Poly_3
+    >= 48, h >= 15 helper ANDs). Does not establish super-linear omega(m) total MC,
+    does not claim poly(2^m) Natural-Proofs constructivity for d > 1, and does not
+    threaten PRFs in TC^0 or P/poly. track34_master_capstone bundles both curves'
+    GloballyShiftSmooth and zero-2-torsion theorems with the strongest 2-term
+    THR_W o Poly_2, THR_W o Poly_3, and mcCircuitHelperCount floors (m = 255/256
+    strict and m = 520/521 strict), while the four concrete degree-2 MAJ wrappers,
+    the general degree-d majority theorem majOfPolyDeg_nat_ge (implying degree-3 MAJ
+    floors alongside the concrete degree-3 THR_W exports), raw correlation bounds,
+    and 1-term floors are exported as separate public theorems in Solution.lean.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BlockSquaring.trapKernel_reproduces_walshRieszSum"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.trapKernel_prime_L1_subprime_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.walshRiesz_dyadic_L1_le_1term"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.walshRiesz_dyadic_L1_le_2term"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.prime_walshRiesz_L1_subprime_1term"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.prime_walshRiesz_L1_subprime_2term"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.weierstrass_cubic_shift_not_isSquare"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_shift_resultant_no_roots"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_cubic_ne_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_2shift_globally_smooth"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_globallyShiftSmooth"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_shift_resultant_no_roots"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_cubic_ne_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_2shift_globally_smooth"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_globallyShiftSmooth"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.shifted_cubic_finset_prod_not_isSquare"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.deg2_block_squaring_corr_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.deg_d_block_squaring_corr_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.deg3_block_squaring_corr_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.intThreshold_polyDeg_nat_ge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.majOfPolyDeg_nat_ge"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.mcCircuit_helper_collapse_deg2"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.helperGateCount_nat_ge_of_deg2_corr"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.isValidSecpXMod_eq_true_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.isValidSecpXStrict_eq_true_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.isValidP521XMod_eq_true_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.isValidP521XStrict_eq_true_iff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_deg2_corr_1term_255"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_deg2_corr_2term_255"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_deg2_corr_2term_256_strict"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg2_corr_1term_520"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg2_corr_2term_520"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg2_corr_2term_521_strict"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_deg3_corr_2term_255"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_deg3_corr_2term_256_strict"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg3_corr_1term_520"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg3_corr_2term_520"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_deg3_corr_2term_521_strict"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_thr_poly2_ge_62"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_thr_poly2_ge_69"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_maj_poly2_ge_69"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_256_strict_thr_poly2_ge_79"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_256_strict_maj_poly2_ge_79"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_helper_ands_ge_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_helper_ands_ge_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_256_strict_helper_ands_ge_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_255_thr_poly3_ge_5"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.secp256k1_256_strict_thr_poly3_ge_5"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_thr_poly2_ge_13643"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_thr_poly2_ge_17330"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_maj_poly2_ge_17330"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_521_strict_thr_poly2_ge_19929"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_521_strict_maj_poly2_ge_19929"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_helper_ands_ge_14"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_helper_ands_ge_15"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_521_strict_helper_ands_ge_15"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_thr_poly3_ge_41"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_520_thr_poly3_ge_45"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.p521_521_strict_thr_poly3_ge_48"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BlockSquaring.track34_master_capstone"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, Comparator configuration, and verify_track34.py."
+      prompting_notes: >-
+        Zero-aliasing discrete trapezoidal reproducing kernel, 1- and 2-term
+        Bernstein/Putinar rational Lyapunov bounds, 521-squaring Frobenius cubic
+        irreducibility certificates for NIST P-521, iterated dyadic block-squaring
+        for constant degree d, MCCircuit helper-AND collapse, and concrete
+        secp256k1 / NIST P-521 lower bounds directed by Paul Miller with AI
+        assistance and mechanically verified in the Lean 4.36.0 kernel with zero
+        sorry outside Challenge.lean and zero native_decide.
+
+fidelity:
+  divergences: >-
+    Splits Track 34 cleanly into five pure-Mathlib4 modules under BlockSquaring/
+    (Defs.lean 232 L, KernelAndLyapunov.lean 1,328 L, ShiftSmoothness.lean 920 L,
+    BlockSquaringEngine.lean 1,028 L, CircuitFloors.lean 1,654 L) plus umbrella
+    BlockSquaring.lean (9 L), Solution.lean (478 L), and Audit.lean (255 L) — all
+    strictly under 1,700 lines with zero maxRecDepth, zero maxHeartbeats, zero
+    linter overrides, and zero forbidden tokens. Exact per-file set_option
+    disclosure across every .lean file in the package: BlockSquaring.lean sets no
+    set_option directives; Audit.lean sets only autoImplicit false and
+    relaxedAutoImplicit false; Solution.lean and the five new BlockSquaring/
+    modules (Defs, KernelAndLyapunov, ShiftSmoothness, BlockSquaringEngine,
+    CircuitFloors) set only autoImplicit false, relaxedAutoImplicit false, and
+    exponentiation.threshold 1024; embedded BlockSquaring/CurvePrimes.lean (284 L)
+    and standalone Challenge.lean (943 L) set autoImplicit false,
+    relaxedAutoImplicit false, maxRecDepth 16384, and exponentiation.threshold 2048
+    for kernel Pocklington secp256k1_p_prime and Mathlib Lucas-Lehmer p521_p_prime
+    field-primality checks; embedded BlockSquaring/WeilCharSumEngine.lean (5,102 L)
+    sets autoImplicit false, relaxedAutoImplicit false, and maxRecDepth 65536.
+    Zero maxHeartbeats overrides exist anywhere in the package. Challenge.lean
+    excludes all internal proof witnesses (lyapunovW1, lyapunovW2, p521_s0,
+    Frobenius checkpoints, secp256k1 exponentiation checkpoints) while matching
+    Solution.lean identically on all 45 definition_names, 10 field-primality setup
+    certificates, and 60 headline theorem_names.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean compares Challenge and Solution
+    kernel environments (exact levelParams, type, kernel value, inductive metadata,
+    and constructor equality for all 45 definition_names matching comparator.json
+    1-to-1; exact levelParams and type equality for all 10 sorry-free model
+    theorems/instances with zero sorryAx in Challenge definitions; and exact
+    levelParams and statement-type equality for all 60 headline theorem_names
+    matching comparator.json 1-to-1) and confirms every audited Solution foundation
+    lies strictly in {propext, Classical.choice, Quot.sound}. Independent verifier
+    verify_track34.py passes with python3 -W error -B (exit 0, zero warnings).
+
+alignment:
+  namespace: "BlockSquaring"
+  statements:
+    - source: "PROOF.md 60-theorem concordance (trapKernel_reproduces_walshRieszSum)"
+      lean: "BlockSquaring.trapKernel_reproduces_walshRieszSum"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (trapKernel_prime_L1_subprime_le)"
+      lean: "BlockSquaring.trapKernel_prime_L1_subprime_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (walshRiesz_dyadic_L1_le_1term)"
+      lean: "BlockSquaring.walshRiesz_dyadic_L1_le_1term"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (walshRiesz_dyadic_L1_le_2term)"
+      lean: "BlockSquaring.walshRiesz_dyadic_L1_le_2term"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (prime_walshRiesz_L1_subprime_1term)"
+      lean: "BlockSquaring.prime_walshRiesz_L1_subprime_1term"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (prime_walshRiesz_L1_subprime_2term)"
+      lean: "BlockSquaring.prime_walshRiesz_L1_subprime_2term"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (weierstrass_cubic_shift_not_isSquare)"
+      lean: "BlockSquaring.weierstrass_cubic_shift_not_isSquare"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_shift_resultant_no_roots)"
+      lean: "BlockSquaring.p521_shift_resultant_no_roots"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_cubic_ne_zero)"
+      lean: "BlockSquaring.p521_cubic_ne_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_2shift_globally_smooth)"
+      lean: "BlockSquaring.p521_2shift_globally_smooth"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_globallyShiftSmooth)"
+      lean: "BlockSquaring.p521_globallyShiftSmooth"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_shift_resultant_no_roots)"
+      lean: "BlockSquaring.secp256k1_shift_resultant_no_roots"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_cubic_ne_zero)"
+      lean: "BlockSquaring.secp256k1_cubic_ne_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_2shift_globally_smooth)"
+      lean: "BlockSquaring.secp256k1_2shift_globally_smooth"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_globallyShiftSmooth)"
+      lean: "BlockSquaring.secp256k1_globallyShiftSmooth"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (shifted_cubic_finset_prod_not_isSquare)"
+      lean: "BlockSquaring.shifted_cubic_finset_prod_not_isSquare"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (deg2_block_squaring_corr_le)"
+      lean: "BlockSquaring.deg2_block_squaring_corr_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (deg_d_block_squaring_corr_le)"
+      lean: "BlockSquaring.deg_d_block_squaring_corr_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (deg3_block_squaring_corr_le)"
+      lean: "BlockSquaring.deg3_block_squaring_corr_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (intThreshold_polyDeg_nat_ge)"
+      lean: "BlockSquaring.intThreshold_polyDeg_nat_ge"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (majOfPolyDeg_nat_ge)"
+      lean: "BlockSquaring.majOfPolyDeg_nat_ge"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (mcCircuit_helper_collapse_deg2)"
+      lean: "BlockSquaring.mcCircuit_helper_collapse_deg2"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (helperGateCount_nat_ge_of_deg2_corr)"
+      lean: "BlockSquaring.helperGateCount_nat_ge_of_deg2_corr"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (isValidSecpXMod_eq_true_iff)"
+      lean: "BlockSquaring.isValidSecpXMod_eq_true_iff"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (isValidSecpXStrict_eq_true_iff)"
+      lean: "BlockSquaring.isValidSecpXStrict_eq_true_iff"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (isValidP521XMod_eq_true_iff)"
+      lean: "BlockSquaring.isValidP521XMod_eq_true_iff"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (isValidP521XStrict_eq_true_iff)"
+      lean: "BlockSquaring.isValidP521XStrict_eq_true_iff"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_deg2_corr_1term_255)"
+      lean: "BlockSquaring.secp256k1_deg2_corr_1term_255"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_deg2_corr_2term_255)"
+      lean: "BlockSquaring.secp256k1_deg2_corr_2term_255"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_deg2_corr_2term_256_strict)"
+      lean: "BlockSquaring.secp256k1_deg2_corr_2term_256_strict"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg2_corr_1term_520)"
+      lean: "BlockSquaring.p521_deg2_corr_1term_520"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg2_corr_2term_520)"
+      lean: "BlockSquaring.p521_deg2_corr_2term_520"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg2_corr_2term_521_strict)"
+      lean: "BlockSquaring.p521_deg2_corr_2term_521_strict"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_deg3_corr_2term_255)"
+      lean: "BlockSquaring.secp256k1_deg3_corr_2term_255"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_deg3_corr_2term_256_strict)"
+      lean: "BlockSquaring.secp256k1_deg3_corr_2term_256_strict"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg3_corr_1term_520)"
+      lean: "BlockSquaring.p521_deg3_corr_1term_520"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg3_corr_2term_520)"
+      lean: "BlockSquaring.p521_deg3_corr_2term_520"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_deg3_corr_2term_521_strict)"
+      lean: "BlockSquaring.p521_deg3_corr_2term_521_strict"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_thr_poly2_ge_62)"
+      lean: "BlockSquaring.secp256k1_255_thr_poly2_ge_62"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_thr_poly2_ge_69)"
+      lean: "BlockSquaring.secp256k1_255_thr_poly2_ge_69"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_maj_poly2_ge_69)"
+      lean: "BlockSquaring.secp256k1_255_maj_poly2_ge_69"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_256_strict_thr_poly2_ge_79)"
+      lean: "BlockSquaring.secp256k1_256_strict_thr_poly2_ge_79"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_256_strict_maj_poly2_ge_79)"
+      lean: "BlockSquaring.secp256k1_256_strict_maj_poly2_ge_79"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_helper_ands_ge_6)"
+      lean: "BlockSquaring.secp256k1_255_helper_ands_ge_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_helper_ands_ge_7)"
+      lean: "BlockSquaring.secp256k1_255_helper_ands_ge_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_256_strict_helper_ands_ge_7)"
+      lean: "BlockSquaring.secp256k1_256_strict_helper_ands_ge_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_255_thr_poly3_ge_5)"
+      lean: "BlockSquaring.secp256k1_255_thr_poly3_ge_5"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (secp256k1_256_strict_thr_poly3_ge_5)"
+      lean: "BlockSquaring.secp256k1_256_strict_thr_poly3_ge_5"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_thr_poly2_ge_13643)"
+      lean: "BlockSquaring.p521_520_thr_poly2_ge_13643"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_thr_poly2_ge_17330)"
+      lean: "BlockSquaring.p521_520_thr_poly2_ge_17330"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_maj_poly2_ge_17330)"
+      lean: "BlockSquaring.p521_520_maj_poly2_ge_17330"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_521_strict_thr_poly2_ge_19929)"
+      lean: "BlockSquaring.p521_521_strict_thr_poly2_ge_19929"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_521_strict_maj_poly2_ge_19929)"
+      lean: "BlockSquaring.p521_521_strict_maj_poly2_ge_19929"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_helper_ands_ge_14)"
+      lean: "BlockSquaring.p521_520_helper_ands_ge_14"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_helper_ands_ge_15)"
+      lean: "BlockSquaring.p521_520_helper_ands_ge_15"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_521_strict_helper_ands_ge_15)"
+      lean: "BlockSquaring.p521_521_strict_helper_ands_ge_15"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_thr_poly3_ge_41)"
+      lean: "BlockSquaring.p521_520_thr_poly3_ge_41"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_520_thr_poly3_ge_45)"
+      lean: "BlockSquaring.p521_520_thr_poly3_ge_45"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (p521_521_strict_thr_poly3_ge_48)"
+      lean: "BlockSquaring.p521_521_strict_thr_poly3_ge_48"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 60-theorem concordance (track34_master_capstone)"
+      lean: "BlockSquaring.track34_master_capstone"
+      module: "Solution"
+      status: "proved"
