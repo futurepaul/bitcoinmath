@@ -617,21 +617,37 @@ def verify_part4_secp_and_p521_concrete():
             )
 
     # 3. Asserted pairwise (r = 2) quantitative correlation ceilings on literal secp256k1 & P-521
+    #    Use exact integer arithmetic + high-precision Decimal (never float64!) to avoid
+    #    losing O(2^-128) / O(2^-260) excess between sqrt(p) and n.
+    from decimal import Decimal, localcontext, ROUND_CEILING
     pairwise_targets = [
         ("secp256k1", SECP_P, SECP_N, 124, 111),
         ("NIST P-521", P521_P, P521_N, 257, 241),
     ]
     for name, p, n, smooth_exp, raw_exp in pairwise_targets:
-        sp = math.sqrt(p)
-        L1 = (2 / math.pi) * math.log(p) + 1.0
-        raw_corr = (2 + 8 * sp * (L1**2)) / n
-        smooth_corr = (8 * sp) / n
-        assert smooth_corr < 2 ** (-smooth_exp), f"{name} pairwise smooth corr >= 2^-{smooth_exp}"
-        assert raw_corr < 2 ** (-raw_exp), f"{name} pairwise raw corr >= 2^-{raw_exp}"
+        # Exact integer verification of 8 * sqrt(p) / n < 2^(-smooth_exp)  <=>  64 * p * 2^(2*smooth_exp) < n^2
+        assert 64 * p * (1 << (2 * smooth_exp)) < n * n, f"{name} exact integer smooth corr >= 2^-{smooth_exp}"
+        with localcontext() as ctx:
+            ctx.prec = 200
+            dp = Decimal(p)
+            dn = Decimal(n)
+            sp_dec = dp.sqrt()
+            # Conservative upper bound on 8 * sqrt(p) / n (add 1e-180 ULP safety margin)
+            smooth_dec = (Decimal(8) * sp_dec) / dn + Decimal("1e-180")
+            smooth_log2_ub = (smooth_dec.ln() / Decimal(2).ln()).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+            # Verify smooth_corr < 2^(smooth_log2_ub) in exact high precision
+            assert smooth_dec < Decimal(2) ** smooth_log2_ub
+            # Conservative upper bound on (2 + 8 * sqrt(p) * L1^2) / n
+            pi_lb = Decimal("3.1415926535897932384626433832795028841971")
+            L1_ub = (Decimal(2) / pi_lb) * dp.ln() + Decimal(1) + Decimal("1e-35")
+            raw_dec = (Decimal(2) + Decimal(8) * sp_dec * (L1_ub ** 2)) / dn + Decimal("1e-180")
+            assert raw_dec < Decimal(2) ** Decimal(-raw_exp), f"{name} pairwise raw corr >= 2^-{raw_exp}"
+            raw_log2_ub = (raw_dec.ln() / Decimal(2).ln()).quantize(Decimal("0.01"), rounding=ROUND_CEILING)
+            assert raw_dec < Decimal(2) ** raw_log2_ub
         print(
-            f"  Pairwise y-parity correlation ({name}, conservatively ceil-truncated upper bounds): "
-            f"smooth < 2^-{smooth_exp} (<= 2^{ceil2(math.log2(smooth_corr)):.2f}), "
-            f"raw < 2^-{raw_exp} (<= 2^{ceil2(math.log2(raw_corr)):.2f})  [OK]"
+            f"  Pairwise y-parity correlation ({name}, exact-int / 200-digit ceil upper bounds): "
+            f"smooth < 2^-{smooth_exp} (<= 2^{smooth_log2_ub}), "
+            f"raw < 2^-{raw_exp} (<= 2^{raw_log2_ub})  [OK]"
         )
 
 

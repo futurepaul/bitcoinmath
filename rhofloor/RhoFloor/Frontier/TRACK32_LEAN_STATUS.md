@@ -65,7 +65,7 @@ Every row below is kernel-verified in Lean 4 with zero hypotheses (`secp256k1_mu
 | :--- | :--- | :--- | :--- |
 | [`Track32.lean#L85`](Track32.lean#L85) | `lemma` | `ellAlgHom_ext` | Uniqueness of `L`-algebra homomorphisms out of `EllipticCoordRing L 1 a b` determined on `(X, Y)`. |
 | [`Track32.lean#L154`](Track32.lean#L154) | `theorem` | `exists_translation_aut` | Translation automorphism `τField` on `FractionRing (EllipticCoordRing L 1 a b)` with exact Laurent equivariance `ιField h2 P (τField Q₀ z) = ιField h2 (P + Q₀) z`. |
-| [`Track32.lean#L349`](Track32.lean#L349) | `theorem` | `shifted_divCoordSum_eq_of_val_sub_ge` | Purely algebraic shift-invariance of shifted coordinate sums `∑_{P ∈ D} (ξ x(P + S₀) + η y(P + S₀))` on divisor classes (`ord_{−S₀}(f − 1) ≥ d₀`) using only `quotTrace_X`/`quotTrace_Y`. |
+| [`Track32.lean#L349`](Track32.lean#L349) | `theorem` | `shifted_divCoordSum_eq_of_val_sub_ge` | Purely algebraic shift-invariance of shifted coordinate sums `∑_{P ∈ D} (ξ x(P + S₀) + η y(P + S₀))` on divisor classes (`ord_{−S₀}(f − 1) ≥ d₀ + 1`) using only `quotTrace_X`/`quotTrace_Y`. |
 | [`Track32.lean#L551`](Track32.lean#L551) | `lemma` | `rPoleDeg_eq_four_three` | Degree-bound formula `rPoleDeg η = 4 m_y + 3 m_x`. |
 | [`Track32.lean#L612`](Track32.lean#L612) | `lemma` | `multiPoleLangCharSum_one` | Reduction of the `m = 1` multi-pole Lang character sum to the base field `𝔽_p`. |
 | [`Track32.lean#L630`](Track32.lean#L630) | `lemma` | `multiPoleLangCharSum_congr` | Field-isomorphism invariance of `multiPoleLangCharSum` across isomorphic copies of `𝔽_{p^m}`. |

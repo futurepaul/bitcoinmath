@@ -41,7 +41,7 @@ $$c_d := \sum_{D \in \mathcal{D}_d(U)} \chi(\mathrm{sum}(D))\, \psi_p\!\left(\su
    $$\sum_{d=0}^{\infty} c_d T^d = \prod_{\mathfrak{p} \subset U} \bigl(1 - \chi_{\mathfrak{p}} T^{\deg \mathfrak{p}}\bigr)^{-1},$$
    whose logarithmic derivative yields Newton's exact identities $d c_d = \sum_{k=1}^d S_k c_{d-k}$ for all $d \ge 1$.
 2. **Exact vanishing for $d > D_0 = 4 m_y + 3 m_x$ via explicit monic perturbations (`multiPole_shift_core`, `multiPoleDivCharSum_eq_zero_of_gt`):**
-   Parametrize $\mathcal{D}_d$ via Track 21's bijection `divEquivParam` into two disjoint pieces (on each of which $\chi(\mathrm{divSum}(D))$ is constant):
+   Parametrize $\mathcal{D}_d$ via Track 21's bijection `divEquivParam` into two disjoint pieces (on `Sum.inl`, $\chi(\mathrm{divSum}(D)) = \chi(0) = 1$ is constant globally; on `Sum.inr`, $\chi(\mathrm{divSum}(D)) = \chi(Q)$ is constant within each fixed-$Q$ fiber):
    - **`Sum.inl f` (`Q = 0`, $f \in \mathrm{MonicDeg}(a, b, d)$):** degree-$d$ monic coordinate-ring functions (`E_ex = 0`, $\chi(0) = 1$);
    - **`Sum.inr ⟨Q, f⟩` ($Q \in E(\mathbb{F}_p) \setminus \{\infty\}$, $f \in \mathrm{MonicDegVanish}(a, b, d + 1, -Q)$):** degree-$(d + 1)$ monic functions forced to vanish at $-Q$ (`E_ex = {-Q}`, $\chi(Q)$ constant on the fiber over $Q$).
 
