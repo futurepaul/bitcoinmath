@@ -27,9 +27,8 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 
 ## Tier 2 — Deep Frontier Problems
 
-### 4. ~~Unconditional `E1` (`α ≠ 0` Lang-Twisted Exponential Sums) on Smooth Elliptic Curves & `secp256k1`~~ — **SOLVED!**
-- **Status:** Solved and `Astra xhigh` approved in [`Track21.lean`](rhofloor/RhoFloor/Frontier/Track21.lean) (`16,336` L, 31 audited theorems: BOTH Stage 1 Fence 1 and Stage 2 Multi-Pole Bombieri–Stepanov Fence 2 closed 100% unconditionally on all smooth curves & literal `secp256k1`, discharging `Track6.HasLangSheafEllipticBound` for canonical generator records!).
-- **Follow-up Quick Win:** Compose `Track21.lean` + `Track22.lean` + Ben Carman's `P521UnconditionalECPP.p521_n_prime` into a single unconditional capstone proving exponential Taproot key-tweak circuit floors (`signRank > 2^{124}`, `THR_s ∘ THR ≥ 57` on `secp256k1`; `> 2^{257}`, `≥ 103` on `P-521`) with zero analytic hypotheses!
+### 4. ~~Unconditional `E1` (`α ≠ 0` Lang-Twisted Exponential Sums) on Smooth Elliptic Curves, `secp256k1`, & `NIST P-521`~~ — **SOLVED & PACKAGED!**
+- **Status:** Solved (`Astra xhigh` approved in [`Track21.lean`](rhofloor/RhoFloor/Frontier/Track21.lean)) AND composed with Track 22 + Ben Carman's 27-step ECPP into the Astra-approved standalone zero-hypothesis Palomar package [`releases/palomar-queue/bitcoin-taproot-full-e1/`](releases/palomar-queue/bitcoin-taproot-full-e1/) (`14/14` headline theorems `Audit OK`, proving `signRank > 2^{124}/2^{125}`, `THR_s ∘ THR ≥ 57` on literal `secp256k1` and `signRank > 2^{257}`, `THR_s ∘ THR ≥ 102/103` on literal `NIST P-521` with zero hidden analytic hypotheses!).
 
 ### 5. Unconditional `G4` 4-Point Shift Exponential Sum (`≤ 12√p` / `≤ 14√p`)
 - **Context:** Discharging `G4` inside Lean 4 would make the `73.8M` (`G4`-only) and `85.8M` (`G4+E1`) non-generic circuit floors on `secp256k1` in `Track6.lean` completely unconditional.
