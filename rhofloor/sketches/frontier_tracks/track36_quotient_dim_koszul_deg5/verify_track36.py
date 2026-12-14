@@ -407,7 +407,9 @@ def verify_front_a():
 
     # 4. Restrict to W2 = ker(L1) & ker(L2) (codim 2: x[16] = x[0], x[17] = x[1] — NONZERO coordinates!)
     #    Verify EVERY delta_k|_{W2} drops to deg <= 2 (3rd derivative = 0 identically on W2),
-    #    AND that gates with nonzero constant shifts yield NONZERO quadratic residuals on W2!
+    #    and verify the exact quadratic residual on W2 for ALL 11 heavy gates:
+    #    8 gates have nonzero quadratic residuals (q1, q2, or q1^q2 on W2), while 3 gates vanish identically
+    #    on W2 (indices 0, 4 with cL=cR=0, and index 8 where GL2 shift q1*(q1+q2+1) = q1*q2 cancels)!
     def sample_W2():
         x = [rng.randint(0, 1) for _ in range(16)]
         x.append(x[0])  # x[16] = x[0] (nonzero 50% of the time!)
@@ -433,16 +435,32 @@ def verify_front_a():
                 d3_w2 ^= eval_heavy(sp, pt) ^ (eval_q1(pt) & eval_q2(pt))
             assert d3_w2 == 0, f"delta_{idx_k} failed to drop to deg <= 2 on W2!"
     assert saw_nonzero_pert_coords, "Must exercise nonzero perturbation coordinates x[16]=x[17]=1 on W2!"
-    # Verify non-trivial (nonzero!) quadratic residual on W2 for gate 1 (cL = 1: delta_1|_{W2} = q2)
-    nonzero_quad_res = False
-    for _ in range(50):
-        x = sample_W2()
-        delta1_val = eval_heavy(heavy_specs[1], x) ^ (eval_q1(x) & eval_q2(x))
-        assert delta1_val == eval_q2(x)
-        if delta1_val == 1:
-            nonzero_quad_res = True
-    assert nonzero_quad_res
-    print("[PASS] A.3: Non-vacuous quotient-dim collapse verified (N=18, min_rank=16>=14, |Heavy|=11, t4=1, d_diff=2, nonzero pert coords & quad residuals on W2).")
+    # Verify exact analytical quadratic residual on W2 for ALL 11 heavy gates:
+    # (aL*q1 + bL*q2 + cL)*(aR*q1 + bR*q2 + cR) ^ (q1*q2) on W2 (using q1^2 = q1, q2^2 = q2)
+    nonzero_res_gates = 0
+    zero_res_gates = 0
+    for idx_k, sp in enumerate(heavy_specs):
+        aL, bL, aR, bR, _, _, _, _, cL, cR = sp
+        coef_q1 = (aL & aR) ^ (aL & cR) ^ (cL & aR)
+        coef_q2 = (bL & bR) ^ (bL & cR) ^ (cL & bR)
+        coef_c = cL & cR
+        saw_one = False
+        for _ in range(50):
+            x = sample_W2()
+            q1v, q2v = eval_q1(x), eval_q2(x)
+            delta_val = eval_heavy(sp, x) ^ (q1v & q2v)
+            expected = (coef_q1 & q1v) ^ (coef_q2 & q2v) ^ coef_c
+            assert delta_val == expected, f"Gate {idx_k} W2 residual mismatch!"
+            if delta_val == 1:
+                saw_one = True
+        if coef_q1 or coef_q2 or coef_c:
+            assert saw_one, f"Gate {idx_k} expected nonzero quadratic residual on W2!"
+            nonzero_res_gates += 1
+        else:
+            assert not saw_one, f"Gate {idx_k} expected zero residual on W2!"
+            zero_res_gates += 1
+    assert nonzero_res_gates == 8 and zero_res_gates == 3
+    print("[PASS] A.3: Non-vacuous quotient-dim collapse verified (N=18, min_rank=16>=14, |Heavy|=11, t4=1, d_diff=2, 8 nonzero & 3 zero W2 residuals verified).")
 
     # A.4: Rim Wall 36A exact weight formula (r = 1, 2) and exhaustive 1023-hyperplane 1-cut resistance (r = 2)
     for r in [1, 2]:
@@ -575,10 +593,12 @@ def verify_front_b():
         g_lin = [rng.randint(0, 1) for _ in range(n_a + n_b)]
         g_c = rng.randint(0, 1)
         if trial < 30:
-            # Non-canceling degree-4 Pure_B term: L(a, b) = b_0, h_B(b) = b_1 * b_2 * b_3 + random B-cubic
-            # So L(b) * h_B(b) has surviving degree-4 monomial b_0*b_1*b_2*b_3 -> anf_deg(f) == 4!
+            # Non-canceling degree-4 Pure_B term: L(a, b) = b_0, h_B(b) = b_1 * b_2 * b_3 + random deg-<=2 B-poly.
+            # Because deg(aff ^ noise_B) <= 2, L(b) * (aff ^ h_B) ALWAYS has surviving b_0*b_1*b_2*b_3 -> anf_deg(f) == 4!
             lB = [1, 0, 0, 0]
-            rand_B_tab = [rng.randint(0, 1) for _ in range(1 << n_b)]
+            c_b = rng.randint(0, 1)
+            lin_b = [rng.randint(0, 1) for _ in range(n_b)]
+            quad_b = [[rng.randint(0, 1) if i < j else 0 for j in range(n_b)] for i in range(n_b)]
             def eval_f_pureB(a_bits, b_bits):
                 Lv = sum(lB[j] & b_bits[j] for j in range(n_b)) & 1
                 aff = g_c
@@ -586,17 +606,20 @@ def verify_front_b():
                     aff ^= (g_lin[i] & a_bits[i])
                 for j in range(n_b):
                     aff ^= (g_lin[n_a + j] & b_bits[j])
-                # Guarantee surviving b_0*b_1*b_2*b_3 term in f:
-                b_idx = sum(b_bits[j] << j for j in range(n_b))
-                hB = (b_bits[1] & b_bits[2] & b_bits[3]) ^ ((rand_B_tab[b_idx] & (b_bits[1] ^ 1)))
+                # Guarantee surviving b_0*b_1*b_2*b_3 term in f (noise is strictly deg <= 2):
+                hB = (b_bits[1] & b_bits[2] & b_bits[3]) ^ c_b
+                for i in range(n_b):
+                    hB ^= (lin_b[i] & b_bits[i])
+                    for j in range(i + 1, n_b):
+                        hB ^= (quad_b[i][j] & b_bits[i] & b_bits[j])
                 return Lv & (aff ^ hB)
-            # Explicitly verify anf_deg(f) == 4 (strictly non-canceling!)
+            # Explicitly verify anf_deg(f) == 4 on every single trial (strictly non-canceling!)
             full_tab = [
                 eval_f_pureB([(m >> i) & 1 for i in range(n_a)], [(m >> (n_a + j)) & 1 for j in range(n_b)])
                 for m in range(1 << (n_a + n_b))
             ]
             deg_f = anf_degree(full_tab, n_a + n_b)
-            assert deg_f >= 3, f"Expected non-canceling high-degree Pure_B product, got deg {deg_f}"
+            assert deg_f == 4, f"Expected exact deg-4 non-canceling Pure_B product, got deg {deg_f}"
             high_deg_count += 1
             rk = cross_polar_rank(eval_f_pureB, Lam)
             assert rk <= 2, f"Pure_B high-degree cross-polar rank exceeded 2: got {rk}"
