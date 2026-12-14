@@ -13,7 +13,7 @@ Track 39 resolves all three fronts unconditionally in pure Lean 4 / Mathlib4 (ze
 
 ### Front A — Universal All-`(s, k)` Exterior Symplectic Koszul Rigidity Dichotomy (`2ks + 2` vs `2ks`)
 1. **Master `q`-Fold Theorem `Star(q, m)` (`exterior_qfold_koszul_rigidity_ext_fin`):**
-   Over `𝔽₂`, for every `s ≥ 1`, `q ≥ 1`, `m ≥ 0`, every finite-dimensional `E / 𝔽₂` (proved in coordinate `ExtAlg N` on `𝔽₂^N` and transported to arbitrary finite-dimensional `E` for `q = 1`), and every `ω : Fin s → Alt2FormOn E` with `min_rank(ω) ≥ 2(q + m - 1)s + 2`, the kernel of the `q`-fold wedge map
+   Over `𝔽₂`, for every `s ≥ 1`, `q ≥ 1`, `m ≥ 0`, every finite-dimensional `E / 𝔽₂` (proved in the coordinate exterior algebra `ExtAlg N` on `𝔽₂^N` — equipped with `CommRing (ExtAlg N)`, `Module (ZMod 2) (ExtAlg N)`, and scalar-multiplication compatibility lemmas `smul_mul_assoc'`, `mul_smul_comm'` rather than an `Algebra (ZMod 2)` instance — and transported to arbitrary finite-dimensional `E` for `q = 1`), and every `ω : Fin s → Alt2FormOn E` with `min_rank(ω) ≥ 2(q + m - 1)s + 2`, the kernel of the `q`-fold wedge map
    `qfoldWedge ω C = ∑_{|I|=q} C_I · ∏_{i ∈ I} ω_i`
    equals the Koszul-trivial subspace `trivQFoldSubmodule q m ω` spanned by Type-1 (`e_I ⊗ (α · ω_a)`, `a ∈ I`) and Type-2 (`e_{J \ {u}} ⊗ (α · ω_u) + e_{J \ {v}} ⊗ (α · ω_v)`, `|J| = q + 1`) generators (`0` when `m < 2`).
 2. **All-`(s, k)` Positive Theorem (`q = 1, m = k`):**
@@ -28,7 +28,7 @@ Track 39 resolves all three fronts unconditionally in pure Lean 4 / Mathlib4 (ze
 1. **Exact All-Degree Algebraic Bridge:** For every `p, q ≥ 0`, `f ∈ IsDegLe p`, `g ∈ IsDegLe q`, `f2DerivIter (p + q) (f * g) = wedgeAlt (topForm p f) (topForm q g)`.
 2. **Downward All-Degree Koszul Collapse (`D - 2` down to `1`):** Under `min_rank(ω) ≥ 2(D - 2)s* + 2`, any `IsDegLe 3` sum `∑_a q_a · P_a` (`P_a ∈ IsDegLe (D - 2)`) collapses identically on `W₁` to `∑_a L_a · q_a + ∑_a d_a · q_a` (with `L_a, d_a` unique by `linear_quad_sum_unique`) and ZERO cuts on the intermediate `(k - 2)`-form Koszul certificates `A_{ab}`!
 3. **Unstructured Constant-Degree-`D` Circuit Collapse & Headlines:**
-   Under `IsDeg3OrUnstructured2DProgram D C.program` (every gate satisfies either `IsGoodDeg3Gate` — output and both earlier-wire factors in `IsDegLe 3` — or an earlier-wire `(2, D - 2)` product with zero rank cap on either operand; note that either branch is permitted regardless of output degree, with non-`IsGoodDeg3Gate` gates counted by `nonDeg3GateCount C.program ≤ t`):
+   Under `IsDeg3OrUnstructured2DProgram D C.program` (every gate satisfies either `IsGoodDeg3Gate` — output and both earlier-wire factors in `IsDegLe 3` — or an earlier-wire `(2, D - 2)` product with zero rank cap on either operand; note that either branch is permitted regardless of output degree, because a degree-`≤ 3` output can still arise from a `≥ 4`-degree factor whose top-degree terms cancel — e.g., `(1 + a + ab)(a + cd + abcd) = ab + cd + acd` over `𝔽₂` — in which case `¬ IsGoodDeg3Gate` holds and the gate is counted by `nonDeg3GateCount C.program ≤ t`):
    - `W₂ ≤ 𝔽₂^N` of codimension `≤ (D - 2) * (t * (t + 1) / 2) + 2 * t^2 + t` and a rebuilt program `P'` with the same gate count `m = C.mcSize` whose wires all have degree `≤ 3` **on `W₂`**.
    - `f2MM n` tensor-rank extraction via `degQuotDim 2` (`n - Nat.sqrt (degQuotDim C.program 2 + ((D - 2) * (t * (t + 1) / 2) + 2 * t^2 + t))`).
    - `f2MatSq n` tensor-rank extraction at sharp `5/4 n²` (`n / 2 - Nat.sqrt (...)`, via Track 30/36).
