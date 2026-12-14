@@ -23,9 +23,8 @@ on top of Mathlib's `WeierstrassCurve.Affine.Point`, with **zero placeholders**:
   proved via a verified zero-inversion Jacobian scalar multiplication.
 * The prime-order cyclic subgroup `Subgroup := AddSubgroup.zmultiples G` equipped with
   `Module (ZMod n) Subgroup`, `Fintype Subgroup`, `Fintype.card Subgroup = n`, and
-  `Function.Bijective (fun x : ZMod n => x • gen)` — ready to plug directly into `VCVio`
-  (Shoup's Generic Group Model and Pointcheval–Stern Schnorr EUF-CMA security) and `Cslib`
-  Boolean circuit formalizations.
+  `Function.Bijective (fun x : ZMod n => x • gen)` — providing a self-contained pure-Mathlib4
+  cyclic group interface for generic-group and cryptographic lower-bound formalizations.
 -/
 
 @[expose] public section

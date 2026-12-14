@@ -62,8 +62,8 @@ This module formalizes four pillars comparing Bitcoin's 256-bit `secp256k1` agai
      `2^63 * √secp256k1.n < √c384.n`, and exact quadratic-twist upgrades over `secp256k1`
      (`2^81 * (E3_256 / 114286177161) < E3_384 / 3`, sharp `2^163 * ...` order jump, and
      `2^81 * √(E3_256 / 114286177161) < √(E3_384 / 3)` Pollard-rho jump for `h₃ = 3` curves).
-   * Direct instantiation of `VCVio` Shoup–Maurer GGM (`2^191 < q`), `VCVio` Pointcheval–Stern
-     Schnorr EUF-CMA, `Secp384k1Fortress.GLVGenericVise` (`2^190 < q`), and `Secp384k1Fortress.AIGenericFloor`
+   * Direct instantiation of pure-Mathlib4 `PlainGenericAdv` (`m = 1`, `2^191 < q`),
+     `Secp384k1Fortress.GLVGenericVise` (`2^190 < q`), and `Secp384k1Fortress.AIGenericFloor`
      (`S ≤ T ⇒ 2^126 < T`; `S ≤ 2^64 ⇒ 2^157 < T`) for every 384-bit `PrimeOrderJ0Curve`.
 -/
 
@@ -1061,7 +1061,7 @@ theorem secp384k1_quad_twist_upgrade_smallC_and_leanCert :
   exact ⟨⟨by decide, pow_mul_sqrt_lt_sqrt_of_bounds h256 (by decide : (2 ^ (80 + 110)) ^ 2 ≤ _)⟩,
          ⟨by decide, pow_mul_sqrt_lt_sqrt_of_bounds h256 (by decide : (2 ^ (73 + 110)) ^ 2 ≤ _)⟩⟩
 
-/-! ### 4A. Direct Wiring into `VCVio` Shoup GGM, Schnorr EUF-CMA, `GLVGenericVise` & `AIGenericFloor` -/
+/-! ### 4A. Direct Wiring into Pure-Mathlib4 `PlainGenericAdv`, `GLVGenericVise`, & `AIGenericFloor` -/
 
 /-- Pure-Mathlib4 Plain (`m = 1`) Affine-Query Generic Group Model `> 2^191` Query Floor:
 for any prime `N > 2^383`, every `q`-query `PlainGenericAdv N q` solving at least half the secrets

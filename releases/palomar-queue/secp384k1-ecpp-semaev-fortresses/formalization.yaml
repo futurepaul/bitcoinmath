@@ -460,16 +460,28 @@ fidelity:
     initial-polynomial constructor is named init_P. In this pure-Mathlib4 export, plain generic
     group lower bounds (> 2^191 on roasbeefTwistOptB11, > 2^260 on NIST P-521) are proved natively
     via PlainGenericAdv (m = 1), omitting the two external VCVio Pointcheval-Stern Schnorr EUF-CMA
-    wrappers while preserving all +127/+137/+265-bit Fiat-Shamir soundness jumps. Full set_option
-    disclosure: Solution.lean and Audit.lean use default maxRecDepth and default maxHeartbeats;
-    maxRecDepth 65536 (for 384-/521-bit kernel arithmetic and Bombieri-Stepanov/Semaev reduction)
-    is set in Model.lean, Challenge.lean, Secp384k1ECPP.lean, Secp384k1CofactorWeil.lean,
-    FortressesAndLadder.lean, P521Base.lean, P521Unconditional.lean, SemaevIdentities.lean,
-    SemaevPCRaising.lean, SemaevPCBounds.lean, SharpWeil.lean, WeilCharSumEngine.lean,
-    BombieriFence2.lean, and TraceWeilFence1.lean; maxRecDepth 16384 is set in HasseJ0.lean and
-    Secp256k1Base.lean; exponentiation.threshold (512/1024/2048) and linter.concreteInstances false
-    (in BombieriFence2.lean and TraceWeilFence1.lean) are set where needed; zero maxHeartbeats
-    overrides exist anywhere in the package.
+    wrappers while preserving all +127/+137/+265-bit Fiat-Shamir soundness jumps. Full per-file
+    set_option disclosure (69 directives across all 25 Lean files; zero maxHeartbeats overrides
+    anywhere): (a) Secp384k1Fortress.lean, Primality.lean, Compression.lean, AIGenericFloor.lean,
+    and GLVGenericVise.lean use all defaults (0 directives); (b) Audit.lean and ECPP.lean set
+    autoImplicit false and relaxedAutoImplicit false; (c) Solution.lean sets autoImplicit false,
+    relaxedAutoImplicit false, and exponentiation.threshold 2048 (default maxRecDepth);
+    (d) Secp384k1Base.lean sets exponentiation.threshold 512; (e) Secp256k1Base.lean sets
+    maxRecDepth 16384; (f) HasseJ0.lean sets autoImplicit false, relaxedAutoImplicit false, and
+    maxRecDepth 16384; (g) Challenge.lean, Model.lean, Secp384k1ECPP.lean,
+    Secp384k1CofactorWeil.lean, FortressesAndLadder.lean, P521Unconditional.lean,
+    SemaevIdentities.lean, SemaevPCRaising.lean, SemaevPCBounds.lean, and SharpWeil.lean each set
+    autoImplicit false, relaxedAutoImplicit false, maxRecDepth 65536, and
+    exponentiation.threshold 2048; (h) P521Base.lean sets autoImplicit false,
+    relaxedAutoImplicit false, exponentiation.threshold 1024, and maxRecDepth 65536;
+    (i) WeilCharSumEngine.lean sets autoImplicit false, relaxedAutoImplicit false, and
+    maxRecDepth 65536; (j) BombieriFence2.lean sets autoImplicit false, relaxedAutoImplicit false,
+    exponentiation.threshold 1024, maxRecDepth 65536, and linter.concreteInstances false;
+    (k) TraceWeilFence1.lean sets autoImplicit false, relaxedAutoImplicit false,
+    exponentiation.threshold 2048, maxRecDepth 65536, and linter.concreteInstances false.
+    Totals: 18 autoImplicit false, 18 relaxedAutoImplicit false, 2 maxRecDepth 16384,
+    14 maxRecDepth 65536, 1 exponentiation.threshold 512, 2 exponentiation.threshold 1024,
+    12 exponentiation.threshold 2048, and 2 linter.concreteInstances false.
 
 review:
   status: "self-assessed"

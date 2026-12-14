@@ -396,18 +396,18 @@ def audit_base_points_and_mov() -> None:
                     ord_val //= q
             assert ord_val == (n - 1) // expected_ratio
 
-    print("[PASS] All 5 concrete j=0 base points G (n*G = O, Hasse n < p, Weil window) + exact 383-bit MOV/doubling orders verified!")
+    print("[PASS] All 5 concrete j=0 base points G (n*G = O, Hasse n < p, Weil window) + exact 383-bit MOV and 382-/383-bit doubling orders verified!")
 
 
 def audit_semaev_pc_and_ladder() -> None:
-    """Verify exact Semaev S3/S4 PC degree lockouts, Macaulay widths, optimal sparse sizes, and cross-curve ladder."""
+    """Verify exact Semaev S3/S4 PC degree lockouts, Macaulay widths, best enumerated sparse-size bounds, and cross-curve ladder."""
     # secp384k1 S3 (k=128)
     k3 = 128
     assert 4 <= 66 and 2 * (66 - 4) + 3 <= k3 and not (2 * (67 - 4) + 3 <= k3)
     assert 2 <= 64 and 2 * (64 - 2) + 3 <= k3
     mac_s3 = math.comb(256, 67)
     assert (1 << 208) < mac_s3 < (1 << 209)
-    # Verify T=79, D=25 multideg size lower bound and confirm optimality over all (T, D)
+    # Verify T=79, D=25 multideg size lower bound and confirm it maximizes the enumerated restriction bounds over (T, D)
     s3_lb = math.comb(128, 26) // math.comb(49, 26)
     assert s3_lb == 17046077302411 and (1 << 43) < s3_lb
     best_s3 = 0
@@ -429,7 +429,7 @@ def audit_semaev_pc_and_ladder() -> None:
     assert 4 <= 49 and 2 * (49 - 4) + 5 <= k4
     mac_s4 = math.comb(288, 58)
     assert (1 << 204) < mac_s4 < (1 << 205)
-    # Verify T=91, D=12 totalDeg size lower bound and confirm optimality over all (T, D)
+    # Verify T=91, D=12 totalDeg size lower bound and confirm it maximizes the enumerated restriction bounds over (T, D)
     s4_lb = (math.comb(96, 91) ** 3) // (math.comb(91, 91) * (math.comb(92, 91) ** 2))
     assert s4_lb == 26981184434653034496 and (1 << 64) < s4_lb
     best_s4 = 0
@@ -485,7 +485,7 @@ def audit_package_hygiene() -> None:
         r"sorry|admit|axiom|native_decide|unsafe|implemented_by|extern|maxHeartbeats",
         re.IGNORECASE,
     )
-    rhofloor_re = re.compile(r"rhofloor", re.IGNORECASE)
+    external_ref_re = re.compile(r"rhofloor|vcvio", re.IGNORECASE)
     file_url_needle = "file" + "://"
 
     for path in lean_files:
@@ -494,7 +494,7 @@ def audit_package_hygiene() -> None:
             src = f.read()
         n_lines = src.count("\n") + (0 if src.endswith("\n") else 1)
         assert n_lines < 6000, f"File exceeds 6,000-line cap: {rel} ({n_lines} L)"
-        assert not rhofloor_re.search(src), f"External RhoFloor reference found in {rel}"
+        assert not external_ref_re.search(src), f"External RhoFloor/VCVio reference found in {rel}"
         assert file_url_needle not in src, f"Local file URL found in {rel}"
         if rel not in ("Challenge.lean", "Audit.lean"):
             m = forbidden_re.search(src)
@@ -531,7 +531,7 @@ def audit_package_hygiene() -> None:
 
     print(
         f"[PASS] Package hygiene & comparator audit: 25 Lean files (< 6,000 L each), "
-        f"0 forbidden tokens, 0 RhoFloor refs, 0 local file URLs, "
+        f"0 forbidden tokens, 0 RhoFloor/VCVio refs, 0 local file URLs, "
         f"comparator.json <-> Audit.lean 1-to-1 ({len(audit_thms)} theorems, {len(audit_defs)} defs)!"
     )
 
