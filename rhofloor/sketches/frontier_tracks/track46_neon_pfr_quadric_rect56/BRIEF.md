@@ -7,9 +7,9 @@ Let `minAvoidCodim(m,b,K)` denote the least codimension of a nonempty affine she
 * For **every field** and $5\le m<b$, every affine sheet of codimension at most $b-m+4$ hits every target.
 * For $m=5$ and $b\ge6$ the minimum is exactly $b$.
 * For **every $m\ge2$** the minimum at $b=m+1$ is exactly $\min(m+1,6)$. In particular $(5,6)$ and $(6,7)$ both give 6. The first strict drop below $m+1$ occurs at $m=6$.
-* Over a finite field of order $q$, any indexed cover of the full space by avoiding sheets has at least $q^{b-m+5}$ members, allowing a different missed target for each sheet.
+* Over a finite field of order $q$, for every $5\le m<b$, any indexed cover of the full space by avoiding sheets has at least $q^{b-m+5}$ members, allowing a different missed target for each sheet.
 
-For the Track 31 polynomial and an $\mathbb F_4$-sound encoding, put $t=b-m+5$. The induced lower bounds are $t$ for codimension and width of each input with nonempty falsifier sheet, $2^t$ for Boolean refutation input-line indices, and $4^t$ for an avoiding cover of the entire extension-field domain. For $m\ge5$ on the first diagonal these give **6, 64, 4096**, respectively. None is claimed optimal. Lean verifies a nonempty fiber over $\omega E_{00}$ inside the variety and constructs an encoding with a refutation and a nonempty input sheet.
+For $5\le m<b$, the Track 31 polynomial, and an $\mathbb F_4$-sound encoding, put $t=b-m+5$. The induced lower bounds are $t$ for codimension and width of each input with nonempty falsifier sheet, $2^t$ for Boolean refutation input-line indices, and $4^t$ for an avoiding cover of the entire extension-field domain. For $m\ge5$ on the first diagonal ($b=m+1$) these give **6, 64, 4096**, respectively. None is claimed optimal. Lean verifies a nonempty fiber over $\omega E_{00}$ inside the variety and constructs an encoding with a refutation and a nonempty input sheet.
 
 For $Q_b(x,y)=x\cdot y$ over $\mathbb F_2$, the following results concern the zero fiber. Sheets are counted by index.
 

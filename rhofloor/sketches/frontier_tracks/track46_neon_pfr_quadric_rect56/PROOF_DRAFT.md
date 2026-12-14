@@ -49,7 +49,7 @@ This proves `matmul_mm_codim3_surjective_unless_rank_m_sub_1` for $m\ge5$. The u
 
 ## 2. Rectangular products
 
-See [Track46Rect](../../../RhoFloor/Frontier/Track46Rect.lean). Write $b=m+d$, $d\ge1$. The proof uses the Track 41 bound at codimension at most $d+3$. Otherwise `exists_pair_frob_constraints` produces exactly $d+4$ independent coefficient pairs $(U_i,V_i)$.
+See [Track46Rect](../../../RhoFloor/Frontier/Track46Rect.lean). Assume $5\le m<b$ and write $b=m+d$, $d\ge1$. The proof uses the Track 41 bound at codimension at most $d+3$. Otherwise `exists_pair_frob_constraints` produces exactly $d+4$ independent coefficient pairs $(U_i,V_i)$.
 
 ### 2.1 Avoiding a three-dimensional obstruction
 
@@ -161,7 +161,7 @@ Every nonlinear direction then meets $V$ trivially because each nonzero vector o
 
 ## 4. Induced proof-complexity bounds
 
-See [Track46](../../../RhoFloor/Frontier/Track46.lean). Write $t=b-m+5$. Via Track 31's coordinate equivalence, the entire fiber over $T_0=\omega E_{00}$ lies in the variety since $\omega^2+\omega+1=0$. Applying rectangular surjectivity to the whole space witnesses a point in that fiber.
+See [Track46](../../../RhoFloor/Frontier/Track46.lean). Assume $5\le m<b$ and write $t=b-m+5$. Via Track 31's coordinate equivalence, the entire fiber over $T_0=\omega E_{00}$ lies in the variety since $\omega^2+\omega+1=0$. Applying rectangular surjectivity to the whole space witnesses a point in that fiber.
 
 A sound input with nonempty falsifier sheet has a base point. Translate by it and transport the clause direction to matrix pairs. Codimension below $t$ would hit $T_0$, contradicting soundness. Clause width dominates codimension. Boolean falsifiers lift along the field embedding. Codimension invariance therefore bounds each Boolean input sheet by $2^{2mb-t}$ points, including the empty case. Refutation input indices cover the Boolean cube, giving at least $2^t$ such indices. For a separate cover of the full extension-field domain, discard empty sheets and apply the avoiding-sheet bound to obtain $4^t$. The first diagonal has $t=6$ for $m\ge5$.
 
