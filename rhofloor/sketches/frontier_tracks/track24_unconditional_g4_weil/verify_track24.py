@@ -41,11 +41,6 @@ def poly_trim(a, p):
         a.pop()
     return a
 
-def poly_add(a, b, p):
-    n = max(len(a), len(b))
-    res = [((a[i] if i < len(a) else 0) + (b[i] if i < len(b) else 0)) % p for i in range(n)]
-    return poly_trim(res, p)
-
 def poly_sub(a, b, p):
     n = max(len(a), len(b))
     res = [((a[i] if i < len(a) else 0) - (b[i] if i < len(b) else 0)) % p for i in range(n)]
@@ -520,9 +515,6 @@ def test_g4_exact_and_Lpoly():
 
 def cyc9_add(u, v):
     return tuple(u[i] + v[i] for i in range(6))
-
-def cyc9_sub(u, v):
-    return tuple(u[i] - v[i] for i in range(6))
 
 def cyc9_scale(u, c):
     return tuple(x * c for x in u)
