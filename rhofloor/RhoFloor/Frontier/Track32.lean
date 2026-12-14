@@ -13,8 +13,8 @@ public import RhoFloor.Frontier.Track27
 Every theorem in this module is **100% UNCONDITIONAL** (zero unproved analytic, primality,
 cofactor, `E1`, or `G4` hypotheses; standard Lean foundations strictly within
 `[propext, Classical.choice, Quot.sound]`; importing ONLY `Mathlib`,
-`RhoFloor.P521UnconditionalECPP`, `RhoFloor.Frontier.Track21`, `RhoFloor.Frontier.Track22`,
-and `RhoFloor.Frontier.Track27`).
+`RhoFloor.P521UnconditionalECPP` (Ben Carman, PR #2, commit `b46194d`),
+`RhoFloor.Frontier.Track21`, `RhoFloor.Frontier.Track22`, and `RhoFloor.Frontier.Track27`).
 
 ### Architecture
 1. **Section 1 (Front A, Stage 1 — Fence 1):**
@@ -33,13 +33,14 @@ and `RhoFloor.Frontier.Track27`).
      (exact pole-only exclusion) and `≤ (4 m_y + 3 m_x) √p + (r - m_y - m_x)` (all-`r` exclusion)
      on all smooth curves, all cofactor-1 prime-order curves, literal `secp256k1`, and literal
      `NIST P-521`.
-3. **Section 3 (Front B — `r`-Child BIP-32 Pseudorandomness & Exponential XOR-Parity Floors):**
-   * Unconditional `r`-child BIP-32 joint bias, pairwise/`r`-wise independence, and unweighted
-     `±1` sign-matrix spectral operator-norm bounds.
+3. **Section 3 (Front B — `r`-Child BIP-32 Quantitative XOR-Bias & Exponential Circuit Floors):**
+   * Unconditional `r`-child BIP-32 quantitative XOR-bias, smooth product-sine correlation, and
+     unweighted `±1` sign-matrix spectral operator-norm bounds.
    * Universal `r`-child product-sine witness & product-minorant master floor theorem for ALL
-     `r ≥ 1`, plus concrete zero-hypothesis instantiations (`r = 2, 3, 4, 8, 16, 32`) on BOTH
-     literal `secp256k1` and literal `NIST P-521`, transported verbatim to public-key `xpub`
-     BIP-32 chains and fixed-coefficient MuSig2/FROST multi-nonce XOR parity.
+     `r ≥ 1`, plus 24 concrete zero-hypothesis instantiations (`r ∈ {2, 3, 4, 8, 16, 32}`) on BOTH
+     literal `secp256k1` and literal `NIST P-521`, together with universal bijection transport to
+     public-key `xpub` BIP-32 chains and fixed-coefficient MuSig2/FROST multi-nonce XOR parity
+     (explicitly instantiated at `r = 2` in the named literal transport flagship).
 -/
 
 @[expose] public section
@@ -47,7 +48,6 @@ and `RhoFloor.Frontier.Track27`).
 set_option autoImplicit false
 set_option relaxedAutoImplicit false
 set_option exponentiation.threshold 2048
-set_option maxRecDepth 65536
 set_option linter.concreteInstances false
 
 namespace RhoFloor.Frontier.Track32
@@ -544,7 +544,7 @@ theorem shifted_divCoordSum_eq_of_val_sub_ge
 def poleOrd {p t : ℕ} (η : Fin t → ZMod p) (j : Fin t) : ℕ :=
   if η j ≠ 0 then 3 else 2
 
-/-- Exact `L`-polynomial degree `D₀ = ∑ j, (poleOrd η j + 1) = 4 m_y + 3 m_x`. -/
+/-- Upper degree bound `D₀ = ∑ j, (poleOrd η j + 1) = 4 m_y + 3 m_x` for the `r`-pole `L`-polynomial (`R.card ≤ D₀`). -/
 def rPoleDeg {p t : ℕ} (η : Fin t → ZMod p) : ℕ :=
   ∑ j : Fin t, (poleOrd η j + 1)
 
@@ -4377,7 +4377,8 @@ theorem secp256k1_rPole_E1_sharp_weil {r : ℕ}
 
 /-- `[BREAKTHROUGH — FRONT A]` **100% UNCONDITIONAL `r`-POLE GENUS-1 `E1` SHARP WEIL BOUND ON
 LITERAL `NIST P-521` (`|S_r| ≤ (4 m_y + 3 m_x) √p`, ZERO `G4`, ZERO HYPOTHESES!):**
-Wired directly to `P521UnconditionalECPP.p521_n_prime`. -/
+Wired directly to Ben Carman's unconditional ECPP primality proof `P521UnconditionalECPP.p521_n_prime`
+(PR #2, commit `b46194d`). -/
 theorem p521_rPole_E1_sharp_weil {r : ℕ}
     (s : Fin r → ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n) (hs_inj : Function.Injective s)
     (α : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n)
@@ -4408,20 +4409,21 @@ theorem p521_rPole_E1_sharp_weil {r : ℕ}
               η j * affPointY ((k + s j).val • RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G))).val : ℂ) /
             (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p : ℂ))‖ ≤
         ((3 * r : ℕ) : ℝ) * Real.sqrt (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p : ℝ)) :=
-  cofactor_one_rPole_E1_sharp_weil (by decide)
+  cofactor_one_rPole_E1_sharp_weil (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p])
     (-3 : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p)
     (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_b : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p)
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_curve_Δ_ne_zero
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G_ne_zero
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n_nsmul_G
-    (by decide) (by decide) s hs_inj α ξ η hex
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n]) s hs_inj α ξ η hex
 
 end Section2FrontAFence2
 
-/-! ## Section 3 (Front B): Unconditional `r`-Child BIP-32 Joint Pseudorandomness,
-    Pairwise / `r`-Wise Independence, Universal Product-Minorant Circuit Floors,
-    and Zero-Hypothesis Concrete Flagships on Literal `secp256k1` & Literal `NIST P-521` -/
+/-! ## Section 3 (Front B): Unconditional `r`-Child BIP-32 Quantitative XOR-Bias & Correlation Bounds,
+    Universal Product-Minorant Circuit Floors, and Zero-Hypothesis Concrete Flagships on
+    Literal `secp256k1` & Literal `NIST P-521` -/
 
 section Section3FrontB
 
@@ -4776,9 +4778,12 @@ private lemma multichild_oscProd_fourier_le
 
 /-- **Unconditional Raw Unweighted `±1` `r`-Child XOR-Parity Bias & Direct Spectral Norm Bound:**
 For ANY `r ≥ 1`, injective shifts `s : Fin r → ZMod n`, and `z_cnt` bounding `#{k ≠ 0 : f k = 0}`,
-EVERY Fourier coefficient (including `α = 0`, giving the literal `r`-child XOR bias and pairwise /
-`r`-wise independence!) AND the direct `±1` sign-matrix spectral norm obey:
-`‖S_r‖_op ≤ r * (1 + z_cnt) + C_pole * r * √p * ((2 / π) ln p + 1)^r`! -/
+EVERY Fourier coefficient (including `α = 0`, giving the literal quantitative `r`-child XOR bias)
+AND the direct `±1` sign-matrix spectral norm obey:
+`‖S_r‖_op ≤ r * (1 + z_cnt) + C_pole * r * √p * ((2 / π) ln p + 1)^r`.
+(Quantitative bound only — nontrivial while the RHS is `< n`, e.g. `r ≤ 17` for `y_parity` on
+`secp256k1` and `r ≤ 32` on `NIST P-521`; exact statistical independence is impossible over a
+prime-order group and at `r = n` the all-shift XOR is constant.) -/
 theorem multichild_raw_xor_fourier_and_opNorm
     {p n r z_cnt : ℕ} [hp : Fact p.Prime] [hn : Fact n.Prime] (hp3 : 3 ≤ p) (hr : 1 ≤ r)
     {f : ZMod n → ZMod p}
@@ -5153,7 +5158,7 @@ def MultiChildConcreteFloors {n b : ℕ} (sr_full sr_cube w_exp s_thr : ℕ)
 
 /-- Polymorphic concrete transfer from `multichild_bip32_xor_master_floors` (`M₀ = 1000`):
 keeps 256/521-bit curve parameters completely abstract so every concrete instantiation reduces
-to 3 tiny rational `norm_num` inequalities! -/
+to four rational `norm_num` inequalities (`hcert_f`, `hcert_c`, `hcert_w`, `hcert_be`)! -/
 private theorem multichild_numeric_cert_transfer
     {p n r b h_exp sr_full sr_cube w_exp s_thr W_muroga : ℕ}
     {C_pole c_sp c_n c_st c_W : ℝ}
@@ -5389,14 +5394,15 @@ private lemma secp256k1_hasRPole_both :
 
 private lemma p521_hasRPole_both :
     HasRPoleCoordBound p521YCoord 4 ∧ HasRPoleCoordBound p521XCoord 3 :=
-  cofactor_one_hasRPoleCoordBound (by decide)
+  cofactor_one_hasRPoleCoordBound (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p])
     (-3 : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p)
     (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_b : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p)
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_curve_Δ_ne_zero
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G_ne_zero
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n_nsmul_G
-    (by decide) (by decide)
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
 
 private lemma secp256k1_curve_numerics :
     Real.sqrt (Secp256k1.p : ℝ) < (1 : ℝ) * (2 : ℝ) ^ 128 ∧
@@ -5456,13 +5462,19 @@ private lemma p521_curve_numerics :
       _ ≤ (4 / 3.1415) * (1 + (1 / 2 : ℝ) * 519 * 0.6931471808) + 3.1416 / 14 + 1 := by linarith [h3, hpi_lt]
       _ ≤ 233 := by norm_num
 
-/-- `[BREAKTHROUGH — FRONT B]` **100% Unconditional Pairwise & `r`-Wise Independence of BIP-32 Child
-Parities on Literal `secp256k1` AND Literal `NIST P-521` (ZERO `G4`, ZERO HYPOTHESES!):**
-1. For EVERY `r ≥ 1` and injective `s`: smooth product-sine bias `≤ 4r √p / n` (`y`) and `≤ 3r √p / n` (`x`),
-   plus direct unweighted `±1` XOR-parity bias (ALL `α`) and `HasOpNormLe` (`≤ r + 4r √p ((2/π) ln p + 1)^r`
-   for `y_parity` with `z_cnt = 0`, and `≤ 3r + 3r √p ((2/π) ln p + 1)^r` for `LSB(x)` with `z_cnt ≤ 2`).
-2. Explicit pairwise (`r = 2`) smooth correlation ceilings: **`< 2^(-124)` on `secp256k1`** and
-   **`< 2^(-257)` on `NIST P-521`**! -/
+/-- `[BREAKTHROUGH — FRONT B]` **100% Unconditional Quantitative Multi-Child BIP-32 XOR-Bias,
+Smooth Product-Sine Correlation, & Spectral Norm Bounds on Literal `secp256k1` AND Literal `NIST P-521`
+(ZERO `G4`, ZERO HYPOTHESES!):**
+1. For EVERY `r ≥ 1` and injective `s`: smooth `y`-coordinate product-sine Fourier ceiling `≤ 4r √p`
+   (the generic `multichild_sineProd_fourier_le` yields `≤ 3r √p` for `x` as well), plus direct
+   unweighted `±1` XOR-parity `HasOpNormLe` (`≤ r + 4r √p ((2/π) ln p + 1)^r` for `y_parity` with
+   `z_cnt = 0`, and `≤ 3r + 3r √p ((2/π) ln p + 1)^r` for `LSB(x)` with `z_cnt ≤ 2`).
+   *(Note: these are quantitative correlation/bias bounds, not exact statistical independence, which
+   cannot hold for nonconstant Boolean functions over a prime-order group; the unweighted `y`-parity
+   `HasOpNormLe` ceiling becomes trivial (`≥ n`) by `r = 18` on `secp256k1` and `r = 33` on `NIST P-521`,
+   and at `r = n` the all-shift XOR is constant.)*
+2. Explicit pairwise (`r = 2`) smooth `y`-coordinate correlation ceilings: **`< 2^(-124)` on `secp256k1`**
+   and **`< 2^(-257)` on `NIST P-521`**! -/
 theorem secp256k1_and_p521_multichild_independence :
     (∀ {r : ℕ} (_ : 1 ≤ r) (s : Fin r → ZMod Secp256k1.n), Function.Injective s →
       (∀ α, ‖zmodFourier (fun k => ((∏ j : Fin r, sineMask Secp256k1.p (secpYCoord (k + s j)) : ℝ) : ℂ)) α‖ ≤ 4 * (r : ℝ) * Real.sqrt (Secp256k1.p : ℝ)) ∧
@@ -5672,7 +5684,8 @@ theorem secp256k1_multichild_bip32_xLsb_floors :
 
 /-- `[BREAKTHROUGH — FRONT B]` **100% UNCONDITIONAL Multi-Child BIP-32 `y_parity` XOR-Parity Circuit &
 Communication Floors on Literal `NIST P-521` (`r = 2, 3, 4, 8, 16, 32`, ZERO `G4`, ZERO HYPOTHESES!):**
-Wired directly to `P521UnconditionalECPP.p521_n_prime`:
+Wired directly to Ben Carman's unconditional ECPP primality proof `P521UnconditionalECPP.p521_n_prime`
+(PR #2, commit `b46194d`):
 - `r = 2`: `signRank > 2^255 / 2^254`, `UPP ≥ 256 / 255`, `THR_W, MAJ > 2^247`, `THR_s ∘ THR ≥ 102`;
 - `r = 3`: `signRank > 2^253 / 2^252`, `UPP ≥ 254 / 253`, `THR_W, MAJ > 2^246`, `THR_s ∘ THR ≥ 102`;
 - `r = 4`: `signRank > 2^252 / 2^251`, `UPP ≥ 253 / 252`, `THR_W, MAJ > 2^245`, `THR_s ∘ THR ≥ 101`;
@@ -5693,9 +5706,9 @@ theorem p521_multichild_bip32_yParity_floors :
     (∀ s : Fin 32 → ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n, Function.Injective s →
       MultiChildConcreteFloors 222 221 223 94 (p521MultiChildYParity s) (p521MultiChildYParityBits s)) := by
   obtain ⟨hsp, hn, hst⟩ := p521_curve_numerics
-  have hp3 : 3 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by decide
-  have h1000 : 1000 < RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by decide
-  have hbn : 2 ^ 520 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n := by decide
+  have hp3 : 3 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]
+  have h1000 : 1000 < RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]
+  have hbn : 2 ^ 520 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n]
   have hbig : (100000 : ℝ) ≤ (141422 / 100000 : ℝ) * (2 : ℝ) ^ 260 := by norm_num
   have hM := murogaWeightBound_track32_certs
   refine ⟨fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_⟩
@@ -5740,9 +5753,9 @@ theorem p521_multichild_bip32_xLsb_floors :
     (∀ s : Fin 32 → ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n, Function.Injective s →
       MultiChildConcreteFloors 222 221 223 94 (p521MultiChildXLsb s) (p521MultiChildXLsbBits s)) := by
   obtain ⟨hsp, hn, hst⟩ := p521_curve_numerics
-  have hp3 : 3 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by decide
-  have h1000 : 1000 < RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by decide
-  have hbn : 2 ^ 520 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n := by decide
+  have hp3 : 3 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]
+  have h1000 : 1000 < RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]
+  have hbn : 2 ^ 520 ≤ RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n := by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n]
   have hbig : (100000 : ℝ) ≤ (141422 / 100000 : ℝ) * (2 : ℝ) ^ 260 := by norm_num
   have hM := murogaWeightBound_track32_certs
   refine ⟨fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_, fun s hs => ?_⟩
@@ -5880,9 +5893,15 @@ theorem cofactor_one_multichild_xpub_and_musig2_transport
     rw [hfull_eq, hsub_eq]; exact ⟨tF.1.symm ▸ h1, tF.2.1 _ h2, tS.1.symm ▸ h3, tS.2.1 _ h4, tS.2.2.1 _ h5, tS.2.2.2.1 _ h6, tS.2.2.2.2 _ h7⟩
 
 /-- `[BREAKTHROUGH — FRONT B]` **Zero-Hypothesis Public-Key `xpub` BIP-32 & MuSig2/FROST 2-Child XOR-Parity
-Floors on Literal `secp256k1` (`y_parity`: `sr > 2^122/2^121, THR_W > 2^115, THR_s ∘ THR ≥ 56`;
-`LSB(x)`: `sr > 2^123/2^122, THR_W > 2^116, THR_s ∘ THR ≥ 57`) & Literal `NIST P-521`
-(`y_parity` & `LSB(x)`: `sr > 2^255/2^254, THR_W > 2^247, THR_s ∘ THR ≥ 102`, ZERO `G4`, ZERO HYPOTHESES!):** -/
+Floors on Literal `secp256k1` & Literal `NIST P-521` (ZERO `G4`, ZERO HYPOTHESES!):**
+Explicitly instantiates `cofactor_one_multichild_xpub_and_musig2_transport` at `r = 2`, exporting:
+- **Public-key `xpub`:** full sign-rank, full `UPP`, and restricted `RealThrOfLTF` gate count
+  (`secp256k1 y_parity`: `> 2^122, ≥ 123, ≥ 56`; `secp256k1 LSB(x)`: `> 2^123, ≥ 124, ≥ 57`;
+  `NIST P-521 y_parity & LSB(x)`: `> 2^255, ≥ 256, ≥ 102`), AND
+- **Fixed-coefficient MuSig2/FROST multi-nonce:** full sign-rank and full `UPP` (`> 2^122/2^123`,
+  `≥ 123/124` on `secp256k1`; `> 2^255`, `≥ 256` on `NIST P-521`).
+*(All 7 components for every `r ∈ {2, 3, 4, 8, 16, 32}` follow identically by composing
+`cofactor_one_multichild_xpub_and_musig2_transport` with the four concrete floor flagships above.)* -/
 theorem secp256k1_and_p521_multichild_xpub_and_musig2_floors :
     -- 1. `secp256k1` 2-child public-key `xpub` & MuSig2/FROST `y_parity`
     ((∀ s : Fin 2 → ZMod Secp256k1.n, Function.Injective s → (2 ^ 122 < signRank (boolSignMatrix (secpMultiChildXpubYParity s))) ∧
@@ -5932,18 +5951,24 @@ theorem secp256k1_and_p521_multichild_xpub_and_musig2_floors :
     (by norm_num [Secp256k1.n]) (a := (0 : ZMod Secp256k1.p)) (b := 7) Secp256k1.curve_Δ_ne_zero Secp256k1.G
     Secp256k1.G_ne_zero Secp256k1.n_nsmul_G (by norm_num [Secp256k1.p, Secp256k1.n])
     (by norm_num [Secp256k1.p, Secp256k1.n]) affPointX secp256k1_multichild_bip32_xLsb_floors.1
-  have hpy := cofactor_one_multichild_xpub_and_musig2_transport (w := 520) (by decide) (by decide)
+  have hpy := cofactor_one_multichild_xpub_and_musig2_transport (w := 520)
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]) (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
     (a := (-3 : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p))
     (b := (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_b : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p))
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_curve_Δ_ne_zero RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G_ne_zero RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n_nsmul_G
-    (by decide) (by decide) affPointY p521_multichild_bip32_yParity_floors.1
-  have hpx := cofactor_one_multichild_xpub_and_musig2_transport (w := 520) (by decide) (by decide)
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    affPointY p521_multichild_bip32_yParity_floors.1
+  have hpx := cofactor_one_multichild_xpub_and_musig2_transport (w := 520)
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p]) (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
     (a := (-3 : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p))
     (b := (RhoFloor.BitcoinPQShrincsVsP521Floor.p521_b : ZMod RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p))
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_curve_Δ_ne_zero RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G
     RhoFloor.BitcoinPQShrincsVsP521Floor.p521_G_ne_zero RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n_nsmul_G
-    (by decide) (by decide) affPointX p521_multichild_bip32_xLsb_floors.1
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    (by norm_num [RhoFloor.BitcoinPQShrincsVsP521Floor.p521_p, RhoFloor.BitcoinPQShrincsVsP521Floor.p521_n])
+    affPointX p521_multichild_bip32_xLsb_floors.1
   refine ⟨⟨fun s hs => ⟨(hsy.1 s hs).1, (hsy.1 s hs).2.1, (hsy.1 s hs).2.2.2.2.2.2⟩, fun hc₁ hc₂ Q hQ => ⟨(hsy.2 hc₁ hc₂ Q hQ).1, (hsy.2 hc₁ hc₂ Q hQ).2.1⟩⟩,
     ⟨fun s hs => ⟨(hsx.1 s hs).1, (hsx.1 s hs).2.1, (hsx.1 s hs).2.2.2.2.2.2⟩, fun hc₁ hc₂ Q hQ => ⟨(hsx.2 hc₁ hc₂ Q hQ).1, (hsx.2 hc₁ hc₂ Q hQ).2.1⟩⟩,
     ⟨fun s hs => ⟨(hpy.1 s hs).1, (hpy.1 s hs).2.1, (hpy.1 s hs).2.2.2.2.2.2⟩, fun hc₁ hc₂ Q hQ => ⟨(hpy.2 hc₁ hc₂ Q hQ).1, (hpy.2 hc₁ hc₂ Q hQ).2.1⟩⟩,

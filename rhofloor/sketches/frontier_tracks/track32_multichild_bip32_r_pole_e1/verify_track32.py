@@ -2,21 +2,27 @@
 """
 Track 32 Executable Mathematical & Numerical Verification Script
 ================================================================
-Independently verifies:
-  1. Front A (Small-Prime Sharp Weil): |S_r| <= (4 m_y + 3 m_x) sqrt(p) (pole-only exclusion)
-     and <= (4 m_y + 3 m_x) sqrt(p) + (r - m_y - m_x) (all-r exclusion) across p in {13, 43, 61,
-     67, 79, 97, 127}, for r = 2, 3, 4 (pure y, pure x, mixed, and inactive-shift cases), over
-     ALL Lang twists alpha in Z/nZ.
-  2. Front A (Exact L-Polynomial Degree & Newton Vanishing): Computes S_1..S_7 over F_{5^m} on
-     E: y^2 = x^3 + x + 1 (#E(F_5) = 9) for r=2 x-only (D0=6), mixed (D0=7), and y-only (D0=8),
-     confirming c_7 = 0 for D0=6, |c_6| = 5^3, |c_7| = 5^{7/2} for D0=7, and all 6 roots of the
-     D0=6 L-polynomial lie on |omega| = sqrt(5).
-  3. Front B (Multi-Child BIP-32 Product Witness & Pairwise/r-Wise Independence): Verifies exact
-     product-sine L^1 = 1 spectral bound, product-minorant subset-sum identity sum |J| = r 2^{r-1},
-     and literal unweighted +/-1 XOR correlation on small curves.
-  4. Front B (Concrete secp256k1 & NIST P-521 Certificates): Verifies all concrete integer Muroga
-     certificates, Forster sign-rank / UPP / THR_W / MAJ / THR_s o THR lower bounds for r in
-     {2, 3, 4, 8, 16, 32} on BOTH literal secp256k1 and literal NIST P-521 (y_parity & LSB(x)).
+Independently verifies (using floating-point numerical corroboration alongside
+exact integer arithmetic for Muroga certificates; formal proofs live in Lean 4):
+  1. Front A (Small-Prime Sharp Weil, Numerical Check): |S_r| <= (4 m_y + 3 m_x) sqrt(p)
+     (active-pole exclusion) and <= (4 m_y + 3 m_x) sqrt(p) + (r - m_y - m_x) (all-r exclusion)
+     across p in {13, 43, 61, 67, 79, 97, 127}, for r = 2, 3, 4 (genuine pure-y with xi = 0,
+     pure-x with eta = 0, mixed, and inactive-shift cases), over ALL Lang twists alpha in Z/nZ.
+  2. Front A (Numerical r-Pole L-Polynomial Degree & Newton Vanishing): Computes S_1..S_8 over
+     F_{5^m} on E: y^2 = x^3 + x + 1 (#E(F_5) = 9) for r=2 x-only (D0=6), mixed (D0=7), and
+     genuine y-only (xi=0, D0=8), checking numerically c_7 = c_8 = 0 for D0=6, c_8 = 0 and
+     |c_7| = 5^{7/2} for D0=7, |c_8| = 5^4 for D0=8, and Durand-Kerner root moduli = sqrt(5).
+  3. Front B (Multi-Child BIP-32 Product-Expansion, Oscillatory Subset-Sum, & Small-Curve XOR
+     Bias Checks): Directly tests and asserts (a) the 2^r-term product-sine expansion identity
+     and exact coefficient-mass = 1, (b) the oscillatory subset-sum identity for
+     prod_j (mu - delta_j) - mu^r and sum_{J != empty} |J| = r 2^{r-1}, (c) the smooth
+     product-sine spectral bound <= 4 r sqrt(p) and oscillatory minorant bound <= mu^r r 2^{r-1}
+     (4 sqrt(p) + 1) on small curves, and (d) the raw unweighted XOR bound (explicitly reporting
+     its nontriviality threshold r <= 17 on secp256k1 and r <= 32 on NIST P-521).
+  4. Front B (Concrete secp256k1 & NIST P-521 Certificates): Exact integer Muroga certificates,
+     conservatively rounded Forster sign-rank / UPP / THR_W / MAJ / THR_s o THR lower bounds for
+     r in {2, 3, 4, 8, 16, 32} on BOTH literal secp256k1 and literal NIST P-521 (y_parity &
+     LSB(x)), plus asserted pairwise correlation ceilings (< 2^-124 on secp256k1, < 2^-257 on P-521).
 """
 
 import cmath
@@ -27,6 +33,16 @@ SECP_P = 2**256 - 2**32 - 977
 SECP_N = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141
 P521_P = 2**521 - 1
 P521_N = 0x01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA51868783BF2F966B7FCC0148F709A5D03BB5C9B8899C47AEBB6FB71E91386409
+
+
+def floor2(x: float) -> float:
+    """Conservative downward truncation to 2 decimal places (for lower bounds)."""
+    return math.floor(x * 100.0) / 100.0
+
+
+def ceil2(x: float) -> float:
+    """Conservative upward truncation to 2 decimal places (for upper bounds)."""
+    return math.ceil(x * 100.0) / 100.0
 
 
 def ec_add_fp(P, Q, a, p):
@@ -58,7 +74,7 @@ def ec_points_fp(a, b, p):
 
 
 def verify_part1_small_prime_weil():
-    print("=== PART 1: Small-Prime r-Pole Sharp Weil Verification (p = 13..127) ===")
+    print("=== PART 1: Small-Prime r-Pole Sharp Weil Numerical Check (p = 13..127) ===")
     primes = [13, 43, 61, 67, 79, 97, 127]
     for p in primes:
         pts = ec_points_fp(0, 7, p)
@@ -106,10 +122,10 @@ def verify_part1_small_prime_weil():
             return best, m_y, m_x
 
         cases = [
-            ("r=2 yy (D0=8)", [0, 1], [1, 2], [1, 3], False),
-            ("r=2 xy (D0=7)", [0, 2], [1, 3], [1, 0], False),
-            ("r=2 xx (D0=6)", [1, 3], [2, 5], [0, 0], False),
-            ("r=3 yyy(D0=12)", [0, 1, 2], [1, 2, 3], [1, 2, 1], False),
+            ("r=2 pure-yy(D0=8)", [0, 1], [0, 0], [1, 3], False),
+            ("r=2 xy(D0=7)", [0, 2], [1, 3], [1, 0], False),
+            ("r=2 pure-xx(D0=6)", [1, 3], [2, 5], [0, 0], False),
+            ("r=3 pure-yyy(D0=12)", [0, 1, 2], [0, 0, 0], [1, 2, 1], False),
             ("r=3 yxx(D0=10)", [0, 1, 3], [1, 2, 4], [2, 0, 0], False),
             ("r=4 mix(D0=14)", [0, 1, 2, 3], [1, 2, 3, 4], [1, 2, 0, 0], False),
             ("r=3 inact-pole(D0=3)", [0, 1, 2], [2, 0, 0], [0, 0, 0], False),
@@ -187,8 +203,8 @@ def find_prim_poly(p, deg):
     raise RuntimeError("primitive polynomial not found")
 
 
-def verify_part2_exact_Lpoly():
-    print("\n=== PART 2: Exact r-Pole L-Polynomial Degree & Newton Vanishing (F_{5^m}, m=1..7) ===")
+def verify_part2_numerical_Lpoly():
+    print("\n=== PART 2: Numerical r-Pole L-Polynomial Degree & Newton Vanishing (F_{5^m}, m=1..8) ===")
     p, a0, b0 = 5, 1, 1  # E: y^2 = x^3 + x + 1, #E(F_5) = 9, cyclic with G = (0, 1)
     G = (0, 1)
     kG = [None]
@@ -200,15 +216,15 @@ def verify_part2_exact_Lpoly():
     pt2k = {P: k for k, P in enumerate(kG)}
 
     configs = [
-        ("r=2 x-only (D0=6)", [(0, 1, 0), (1, 2, 0)], 1, 6),
+        ("r=2 pure-x (D0=6)", [(0, 1, 0), (1, 2, 0)], 1, 6),
         ("r=2 mixed  (D0=7)", [(0, 1, 1), (1, 2, 0)], 2, 7),
-        ("r=2 y-only (D0=8)", [(0, 1, 1), (1, 2, 3)], 1, 8),
+        ("r=2 pure-y (D0=8)", [(0, 0, 1), (1, 0, 3)], 1, 8),
     ]
     S_vals = {name: [] for name, _, _, _ in configs}
     w9 = [cmath.exp(2j * math.pi * k / 9) for k in range(9)]
     w5 = [cmath.exp(2j * math.pi * k / 5) for k in range(5)]
 
-    for m in range(1, 8):
+    for m in range(1, 9):
         q = p**m
         if m == 1:
             for name, poles, alpha, _ in configs:
@@ -348,44 +364,73 @@ def verify_part2_exact_Lpoly():
         for ci, (name, _, _, _) in enumerate(configs):
             S_vals[name].append(acc[ci])
 
+    def check_roots_numerical(c, deg, p_val):
+        roots = [cmath.rect(math.sqrt(p_val) * 0.98, 2 * math.pi * i / deg + 0.13) for i in range(deg)]
+        for _ in range(300):
+            for i in range(deg):
+                z = roots[i]
+                pz = sum(c[d] * (z ** (deg - d)) for d in range(deg + 1))
+                denom = 1.0 + 0j
+                for j in range(deg):
+                    if i != j:
+                        denom *= z - roots[j]
+                roots[i] = z - pz / denom
+        return max(abs(abs(r) - math.sqrt(p_val)) for r in roots)
+
     for name, _, _, D0 in configs:
         S = [None] + S_vals[name]
         c = [1.0 + 0j]
-        for d in range(1, 8):
+        for d in range(1, 9):
             c.append(sum(S[k] * c[d - k] for k in range(1, d + 1)) / d)
-            assert abs(S[d]) <= D0 * (p ** (d / 2)) + 1e-8
+            assert abs(S[d]) <= D0 * (p ** (d / 2)) + 1e-7
         if D0 == 6:
             assert abs(abs(c[6]) - p**3) < 1e-6, f"|c_6| = {abs(c[6])}"
-            assert abs(c[7]) < 1e-8, f"c_7 != 0: {c[7]}"
-            # Verify all 6 reciprocal roots via Durand-Kerner lie on |omega| = sqrt(5)
-            # P(X) = sum_{d=0}^6 c[d] X^{6-d}
-            roots = [cmath.rect(2.2, 2 * math.pi * i / 6 + 0.13) for i in range(6)]
-            for _ in range(200):
-                for i in range(6):
-                    z = roots[i]
-                    pz = sum(c[d] * (z ** (6 - d)) for d in range(7))
-                    denom = 1.0 + 0j
-                    for j in range(6):
-                        if i != j:
-                            denom *= z - roots[j]
-                    roots[i] = z - pz / denom
-            max_err = max(abs(abs(r) - math.sqrt(p)) for r in roots)
+            assert abs(c[7]) < 1e-7 and abs(c[8]) < 1e-6, f"c_7={c[7]}, c_8={c[8]}"
+            max_err = check_roots_numerical(c, 6, p)
             assert max_err < 1e-7, f"Root modulus error {max_err}"
             print(
-                f"  {name}: |c_6| = {abs(c[6]):.4f} (= 5^3), |c_7| = {abs(c[7]):.2e} (= 0!), "
-                f"max||omega_i| - sqrt(5)| = {max_err:.2e}  [OK]"
+                f"  {name}: |c_6|={abs(c[6]):.4f} (~5^3), |c_7|={abs(c[7]):.2e}, "
+                f"|c_8|={abs(c[8]):.2e}, max||omega|-sqrt(5)|={max_err:.2e}  [NUMERICAL OK]"
             )
         elif D0 == 7:
-            assert abs(abs(c[7]) - p**3.5) < 1e-5
-            print(f"  {name}: |c_7| = {abs(c[7]):.4f} (= 5^(7/2) = {p**3.5:.4f})  [OK]")
-        else:
+            assert abs(abs(c[7]) - p**3.5) < 1e-5, f"|c_7| = {abs(c[7])}"
+            assert abs(c[8]) < 1e-6, f"c_8 != 0: {c[8]}"
+            max_err = check_roots_numerical(c, 7, p)
+            assert max_err < 1e-7, f"Root modulus error {max_err}"
             print(
-                f"  {name}: max_m |S_m|/p^(m/2) = {max(abs(S[d])/(p**(d/2)) for d in range(1,8)):.4f} <= 8  [OK]"
+                f"  {name}: |c_7|={abs(c[7]):.4f} (~5^(7/2)), |c_8|={abs(c[8]):.2e}, "
+                f"max||omega|-sqrt(5)|={max_err:.2e}  [NUMERICAL OK]"
+            )
+        else:
+            assert abs(abs(c[8]) - p**4) < 1e-4, f"|c_8| = {abs(c[8])}"
+            max_err = check_roots_numerical(c, 8, p)
+            assert max_err < 1e-6, f"Root modulus error {max_err}"
+            print(
+                f"  {name}: |c_8|={abs(c[8]):.4f} (~5^4={p**4}), "
+                f"max||omega|-sqrt(5)|={max_err:.2e}  [NUMERICAL OK]"
             )
 
 
-def verify_part3_small_curve_bip32_xor():
-    print("\n=== PART 3: Small-Curve Multi-Child BIP-32 XOR Bias & Product-Sine Check ===")
+def verify_part3_product_identities_and_small_curves():
+    print("\n=== PART 3: Product-Expansion, Oscillatory Subset-Sum, & Small-Curve XOR Bias ===")
+    # 1. Algebraic combinatorial identity sum_{J != empty} |J| = r * 2^{r-1} & product-sine coeff mass = 1
+    for r in [1, 2, 3, 4, 5, 8]:
+        mass = sum(abs(math.prod(0.5j * eps for eps in signs)) for signs in itertools.product((-1, 1), repeat=r))
+        assert abs(mass - 1.0) < 1e-12, f"Product-sine coeff mass != 1 for r={r}: {mass}"
+        subset_sum = sum(
+            k * math.comb(r, k) for k in range(1, r + 1)
+        )
+        assert subset_sum == r * (2 ** (r - 1))
+    print("  Verified product-sine expansion coeff mass = 1 and sum_{J!=empty} |J| = r*2^{r-1} (r=1..8)  [OK]")
+
+    # 2. Small-curve numerical verification of smooth witness, pointwise 2^r-term expansion,
+    #    oscillatory minorant subset-sum decomposition, and raw XOR spectrum
+    M0 = 5
+    mu = (2.0 / math.pi) * (1.0 - 1.0 / (2 * M0 + 1))
+
+    def abs_sin_osc(theta):
+        return (4.0 / math.pi) * sum(math.cos(2 * m * theta) / (4 * m * m - 1) for m in range(1, M0 + 1))
+
     for p in [43, 61, 67, 97, 127]:
         pts = ec_points_fp(0, 7, p)
         n = len(pts)
@@ -398,39 +443,89 @@ def verify_part3_small_curve_bip32_xor():
         assert len(kG) == n and ec_add_fp(kG[-1], G, 0, p) is None
         sp = math.sqrt(p)
         L1_odd = (2 / math.pi) * math.log(p) + 1.0
+        half_p = (p - 1) // 2
 
         def sinemask(v):
-            return -math.sin(2 * math.pi * ((p - 1) // 2) * v / p)
+            return -math.sin(2 * math.pi * half_p * v / p)
 
         for r in [2, 3]:
             shifts = list(range(r))
-            # Smooth product-sine correlation (alpha = 0 and max over all alpha)
+            # Check pointwise 2^r-term exponential expansion of W(k) and subset-sum expansion of m(k) - mu^r
+            W_vals = []
+            m_err_vals = []
+            raw_vals = []
+            for k in range(n):
+                ys = [0 if kG[(k + s) % n] is None else kG[(k + s) % n][1] for s in shifts]
+                # Pointwise 2^r-term sineMask expansion check
+                W_k = math.prod(sinemask(y) for y in ys)
+                W_exp = sum(
+                    math.prod(
+                        (0.5j * eps) * cmath.exp(2j * math.pi * ((eps * half_p * y) % p) / p)
+                        for eps, y in zip(signs, ys)
+                    )
+                    for signs in itertools.product((-1, 1), repeat=r)
+                )
+                assert abs(W_k - W_exp) < 1e-11, f"W expansion mismatch at p={p}, r={r}, k={k}"
+                W_vals.append(W_k)
+
+                # Pointwise oscillatory subset-sum decomposition check:
+                # prod_j (mu - delta_j) - mu^r == sum_{empty != J} mu^{r-|J|} prod_{j in J} (-delta_j)
+                deltas = [abs_sin_osc(math.pi * y / p) for y in ys]
+                m_k = math.prod(mu - d for d in deltas)
+                sub_rhs = 0.0
+                for t in range(1, r + 1):
+                    for J in itertools.combinations(range(r), t):
+                        sub_rhs += (mu ** (r - t)) * math.prod(-deltas[j] for j in J)
+                assert abs((m_k - mu**r) - sub_rhs) < 1e-12, f"Subset-sum mismatch at p={p}, r={r}, k={k}"
+                m_err_vals.append(m_k - mu**r)
+                raw_vals.append(math.prod(-1 if (y % 2 == 1) else 1 for y in ys))
+
             max_smooth = 0.0
+            max_m_err = 0.0
             max_raw = 0.0
             for alpha in range(n):
                 s_sm = 0j
+                s_me = 0j
                 s_rw = 0j
                 for k in range(n):
                     ph = cmath.exp(2j * math.pi * ((alpha * k) % n) / n)
-                    prod_sm = 1.0
-                    prod_rw = 1
-                    for s in shifts:
-                        pt = kG[(k + s) % n]
-                        y = 0 if pt is None else pt[1]
-                        prod_sm *= sinemask(y)
-                        prod_rw *= -1 if (y % 2 == 1) else 1
-                    s_sm += ph * prod_sm
-                    s_rw += ph * prod_rw
+                    s_sm += ph * W_vals[k]
+                    s_me += ph * m_err_vals[k]
+                    s_rw += ph * raw_vals[k]
                 max_smooth = max(max_smooth, abs(s_sm))
+                max_m_err = max(max_m_err, abs(s_me))
                 max_raw = max(max_raw, abs(s_rw))
-            assert max_smooth <= 4 * r * sp + 1e-8
-            assert max_raw <= r + 4 * r * sp * (L1_odd**r) + 1e-8
-        print(f"  p={p:3d}, n={n:3d}: r=2,3 smooth <= 4r*sqrt(p) & raw XOR bias verified  [OK]")
+
+            B_M = 4 * r * sp
+            B_E = (mu**r) * r * (2 ** (r - 1)) * (4 * sp + 1.0)
+            B_raw = r + 4 * r * sp * (L1_odd**r)
+            assert max_smooth <= B_M + 1e-8
+            assert max_m_err <= B_E + 1e-8
+            assert max_raw <= B_raw + 1e-8
+            # Verify raw bound exceeds n on these tiny curves (explicitly noted as diagnostic)
+            assert B_raw > n
+        print(
+            f"  p={p:3d}, n={n:3d}: r=2,3 pointwise W & subset-sum identities, "
+            f"|W^|<=4r*sqrt(p), |m_err^|<=B_E verified (note: B_raw > n on tiny curves)  [OK]"
+        )
+
+    # 3. Exact nontriviality window of raw unweighted y-parity HasOpNormLe on secp256k1 & NIST P-521
+    for name, p, n, max_nontriv_r in [("secp256k1", SECP_P, SECP_N, 17), ("NIST P-521", P521_P, P521_N, 32)]:
+        sp = math.sqrt(p)
+        L1 = (2 / math.pi) * math.log(p) + 1.0
+        b_ok = max_nontriv_r + 4 * max_nontriv_r * sp * (L1**max_nontriv_r)
+        b_triv = (max_nontriv_r + 1) + 4 * (max_nontriv_r + 1) * sp * (L1 ** (max_nontriv_r + 1))
+        assert b_ok < n, f"Expected raw y-parity nontrivial at r={max_nontriv_r} on {name}"
+        assert b_triv >= n, f"Expected raw y-parity trivial at r={max_nontriv_r+1} on {name}"
+        print(
+            f"  Raw y-parity HasOpNormLe nontriviality window ({name}): "
+            f"nontrivial for r <= {max_nontriv_r}, trivial (>= n) by r = {max_nontriv_r + 1}  [OK]"
+        )
 
 
 def verify_part4_secp_and_p521_concrete():
     print("\n=== PART 4: Concrete secp256k1 & NIST P-521 Multi-Child BIP-32 Certificates ===")
-    # 1. Exact integer Muroga certificates: (s+1)^(s+1) < ((K+1) * 2^s)^2, s * K <= B
+    # 1. Exact integer Muroga certificates: (s+1)^(s+1) < ((K+1) * 2^s)^2, s * K == B < 2^exp
     muroga_certs = [
         (46, 27984648796847587866306344, 1287293844654989041850091824, 91),
         (51, 183466660386537233316799232018, 9356799679713398899156760832918, 103),
@@ -501,11 +596,12 @@ def verify_part4_secp_and_p521_concrete():
     for name, p, n, b, C, rows in targets:
         sp = math.sqrt(p)
         sc = stair_ub(b) + 1.0
-        print(f"  {name}:")
+        print(f"  {name} (conservatively floor-truncated log2 lower bounds):")
         for r, sr_f, sr_c, tw_e, gates in rows:
             mu_r = mu**r
             B_M = C * r * sp
             B_E = mu_r * r * (2 ** (r - 1)) * (C * sp + 1.0)
+            assert B_M + B_E < mu_r * (2**b), f"{name} r={r} gap failed"
             lhs_sr_f = mu_r * n / (B_M + B_E)
             lhs_sr_c = mu_r * (2**b) / (B_M + B_E)
             lhs_tw = (mu_r * (2**b) - B_E) / (sc * B_M)
@@ -514,27 +610,34 @@ def verify_part4_secp_and_p521_concrete():
             assert lhs_tw > 2**tw_e, f"{name} r={r} tw failed"
             assert lhs_tw > muroga_by_s[gates - 1], f"{name} r={r} muroga failed"
             print(
-                f"    r={r:2d}: sr_full > 2^{sr_f} ({math.log2(lhs_sr_f):.2f}), "
-                f"sr_cube > 2^{sr_c} ({math.log2(lhs_sr_c):.2f}), "
-                f"THR_W > 2^{tw_e} ({math.log2(lhs_tw):.2f}), "
+                f"    r={r:2d}: sr_full > 2^{sr_f} (>=2^{floor2(math.log2(lhs_sr_f)):.2f}), "
+                f"sr_cube > 2^{sr_c} (>=2^{floor2(math.log2(lhs_sr_c)):.2f}), "
+                f"THR_W > 2^{tw_e} (>=2^{floor2(math.log2(lhs_tw)):.2f}), "
                 f"THR_s o THR >= {gates}  [OK]"
             )
 
-    # 3. Pairwise independence correlation bounds on literal secp256k1 & P-521
-    for name, p, n in [("secp256k1", SECP_P, SECP_N), ("NIST P-521", P521_P, P521_N)]:
+    # 3. Asserted pairwise (r = 2) quantitative correlation ceilings on literal secp256k1 & P-521
+    pairwise_targets = [
+        ("secp256k1", SECP_P, SECP_N, 124, 111),
+        ("NIST P-521", P521_P, P521_N, 257, 241),
+    ]
+    for name, p, n, smooth_exp, raw_exp in pairwise_targets:
         sp = math.sqrt(p)
         L1 = (2 / math.pi) * math.log(p) + 1.0
         raw_corr = (2 + 8 * sp * (L1**2)) / n
         smooth_corr = (8 * sp) / n
+        assert smooth_corr < 2 ** (-smooth_exp), f"{name} pairwise smooth corr >= 2^-{smooth_exp}"
+        assert raw_corr < 2 ** (-raw_exp), f"{name} pairwise raw corr >= 2^-{raw_exp}"
         print(
-            f"  Pairwise y-parity correlation ({name}): "
-            f"smooth <= 2^{math.log2(smooth_corr):.2f}, raw <= 2^{math.log2(raw_corr):.2f}  [OK]"
+            f"  Pairwise y-parity correlation ({name}, conservatively ceil-truncated upper bounds): "
+            f"smooth < 2^-{smooth_exp} (<= 2^{ceil2(math.log2(smooth_corr)):.2f}), "
+            f"raw < 2^-{raw_exp} (<= 2^{ceil2(math.log2(raw_corr)):.2f})  [OK]"
         )
 
 
 if __name__ == "__main__":
     verify_part1_small_prime_weil()
-    verify_part2_exact_Lpoly()
-    verify_part3_small_curve_bip32_xor()
+    verify_part2_numerical_Lpoly()
+    verify_part3_product_identities_and_small_curves()
     verify_part4_secp_and_p521_concrete()
     print("\nALL TRACK 32 VERIFICATIONS PASSED.")
