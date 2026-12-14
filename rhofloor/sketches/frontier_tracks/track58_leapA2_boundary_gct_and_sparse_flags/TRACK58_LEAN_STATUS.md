@@ -27,14 +27,14 @@ The umbrella build completed successfully (18277 jobs). The package build emitte
 
 ```text
 A1b  block padding sizes 4..7; four-variable cubic tangent rank 20/20
-A3a  exact moving smooth zeros and kernel directions, dimension 3-2 = 1
+A3a  exact moving smooth zeros and kernel directions, rank 2, nullity 1
 A3b  Schur identity N=3..10 and positive even powers k=1..3
 A3c  binary weights N=5..10; Vandermonde and quartic bounds 6, 7
 A3d  row spaces of dimensions 4 and 6; zero first-row functional detected
-A2a  Jac4 ranks over Q: permanent 65, determinant 64; 65x65 inverse mod 5; nodes 6/70
+A2a  Jac4 ranks over Q: permanent 65, determinant 64; 65x65 inverse mod 5; 6 singular points, independent quartics 6/70
 A2b  skew ranks: det3 24, perm3 26; principal determinant 4; Pfaffian 2
 B1a  middle wild gates 2, excess rank 1, output dimension 3; max bias 11/32
-B1b  suffix lengths 0 and 2; largest cell 24/64; correlation 3/4
+B1b  suffix lengths 0 and 2; largest cell 24/64; correlations 1, 3/4
 B1c  unrestricted cancellation and exact S(2,3) bias 1/64; MC 3
 B2b  all 256 three-bit functions; tight derivative dimensions 3 and 7
 B3   k=1..4; exact states, absorption, strict growth; redundant mask control

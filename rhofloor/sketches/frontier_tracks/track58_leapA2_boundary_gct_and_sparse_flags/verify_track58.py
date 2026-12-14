@@ -113,12 +113,13 @@ def jacobian():
     ev = [[prod(x[i] for i in m) for m in mons] for x in points]
     assert len(mons) == 70 and rank(ev) == 6 and rank(ev[:-1]+ev[:1]) == 5
     assert all(rank(t) == 3 for t in combinations(points, 3))
-    # The squarefree cubic with elementary symmetric coefficients adjusted
-    # so each row sum is zero has all six points singular.
+    # The factored cubic (x_0 - x_3)(x_1 - x_2)x_4 vanishes to order >= 2 at all
+    # six singular points (not isolated ordinary double points; sufficient for
+    # the quartic-evaluation rank bound).
     terms = [(1, (0, 1, 4)), (-1, (0, 2, 4)), (-1, (1, 3, 4)), (1, (2, 3, 4))]
     assert all(sum(c*prod(x[j] for j in m if j != i) for c, m in terms if i in m) == 0
                for x in points for i in range(5))
-    print(f"A2a  Jac4 ranks over Q: permanent 65, determinant {d}; 65x65 inverse mod 5; nodes 6/70")
+    print(f"A2a  Jac4 ranks over Q: permanent 65, determinant {d}; 65x65 inverse mod 5; 6 singular points, independent quartics 6/70")
 
 
 def pfaffian(a):
@@ -211,16 +212,25 @@ def geometry():
         assert len(jac) == 20 and len(jac[0]) == 36
         assert rank(jac) < 20 if degenerate else rank(jac) == 20
     print("A1b  block padding sizes 4..7; four-variable cubic tangent rank 20/20")
-    # Converging quadrics x*y-(z-1/k)^2. At p_k=(1,0,1/k), the
-    # pencil kills e_2, and its kernel directions are span(e_1).
+    # Converging quadrics x*y-(z-1/k)^2 = det([[x, z-1/k], [z-1/k, y]]).
+    # At p_k=(1,0,1/k), the pencil kills e_2, and its kernel directions are span(e_1).
     for k in (1, 2, 4, 8):
         for t in (-4, 0, 3):
             x, y, z = 1+t, 0, Q(1, k)
             assert x*y-(z-Q(1, k))**2 == 0
             assert x*y-z*z == -Q(1, k*k)
             assert x*(y+1)-(z-Q(1, k))**2 != 0
-    assert rank([[0, 1, 0], [0, 0, 1]]) == 2 and 3-2 == 1
-    print("A3a  exact moving smooth zeros and kernel directions, dimension 3-2 = 1")
+    # Matrix of the linear map v -> L(v) * e_2 for L(x,y,z) = [[x, z], [z, y]].
+    e2 = [[0], [1]]
+    ker_cols = [[row[0] for row in matmul([[v[0], v[2]], [v[2], v[1]]], e2)] for v in eye(3)]
+    ker_mat = [list(row) for row in zip(*ker_cols)]
+    r_ker = rank(ker_mat)
+    nullity = len(ker_mat[0]) - r_ker
+    assert r_ker == 2 and nullity == 1
+    assert matmul(ker_mat, [[1], [0], [0]]) == [[0], [0]]
+    assert matmul(ker_mat, [[0], [1], [0]]) != [[0], [0]]
+    assert matmul(ker_mat, [[0], [0], [1]]) != [[0], [0]]
+    print(f"A3a  exact moving smooth zeros and kernel directions, rank {r_ker}, nullity {nullity}")
     for n in range(3, 11):
         x = list(range(1, n))
         for t in (0, -2, 3):
@@ -232,8 +242,19 @@ def geometry():
             if t:
                 m[0][1] += 1
                 assert det(m) != t**(n-2)*(t*t-sum(v*v for v in x))
+        # Evaluate the even-power Lorentz form F_{2k}(u) = sum_{i<n-1} u_i^(2k) - u_{n-1}^(2k)
+        # and its directional derivative at the smooth zero p = (1, 0, ..., 0, 1).
+        p_zero = [1] + [0]*(n-2) + [1]
+        t_vec = [0] + x[1:] + [0]
         for k in (1, 2, 3):
-            assert sum(v**(2*k) for v in x) > 0 and 1**(2*k) - 1 == 0
+            def f2k(u):
+                return sum(v**(2*k) for v in u[:-1]) - u[-1]**(2*k)
+            def df2k(u, dvec):
+                return 2*k*(sum(v**(2*k-1)*dv for v, dv in zip(u[:-1], dvec[:-1]))
+                            - u[-1]**(2*k-1)*dvec[-1])
+            assert f2k(p_zero) == 0 and df2k(p_zero, eye(n)[0]) == 2*k != 0
+            assert df2k(p_zero, t_vec) == 0 and f2k(t_vec) > 0
+            assert sum(v**(2*k) for v in x) > 0
     print("A3b  Schur identity N=3..10 and positive even powers k=1..3")
     for n in range(5, 11):
         w = [2**i for i in range(n-1)] + [1-2**(n-1)]
@@ -314,14 +335,40 @@ def bias(f, d, n):
 
 
 def circuit_checks():
-    x, y, z, w, u, v = coords(6)
+    ones = (1 << 64)-1
+    vars6 = coords(6)
+    x, y, z, w, u, v = vars6
+
+    def in_span(vec, basis):
+        return binary_rank(basis + [vec]) == binary_rank(basis)
+
+    def check_circuit(gate_list, targets):
+        span = [ones] + list(vars6)
+        for l, r in gate_list:
+            assert in_span(l, span) and in_span(r, span)
+            span.append(l & r)
+        for out in targets:
+            assert in_span(out, span)
+        return span
+
+    def wild_indices(gate_list):
+        return [i for i, (l, r) in enumerate(gate_list)
+                if any(excess(t, 3, 6) for t in (l, r, l & r))]
+
     a, b = x & y, z & w
     g, h = a & b, a & (b ^ u)
     c, e = (x ^ z) & (w ^ v), (y ^ w) & v
     gates = [(x, y), (z, w), (a, b), (a, b ^ u), (x ^ z, w ^ v), (c, u),
              (y ^ w, v), (e, x)]
     outs = [g ^ h, c & u, e & x]
-    wild = [i for i, (l, r) in enumerate(gates) if any(excess(t, 3, 6) for t in (l, r, l & r))]
+    check_circuit(gates, outs)
+    # Negative controls: unreachable output and forward reference both fail legality.
+    bad_unreach_span = check_circuit(gates[:5] + [(x, x)] + gates[6:], [])
+    assert not in_span(outs[1], bad_unreach_span)
+    pref5_span = check_circuit(gates[:5], [])
+    assert not in_span(e, pref5_span)
+
+    wild = wild_indices(gates)
     rho = binary_rank(excess(gates[i][0] & gates[i][1], 3, 6) for i in wild)
     assert wild == [2, 3] and rho == 1 and len(wild) < len(outs)+rho
     assert binary_rank([excess(t, 2, 6) for t in outs]) == 3
@@ -334,7 +381,21 @@ def circuit_checks():
         assert bias(l ^ r, 3, 6) >= bias(l, 3, 6)*bias(r, 3, 6)
     print(f"B1a  middle wild gates 2, excess rank 1, output dimension 3; max bias {max(bs)}")
 
+    # Explicit chronological clean base [0, 1, 4, 5] followed by 0-gate and 2-gate suffixes.
+    base_gates = [gates[0], gates[1], gates[4], gates[5]]
+    suffix0 = []
+    suffix2 = [gates[2], gates[3]]
+    circuit0 = base_gates + suffix0
+    circuit2 = base_gates + suffix2
+    base_span = check_circuit(base_gates, [outs[1]])
+    assert not wild_indices(base_gates)
+
     f = g ^ h ^ outs[1]
+    check_circuit(circuit0, [outs[1]])
+    check_circuit(circuit2, [f])
+    assert wild_indices(circuit2) == [4, 5]
+    assert not in_span(f, base_span)
+
     cells = {}
     for t in range(64):
         key = ((a >> t) & 1, ((b ^ u) >> t) & 1)
@@ -342,19 +403,24 @@ def circuit_checks():
     i, j = max(cells, key=lambda key: cells[key].bit_count())
     cell = cells[i, j]
     guess = i*b ^ j*a ^ outs[1]
+    assert in_span(guess, base_span)
     assert cell.bit_count() >= 16 and not (cell & (guess ^ f))
-    assert cell & (guess ^ f ^ ((1 << 64)-1))
-    corr = max(abs(Q(32-(f ^ guess ^ s*a ^ t*(b ^ u)).bit_count(), 32))
-               for s, t in product((0, 1), repeat=2))
-    assert corr >= Q(1, 4)
-    for size, target in [(4, outs[1]), (6, f)]:
-        assert bias(target, 3, 6) >= Q(1, 2)**(8*size)
+    assert cell & (guess ^ f ^ ones)
+    corr0 = max(abs(Q(32-(outs[1] ^ g0).bit_count(), 32)) for g0 in base_span)
+    corr2 = max(abs(Q(32-(f ^ guess ^ s*a ^ t*(b ^ u)).bit_count(), 32))
+                for s, t in product((0, 1), repeat=2))
+    assert corr0 == Q(1, 1) >= Q(1, 2)**len(suffix0)
+    assert corr2 == Q(3, 4) >= Q(1, 2)**len(suffix2)
+    for circ, target in [(circuit0, outs[1]), (circuit2, f)]:
+        assert bias(target, 3, 6) >= Q(1, 2)**(8*len(circ))
     assert excess(g, 3, 6) and not excess(f, 3, 6)
-    print(f"B1b  suffix lengths 0 and 2; largest cell {cell.bit_count()}/64; correlation {corr}")
+    print(f"B1b  suffix lengths {len(suffix0)} and {len(suffix2)}; largest cell {cell.bit_count()}/64; correlations {corr0}, {corr2}")
 
     quad = a ^ b ^ (u & v)
+    quad_gates = [(x, y), (z, w), (u, v)]
+    check_circuit(quad_gates, [quad])
     assert bias(quad, 2, 6) == Q(1, 64) < Q(1, 2)**(2*2)
-    assert bias(f, 3, 6) >= Q(1, 2)**(3*6)
+    assert bias(f, 3, 6) >= Q(1, 2)**(3*len(circuit2))
     assert bias(x, 2, 6) == 1 and excess(g, 3, 6)
     print("B1c  unrestricted cancellation and exact S(2,3) bias 1/64; MC 3")
 
