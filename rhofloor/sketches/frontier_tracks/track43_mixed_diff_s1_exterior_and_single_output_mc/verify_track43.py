@@ -337,6 +337,7 @@ def verify_flagship1() -> None:
     rng = random.Random(43001)
     checked = 0
     nonzero_dc_circuits = 0
+    nonzero_dc_pairs = 0
     # Part A: 15 circuits each for D = 3, 4, 5 at N = D + 2 (45 total)
     for d in (3, 4, 5):
         n = d + 2
@@ -365,6 +366,7 @@ def verify_flagship1() -> None:
             assert biv_dim <= d - 2
             if nz_dc > 0:
                 nonzero_dc_circuits += 1
+                nonzero_dc_pairs += nz_dc
         assert found == 15, f"Expected 15 samples at D={d}, N={n}, got {found}"
 
     # Part B: Non-automatic bivector-dimension regime (n - d > d - 2): D = 4, N = 7 & D = 5, N = 9
@@ -394,6 +396,7 @@ def verify_flagship1() -> None:
             assert biv_dim <= d - 2 < n - d
             if nz_dc > 0:
                 nonzero_dc_circuits += 1
+                nonzero_dc_pairs += nz_dc
         assert found == target_cnt, f"Expected {target_cnt} wide-N samples at D={d}, N={n}, got {found}"
 
     assert nonzero_dc_circuits >= 9, f"Expected >= 9 circuits with nonzero contractBiv4, got {nonzero_dc_circuits}"
@@ -408,7 +411,7 @@ def verify_flagship1() -> None:
     print(
         f"[PASS] Flagship 1: Verified adapted contractBiv2/contractBiv4 & dim(B) <= D-2 on "
         f"{checked} (N=D+2) + {extra_checked} (N=2D-1) degree-D (D-1)-AND circuits "
-        f"({nonzero_dc_circuits} nonzero double contractions; pureBladeTarget D=4,5 rejected)."
+        f"({nonzero_dc_circuits} circuits with {nonzero_dc_pairs} nonzero ordered-pair double contractions; pureBladeTarget D=4,5 rejected)."
     )
 
 

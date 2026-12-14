@@ -329,7 +329,7 @@ Verified via `systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 task
 Command: `taskset -c 7 python3 -W error -B rhofloor/sketches/frontier_tracks/track43_mixed_diff_s1_exterior_and_single_output_mc/verify_track43.py` (exit code `0`, zero warnings):
 
 ```text
-[PASS] Flagship 1: Verified adapted contractBiv2/contractBiv4 & dim(B) <= D-2 on 45 (N=D+2) + 16 (N=2D-1) degree-D (D-1)-AND circuits (18 nonzero double contractions; pureBladeTarget D=4,5 rejected).
+[PASS] Flagship 1: Verified adapted contractBiv2/contractBiv4 & dim(B) <= D-2 on 45 (N=D+2) + 16 (N=2D-1) degree-D (D-1)-AND circuits (18 circuits with 846 nonzero ordered-pair double contractions; pureBladeTarget D=4,5 rejected).
 [PASS] Flagship 2: Verified pureBladeTarget D (D=4,5,6): pure D-blade, Delta_{y0}Delta_{y1}=0, exact D-AND witness.
 [PASS] Flagship 3: Verified bivDimTarget D (D=3,4,5): exact e_0^e_{j+1} bivectors, all wedges & double diffs zero (non-shared negative control caught), dim(B)=D-1>D-2, exact 3-AND at D=3.
 [PASS] Flagship 4: Verified s=1 dichotomy on 80 degree-D D-AND circuits (D=3,4, N=D+3; Branch1=80, Branch2=80, Branch2-only div=0 ess=6, Branch1-only D=5 N=8 div=2 ess=8, violations=0).
