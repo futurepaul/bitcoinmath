@@ -183,7 +183,7 @@ status:
     (3) 2 t_4^2 + 3 t_4 is an improved upper bound over 4 t_4^2 + 2 t_4, not a proved optimal
     codimension (at t_4 = 1, 0 cuts suffice vs. 5).
     (4) The exact finite premise in track35_unstructured_deg4_mm_linear_scale is num < den and
-    den * (d_2 + 2 t_4^2 + 3 t_4) <= num * n^2, yielding c >= ((den - num) * n) / (2 * den);
+    den * (d_2 + 2 t_4^2 + 3 t_4) <= num * n^2, yielding c >= floor(((den - num) * n) / (2 * den));
     linear-scale Omega(n) extraction follows for any fixed gap eps = 1 - num/den > 0 (for
     example d_2 <= (1 - eps') n^2 with t_4 = o(n), or even d_2 = 0 with t_4 = floor(n/4));
     d_2 = degQuotDim C.program 2 counts all wires modulo degree <= 2 functions, including
