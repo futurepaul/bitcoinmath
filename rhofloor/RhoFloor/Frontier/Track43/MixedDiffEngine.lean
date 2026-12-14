@@ -10,9 +10,9 @@ public import RhoFloor.Frontier.Track38.BeyondDegreeCore
 
 /-!
 # Track 43 — Module 1 (`MixedDiffEngine`):
-Universal Mixed-Difference & Bivector-Contraction Engine at the Degree Limit (`g = D - 1`),
-Bivector-Space Dimension Bound (`dim ℬ(H) ≤ D - 2`), Exact Single-Output Pure-`D`-Blade
-Infinite Family (`MC = B₂ NL = D`, `∀ D ≥ 4`), & Exact 5-Variable 4-Term Witness (`MC = 4`)
+Universal Mixed-Difference & Bivector-Contraction Engine at the Degree Limit (`g = D - 1`)
+and Bivector-Space Dimension Bound (`dim ℬ(H) ≤ D - 2`, `D ≥ 3`) for Unrestricted `MC` and
+Full 16-Gate `B₂` Circuits
 
 100% pure-Mathlib4 + `Track38.BeyondDegreeCore` Lean 4 formalization (`0` Era-2 shard imports;
 zero custom recursion or heartbeat overrides; every public declaration depends strictly on
@@ -23,9 +23,9 @@ zero custom recursion or heartbeat overrides; every public declaration depends s
   `Δ_u Δ_v H = ι(β_u) ι(β_v) Ω` for `u, v ∈ W^⊥`) is inspired by `cave-math/geometry/sign/README.md`,
   here formalized for the first time in Lean 4 at full generality `(N, g)` together with:
   1. the universal bivector-space dimension bound `dim ℬ(H) ≤ D - 2` (`D ≥ 3`),
-  2. an exact 3-term pure-`D`-blade single-output family `MC = B₂ NL = D` (`∀ D ≥ 4`),
-  3. an exact 5-variable 4-term pure-4-blade witness `MC = B₂ NL = 4`, and
-  4. a bivector-dimension single-output family (`∀ D ≥ 4`).
+  2. downstream pure-`D`-blade families (`PureBladeFamilies.lean`, `D ≥ 4` and `D ≥ 3`),
+  3. the universal `s = 1` spare-gate dichotomy (`SpareGateDichotomy.lean`), and
+  4. the `GF(2^m)` Hodge-dual family and Rim Walls 43A–43C (`GaloisHodgeDet3.lean`).
 -/
 
 @[expose] public section
