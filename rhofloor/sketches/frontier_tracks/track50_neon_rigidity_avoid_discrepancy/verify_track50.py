@@ -223,6 +223,14 @@ def sss():
             best = min(sum(c[i][j] != u[i]*v[j] % p for i in range(n) for j in range(n))
                        for u in product(range(p), repeat=n) for v in product(range(p), repeat=n))
             assert best == 3 and n*(n*(n-1)-2*best)**2 <= 2*(n*(n-1))**2
+        if n == 5:
+            # Positive-LHS SSS witness (rank 2, 7 edits -> 5 <= 13,500)
+            u5 = [[1, 0], [0, 1], [4, 5], [4, 2], [5, 4]]
+            v5 = [[0, 9, 3, 4, 6], [8, 2, 9, 3, 4]]
+            l5 = [[(u5[i][0]*v5[0][j] + u5[i][1]*v5[1][j]) % p for j in range(5)] for i in range(5)]
+            assert rank_mod(l5, p) == 2
+            s5 = sum(c[i][j] != l5[i][j] for i in range(5) for j in range(5))
+            assert s5 == 7 and 5*(15 - 2*s5)**3 == 5 <= 4*15**3 == 13500
     c = [[pow(i-7-j, -1, 17) for j in range(7)] for i in range(7)]
     # An outer product interpolating the first row and first column.
     u = [row[0] for row in c]
