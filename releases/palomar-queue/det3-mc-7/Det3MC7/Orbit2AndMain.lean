@@ -5217,7 +5217,7 @@ private lemma no_3gate_F0_and_Q1_nonquad1 (P5 : MCProgram 5 3) (Q₁ F₀ l1 r1 
             2 * (P5.gateFun 0 y * P5.gateFun 1 y) := by ring
         _ = _ := by rw [hsq0, hsq1, h2, zero_mul, add_zero]; ring
 
-private lemma no_3gate_F0_and_Q1 (mode : Bool) (P5 : MCProgram 5 3) (Q₁ : BFun 5)
+lemma no_3gate_F0_and_Q1 (mode : Bool) (P5 : MCProgram 5 3) (Q₁ : BFun 5)
     (F₀ : BFun 5) (hF0_def : F₀ = fun y => y 0 * (y 2 * y 4 + y 1 * y 3) + y 1 * y 3 +
       (if mode then 0 else y 2 * y 3))
     (hF0_mem : F₀ ∈ wireSpan P5 3) (hQ1_mem : Q₁ ∈ wireSpan P5 3) (hQ1_q : IsQuad Q₁)

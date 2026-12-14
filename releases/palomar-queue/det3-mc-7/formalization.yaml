@@ -95,7 +95,7 @@ sources:
     relationship: "background"
     location: "2019, Section 7.4"
     note: "Matching bilinear lower bound R_{F_2}(TruncMul_5) >= 11 (establishing R_{F_2}(TruncMul_5) = 11)."
-  - title: "Bilinear Complexity of Small Polynomial and Cyclic Multiplications over F_2"
+  - title: "Automated Lower Bounds for Bilinear Complexity over Finite Fields"
     authors:
       - "Chengu Wang"
     id: "arXiv:2603.07280"
@@ -117,7 +117,7 @@ sources:
     id: "https://github.com/ObuchiYuki/quadratic-mc-gap"
     type: "preprint"
     relationship: "adapts"
-    location: "GitHub repositories (ObuchiYuki/quadratic-mc-gap, vector-matrix-product-and-count, matmul-2x2-by-2xc-and-count; Six AND Gates Beat Seven, Nov 2026)"
+    location: "GitHub repository ObuchiYuki/quadratic-mc-gap; Six AND Gates Beat Seven (Nov 2026); unrestricted substitution lemma"
     note: >-
       Yuki Obuchi's unrestricted substitution lemma applies directly to (a_n, b_n) in
       TruncMul_{n+1} to yield MC(TruncMul_{n+1}) >= MC(TruncMul_n) + 2 (formalized here in
