@@ -4700,10 +4700,10 @@ We close the gap on bounded-rank degree-4 / higher-degree gates and seal the exa
 unstructured degree-4 quarter-weight dichotomies:
 
 1. **Affine Program Shifting (`shiftProgram`):** Shifting an `MCProgram` by any vector `s : 𝔽₂^N`
-   only modifies constants on input wires (`wireZ2 i x = P.wireZ2 i (x + s)` for all gate wires),
-   leaving all `d ≥ 1` degree quotient dimensions and all `polarForm`s invariant. This composes
-   affine degree-4 peeling cleanly with `Track23.deg3_non_erasure_one_cut_peeling` and
-   `separable_polarForm_affine_tensor_rank_le`.
+   adds `s i` on input wires (gate wires equal `P.wireZ2 i (x + s)`; input wires equal
+   `P.wireZ2 i (x + s) + s i`), matching `degQuotDimOn` and `polarForm` of the translated original
+   wires (general cubic `polarForm`s change under translation). This composes affine degree-4
+   peeling cleanly with `Track23.deg3_non_erasure_one_cut_peeling` and `separable_polarForm_affine_tensor_rank_le`.
 2. **Radical-Free Affine Quadratic Collapse (`radical_free_quad_affine_const_codim_le` &
    `tight_symp_half_rank_affine_collapse`):** Every radical-free quadratic of symplectic half-rank
    `≤ r` (both `Arf = 0` and `Arf = 1`!) collapses to a constant on an **affine** subspace `I + s`
@@ -4711,11 +4711,11 @@ unstructured degree-4 quarter-weight dichotomies:
    `HasTightSympHalfRankLe r` (`HasSympHalfRankLe (r - 1) ∨ (HasSympHalfRankLe r ∧ IsRadicalFree)`)
    is invariant under arbitrary affine restrictions `V + s₀` via evenness of alternating rank!
 3. **`track30_tight_rank_bounded_deg4_beyond_track23`:** For every `n : ℕ`, `1 ≤ r`, and every
-   unbounded-degree circuit `C` satisfying `IsTightRankBoundedAbove3 r C.program`:
+   circuit `C` computing `f2MM n` with `IsTightRankBoundedAbove3 r C.program`:
    `f2MMTensorRank (n - Nat.sqrt (degQuotDim C.program 2 + (r - 1) * degQuotDim C.program 3)) ≤ 3150 * C.mcSize`,
-   strictly improving BOTH Track 12 (`2 d₂ + (r - 1) d₃`) AND Track 23 (`d₂ + r d₃`) for every
-   `r ≥ 1`! At `r = 1` (`track30_rank2_quad_factor_deg4_zero_d3_penalty`), rank-2 quadratic factors
-   incur **ZERO `d₃` penalty**: `f2MMTensorRank (n - Nat.sqrt (degQuotDim C.program 2)) ≤ 3150 * C.mcSize`!
+   tightening Track 23 (`d₂ + r d₃`, broader factor class) when `d₃ > 0` and Track 12 (`2 d₂ + (r - 1) d₃`,
+   multiplier `2` vs `3150`) when `d₂ > 0`. At `r = 1` (`track30_rank2_quad_factor_deg4_zero_d3_penalty`),
+   radical-free rank-2 factors incur **ZERO `d₃` penalty**: `f2MMTensorRank (n - Nat.sqrt (degQuotDim C.program 2)) ≤ 3150 * C.mcSize`!
 4. **`wall30E_deg4_quarter_weight_dichotomy`:** For every `k ≥ 1`, the single-AND-gate degree-4
    product `f_k(a, b, c, d) = (∑_{i=1}^k a_i b_i)(∑_{i=1}^k c_i d_i)` on `4 k` variables has
    `IsDegLe 4 f_k`, strictly sub-quarter weight `4 * wtZ2 f_k < 2^(4k)`, resists EVERY affine
