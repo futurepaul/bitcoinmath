@@ -2,7 +2,7 @@
 
 ## 1. Headline Results (100% Pure-Mathlib4 Lean 4 Kernel Formalization)
 
-Track 28 formalizes **100% inside the Lean 4.36 kernel** (pure Mathlib4, **zero `RhoFloor.*` imports**, zero `sorry`, zero `admit`, zero `native_decide`, zero custom `axiom`, zero `unsafe`/`extern`, zero `maxHeartbeats` overrides; every public theorem depends strictly on `[propext, Classical.choice, Quot.sound]`) two flagship unrestricted arbitrary-depth multiplicative-complexity (`MC`) lower bounds for **canonical unsigned little-endian modular multiplication** `(x, y) ↦ (x * y) mod p`, valid even for circuits guaranteed correct **only on canonical valid operand pairs `0 ≤ x, y < p`** (hence automatically for total Boolean circuits too), and transferred to **full 16-gate `B₂` circuits** (counting nonlinear gates):
+Track 28 formalizes **100% inside the Lean 4.36 kernel** (pure Mathlib4 plus Track 28's own pure-Core-Lean certificate modules `Track28.P521Cert` and `Track28.SecpCert`, **zero pre-existing `RhoFloor.*` imports**, zero `sorry`, zero `admit`, zero `native_decide`, zero custom `axiom`, zero `unsafe`/`extern`, zero `maxHeartbeats` overrides; all 854 public declarations depend strictly on `⊆ [propext, Classical.choice, Quot.sound]`) two flagship unrestricted arbitrary-depth multiplicative-complexity (`MC`) lower bounds for **canonical unsigned little-endian modular multiplication** `(x, y) ↦ (x * y) mod p`, valid even for circuits guaranteed correct **only on canonical valid operand pairs `0 ≤ x, y < p`** (hence automatically for total Boolean circuits too), and transferred to **full 16-gate `B₂` circuits** (counting nonlinear AND-type gates):
 
 | Cryptographic Target | Modulus `p` | Promise Domain `P` | Face Dim `D` | Certified Binary Rank `r` | Unrestricted Lower Bound `D + r - 2` (`MCCircuit` & `B₂`) |
 |---|---|---|---|---|---|
@@ -20,7 +20,7 @@ In addition, Track 28 proves **exact sharpness** (`MC = D + r - 2`, matching low
    - Hence whenever the face-parity rows have `𝔽₂`-rank `r ≥ 1`, unconditionally `k ≥ D + r - 2`.
 
 2. **Zero-Parity Top-Down `D`-Vector Recurrence (Enabling Pure Kernel Verification Without `native_decide`):**
-   - Direct evaluation of Euclidean floor sums (`fs`) across all `8,536,064` `(y, bit)` pairs for P-521 or `67,239,680` `(strip, bit)` pairs for secp256k1 would be prohibitive inside a pure kernel reducer without `native_decide`.
+   - Direct evaluation of Euclidean floor sums (`fs`) across all `8,536,064` `(y, bit)` pairs for P-521 or `69,369,344` `(strip, bit)` pairs for secp256k1 (`67,239,680` for `w = 255` + `2,129,664` for `w = 254`) would be prohibitive inside a pure kernel reducer without `native_decide`.
    - We derive and formally prove sound a **unified exact mathematical collapse** (strip partition → threshold-crossing reciprocity with unified upper bound `M` → odd-modulus quotient elimination → reciprocal `D`-vector polynomial recurrence `D_i = D_{i+1} ⊕ rotMod(D_{i+1}, 2^i mod u)`):
      - **For NIST `P-521` `row₀` (`x < 2^519, y < 2^14`):** collapses `wComp` and `wLast` into **one single branch-free `D`-loop** over all `521` bits with **zero `fs` calls** and **zero popcount/parity calls**, evaluating all `8,192` odd `u < 2^14` (expanded to all `16,384` `y < 2^14` by exact Mersenne cyclic bit-rotation) directly by pure kernel `rfl`!
      - **For NIST `P-521` `half` (`x < 2^520, 2^14 ≤ y < 2^15`):** proves every `1 ≤ y < 32768` is coprime to `2^521 - 1` using primality of `521` + `orderOf` (reducing coprimality to just **31** candidate divisors `1042 * k + 1 < 32768`!), proves by `±` pairing modulo `2^521 - 1` that all 521 bits of the half-face row are identical, and certifies bit `0` equals `1` via kernel-verified `fsRaw`!
@@ -28,15 +28,15 @@ In addition, Track 28 proves **exact sharpness** (`MC = D + r - 2`, matching low
 
 ## 3. Attribution & Precedents
 
-- **Track 3 (`cave-math/geometry/product`, commit `1baba66`):** Credited for discovering the high-degree modular-multiplication faces (`x < 2^519, y < 2^14` + `x < 2^520, 2^14 ≤ y < 2^15` for `P-521 ≥ 1,052`; `w ∈ {255, 254}, y < 1024` for `secp256k1 ≥ 515`), the Mersenne cyclic bit-rotation reduction, the strip-partition / threshold-crossing reciprocity shortcut, and the `±`-pairing coprimality shortcut.
-- **Boyar & Find (2018):** *"Multiplicative Complexity of Vector Valued Boolean Functions"*, TCS 720:36–46, §3.1 Theorem 5 — credited for the repeated-degree `D + r - 2` quotient-rank precedent.
-- **Refereed Rank Witnesses (`modmul_1baba66_ranks.json`):** Credited for the compact 243-rotation `1 + X` witness for `P-521` and the `256 × 256` left-inverse witness for `secp256k1`, both independently re-verified 100% inside the Lean 4 kernel from first principles.
+- **Track 3 (`cave-math/geometry/product`, commit `1baba66`):** Credited for the computational proof and discovery of the high-degree modular-multiplication faces (`x < 2^519, y < 2^14` + `x < 2^520, 2^14 ≤ y < 2^15` for `P-521 ≥ 1,052`; `w ∈ {255, 254}, y < 1024` for `secp256k1 ≥ 515`), the Mersenne cyclic bit-rotation reduction, the strip-partition / threshold-crossing reciprocity shortcut, and the `±`-pairing coprimality shortcut.
+- **Boyar & Find (2018) & Schnorr degree bound:** Boyar & Find, *"Multiplicative Complexity of Vector Valued Boolean Functions"*, TCS 720:36–46, §3.1 Theorem 5 (credited for the repeated-degree `D + r - 2` quotient-rank precedent) and Schnorr's classical ANF prefix-gate degree bound (`deg(gate_t) ≤ t + 2`).
+- **Refereed Rank Witnesses (`cave-math/geometry/product/rank_witnesses.json`, commit `7656288`; working snapshot `modmul_1baba66_ranks.json`):** Credited for the compact 243-rotation `1 + X` witness for `P-521` and the `256 × 256` left-inverse witness for `secp256k1`, both independently re-verified 100% inside the Lean 4 kernel from first principles.
 
 ## 4. Deliverables
 
 1. `rhofloor/RhoFloor/Frontier/Track28/P521Cert.lean` — pure Core Lean 4 kernel certificate for `NIST P-521`.
 2. `rhofloor/RhoFloor/Frontier/Track28/SecpCert.lean` — pure Core Lean 4 kernel certificate for Bitcoin `secp256k1`.
 3. `rhofloor/RhoFloor/Frontier/Track28.lean` — pure Mathlib4 formalization of the circuit model, promise-domain `MC ≥ D + r - 2` theorem + sharpness, soundness of all strip/reciprocity/`D`-loop reductions, and headline `NIST P-521 ≥ 1,052` and `secp256k1 ≥ 515` theorems (`MCCircuit` and `B2Circuit`).
-4. `rhofloor/RhoFloor/Frontier/TRACK28_LEAN_STATUS.md` — verification ledger and complete public theorem index.
+4. `rhofloor/RhoFloor/Frontier/TRACK28_LEAN_STATUS.md` — verification ledger and selected/headline public theorem index (59 of 116 main-module declarations, with full 854-declaration audit across all three modules).
 5. `rhofloor/sketches/frontier_tracks/track28_modmul_mc_secp_p521/PROOF_DRAFT.md` — full self-contained mathematical proof write-up.
 6. `rhofloor/sketches/frontier_tracks/track28_modmul_mc_secp_p521/verify_track28.py` — independent Python verification & cross-check script (`python3 -W error -B`).

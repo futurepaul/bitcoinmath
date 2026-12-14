@@ -3,8 +3,8 @@ module
 /-!
 # Track 28 Kernel Certificate: NIST `P-521` Modular Multiplication (`MC ≥ 1,052`)
 
-100% pure Core Lean 4 (`0` `RhoFloor.*` imports, `0 sorry`, `0 native_decide`, `0 maxHeartbeats`
-overrides). Computes the exact 521-bit face-parity row `r₀` on `x < 2^519, y < 2^14`
+100% pure Core Lean 4 (`0` `RhoFloor.*` imports; complete pure-kernel `rfl` certificates with
+default heartbeat limits). Computes the exact 521-bit face-parity row `r₀` on `x < 2^519, y < 2^14`
 (across all `8,192` odd `u < 2^14`, expanded via Mersenne bit-rotation to all `16,384` `y < 2^14`)
 using the zero-parity, zero-`fs`, single-`D`-loop algorithm; certifies bit `0` of the 534-dim
 half face `x < 2^520, 2^14 ≤ y < 2^15`; certifies the 243-rotation `1 + X` witness;

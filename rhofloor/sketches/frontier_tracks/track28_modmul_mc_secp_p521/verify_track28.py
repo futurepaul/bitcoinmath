@@ -6,7 +6,9 @@ Checks:
        - zero-parity top-down D-vector recurrence (`strip_zero_par`),
        - P-521 single-D-loop complete 521-bit evaluator (`p521_odd_u_general`),
        - ±-pairing coprimality identity on half-faces.
-  2. Sharpness witness `x_0 * ... * x_{D-2} * y_j`: exact `MC = D + r - 2` and face-parity identity matrix.
+  2. Sharpness witness `x_0 * ... * x_{D-2} * y_j`: explicit `MCCircuit` construction with exact
+     `D + r - 2` AND gates, exhaustive simulation across all `2^{D - 1 + r}` inputs, and face-parity
+     identity matrix computed directly from the simulated circuit outputs.
   3. Full NIST P-521 certificate:
        - 31-candidate small-divisor check => every y in [1, 32768) coprime to 2^521 - 1,
        - exact 521-bit quarter row r0 (Hamming weight 274) matching Astra's witness,
@@ -166,7 +168,13 @@ def strip_zero_par(p: int, y: int, w: int, n_bits: int) -> int:
 
 
 def p521_odd_u_general(n: int, u: int) -> int:
-    """Single-D-loop zero-fs evaluator for XOR_{x < 2^{n-2}} ((x*u) % (2^n - 1)), odd u < 2^{n-2}."""
+    """Single-D-loop zero-fs evaluator for XOR_{x < 2^{n-2}} ((x*u) % (2^n - 1)).
+
+    Preconditions: `n >= 4`, `u` odd, `1 <= u < 2^{n-2}`.
+    (Requires `n >= 4`: at `n = 3, u = 1`, `2^{n-2} = 2` so `XOR_{x < 2} x = 1 != 0`.)
+    """
+    assert n >= 4, f"p521_odd_u_general requires n >= 4 (got n={n})"
+    assert (u & 1) == 1 and 1 <= u < (1 << (n - 2)), f"invalid odd u={u} for n={n}"
     if u == 1:
         return 0
     p = (1 << n) - 1
@@ -243,21 +251,78 @@ def check_small_controls() -> None:
                 expected_h = p * (fs(L_h, p, y) & 1)
                 assert lit_h == expected_h, f"Mersenne half mismatch n={n}, y={y}"
 
-    # 3. Sharpness benchmark F(x, y)_j = (prod_{i=0}^{D-2} x_i) & y_j
-    for D in range(2, 6):
-        for r in range(1, 5):
-            # Face j fixes y_{j'} = 0 for j' != j and leaves x_0..x_{D-2}, y_j free
+    # 3. Sharpness benchmark F(x, y)_j = (prod_{i=0}^{D-2} x_i) & y_j:
+    # Build and exhaustively simulate an explicit MCCircuit (AND gates over affine forms)
+    # with exact AND gate count D + r - 2 on all 2^{(D - 1) + r} inputs!
+    def build_sharpness_mc_circuit(D: int, r: int) -> tuple[int, list[tuple[tuple[int, int], tuple[int, int]]], list[tuple[int, int]]]:
+        """Return (n_inputs, and_gates, output_affines) matching Track28.lean's MCCircuit.
+
+        Each affine form is `(const_bit, wire_bitmask)` over the `n_inputs + t` available wires.
+        """
+        n_in = (D - 1) + r
+        gates: list[tuple[tuple[int, int], tuple[int, int]]] = []
+        # Prefix chain computing prod_{i=0}^{D-2} x_i in D - 2 AND gates:
+        if D == 2:
+            prefix_wire = 0
+        else:
+            gates.append(((0, 1 << 0), (0, 1 << 1)))  # wire n_in + 0 = x_0 & x_1
+            prefix_wire = n_in
+            for i in range(2, D - 1):
+                gates.append(((0, 1 << prefix_wire), (0, 1 << i)))
+                prefix_wire = n_in + len(gates) - 1
+        # Output fan-out computing prefix & y_j in r AND gates:
+        outputs: list[tuple[int, int]] = []
+        for j in range(r):
+            y_wire = (D - 1) + j
+            gates.append(((0, 1 << prefix_wire), (0, 1 << y_wire)))
+            out_wire = n_in + len(gates) - 1
+            outputs.append((0, 1 << out_wire))
+        return n_in, gates, outputs
+
+    def eval_mc_circuit(
+        n_in: int,
+        gates: list[tuple[tuple[int, int], tuple[int, int]]],
+        outputs: list[tuple[int, int]],
+        inp_bits: int,
+    ) -> int:
+        wires = inp_bits
+        for t, ((c_l, m_l), (c_r, m_r)) in enumerate(gates):
+            lhs = c_l ^ ((wires & m_l).bit_count() & 1)
+            rhs = c_r ^ ((wires & m_r).bit_count() & 1)
+            if lhs & rhs:
+                wires |= 1 << (n_in + t)
+        out = 0
+        for j, (c_o, m_o) in enumerate(outputs):
+            bit_j = c_o ^ ((wires & m_o).bit_count() & 1)
+            if bit_j:
+                out |= 1 << j
+        return out
+
+    for D in range(2, 5):
+        for r in range(1, 4):
+            n_in, gates, outputs = build_sharpness_mc_circuit(D, r)
+            assert len(gates) == D + r - 2, f"Expected {D + r - 2} AND gates, got {len(gates)}"
+            x_mask = (1 << (D - 1)) - 1
+            # Exhaustively check circuit evaluation against sharpTarget(D, r) on all 2^{n_in} inputs:
+            table: list[int] = []
+            for inp in range(1 << n_in):
+                got = eval_mc_circuit(n_in, gates, outputs, inp)
+                x_all_one = (inp & x_mask) == x_mask
+                expected = (inp >> (D - 1)) if x_all_one else 0
+                assert got == expected, f"Sharpness circuit mismatch D={D}, r={r}, inp={inp}: {got} != {expected}"
+                table.append(got)
+            # Compute all r D-dimensional face-parity rows directly from simulated circuit outputs:
             mat = []
             for j in range(r):
                 row = 0
-                for mask in range(1 << D):
-                    x_all_one = (mask & ((1 << (D - 1)) - 1)) == ((1 << (D - 1)) - 1)
-                    yj = (mask >> (D - 1)) & 1
-                    if x_all_one and yj:
-                        row ^= 1 << j
+                for sub in range(1 << D):
+                    x_bits = sub & x_mask
+                    yj = (sub >> (D - 1)) & 1
+                    inp = x_bits | (yj << ((D - 1) + j))
+                    row ^= table[inp]
                 mat.append(row)
             assert mat == [1 << j for j in range(r)]
-    print("[PASS] Small literal controls (strip_zero_par, Mersenne single-D-loop, ±-pairing, sharpness)")
+    print("[PASS] Small literal controls (strip_zero_par, Mersenne single-D-loop, ±-pairing, sharpness MCCircuit)")
 
 
 def check_p521() -> None:

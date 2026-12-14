@@ -3,8 +3,8 @@ module
 /-!
 # Track 28 Kernel Certificate: Bitcoin `secp256k1` Modular Multiplication (`MC ≥ 515`)
 
-100% pure Core Lean 4 (`0` `RhoFloor.*` imports, `0 sorry`, `0 native_decide`, `0 maxHeartbeats`
-overrides). Evaluates all `1,024` strip XORs at `w = 255` and all `256` strip XORs at `w = 254`
+100% pure Core Lean 4 (`0` `RhoFloor.*` imports; complete pure-kernel `rfl` certificates with
+default heartbeat limits). Evaluates all `1,024` strip XORs at `w = 255` and all `256` strip XORs at `w = 254`
 via the zero-parity top-down `D`-vector recurrence, checks all `256` face-parity rows (`D ≥ 261`)
 by submask XOR over the verified binary trees, and certifies the exact `256 × 256` `𝔽₂` left inverse.
 -/
