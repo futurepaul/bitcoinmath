@@ -1,6 +1,7 @@
 module
 
 public import RhoFloor.BitcoinPQShrincsVsP521Floor
+public import RhoFloor.ECPP
 public import Mathlib.Data.Nat.Factorization.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -810,5 +811,79 @@ theorem p521_erh_full_classNumber_gt_2_pow_254 {hClass : ℕ → ℕ}
     linarith
   have hreal : ((2 : ℝ) ^ (254 : ℕ)) < (hClass p521_cm_disc : ℝ) := lt_of_lt_of_le hquot hlb
   exact_mod_cast hreal
+
+/-- **Kernel-Verified 8-Step Goldwasser–Kilian ECPP Primality Certificate for `p521_cm_q277`:**
+Reduces the 277-bit largest factor `p521_cm_q277` of `|D₅₂₁| = 4p - t²` down to the 14-bit
+base prime `12049` (certified by `norm_num`). -/
+def p521_cm_q277_ecpp_chain : List RhoFloor.ECPP.ECPPStep :=
+  [ ⟨138298652747358842965743345485413771865912754372429546592626819314973080829589786121,
+     32350562046165811220056922920564624997874328508170654173713875863151597854874803768,
+     21567041364110540813371281947043083331916219005447102782475917242101065236583202512,
+     3,
+     36605410217665584743698881940221850485055711360556193872136896374550473988334785756,
+     1736422234048,
+     79645750921394759635124780959771897495666401254752472596336583496448159, 43, 238⟩,
+    ⟨79645750921394759635124780959771897495666401254752472596336583496448159,
+     9444580151961845950181630916084724721658026846878509069763333148161468,
+     18889160303923691900363261832169449443316053693757018139526666296322936,
+     5,
+     39117052976617315788659347154639653820546930646039667847272335262848299,
+     202616510305436,
+     393086184345649265369969366969305383142469161392827606231, 50, 191⟩,
+    ⟨393086184345649265369969366969305383142469161392827606231,
+     265211997741367229690251255040652963651349561604290679371,
+     45779270379028398003511047704000181386743320605251250837,
+     1,
+     193884436008561212860315611026297313204179150993193197963,
+     683325647132,
+     575254545172538599897150167643704865550653759, 42, 151⟩,
+    ⟨575254545172538599897150167643704865550653759,
+     372629392195998566189302825580498047638710904,
+     248419594797332377459535217053665365092473936,
+     1,
+     63208544649501108833098177785220824125331679,
+     1018124365667986881,
+     565014024387007616722405477, 62, 91⟩,
+    ⟨565014024387007616722405477,
+     233180391016860286266389554,
+     122569179893477842781050913,
+     3,
+     317542403377048003500866983,
+     547901571744,
+     1031232713183443, 41, 52⟩,
+    ⟨1031232713183443, 0, 2, 2, 713469702791886, 1594972, 646552201, 23, 32⟩,
+    ⟨646552201, 0, 17, 1, 448185171, 1372, 471283, 13, 21⟩,
+    ⟨471283, 0, 4, 3, 298821, 39, 12049, 8, 16⟩ ]
+
+/-- **100% UNCONDITIONAL Primality of the 277-Bit Largest CM Discriminant Factor `p521_cm_q277`:**
+Closes the final open primality gap in `p521_cm_disc_audit` via kernel-checked ECPP! -/
+theorem p521_cm_q277_prime : Nat.Prime p521_cm_q277 :=
+  RhoFloor.ECPP.ecpp_chain_prime 12049 p521_cm_q277 p521_cm_q277_ecpp_chain
+    (by norm_num) (by decide)
+
+/-- **100% UNCONDITIONAL Exact Conductor `f = 1` & Maximal Endomorphism Ring for `NIST P-521`:**
+Because `p521_cm_q277` is unconditionally prime (hence squarefree), EVERY factorization
+`p521_cm_disc = D_K * f²` forces **`f = 1`** and **`D_K = p521_cm_disc > 2^522`**!
+Thus `NIST P-521` sits at the surface of a depth-0 isogeny volcano (`End(E) = 𝒪_K`) with a
+523-bit fundamental CM discriminant (contrast `secp256k1`: `|D_K| = 3`, 128-bit conductor). -/
+theorem p521_exact_conductor_one {D_K f : ℕ} (hfac : p521_cm_disc = D_K * f ^ 2) :
+    f = 1 ∧ D_K = p521_cm_disc ∧ 2 ^ 522 < D_K := by
+  have hsq : Squarefree p521_cm_q277 := p521_cm_q277_prime.prime.squarefree
+  have ⟨hf, hDK⟩ := p521_conductor_eq_one_of_q277_squarefree hfac hsq
+  refine ⟨hf, hDK, ?_⟩
+  rw [hDK]
+  exact p521_cm_disc_audit.2.2.2.2.2.2.2.2
+
+/-- **HEADLINE 3G — Upgraded ERH Isogeny-Volcano Crater Rigidity for `NIST P-521` (`> 2^254`):**
+Now that `p521_exact_conductor_one` is 100% unconditional (`f = 1`, `D_K = p521_cm_disc`),
+under `ExplicitERHClassNumberLB 13 hClass`, `NIST P-521`'s fundamental isogeny-volcano crater
+has class number **`2 ^ 254 < hClass D_K`** (doubling the pre-ECPP `2^116` floor)! -/
+theorem p521_erh_unconditional_crater_gt_2_pow_254 {hClass : ℕ → ℕ}
+    (herh : ExplicitERHClassNumberLB 13 hClass)
+    {D_K f : ℕ} (hfac : p521_cm_disc = D_K * f ^ 2) :
+    2 ^ 254 < hClass D_K := by
+  have ⟨_, hDK, _⟩ := p521_exact_conductor_one hfac
+  rw [hDK]
+  exact p521_erh_full_classNumber_gt_2_pow_254 herh
 
 end RhoFloor.XedniLiftingAndERHRigidity
