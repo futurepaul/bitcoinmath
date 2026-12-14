@@ -225,7 +225,7 @@ def verify_front_a() -> None:
             sample += [rng.randrange(1, 1 << N) for _ in range(150)]
             ranks = {det3_comb_contraction_rank(F, 1, v) for v in sample}
             assert ranks == {2 * m}, f"Expected uniform rank {2*m} at m={m}, got {ranks}"
-            mode = f"{len(sample)} vectors"
+            mode = f"sampled ({len(sample)} vectors)"
         print(f"  [PASS] Galois det_3 (m={m}, N={N}): uniform contraction rank = {2*m} ({mode})")
 
     # Exact kernel dimensions for m = 3 (rank 6 -> wall!) and m = 4 (rank 8 -> rigid!)
@@ -366,7 +366,7 @@ def verify_front_b() -> None:
     assert len(gal_pair_kers) == 6
     print(
         "  [PASS] Lambda^3 ^ Lambda^3 -> Lambda^6 (s=2, ALL 6 F_16 det_3 pairs, F_2^12, rank=8 < 12): "
-        "dim ker = 111 for every pair (> 3, confirming threshold MUST grow with s!)"
+        "dim ker = 111 for every pair (> 3, demonstrating failure of s=2 pair rigidity at rank 8)"
     )
 
     # 2) Non-aligned s = 2 pair (tau_0 and cyclic coordinate shift on F_2^{12}):
@@ -599,8 +599,8 @@ def verify_front_c() -> None:
         assert f2_deriv_iter(eval_sum_84, dirs4, base) == 0
     print(
         "  [PASS] Theorem-threshold s=2 zero-cut Boolean cascade on (GF(2^{28}))^3 = F_2^{84}: "
-        "uniform rank = 56 (= 9*2^2+9*2+2, 3 combs x 12 vecs), Delta_6(c_i*d_i)=1 witnessed, "
-        "sum = c_0 + c_1 (2000 pts, Delta_4=0 on 40 4-tuples)"
+        "uniform rank = 56 (= 9*2^2+9*2+2, sampled: 3 combs x 12 vecs), Delta_6(c_i*d_i)=1 witnessed, "
+        "sum = c_0 + c_1 (sampled: 2000 pts, Delta_4=0 on 40 sampled 4-tuples)"
     )
 
     # C.2: Hybrid (1,3) + (2,2) Degree-4 Decoupling on F_2^{12}
