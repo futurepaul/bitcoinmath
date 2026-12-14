@@ -591,7 +591,7 @@ def verify_section3_unstructured_deg4_collapse() -> None:
     # 3C. Genuine multi-gate synthetic circuit on N = 12 with:
     #     - t4 = 3 arbitrary-rank (2,2) quartic gates (g0, g1, g2)
     #     - active low-rank perturbation r_low = x_0 * x_1 (rank 2!) inside g2 forcing >= 1 active peeling cut!
-    #     - genuine downstream cubic AND gate g3 = (g0 + g1) * x_10 reading earlier quartic wires!
+    #     - genuine downstream cubic AND gate g3 = (g0 + g1 + x_11) * (x_10 + 1) reading earlier quartic wires!
     #     - global degree-<=3 outputs reading both cubic and cancelling quartic gates!
     N = 12
     rng = np.random.default_rng(3503)
