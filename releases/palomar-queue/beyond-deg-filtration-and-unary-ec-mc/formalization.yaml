@@ -1,0 +1,602 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "beyond-deg-filtration-and-unary-ec-mc"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization exporting 44 headline theorems across
+    two fronts plus a unified zero-hypothesis master capstone: (A1) strictly past Boyar-Find
+    degree filtration (MC, B2 NL >= D + r - 1) via first-gate peeling top-degree D-blade
+    decomposability, universal 3-term Plucker and Hodge-dual rank <= 2 obstructions over F_2,
+    an infinite sharp separation family beyondSharpTarget(D, r) for all D >= 2, r >= 2, and
+    literal canonical valid-pair modular multiplication past Boyar-Find at p = 253 (20 -> 21)
+    and p = 509 (23 -> 24); (A2/A3) new cryptographic modular multiplication lower bounds on
+    promised canonical valid pairs 0 <= x, y < p for literal NIST P-521 (k = 15, D = 534,
+    r = 521 -> MC, B2 NL >= 1,053, surpassing 1,052 via explicit circulant inverse word
+    modulo X^521 - 1) and literal Bitcoin secp256k1 (k = 12, D = 264, r = 256 -> MC, B2 NL >=
+    518, surpassing 515 by +3); and (B) unconditional arbitrary-depth MC, full 16-gate B2, and
+    (promise-masked) MAJ o XOR lower bounds for literal unary Bitcoin secp256k1 and NIST P-521
+    operations via exact quadratic Gauss sums, unconditional sharp elliptic Weil bounds, the
+    2-term rational Lyapunov Riesz-Weil engine (lambda_2 = 1323/1000, C_w2 = 263/200), the
+    secp256k1 bit_255 tiny-band bound (<= 2^-220), and the twin-invariant paired-sine
+    minorant: modular squaring x |-> x^2 mod p (LSB/MSB MC, B2 >= 22/47 and MAJ o XOR >=
+    3.9M / 1.8e14; low-bits and canonical full-width 0 <= x < p MC, B2 >= 32/95; bias-sharing
+    MC, B2 >= 30/91), promise-only QR_p modular square root (MC, B2 >= 21/46 and promise-masked
+    MAJ o XOR >= 1.9M / 9e13), and promise-only forward Bitcoin BIP-340 lift_x (MC, B2 >= 19,
+    promise-masked MAJ o XOR >= 480K) and NIST P-521 point decompression (MC, B2 >= 44,
+    promise-masked MAJ o XOR >= 2.2e13), all bundled in track38_master_capstone.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.CR"
+    - "math.NT"
+    - "math.AG"
+  msc2020:
+    - "68Q17"
+    - "11T23"
+    - "11G20"
+    - "94A60"
+    - "15A75"
+
+sources:
+  - title: "Strictly Past Boyar-Find Degree Filtration, New Cryptographic Modular Multiplication Records (NIST P-521 >= 1,053, Bitcoin secp256k1 >= 518), and Unconditional Unary secp256k1 / NIST P-521 Circuit Lower Bounds"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and 44-theorem concordance in PROOF.md, proved from
+      scratch in Lean 4.36.0 over pure Mathlib4 v4.36.0.
+  - title: "The multiplicative complexity of vector valued Boolean functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "https://doi.org/10.1016/j.tcs.2018.02.023"
+    type: "paper"
+    relationship: "adapts"
+    location: "Theoretical Computer Science 720 (2018), pp. 36-46, Section 3.1 Theorem 5"
+    note: >-
+      Section 3.1 Theorem 5 explicitly proves the 2n - 3 instance via the ANF degree-filtration
+      argument generalized here to arbitrary promise domains (MC, B2 >= D + r - 2) and strictly
+      surpassed (MC, B2 >= D + r - 1) via top-degree D-blade Plucker and Hodge-dual rank <= 2
+      obstructions in BeyondDegreeCore.lean.
+  - title: "Exterior-obstruction discovery for multiplicative complexity past degree filtration"
+    authors:
+      - "Paul Miller"
+    type: "other"
+    relationship: "adapts"
+    location: "cave-math/geometry/product/README.md starting at commit 1baba66 (after a6ccaa8)"
+    note: >-
+      Sibling exterior-obstruction discovery inspiring the top-degree D-blade decomposability,
+      3-term Plucker identity, and Hodge-dual rank <= 2 obstructions formalized from scratch in
+      BeyondDegreeCore.lean.
+  - title: "On the multiplicative complexity of Boolean functions"
+    authors:
+      - "Joan Boyar"
+      - "Rene Peralta"
+      - "Denis Pochuev"
+    id: "https://doi.org/10.1016/S0304-3975(99)00306-0"
+    type: "paper"
+    relationship: "adapts"
+    location: "Theoretical Computer Science 235(1) (2000), pp. 43-57 (see also Schnorr 1988, 1989 and Boyar-Find 2015 p. 4)"
+    note: >-
+      Linear-subspace collapse for arbitrary-depth multiplicative complexity embedded in
+      CollapseAndMinorants.lean and coupled with the paired-sine minorant in UnaryFieldMC.lean.
+  - title: "Sommes des chiffres et nombres presque premiers"
+    authors:
+      - "Etienne Fouvry"
+      - "Christian Mauduit"
+    id: "https://doi.org/10.1007/BF01444238"
+    type: "paper"
+    relationship: "adapts"
+    location: "Math. Ann. 305 (1996), pp. 571-599 (see also Acta Arith. 77 (1996), pp. 339-351)"
+    note: >-
+      Exponential-sum / Riesz-product framework for binary digits upgraded via finite-sum
+      trapezoidal reproduction (RieszLyapunovEngine.lean) and the 2-term rational Lyapunov
+      transfer bound (Lyapunov2Term.lean).
+  - title: "Counting points on curves over finite fields"
+    authors:
+      - "Enrico Bombieri"
+    type: "paper"
+    relationship: "adapts"
+    location: "Seminaire Bourbaki, Vol. 1972/73, Exp. 430 (following Stepanov 1972)"
+    note: >-
+      Elementary polynomial method for exponential sums on curves embedded in
+      WeilCharSumEngine.lean, BombieriFence2.lean, and TraceWeilFence1A/B.lean.
+  - title: "Almost all primes can be quickly certified"
+    authors:
+      - "Shafi Goldwasser"
+      - "Joe Kilian"
+    id: "https://doi.org/10.1145/12130.12162"
+    type: "paper"
+    relationship: "adapts"
+    location: "STOC 1986, pp. 316-329 (Lean 4 ECPP verifier & NIST P-521 certificate by Ben Carman)"
+    note: >-
+      Goldwasser-Kilian ECPP verifier and 27-step NIST P-521 group-order primality certificate
+      embedded in ECPP.lean and P521.lean.
+
+related_formalizations:
+  - id: "modmul-mc-secp-p521"
+    relationship: "adapts"
+    note: >-
+      Advances modular multiplication lower bounds on canonical valid pairs 0 <= x, y < p past
+      modmul-mc-secp-p521 from 1,052 to 1,053 on literal NIST P-521 (k = 15) and from 515 to
+      518 on literal Bitcoin secp256k1 (k = 12), and breaks Boyar-Find D + r - 2 via exterior
+      Plucker and Hodge-dual rank <= 2 obstructions.
+  - id: "bitcoin-riesz-weil-mc-bip340"
+    relationship: "adapts"
+    note: >-
+      Self-containedly embeds the pure-Mathlib4 Riesz-Lyapunov, linear-subspace collapse,
+      unconditional Weil / ECPP curve-order, and multi-output bias-sharing engines, and applies
+      them to unary prime-field squaring, QR_p square root, and forward elliptic-curve
+      decompression.
+  - id: "bitcoin-block-squaring-deg2-deg3"
+    relationship: "adapts"
+    note: >-
+      Self-containedly embeds the 2-term rational Lyapunov engine (lambda_2 = 1323/1000,
+      C_w2 = 263/200) into BeyondDegUnaryEC/Lyapunov2Term.lean.
+
+status:
+  scope: >-
+    All 44 headline theorems in Solution.lean (across 24 library modules in BeyondDegUnaryEC/,
+    total 47,616 Lean lines across 28 .lean files) are proved unconditionally in Lean 4.36.0
+    over pure Mathlib4 v4.36.0 with zero incomplete proofs, zero custom foundations, zero
+    kernel-bypass decision tactics, zero heartbeat overrides, and zero linter suppressions.
+    Every new Track 38 file, certificate file, Defs.lean, Challenge.lean, Solution.lean,
+    Audit.lean, and umbrella BeyondDegUnaryEC.lean is strictly < 4,500 lines with zero
+    maxRecDepth overrides; all 28 .lean files are strictly < 5,500 lines (27/28 < 4,500 lines).
+    Complete per-file set_option disclosure across all 28 .lean files:
+    - BeyondDegUnaryEC.lean (26 L): none.
+    - Audit.lean (274 L), BeyondDegreeCore.lean (3,344 L), StripEngine.lean (2,063 L),
+      P521Record1053.lean (2,238 L), SecpRecord518.lean (1,699 L), ECPP.lean (820 L):
+      autoImplicit false, relaxedAutoImplicit false.
+    - ExteriorCert.lean (213 L), P521Cert15A.lean (885 L), P521Cert15B.lean (717 L),
+      SecpCert12A.lean (610 L), SecpCert12B.lean (282 L):
+      autoImplicit false, relaxedAutoImplicit false, Elab.async false.
+    - Challenge.lean (1,108 L), Solution.lean (698 L), Defs.lean (554 L),
+      UnaryFieldMC.lean (4,315 L), RieszLyapunovEngine.lean (2,042 L),
+      CollapseAndMinorants.lean (988 L), Lyapunov2Term.lean (1,325 L):
+      autoImplicit false, relaxedAutoImplicit false, exponentiation.threshold 1024.
+    - Secp256k1.lean (419 L): autoImplicit false, relaxedAutoImplicit false, maxRecDepth 16384.
+    - CurveModel.lean (446 L): autoImplicit false, relaxedAutoImplicit false, maxRecDepth 16384,
+      exponentiation.threshold 2048.
+    - WeilCharSumEngine.lean (5,102 L): autoImplicit false, relaxedAutoImplicit false,
+      maxRecDepth 65536.
+    - P521.lean (694 L): autoImplicit false, relaxedAutoImplicit false, maxRecDepth 65536,
+      exponentiation.threshold 2048.
+    - BombieriFence2.lean (4,395 L): autoImplicit false, relaxedAutoImplicit false,
+      exponentiation.threshold 1024, maxRecDepth 65536.
+    - TraceWeilFence1A.lean (2,545 L), TraceWeilFence1B.lean (3,409 L),
+      BiasSharingExpansion.lean (4,106 L), BiasSharingTheorem.lean (2,299 L):
+      autoImplicit false, relaxedAutoImplicit false, exponentiation.threshold 2048,
+      maxRecDepth 65536.
+    Challenge.lean contains zero incomplete definitions across all 118 definition_names
+    (matching comparator.json 1-to-1) with stubs strictly on the 44 headline theorems.
+    Key honest scope qualifications:
+    (1) Front A modular multiplication records hold on promised canonical valid pairs
+    0 <= x, y < p (with total-domain corollaries); p521_k15_faces_full_span certifies
+    circulant invertibility directly via the explicit inverse word p521RotInvMask15 modulo
+    X^521 - 1 (odd Hamming weight 263 is necessary, not sufficient).
+    (2) Front A1 top-degree blade decomposability (mcProgram_affine_topDegree_blade) is proved
+    by first-gate peeling induction over g quantifying over all input widths N.
+    (3) Front B single-bit unary squaring and low-d multi-output squaring operate on the half-cube
+    domains [0, 2^255) / [0, 2^520); full-width canonical squaring lifts via zero-AND MSB
+    restriction to all 0 <= x < p using the exact block-overshoot identity Q * 2^d = p + gap.
+    (4) Front B QR_p square root and forward BIP-340 lift_x / P-521 decompression are
+    promise-only on valid nonzero-root / nonzero-y inputs < 2^m; MAJ o XOR theorems use
+    promise-masked real targets (0 off-promise) so off-promise inputs are unconstrained across
+    all three models (MC, B2, MAJ o XOR).
+    (5) verify_track38.py checks Front A via exact integer arithmetic and Front B via exact
+    fractions.Fraction arithmetic (including 13 negative controls); the p = 103 small-prime
+    brute-force check uses floating-point arithmetic (1e-8 / 1e-9 tolerance) and is labeled
+    numerical.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BeyondDegUnaryEC.mcProgram_affine_topDegree_blade"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.mcCircuit_topDegree_blade_det"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.plucker_three_term_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.hodge_dual_cross_rank_le_two"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.mc_ge_add_sub_one_of_plucker_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.b2_nl_ge_add_sub_one_of_plucker_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.mc_ge_add_sub_one_of_crossDet3_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.b2_nl_ge_add_sub_one_of_crossDet3_obstruction"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.beyondSharpTarget_mc_ge_add_sub_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.modMul_253_mc_ge_21_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.modMul_253_b2_nl_ge_21_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.modMul_509_mc_ge_24_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.modMul_509_b2_nl_ge_24_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_k15_faces_full_span"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_modMul_mc_ge_1053_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_modMul_mc_ge_1053"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_modMul_b2_nl_ge_1053_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_modMul_b2_nl_ge_1053"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_k12_faces_full_span"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_modMul_mc_ge_518_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_modMul_mc_ge_518"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_modMul_b2_nl_ge_518_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_modMul_b2_nl_ge_518"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.mc_ge_d_of_indep_mod_aff"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.norm_sum_stdAddChar_quadratic_eq_sqrt"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.quad_walsh_twist_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.quad_preimage_walsh_twist_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.elliptic_aff_walsh_twist_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.paired_sine_minorant"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.paired_sine_master_mc_and_maj"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp_bit255_band_sin_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_quad_lsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_quad_msb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_quad_lsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_quad_msb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_quad_low32_and_full_mc_ge_32"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_quad_low27_track25_sharing_ge_30"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_quad_low95_and_full_mc_ge_95"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_quad_low88_track25_sharing_ge_91"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_qr_sqrt_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_qr_sqrt_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.secp256k1_forward_lift_x_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.p521_forward_decompress_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BeyondDegUnaryEC.track38_master_capstone"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+alignment:
+  statements:
+    - source: "PROOF.md Section 1.3 (First-gate peeling top-degree (g + 1)-blade decomposability of MCProgram wires)"
+      lean: "BeyondDegUnaryEC.mcProgram_affine_topDegree_blade"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (D x D determinant face-sum representation and vanishing (D + 1)-faces for (D - 1)-AND circuits)"
+      lean: "BeyondDegUnaryEC.mcCircuit_topDegree_blade_det"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Universal 3-term Plucker identity over F_2 for every D x N matrix, D >= 2)"
+      lean: "BeyondDegUnaryEC.plucker_three_term_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Hodge-dual rank <= 2 factorization of complementary (N - 2) x (N - 2) minors over F_2)"
+      lean: "BeyondDegUnaryEC.hodge_dual_cross_rank_le_two"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Universal promise-domain MC >= D + m - 1 from 3-term Plucker obstruction)"
+      lean: "BeyondDegUnaryEC.mc_ge_add_sub_one_of_plucker_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Universal promise-domain B2 NL >= D + m - 1 from 3-term Plucker obstruction)"
+      lean: "BeyondDegUnaryEC.b2_nl_ge_add_sub_one_of_plucker_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Universal promise-domain MC >= (N - 2) + m - 1 from 3 x 3 cross-determinant obstruction)"
+      lean: "BeyondDegUnaryEC.mc_ge_add_sub_one_of_crossDet3_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Universal promise-domain B2 NL >= (N - 2) + m - 1 from 3 x 3 cross-determinant obstruction)"
+      lean: "BeyondDegUnaryEC.b2_nl_ge_add_sub_one_of_crossDet3_obstruction"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.5 (Infinite sharp separation family beyondSharpTarget(D, r): degree <= D yet MC, B2 NL >= D + r - 1)"
+      lean: "BeyondDegUnaryEC.beyondSharpTarget_mc_ge_add_sub_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.5 (Literal canonical valid-pair mod-253 multiplication: MC >= 21 strictly past Boyar-Find 20)"
+      lean: "BeyondDegUnaryEC.modMul_253_mc_ge_21_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.5 (Literal canonical valid-pair mod-253 multiplication: B2 NL >= 21)"
+      lean: "BeyondDegUnaryEC.modMul_253_b2_nl_ge_21_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.5 (Literal canonical valid-pair mod-509 multiplication: MC >= 24 strictly past Boyar-Find 23)"
+      lean: "BeyondDegUnaryEC.modMul_509_mc_ge_24_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.5 (Literal canonical valid-pair mod-509 multiplication: B2 NL >= 24)"
+      lean: "BeyondDegUnaryEC.modMul_509_b2_nl_ge_24_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Full 521-bit F_2-span of k = 15 rotated 534-dim NIST P-521 faces via explicit inverse word)"
+      lean: "BeyondDegUnaryEC.p521_k15_faces_full_span"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Literal NIST P-521 modular multiplication on canonical valid pairs: MC >= 1,053)"
+      lean: "BeyondDegUnaryEC.p521_modMul_mc_ge_1053_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Literal NIST P-521 modular multiplication on total domain: MC >= 1,053)"
+      lean: "BeyondDegUnaryEC.p521_modMul_mc_ge_1053"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Literal NIST P-521 modular multiplication on canonical valid pairs: B2 NL >= 1,053)"
+      lean: "BeyondDegUnaryEC.p521_modMul_b2_nl_ge_1053_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.2 (Literal NIST P-521 modular multiplication on total domain: B2 NL >= 1,053)"
+      lean: "BeyondDegUnaryEC.p521_modMul_b2_nl_ge_1053"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Full 256-bit F_2-span of k = 12 Bitcoin secp256k1 faces via Inv * M = I_256)"
+      lean: "BeyondDegUnaryEC.secp256k1_k12_faces_full_span"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Literal Bitcoin secp256k1 modular multiplication on canonical valid pairs: MC >= 518)"
+      lean: "BeyondDegUnaryEC.secp256k1_modMul_mc_ge_518_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Literal Bitcoin secp256k1 modular multiplication on total domain: MC >= 518)"
+      lean: "BeyondDegUnaryEC.secp256k1_modMul_mc_ge_518"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Literal Bitcoin secp256k1 modular multiplication on canonical valid pairs: B2 NL >= 518)"
+      lean: "BeyondDegUnaryEC.secp256k1_modMul_b2_nl_ge_518_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2.3 (Literal Bitcoin secp256k1 modular multiplication on total domain: B2 NL >= 518)"
+      lean: "BeyondDegUnaryEC.secp256k1_modMul_b2_nl_ge_518"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Affine-independence lower bound d <= C.mcSize for d-output Boolean maps)"
+      lean: "BeyondDegUnaryEC.mc_ge_d_of_indep_mod_aff"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Exact quadratic Gauss sum modulus ||sum psi_p(a x^2 + b x)|| = sqrt(p))"
+      lean: "BeyondDegUnaryEC.norm_sum_stdAddChar_quadratic_eq_sqrt"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Walsh-twisted quadratic exponential-sum bound <= sqrt(p) * L1 over [0, 2^m))"
+      lean: "BeyondDegUnaryEC.quad_walsh_twist_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Walsh-twisted quadratic-preimage exponential-sum and DC bounds)"
+      lean: "BeyondDegUnaryEC.quad_preimage_walsh_twist_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.1 (Walsh-twisted affine elliptic-curve exponential-sum and DC bounds)"
+      lean: "BeyondDegUnaryEC.elliptic_aff_walsh_twist_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Twin-invariant paired-sine minorant nonnegativity, domination, and character expansions)"
+      lean: "BeyondDegUnaryEC.paired_sine_minorant"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Master MC and promise-masked MAJ o XOR bounds from Walsh-twisted sums and paired-sine weights)"
+      lean: "BeyondDegUnaryEC.paired_sine_master_mc_and_maj"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.2 (Pointwise secp256k1 bit_255 tiny-band bound |sin(2 pi y / p)| <= 2^-220)"
+      lean: "BeyondDegUnaryEC.secp_bit255_band_sin_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal secp256k1 unary squaring LSB: MC, B2 NL >= 22 and MAJ o XOR >= 3,900,000)"
+      lean: "BeyondDegUnaryEC.secp256k1_quad_lsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal secp256k1 unary squaring MSB: MC, B2 NL >= 22 and MAJ o XOR >= 3,900,000)"
+      lean: "BeyondDegUnaryEC.secp256k1_quad_msb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal NIST P-521 unary squaring LSB: MC, B2 NL >= 47 and MAJ o XOR >= 1.8e14)"
+      lean: "BeyondDegUnaryEC.p521_quad_lsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal NIST P-521 unary squaring MSB: MC, B2 NL >= 47 and MAJ o XOR >= 1.8e14)"
+      lean: "BeyondDegUnaryEC.p521_quad_msb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Literal secp256k1 32 low bits & canonical full-width 0 <= x < p squaring: MC, B2 NL >= 32)"
+      lean: "BeyondDegUnaryEC.secp256k1_quad_low32_and_full_mc_ge_32"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Literal secp256k1 27 low bits of squaring via bias-sharing m_bias = 3: MC, B2 NL >= 30)"
+      lean: "BeyondDegUnaryEC.secp256k1_quad_low27_track25_sharing_ge_30"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Literal NIST P-521 95 low bits & canonical full-width 0 <= x < p squaring: MC, B2 NL >= 95)"
+      lean: "BeyondDegUnaryEC.p521_quad_low95_and_full_mc_ge_95"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.4 (Literal NIST P-521 88 low bits of squaring via bias-sharing m_bias = 3: MC, B2 NL >= 91)"
+      lean: "BeyondDegUnaryEC.p521_quad_low88_track25_sharing_ge_91"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal secp256k1 promise-only QR_p sqrt EvenMSB/SmallLSB: MC, B2 NL >= 21, MAJ o XOR >= 1.9M)"
+      lean: "BeyondDegUnaryEC.secp256k1_qr_sqrt_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal NIST P-521 promise-only QR_p sqrt EvenMSB/SmallLSB: MC, B2 NL >= 46, MAJ o XOR >= 9e13)"
+      lean: "BeyondDegUnaryEC.p521_qr_sqrt_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal Bitcoin BIP-340 promise-only forward lift_x: MC, B2 NL >= 19, MAJ o XOR >= 480K)"
+      lean: "BeyondDegUnaryEC.secp256k1_forward_lift_x_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3.3 (Literal NIST P-521 promise-only forward decompression: MC, B2 NL >= 44, MAJ o XOR >= 2.2e13)"
+      lean: "BeyondDegUnaryEC.p521_forward_decompress_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1-3 (Zero-hypothesis master capstone bundling all main Front A and Front B circuit lower bounds)"
+      lean: "BeyondDegUnaryEC.track38_master_capstone"
+      module: "Solution"
+      status: "proved"
