@@ -1,0 +1,6 @@
+module
+
+public import MMBeyondHalfRM3.Defs
+public import MMBeyondHalfRM3.ExtractionAndWalls
+public import MMBeyondHalfRM3.RM3Dichotomy
+public import MMBeyondHalfRM3.CircuitBounds
