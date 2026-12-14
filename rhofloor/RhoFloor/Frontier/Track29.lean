@@ -13,28 +13,33 @@ public import RhoFloor.P521UnconditionalWeil
 /-!
 # Track 29 (Upgrades B7 + B8): Unconditional 384-Bit `secp384k1` ECPP Primality, Concrete Cofactor-1 Weil Bounds, & Zero-Hypothesis `secp384k1` / `NIST P-521` Seven-Shield Semaev PC Fortresses
 
-This zero-`sorry`, zero-`native_decide`, zero-heavy-Era-2-shard Lean 4 module (strictly within
+This placeholder-free, kernel-verified, zero-heavy-Era-2-shard Lean 4 module (strictly within
 `[propext, Classical.choice, Quot.sound]`, using ONLY 17 lightweight transitive `RhoFloor` modules)
 completes **Upgrades B7 and B8** of the Cross-Era Audit:
 
 ### Attribution
-- **Ben Carman's verified infrastructure (PRs #1–#5):** The Goldwasser–Kilian ECPP verifier
-  (`RhoFloor.ECPP`), the 76-step 521-bit `NIST P-521` ECPP primality & exact-order module
-  (`RhoFloor.P521UnconditionalECPP`), the `NIST P-521` unconditional Weil wiring
-  (`RhoFloor.P521UnconditionalWeil`), the Semaev `S₃` / `S₄` algebraic identities & Waring rank-5
-  certificate (`RhoFloor.SemaevS3S4Identities`), and the unconditional dynamic Polynomial Calculus /
-  Gröbner-basis degree & exponential sparse-size lower-bound engine
-  (`RhoFloor.SemaevPCGroebnerFloor`) are credited cleanly to Ben Carman.
+- **Ben Carman's verified infrastructure (PRs #1–#5):**
+  - PR #1 (`RhoFloor.BitcoinPQShrincsVsP521Floor`): `NIST P-521` MOV/twist/seed/roots/SSWU/CM improvements;
+  - PR #2 (`RhoFloor.ECPP`, `RhoFloor.P521UnconditionalECPP`): Goldwasser–Kilian ECPP verifier & 76-step 521-bit `NIST P-521` primality / exact-order proofs;
+  - PR #3 (`RhoFloor.SemaevS3S4Identities`, `RhoFloor.MersenneSwapAndMV8x`): Semaev `S₃`/`S₄` identities, `P-521` Waring rank-5, & Mersenne swap ranks;
+  - PR #4 (`RhoFloor.P521UnconditionalWeil`, `RhoFloor.P521UnconditionalLang`): `NIST P-521` unconditional cofactor-1 Weil & all-`m` Lang sequence;
+  - PR #5 (`RhoFloor.SemaevPCGroebnerFloor`): unconditional dynamic Polynomial Calculus degree & exponential sparse-size lower-bound engine.
 
 ### Scope & Honesty Statement
-- All Semaev `S₃` / `S₄` lower bounds proved here apply to **direct dynamic Polynomial Calculus**
-  (and hence Buchberger / F4 / F5 / XL / Macaulay-matrix Gröbner-basis solvers) over arbitrary
-  mixed-radix affine factor-base encodings modulo monic digit polynomials — NOT to Ideal Proof
-  Systems (IPS) augmented with fresh Tseitin extension variables.
+- All concrete `secp384k1` and `NIST P-521` Semaev `S₃` / `S₄` lower bounds proved here apply to
+  **direct dynamic Polynomial Calculus refutations deriving `1`** for **radix-2 (`B = 2`)** affine
+  factor-base encodings modulo monic digit polynomials with zero constant remainder (`rem a j 0 = 0`)
+  and nonzero affine weights (`w i j ≠ 0`). The binomial Macaulay inequalities (`C(256, 67) > 2^{208}`,
+  `C(288, 58) > 2^{204}`) count dense degree-layer monomial columns (they do not claim that every
+  sparse Gröbner implementation materializes all dense columns, whereas the sparse monomial-size
+  theorems lower-bound total nonzero monomials across all lines of any unbounded-degree dynamic PC
+  refutation). None of these bounds apply to Ideal Proof Systems (IPS) augmented with fresh Tseitin
+  extension variables.
 - All post-quantum statements preserve the exact honest classical-vs-quantum boundary: `secp256k1`,
   `secp384k1`, and `NIST P-521` all fall to polynomial-time 2D Hidden-Subgroup Shor period finding
-  in `BQP` (`500 · 521³ < 2^{37}` Toffolis), whereas `SHRINCS` / `SHA-256` satisfies unconditional
-  BBBV quantum query floors (`2^{63}` / `2^{127}`).
+  in `BQP` (`500 · 521³ < 2^{37}` Toffolis), whereas `SHRINCS` / `SHA-256` satisfies oracle-model
+  BBBV quantum query lower bounds (`2^{63}` / `2^{127}`) in `RhoFloor.BitcoinPQShrincsVsP521Floor`
+  under its explicit state-separation hypothesis.
 
 ### Mathematical Contents
 1. **Section 1 — Pocklington Base Primes (`32` nodes) & Multiplicative-Order Verifier:**
@@ -1436,7 +1441,7 @@ def roasbeefLeanCert384k1Unconditional : PrimeOrderJ0Curve :=
   roasbeefLeanCert384k1PrimeCurve roasbeefLeanCert384k1_p_prime roasbeefLeanCert384k1_n_prime
 
 /-- **HEADLINE B7 — Complete 18-Prime Unconditional Certification Across All Five `secp384k1` Candidates:**
-Certifies simultaneously (zero `sorry`, zero `native_decide`, zero probable-prime caveats!) that
+Certifies simultaneously (placeholder-free, kernel-verified, zero probable-prime caveats!) that
 EVERY single prime parameter in `RhoFloor.Secp384k1CurveFloor` is unconditionally prime in Lean's
 kernel: all 5 field primes `c.p`, all 5 group orders `c.n`, all 5 quadratic-twist primes `qTw*`,
 `q373_twistOpt`, `q333_leanCert`, and `q_calle_E1`! -/
@@ -2223,13 +2228,17 @@ private theorem j0_384_semaev_pc_core {p : ℕ} [Fact p.Prime] (hp200 : 200 < p)
     exact Nat.le_of_mul_le_mul_right (le_trans hdiv hsz) (by decide : 0 < 92 ^ 2)
 
 /-- **HEADLINE B8A — Literal `Roasbeef Twist-Optimal b=11` (`y² = x³ + 11` over `𝔽_{2^384 - 3474933}`)
-Unconditional Semaev `S₃` (`k = 128`) & `S₄` (`k = 96`) Dynamic PC / Gröbner-Basis Lockout:**
-Zero primality hypotheses, zero Fröberg / semi-regularity conjectures!
+Unconditional Radix-2 Semaev `S₃` (`k = 128`) & `S₄` (`k = 96`) Direct Dynamic PC Lockout:**
+Zero primality hypotheses, zero Fröberg / semi-regularity conjectures! Applies to direct dynamic
+PC refutations deriving `1` over radix-2 (`B = 2`) affine factor-base encodings with `rem a j 0 = 0`
+and nonzero weights `w i j ≠ 0`:
 * `S₃` (`k = 128`): locked at total degree `D = 66` (`D_PC ≥ 67`) & multidegree `(64, 64)`,
-  Macaulay width `C(256, 67) > 2^208 > 2^192`, sparse PC size `≥ 17,046,077,302,411` (`> 2^43`).
+  dense Macaulay layer count `C(256, 67) > 2^208 > 2^192`, unbounded-degree sparse PC monomial size
+  `≥ 17,046,077,302,411` (`> 2^43`).
 * `S₄` (`k = 96`): locked at total degree `D = 57` (`D_PC ≥ 58`) & multidegree `(49, 49, 49)`,
-  Macaulay width `C(288, 58) > 2^204 > 2^192`, sparse PC size `≥ 26,981,184,434,653,034,496` (`> 2^64`).
-* Plus exact `S₃` cubic-algebra trace isomorphism & `S₄` perfect-square leading coefficient & discriminant! -/
+  dense Macaulay layer count `C(288, 58) > 2^204 > 2^192`, unbounded-degree sparse PC monomial size
+  `≥ 26,981,184,434,653,034,496` (`> 2^64`).
+* Plus exact `S₄` perfect-square leading coefficient (`semaevS3^2`) & quartic discriminant identity! -/
 theorem roasbeefTwistOptB11_semaev_pc_floor :
     (2 ^ 208 < Nat.choose 256 67 ∧ 2 ^ 204 < Nat.choose 288 58) ∧
     (∀ (rem : ∀ (_ : Fin 2) (_ : Fin 128), Fin 2 → ZMod roasbeefTwistOptB11.p)
@@ -2366,21 +2375,27 @@ theorem roasbeefTwistOptB11_schnorr_euf_cma_unconditional
 
 /-- **CAPSTONE 1 — 100% Unconditional Zero-Hypothesis `roasbeefTwistOptB11` (`secp384k1`)
 Seven-Shield Semaev PC Cryptographic Fortress (`roasbeefTwistOptB11_seven_shield_semaev_pc_fortress`):**
-Eliminates ALL primality and cofactor caveats and unifies all 7 independent cryptographic shields:
+Eliminates ALL primality and cofactor caveats and unifies seven cryptographic shields directly in its
+signature (accompanied by standalone companion theorems `roasbeefTwistOptB11_shoup_ggm_unconditional`
+for Shoup–Maurer GGM `> 2^191` and `roasbeefTwistOptB11_schnorr_euf_cma_unconditional` for the
+Pointcheval–Stern Schnorr EUF-CMA reduction):
 1. **Shield 1 (ECPP/Pocklington Primality, Hasse `n < p` Cofactor-1 Group & Sharp Weil Bound):**
    `p, n, q373_twistOpt, qTwRoasbeefTwistOpt` all unconditionally prime, `AlgebraicCoreValid`,
    `GLVCubeRootValid`, concrete generator `G` (`x = 2`) with `#E = n`, cofactor `h = 1`, `⟨G⟩ = ⊤`,
    `ZMod n ≃ E(𝔽_p)`, and sharp Weil exponential-sum bound (`≤ 4√p` / `≤ 3√p`).
-2. **Shield 2 (Shoup–Maurer GGM `> 2^191` & GLV-6 Orbit-Equivariant GGM `> 2^190`).**
+2. **Shield 2 (GLV-6 Orbit-Equivariant GGM `> 2^190` & `+63`-Bit Pollard-Rho Jump; companion
+   Shoup–Maurer GGM `> 2^191` proved in `roasbeefTwistOptB11_shoup_ggm_unconditional`).**
 3. **Shield 3 (Auxiliary-Input `S · T²` Precomputation Vise: `2^126`, `2^157`, `2^189`).**
-4. **Shield 4 (Pointcheval–Stern Schnorr EUF-CMA & `+127`-bit Fiat–Shamir Soundness Jump).**
+4. **Shield 4 (`+127`-Bit Group-Order / Fiat–Shamir Soundness Jump; companion Pointcheval–Stern
+   Schnorr EUF-CMA reduction proved in `roasbeefTwistOptB11_schnorr_euf_cma_unconditional`).**
 5. **Shield 5 (Universal Cheon `n - 1` Immunity `> 2^186`, `> 2^56×` over `callebtc`, & Exact
    383-Bit MOV Embedding Degree `(n - 1) / 2 > 2^382` + 382-Bit Doubling Orbit).**
 6. **Shield 6 (Optimal `h₃ = 3` Quadratic Twist & Unconditional 383-Bit Twist Prime `qTw`,
    `2^191 < √qTw`, `+81`-Bit Twist Upgrade over `secp256k1`).**
-7. **Shield 7 (Unconditional Semaev `S₃` (`k = 128`, `D ≥ 67`, `C(256, 67) > 2^208`, sparse size
-   `≥ 1.70 × 10^{13} > 2^43`) & `S₄` (`k = 96`, `D ≥ 58`, `C(288, 58) > 2^204`, sparse size
-   `≥ 2.69 × 10^{19} > 2^64`) Dynamic PC / Gröbner-Basis Lockout + Free-Oracle Index-Calculus Floor).** -/
+7. **Shield 7 (Unconditional Radix-2 Direct Dynamic PC Lockout on Semaev `S₃` (`k = 128`, `D ≥ 67`,
+   dense Macaulay layer count `C(256, 67) > 2^208`, sparse PC size `≥ 17,046,077,302,411 > 2^43`)
+   & `S₄` (`k = 96`, `D ≥ 58`, dense Macaulay layer count `C(288, 58) > 2^204`, sparse PC size
+   `≥ 26,981,184,434,653,034,496 > 2^64`) + Free-Oracle Index-Calculus Floor).** -/
 theorem roasbeefTwistOptB11_seven_shield_semaev_pc_fortress :
     -- Shield 1: 4 unconditional primes + Hasse n < p cofactor-1 generator + GLV + sharp Weil bound
     ((Nat.Prime roasbeefTwistOptB11.p ∧ Nat.Prime roasbeefTwistOptB11.n ∧
@@ -2618,23 +2633,30 @@ theorem p521_schnorr_euf_cma_and_soundness_jump
 /-- **CAPSTONE 2 — Unified Zero-Hypothesis `NIST P-521` Seven-Shield Semaev PC Cryptographic Fortress
 (`nist_p521_seven_shield_semaev_pc_fortress`):**
 Unifies Ben Carman's PR #1–#5 (`BitcoinPQShrincsVsP521Floor`, `P521UnconditionalECPP`,
-`P521UnconditionalWeil`, `SemaevS3S4Identities`, `SemaevPCGroebnerFloor`) with unconditional GGM,
-AI-GGM, and Schnorr EUF-CMA into a single zero-hypothesis 7-shield capstone:
-1. **Shield 1 (All 6 Unconditional Primes, Cofactor-1 Group Order `#E = p521_n`, Seed Provenance,
-   Canonical Roots, RFC 9380 `Z = -4` Minimality, & Squarefree CM Discriminant `f = 1`).**
+`P521UnconditionalWeil`, `SemaevS3S4Identities`, `SemaevPCGroebnerFloor`) with unconditional AI-GGM
+into a single zero-hypothesis 7-shield capstone (accompanied by companion theorems
+`p521_shoup_ggm_half_gt_2pow260` for Shoup–Maurer GGM `> 2^260`,
+`p521_schnorr_euf_cma_and_soundness_jump` for the Pointcheval–Stern Schnorr EUF-CMA reduction,
+and Ben Carman's `BitcoinPQShrincsVsP521Floor` for canonical `(p+1)/4` roots, RFC 9380 `Z = -4`
+minimality, and state-separated BBBV oracle-model query lower bounds):
+1. **Shield 1 (All 6 Unconditional Primes, Cofactor-1 Group Order `#E = p521_n`, Non-Anomalous /
+   Hasse Window, `drand48` Seed Provenance, & Squarefree CM Discriminant `f = 1`).**
 2. **Shield 2 (Exact Unconditional 519-Bit MOV, 520-Bit Doubling, 458-Bit Twist MOV, `2` Primitive
    Root mod `q_twist`, & `2^460 < q_twist`).**
 3. **Shield 3 (Unconditional Sharp Weil Additive Exponential-Sum Bounds `≤ 4√p` / `≤ 3√p`).**
 4. **Shield 4 (Unconditional Auxiliary-Input `S · T²` Precomputation Vise `2^172 / 2^226 / 2^258`
-   & `+265`-Bit / `+137`-Bit Fiat–Shamir Soundness Jump).**
+   & `+265`-Bit / `+137`-Bit Group-Order Soundness Jumps).**
 5. **Shield 5 (Exact Semaev `S₃` Constructive Waring Rank-5 Decomposition & `S₄` Perfect-Square
    Leading Coefficient / Discriminant on Literal `P-521`).**
-6. **Shield 6 (Unconditional Semaev `S₃` (`k = 174`, `D ≥ 90`, `C(348, 90) > 2^282`, sparse size
-   `≥ 4.82 × 10^{17}`) & `S₄` (`k = 130`, `D ≥ 75`, `C(390, 75) > 2^271`, sparse size
-   `≥ 1.47 × 10^{21}`) Dynamic PC / Gröbner-Basis Lockout + Free-Oracle Index-Calculus Floor).**
-7. **Shield 7 (Honest Quantum Boundary: Unconditional 2D Hidden-Subgroup Shor Single-Shot Recovery
-   `(p521_n - 1) / p521_n > 1 - 2^{-520}`, `500 · 521³ < 2^{37}` Toffolis / `4,719` Logical Qubits
-   vs. `SHRINCS` BBBV `2^{63}` / `2^{127}`).** -/
+6. **Shield 6 (Unconditional Radix-2 Direct Dynamic PC Lockout on Semaev `S₃` (`k = 174`, `D ≥ 90`,
+   dense Macaulay layer count `C(348, 90) > 2^282`, sparse PC size `≥ 482,106,187,488,880,783 ≥ 4.82 × 10^{17}`)
+   & `S₄` (`k = 130`, `D ≥ 75`, dense Macaulay layer count `C(390, 75) > 2^271`, sparse PC size
+   `≥ 1,477,294,451,229,287,448,576 ≥ 1.47 × 10^{21}`) + Free-Oracle Index-Calculus Floor).**
+7. **Shield 7 (Honest Quantum Scaling Comparison: Ideal 2D Coset-QFT Shor Single-Shot Recovery
+   Expression `(p521_n - 1) / p521_n > 1 - 2^{-520}`, `4,719` Logical Qubits, `500 · 521³ < 2^{37}`
+   Toffolis, and numerical comparisons against `2^{63}` / `2^{127}`; the underlying `SHRINCS` /
+   `SHA-256` BBBV oracle-model query lower bounds live in `BitcoinPQShrincsVsP521Floor` under an
+   explicit state-separation hypothesis).** -/
 theorem nist_p521_seven_shield_semaev_pc_fortress :
     -- Shield 1: 6 unconditional primes + cofactor-1 + non-anomalous/Hasse + seed/roots/SSWU/squarefree CM
     ((Nat.Prime p521_p ∧ Nat.Prime p521_n ∧ Nat.Prime p521_q_twist ∧
@@ -2753,11 +2775,16 @@ theorem nist_p521_seven_shield_semaev_pc_fortress :
 
 /-! ## Section 7: Cross-Curve Unconditional Security Ladder (`secp256k1 → secp384k1 → NIST P-521`) -/
 
-/-- **CAPSTONE 3 — Grand Unconditional Classical-Security Ladder (`secp256k1 → roasbeefTwistOptB11 → NIST P-521`):**
-Side-by-side 100% zero-hypothesis summary of all three curves' certified primes (field, group order,
-and quadratic-twist prime), group-order jumps, Macaulay matrix widths (`S₃` & `S₄`), and
-unbounded-degree sparse PC monomial-size lower bounds (`S₃`: `1.98×10⁹ → 1.70×10¹³ → 4.82×10¹⁷`;
-`S₄`: `1.23×10¹⁷ → 2.70×10¹⁹ → 1.48×10²¹`). -/
+/-- **CAPSTONE 3 — Grand Unconditional Classical-Security Numeric Ladder (`secp256k1 → roasbeefTwistOptB11 → NIST P-521`):**
+Side-by-side 100% zero-hypothesis summary of all three curves' 9 certified core primes (field, group
+order, and quadratic-twist prime), strict group-order & quadratic-twist jumps, individual dense
+Macaulay binomial lower bounds (`C(170,46) > 2^139`, `C(256,67) > 2^208`, `C(348,90) > 2^282`,
+`C(192,42) > 2^141`, `C(288,58) > 2^204`, `C(390,75) > 2^271`), and strict ordering of the certified
+numerical sparse PC monomial-size thresholds (`S₃`: `1,979,791,181 < 17,046,077,302,411 <
+482,106,187,488,880,783`; `S₄`: `123,121,431,443,729,940 < 26,981,184,434,653,034,496 <
+1,477,294,451,229,287,448,576`). The direct dynamic PC refutation predicates themselves are proved
+in `SemaevPCGroebnerFloor`, `all_secp384k1_semaev_pc_and_macaulay_floors`, and the two fortress
+capstones above. -/
 theorem secp256k1_secp384k1_p521_unconditional_ladder :
     -- 1. All 9 core primes (p, n, q_twist for all 3 curves) unconditionally certified prime:
     (Nat.Prime Secp256k1.p ∧ Nat.Prime Secp256k1.n ∧ Nat.Prime secp256k1_q_twist ∧
@@ -2768,14 +2795,14 @@ theorem secp256k1_secp384k1_p521_unconditional_ladder :
      2 ^ 137 * roasbeefTwistOptB11.n < p521_n ∧
      2 ^ 163 * secp256k1_q_twist < qTwRoasbeefTwistOpt ∧
      2 ^ 77 * qTwRoasbeefTwistOpt < p521_q_twist) ∧
-    -- 3. Strict Semaev S_3 & S_4 Macaulay matrix width ladders (all exceeding 2^128 / 2^192 / 2^260):
+    -- 3. Individual dense Semaev S_3 & S_4 Macaulay layer binomial lower bounds (exceeding 2^139/2^208/2^282 and 2^141/2^204/2^271):
     (2 ^ 139 < Nat.choose 170 46 ∧
      2 ^ 208 < Nat.choose 256 67 ∧
      2 ^ 282 < Nat.choose 348 90 ∧
      2 ^ 141 < Nat.choose 192 42 ∧
      2 ^ 204 < Nat.choose 288 58 ∧
      2 ^ 271 < Nat.choose 390 75) ∧
-    -- 4. Strict sparse PC monomial-size lower-bound ladders (S_3 and S_4):
+    -- 4. Strict ordering of the certified numerical sparse PC monomial-size thresholds (S_3 and S_4):
     ((1979791181 : ℕ) < 17046077302411 ∧
      (17046077302411 : ℕ) < 482106187488880783 ∧
      (123121431443729940 : ℕ) < 26981184434653034496 ∧

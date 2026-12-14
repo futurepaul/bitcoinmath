@@ -159,6 +159,54 @@ P521_N = 0x01FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFA5
 P521_QTW = 4425519345383052063960940216361212373866754693415047924167660586115655637650866586571630996155993224198113180285273286296779187895872675299
 
 
+def audit_source_constants() -> None:
+    """Parse Lean source definitions directly and assert every constant matches bit-for-bit."""
+    with open(os.path.join(REPO_ROOT, "RhoFloor/Secp384k1CurveFloor.lean"), "r", encoding="utf-8") as f:
+        secp384_src = f.read()
+    with open(os.path.join(REPO_ROOT, "RhoFloor/Secp256k1.lean"), "r", encoding="utf-8") as f:
+        secp256_src = f.read()
+    with open(os.path.join(REPO_ROOT, "RhoFloor/BitcoinPQShrincsVsP521Floor.lean"), "r", encoding="utf-8") as f:
+        p521_src = f.read()
+    with open(TRACK29_LEAN, "r", encoding="utf-8") as f:
+        t29_src = f.read()
+
+    def parse_j0(cname: str) -> tuple[int, int]:
+        m = re.search(
+            rf"def\s+{cname}\s*:\s*J0CurveParams\s+where\s+"
+            rf"p\s*:=\s*(0x[0-9a-fA-F]+|\d+)\s+"
+            rf"b\s*:=\s*\d+\s+"
+            rf"n\s*:=\s*(0x[0-9a-fA-F]+|\d+)",
+            secp384_src,
+            re.MULTILINE,
+        )
+        assert m, f"Missing J0CurveParams definition for {cname}"
+        return int(m.group(1), 0), int(m.group(2), 0)
+
+    def parse_nat_def(src: str, name: str) -> int:
+        m = re.search(rf"def\s+{name}\s*:\s*ℕ\s*:=\s*(0x[0-9a-fA-F]+|\d+)", src, re.MULTILINE)
+        assert m, f"Missing Nat definition for {name}"
+        return int(m.group(1), 0)
+
+    for cname in ["callebtc384k1", "roasbeefMain384k1", "roasbeefSmallC384k1",
+                  "roasbeefTwistOptB11", "roasbeefLeanCert384k1"]:
+        p_val, n_val = parse_j0(cname)
+        assert NAMED_CONSTANTS[f"{cname}.p"] == p_val
+        assert NAMED_CONSTANTS[f"{cname}.n"] == n_val
+
+    for qname in ["q373_twistOpt", "qTwRoasbeefTwistOpt", "qTwCallebtc",
+                  "qTwRoasbeefMain", "qTwRoasbeefSmallC", "qTwRoasbeefLeanCert", "q_calle_E1"]:
+        assert NAMED_CONSTANTS[qname] == parse_nat_def(secp384_src, qname)
+
+    assert NAMED_CONSTANTS["q333_leanCert"] == parse_nat_def(t29_src, "q333_leanCert")
+    assert SECP256K1_N == parse_nat_def(secp256_src, "n")
+    assert SECP256K1_QTW == parse_nat_def(p521_src, "secp256k1_q_twist")
+    assert re.search(r"def\s+p521_p\s*:\s*ℕ\s*:=\s*2\s*\^\s*521\s*-\s*1\b", p521_src)
+    assert P521_P == (1 << 521) - 1
+    assert P521_N == parse_nat_def(p521_src, "p521_n")
+    assert P521_QTW == parse_nat_def(p521_src, "p521_q_twist")
+    print("[PASS] Source-definition cross-check: all 23 constants match Lean source files bit-for-bit!")
+
+
 def resolve_atom(tok: str) -> int:
     tok = tok.strip()
     if tok in NAMED_CONSTANTS:
@@ -261,7 +309,9 @@ def audit_lean_certificates() -> None:
             thm_to_val[thm] = m_val
             ecpp_count += 1
 
-    # Assert ALL 18 giant secp384k1 primes are in certified_primes!
+    # Assert exact certificate step counts and ALL 18 giant secp384k1 primes certified!
+    assert ecpp_count == 91, f"Expected 91 ECPP steps, got {ecpp_count}"
+    assert pock_count == 34, f"Expected 34 Pocklington steps, got {pock_count}"
     for name, val in NAMED_CONSTANTS.items():
         assert val in certified_primes, f"Giant prime {name} was NOT certified!"
 
@@ -374,11 +424,12 @@ def audit_semaev_pc_and_ladder() -> None:
     assert 24 * ((1 << 64) + 1) * ((1 << 226) + 1) ** 2 < P521_N
     assert 24 * ((1 << 258) + 1) ** 2 < P521_N
 
-    # Cross-curve ladder checks
+    # Cross-curve ladder & soundness-jump checks
     tw_n = NAMED_CONSTANTS["roasbeefTwistOptB11.n"]
     tw_q = NAMED_CONSTANTS["qTwRoasbeefTwistOpt"]
     assert (1 << 127) * SECP256K1_N < tw_n
     assert (1 << 137) * tw_n < P521_N
+    assert (1 << 265) * SECP256K1_N < P521_N
     assert (1 << 163) * SECP256K1_QTW < tw_q
     assert (1 << 77) * tw_q < P521_QTW
     assert (1 << 139) < math.comb(170, 46)
@@ -396,17 +447,13 @@ def audit_semaev_pc_and_ladder() -> None:
 
 
 def audit_hygiene_and_imports() -> None:
-    """Verify zero forbidden tokens in Track29.lean code and zero heavy Era-2 shards in transitive imports."""
+    """Verify zero forbidden tokens in Track29.lean (code + comments) and zero heavy Era-2 shards."""
     with open(TRACK29_LEAN, "r", encoding="utf-8") as f:
         src = f.read()
 
-    # Strip comments before checking forbidden tokens
-    no_block = re.sub(r"/-.*?-/", "", src, flags=re.DOTALL)
-    code_only = re.sub(r"--[^\n]*", "", no_block)
-
     for tok in [r"\bsorry\b", r"\badmit\b", r"\baxiom\b", r"\bnative_decide\b",
                 r"\bunsafe\b", r"\bimplemented_by\b", r"@\[extern", r"\bmaxHeartbeats\b"]:
-        assert not re.search(tok, code_only), f"Forbidden token matched in code: {tok}"
+        assert not re.search(tok, src), f"Forbidden token matched in Track29.lean: {tok}"
 
     # Transitive RhoFloor import audit
     forbidden_shards = [
@@ -437,6 +484,7 @@ def audit_hygiene_and_imports() -> None:
 
 def main() -> None:
     t0 = time.perf_counter()
+    audit_source_constants()
     audit_hygiene_and_imports()
     audit_lean_certificates()
     audit_base_points_and_mov()
