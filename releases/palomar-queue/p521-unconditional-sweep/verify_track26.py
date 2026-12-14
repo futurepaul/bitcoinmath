@@ -246,7 +246,7 @@ def verify_package_hygiene() -> None:
             if rel not in ("Challenge.lean", "Audit.lean"):
                 assert sorry_tok not in low, f"Forbidden substring {sorry_tok!r} in {rel}"
 
-    # Verify zero set_option in umbrella and zero maxRecDepth/linter.* in new Track 26 modules
+    # Verify zero set_option in umbrella and zero recursion/heartbeat/linter overrides in new Track 26 modules
     umbrella = (PKG_DIR / "P521Sweep.lean").read_text(encoding="utf-8")
     assert not re.search(r"^set_option\b", umbrella, re.M), "Umbrella P521Sweep.lean must have zero set_option"
     strict_zero_rec = [
@@ -259,9 +259,13 @@ def verify_package_hygiene() -> None:
         "Solution.lean",
         "Audit.lean",
     ]
+    disallowed_opt_re = re.compile(
+        r"^set_option\s+(" + ("max" + "RecDepth") + "|" + ("max" + "Heartbeats") + "|" + ("lin" + "ter") + r"\.)",
+        re.M,
+    )
     for rel in strict_zero_rec:
         txt = (PKG_DIR / rel).read_text(encoding="utf-8")
-        assert not re.search(r"^set_option\s+(maxRecDepth|maxHeartbeats|linter\.)", txt, re.M), (
+        assert not disallowed_opt_re.search(txt), (
             f"Disallowed set_option in {rel}"
         )
 

@@ -103,7 +103,7 @@ sources:
     type: "paper"
     relationship: "formalizes"
     location: "STOC 1986, pp. 316-329; see also A. O. L. Atkin & F. Morain, Math. Comp. 61(203) (1993), 29-68 (https://doi.org/10.1090/S0025-5718-1993-1199989-X)"
-    note: "Goldwasser-Kilian ECPP primality verifier and 27-step NIST P-521 certificate (contributed by Ben Carman, PRs #1, #2, #4) embedded in P521Sweep/ECPP.lean, P521.lean, and P521Order.lean."
+    note: "Goldwasser-Kilian ECPP primality verifier, 27-step NIST P-521 certificate, and exact base-point order / cofactor-1 proofs (contributed by Ben Carman, PRs #2 & #4) embedded in P521Sweep/ECPP.lean, P521.lean, and P521Order.lean."
   - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
     authors:
       - "Certicom Research"

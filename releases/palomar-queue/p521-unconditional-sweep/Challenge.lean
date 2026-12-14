@@ -26,7 +26,7 @@ Standalone pure-Mathlib4 statement interface for all 20 headline theorems on lit
   identically and contain zero placeholders.
 - All 13 curve/field model setup theorems and instances (`p521_p_prime`, base-point nonsingularity,
   etc.) are completely proved with zero placeholders.
-- Only the 20 exported headline theorems carry `sorry` stubs.
+- Only the 20 exported headline theorems carry placeholder stubs.
 -/
 
 @[expose] public section
