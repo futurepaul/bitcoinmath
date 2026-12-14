@@ -27,10 +27,10 @@ and `Mathlib.*` (complete kernel-verified proofs, standard Lean foundations only
     first-capture seam theorems (`exists_satisfiable_confined_tblock_seam_refutation`,
     `exists_satisfiable_confined_q3_seam_refutation`), plus the rim-guarding unconfined 3-line
     refutation wall (`res_xor_f4_q3_unconfined_wall`).
-  - Unconditional rectangular `X * Yᵀ` `𝔽₄`-sound `Res(⊕)` input-clause width (`≥ b - m + 2`,
-    `≥ b` at `m = 2`), Boolean-cube input-line-index count (`≥ 2^{b - m + 2}`), and `𝔽₄`-domain
-    clause-cover lower bounds (`≥ 4^{b - m + 2}`, `≥ 4^b` at `m = 2` alongside exact individual
-    avoiding codimension `minAvoidCodim(2, b, F4) = b`).
+  - Unconditional rectangular `X * Yᵀ` `𝔽₄`-sound `Res(⊕)` width (`≥ b - m + 2`, `≥ b` at `m = 2`,
+    for clauses with nonempty falsifier sheet), Boolean-cube input-line-index count (`≥ 2^{b - m + 2}`),
+    and `𝔽₄`-domain clause-cover lower bounds (`≥ 4^{b - m + 2}`, `≥ 4^b` at `m = 2` alongside exact
+    individual avoiding codimension `minAvoidCodim(2, b, F4) = b`).
   - Direct-sum / tensorized `t`-block `∏_{i=1}^t Q_b⁻¹(0)`: coupled-sheet decoupling
     (`affine_sheet_in_prod_decouples`), exponential lower bounds `≥ (q² + q) · (q² + 1)^{t - 1}`
     (`≥ 20 · 17^{t - 1}` over `𝔽₄` wired into first-capture `Res(⊕)` seam conservation), AND the
@@ -50,7 +50,7 @@ and `Mathlib.*` (complete kernel-verified proofs, standard Lean foundations only
   - Pointwise rank-1 rigidity (`rank_one_rigidity_general`), avoiding-direction pencil lemma (`exists_two_avoiding_n_of_dim2`), and uniform `K^4 × K^4` codim-3 Schur extension (`codim3_k4_hits_nonzero`, `schur_extend_34`).
   - Unconditional `codim ≤ 3` surjectivity (`matmul_34_surjective_of_codim_le_3`),
     exact **`minAvoidCodim(3, 4, K) = 4`** (`matmul_34_exact_min_avoid_codim`),
-    and upgraded `≥ q⁴` (`≥ 256` over `𝔽₄`, width `≥ 4`, `≥ 16` inputs) sheet-cover & `Res(⊕)` lower bounds!
+    and upgraded `≥ q⁴` (`≥ 256` over `𝔽₄`, width `≥ 4` for nonempty-sheet clauses, `≥ 16` inputs) sheet-cover & `Res(⊕)` lower bounds!
 -/
 
 @[expose] public section
@@ -1597,7 +1597,7 @@ open Classical in
 /-- **`[ADVANCE A2.1]` UNCONDITIONAL Rectangular `X * Yᵀ` `𝔽₄`-Sound `Res(⊕)` Clause-Width & Boolean Input-Line Lower Bounds:**
 For ALL `2 ≤ m < b`, ANY `𝔽₄`-sound linear-CNF encoding `Clauses` of `rectMatmulUnsatPoly`, and
 ANY `Res(⊕)` refutation `pf : GhostRefutation (2 * m * b) Clauses`:
-1. Every nonempty `𝔽₄`-sound input clause `C ∈ Clauses` has **codimension `≥ b - m + 2`** and
+1. Every `𝔽₄`-sound input clause `C ∈ Clauses` with nonempty falsifier sheet has **codimension `≥ b - m + 2`** and
    **width `C.length ≥ b - m + 2`** (`≥ b` at `m = 2`).
 2. Every `Res(⊕)` refutation `pf` MUST contain **at least `2^{b - m + 2}` input-clause line indices**
    (`≥ 2^b` at `m = 2`).
@@ -5850,10 +5850,10 @@ theorem matmul_34_sheet_cover_lb {K : Type*} [Field K] [Fintype K]
   rw [mul_comm] at hmul; exact Nat.le_of_mul_le_mul_right hmul (pow_pos hq_pos _)
 
 open Classical in
-/-- **`[ADVANCE B2.4 — UPGRADED `(3, 4)` `𝔽₄`-SOUND `Res(⊕)` LOWER BOUNDS (WIDTH ≥ 4, ≥ 16 INPUT LINE INDICES, ≥ 256 `𝔽₄` SHEETS)]`:**
-*(Note: derived purely from `minAvoidCodim(3, 4, F4) = 4`; on `rectMatmulUnsatPoly`, Track 14's
-monochromatic cube-cover bound gives the stronger `≥ 24` Boolean input bound, while the second
-part allows clause-dependent avoided targets `T_α`.)* -/
+/-- **`[ADVANCE B2.4 — UPGRADED `(3, 4)` `𝔽₄`-SOUND `Res(⊕)` LOWER BOUNDS (NONEMPTY-SHEET WIDTH ≥ 4, ≥ 16 INPUT LINE INDICES, ≥ 256 `𝔽₄` SHEETS)]`:**
+*(Note: width `≥ 4` holds for every input clause with nonempty falsifier sheet `(sheet F4 C).Nonempty`,
+derived purely from `minAvoidCodim(3, 4, F4) = 4`; on `rectMatmulUnsatPoly`, Track 14's monochromatic
+cube-cover bound gives the stronger `≥ 24` Boolean input bound, while part 2 allows clause-dependent `T_α`.)* -/
 theorem res_xor_f4_matmul_34_upgraded_lb :
     (∀ (Clauses : Set (List (LinLit 24))),
       KSoundEncoding F4 {rectMatmulUnsatPoly (m := 3) (b := 4) (by omega)} Clauses →
