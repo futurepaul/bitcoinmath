@@ -29,12 +29,14 @@ Single control plane tracking all frontier research tracks, collaborator modules
 
 ---
 
-## Stage 2 — Lean-Proved & Astra-Approved (15-for-15 Consecutive Sweep)
+## Stage 2 — Lean-Proved & Astra-Approved (17-for-17 Consecutive Sweep)
 
 All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/custom `axiom`/`native_decide`, strictly `[propext, Classical.choice, Quot.sound]`).
 
 | Track | File | Lines | Public Thms | Triage Bucket | Core Result |
 | --- | --- | ---: | ---: | --- | --- |
+| **Track 22** | [`Track22.lean`](rhofloor/RhoFloor/Frontier/Track22.lean) | 3,492 | 47 | **Graduate (Bitcoin Flagship w/ Track 21)** | Exponential `E1`-only (zero `G4`!) Taproot key-tweak floors on literal `secp256k1` (`signRank > 2^{124}/2^{125}`, `UPP ≥ 125/126`, `THR_W ∘ RealLTF > 2^{117}`, **`THR_s ∘ THR ≥ 57`**) & parameterized `P-521` (`> 2^{257}`, **`≥ 102/103`**); unconditional 50/50 `y_parity` balance & `LSB(x)` equidistribution; unconditional `≤ 12 √p` additive `G4` via Klein-4 splitting, global `secp256k1` `C_c` disjoint-root/squarefree smoothness, & `E1 → G4` Parseval RMS (`≤ 9 √p`) |
+| **Track 15** | [`Track15.lean`](rhofloor/RhoFloor/Frontier/Track15.lean) | 20,481 | 18 | **Graduate (Flagship)** | `Astra xhigh` confirmed plausibly new unrestricted **`7 ≤ MC(det₃) ≤ 8`**, exact **`MC(det₃\|_{a=0}) = 6`**, Rank-2/Trace-0 slices `∈ [6, 7]`, and `MC(TruncMul_{n+1}) ≥ MC(TruncMul_n) + 2` (standalone `2n - 1`, conditional `2n` / `10 ≤ MC(TruncMul₅) ≤ 11` from Track 13's `TruncMul₄ = 8`) |
 | **Track 20** | [`Track20.lean`](rhofloor/RhoFloor/Frontier/Track20.lean) | 6,274 | 23 | **Fold / Upgrade (Paper B)** | Complete rectangular `X * Yᵀ` codim-`(b - m + 1)` surjectivity (strictly coupled included!) over every field `K`, exact `minAvoidCodim(2, b, K) = b`, sub-`b` witness `s(s+1)` (`6 < 7` at `(6, 7)`); exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q` over every `𝔽_q`; universal `𝔽_q` odd-`b` covers & asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers over `𝔽₂` (`b = 5 → 20`, full cube `[49, 51]`, `b = 7 → 82`, `b = 9 → 274`) |
 | **Track 19** | [`Track19.lean`](rhofloor/RhoFloor/Frontier/Track19.lean) | 3,604 | 21 | **Graduate (Flagship)** | Exact sharp polarized `MM_n` compression `c*(n, h, K) = n - ⌊√h⌋` over all fields `K` + `D²` obstruction; conditional cubic-wire `liminf t/n² ≥ 1/2` |
 | **Track 18** | [`Track18.lean`](rhofloor/RhoFloor/Frontier/Track18.lean) | 10,453 | 26 | **Graduate (Flagship)** | 100% unconditional sharp Weil additive exponential-sum bounds (`≤ 4√p` / `≤ 3√p`) on smooth elliptic curves, `a = -3`, & literal `secp256k1` |
@@ -58,11 +60,9 @@ All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/c
 
 | Track | Lane | Status | Target |
 | --- | --- | --- | --- |
-| **Track 15** | Exact Small-`MC` | Active (`20,381` L compiling!) | Unrestricted `MC(det₃) ≥ 7` & `MC(TruncMul₅) ≥ 9` (exact bounds + Lean certificates) |
-| **Track 21** | Elliptic / Bitcoin | Active (`13,646` L compiling!) | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
-| **Track 22** | Bitcoin / Elliptic | Active | **Bitcoin Breakthrough:** (A) Exponential non-generic circuit floors (`signRank > 2^{115}` `secp256k1`, `> 2^{245}` `P-521`, `THR ∘ RealLTF`, `UPP`) on Taproot / BIP-32 key-tweak parity `(a, b) ↦ y_parity((a + b)G)` using ONLY `E1` (zero `G4`); (B) Unconditional additive genus-4 `G4` (`α = β = 0`, `≤ 12√p` / `≤ 14√p`) via Klein-four splitting `Jac(C_c) ∼ E₁ × E₂ × Jac(w² = H(x)H(x+c))` |
+| **Track 21** | Elliptic / Bitcoin | **Astra `xhigh` Lean `APPROVE` (Sign-Off #2 pending)** | Full `E1` Lang-twisted exponential sums (`α ≠ 0` AND `α = 0`, `16,336` L): BOTH Fence 1 and Multi-Pole Bombieri–Stepanov Fence 2 CLOSED 100% unconditionally on all smooth curves & literal `secp256k1` |
 | **Track 23** | P vs NP / `MM_n` Fence | Active | **Shattering `liminf t/n² = 1/2`:** Coupled (non-polarized!) linear embeddings `(A(X, Y), B(X, Y)) ∈ W` on arbitrary codim-`t` subspaces `W ⊆ M_n × M_n` (`t` past `n²/2` toward `n²`), end-to-end single-module degree-3 / affine-stepped `MM_n` composition, and breaking the polarized `2(r+1)` penalty on Degree-4 wires |
-| *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 6/45 reps kernel-certified) |
+| *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 9/45 reps kernel-certified) |
 
 ---
 
