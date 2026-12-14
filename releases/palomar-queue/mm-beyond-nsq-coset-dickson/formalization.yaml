@@ -1,0 +1,618 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "mm-beyond-nsq-coset-dickson"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization pushing the binary matrix-multiplication
+    multiplicative-complexity frontier past the n^2 codimension and cubic-span ceilings across
+    three fronts while sealing every boundary with exact rim walls (30A-30E): (1) the Coset
+    Dickson cross-polar rank theorem (rank <= 2 with zero cuts under arbitrary coupling Lambda != 0),
+    one-sided arbitrary-degree Pure_B / Pure_A preprocessing and Aff * Pure_B/A bounds, the
+    sharpened degree-3 MM_n bound via d_mix <= cubicSpanDim, and an explicit >= n^2 separation
+    circuit family (cubicSpanDim >= n^2 vs d_mix = 0); (2) sharp asymmetric (h_A, h_B) extraction,
+    off-diagonal (5/4 n^2, floor(n/2) - floor(sqrt(h_0))) and direct block-orthogonal (7/6 n^2,
+    floor(n/2) - floor(sqrt(3 h_0 / 2))) diagonal compression beyond h = n^2 over every field K,
+    and arbitrary-depth degree-3 matrix squaring (f2MatSq) tensor-rank extraction bounds; and
+    (3) radical-free affine quadratic collapse curing the half-rank-r Arf-1 obstruction, affine
+    restriction invariance of HasTightSympHalfRankLe r, tight degree-4/higher-degree peeling at
+    codimension d_2 + (r - 1) d_3 (zero d_3 penalty at r = 1), and all five rim walls 30A-30E.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "math.RA"
+    - "math.CO"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "15A69"
+    - "15A63"
+    - "94D10"
+
+sources:
+  - title: "Beyond the n^2 Matrix-Multiplication Frontier: Coset Dickson One-Sided Preprocessing (d_mix), Off-Diagonal (5/4 n^2) & Direct (7/6 n^2) Diagonal Compression (f2MatSq), Tight Radical-Free Degree-4 Peeling (d_2 + (r - 1) d_3), and Five Sealed Rim Walls (30A-30E)"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and theorem concordance in PROOF.md, proved 100% from
+      scratch in Lean 4.36.0 over pure Mathlib4.
+  - title: "Linear Groups: With an Exposition of the Galois Field Theory"
+    authors:
+      - "Leonard Eugene Dickson"
+    type: "book"
+    relationship: "background"
+    location: "B. G. Teubner, Leipzig (1901)"
+    note: >-
+      Classical classification of quadratic forms over finite fields of characteristic 2; our
+      coset_dickson_cross_polar_rank_le_two and radical_free_quad_affine_const_codim_le are
+      proved directly from scratch without invoking Dickson normal-form classification.
+  - title: "Untersuchungen über quadratische Formen in Körpern der Charakteristik 2. (Teil I.)"
+    authors:
+      - "Cahit Arf"
+    id: "https://doi.org/10.1515/crll.1941.183.148"
+    type: "paper"
+    relationship: "background"
+    location: "J. Reine Angew. Math. 183 (1941), 148-167"
+    note: >-
+      Classical Arf invariant classification of nondegenerate quadratic forms in characteristic 2;
+      provides the algebraic backdrop for curing the half-rank-r Arf-1 linear obstruction via
+      affine shifts in radical_free_quad_affine_const_codim_le.
+  - title: "Boolean Functions for Cryptography and Coding Theory"
+    authors:
+      - "Claude Carlet"
+    id: "https://doi.org/10.1017/9781108606806"
+    type: "book"
+    relationship: "background"
+    location: "Cambridge University Press (2021)"
+    note: >-
+      Modern reference for quadratic Boolean functions, Walsh spectra, and Dickson normal form
+      over F_2.
+  - title: "On the weight structure of Reed-Muller codes"
+    authors:
+      - "Tadao Kasami"
+      - "Nobuki Tokura"
+    id: "https://doi.org/10.1109/TIT.1970.1054545"
+    type: "paper"
+    relationship: "background"
+    location: "IEEE Trans. Inform. Theory 16(6) (1970), 752-759"
+    note: >-
+      Historical context for low-weight RM(3, N) codewords; the embedded rm3_quarter_weight_dichotomy
+      in MMBeyondNSq/RM3Core.lean is proved self-containedly from scratch without invoking KT70.
+  - title: "On the weight enumeration of weights less than 2.5d of Reed-Muller codes"
+    authors:
+      - "Tadao Kasami"
+      - "Nobuki Tokura"
+      - "Saburo Azumi"
+    id: "https://doi.org/10.1016/S0019-9958(76)90355-7"
+    type: "paper"
+    relationship: "background"
+    location: "Information and Control 30(4) (1976), 380-395"
+    note: >-
+      Historical context for RM(3, N) weights up to 2.5 d_min; the embedded RM(3) quarter-weight
+      dichotomy in MMBeyondNSq/RM3Core.lean is proved self-containedly from scratch.
+  - title: "RM(3) four-fiber quarter-weight flattening and degree-quotient wire invariant"
+    authors:
+      - "Yuki Obuchi"
+      - "Yu Yoshimuta"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Credit to Yuki Obuchi (ObuchiYuki/quadratic-mc-gap) for the four-fiber quarter-weight
+      flattening strategy and Yu Yoshimuta (my-name-is-yu/math) for the high-part / degree-quotient
+      invariant research note underlying the Track 23 RM(3) foundation embedded in
+      MMBeyondNSq/RM3Core.lean.
+  - title: "Asymptotic Spectra: Theory, Applications and Extensions"
+    authors:
+      - "Avi Wigderson"
+      - "Jeroen Zuiddam"
+    id: "https://www.math.ias.edu/~avi/PUBLICATIONS/Wigderson_Zuiddam_Final_2025.pdf"
+    type: "paper"
+    relationship: "adapts"
+    location: "Survey article, Theorem 11.12 (starts p. 110), 2025"
+    note: >-
+      Classical large-field Strassen rectangular compression refined over arbitrary fields
+      (including F_2) in MMBeyondNSq/MMBase.lean (rect_row_filtration_sharp and
+      polarized_sharp_square_extraction), which offdiag_diagonal_extraction_beyond_nsq pairs with
+      the classical off-diagonal matrix-squaring embedding J(A, B) = [[0, A], [B, 0]].
+  - title: "Asymptotic Rank Speedup Theorems, Revisited"
+    authors:
+      - "Josh Alman"
+      - "Baitian Li"
+    id: "https://drops.dagstuhl.de/storage/00lipics/lipics-vol383-ccc2026/html/LIPIcs.CCC.2026.36/LIPIcs.CCC.2026.36.html"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. CCC 2026, Section 5.4"
+    note: >-
+      Contemporary matrix-compression context (Section 5.4) in bilinear complexity.
+  - title: "Relative Bilinear Complexity and Matrix Multiplication"
+    authors:
+      - "Volker Strassen"
+    id: "https://doi.org/10.1515/crll.1987.375-376.406"
+    type: "paper"
+    relationship: "background"
+    location: "J. Reine Angew. Math. 375/376 (1987), 406-443"
+    note: >-
+      Bilinear tensor-rank framework for matrix multiplication formalized in MMBeyondNSq/Defs.lean.
+  - title: "The Multiplicative Complexity of Boolean Functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. AAECC-6 (1988), LNCS 357 (1989), pp. 45-58"
+    note: >-
+      Arbitrary-depth Boolean multiplicative-complexity circuit model (MCCircuit over F_2 with
+      free affine operations and unit-cost AND gates).
+
+related_formalizations:
+  - id: "bitcoinmath:rhofloor/RhoFloor/Frontier/Track30.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track30.lean (5,975 lines, 36 public
+      theorems) together with only the required pure-Mathlib4 Track 23 foundations into six
+      standalone modules under MMBeyondNSq/ (Defs, MMBase, RM3Core, CosetDickson, CoupledDiagonal,
+      TightDeg4AndWalls, each < 3,100 lines) with independent Challenge, Solution, and Audit targets.
+  - id: "mm-beyond-half-rm3"
+    relationship: "related"
+    note: >-
+      Companion standalone Palomar package formalizing Track 23 (RM(3, N) quarter-weight dichotomy,
+      degree-3 MM_n bound via cubicSpanDim, and d_2 + r d_3 bounded-rank degree-4 peeling);
+      mm-beyond-nsq-coset-dickson embeds only the required Track 23 infrastructure and advances
+      beyond the n^2 ceiling via d_mix, diagonal squaring compression (5/4 n^2 and 7/6 n^2),
+      tight radical-free degree-4 peeling (d_2 + (r - 1) d_3), and Walls 30A-30E.
+  - id: "polarized-mm-sharp-sqrt"
+    relationship: "related"
+    note: >-
+      Companion standalone Palomar package formalizing Track 19 arbitrary-field pointwise-sharp
+      polarized compression c = n - floor(sqrt(h)); mm-beyond-nsq-coset-dickson extends this to
+      asymmetric (h_A, h_B) extraction and diagonal anticommutator extraction past h = n^2.
+
+status:
+  scope: >-
+    All 31 headline theorems in Solution.lean (together with all 5 public Track 30 bridge theorems
+    and 10 embedded Track 19 / Track 23 foundational theorems under MMBeyondNSq.Proofs) are proved
+    unconditionally in Lean 4.36.0 over pure Mathlib4 v4.36.0 with zero sorry, zero custom axioms,
+    zero native_decide, and zero maxHeartbeats overrides in Solution.lean, MMBeyondNSq.lean, and
+    MMBeyondNSq/; Challenge.lean contains only the 31 corresponding headline theorem stubs with
+    intentional sorry placeholders and zero sorry in definitions. Key exact scope qualifications:
+    (1) HasTightSympHalfRankLe r requires IsRadicalFree at the top half-rank r (linear part
+    vanishing on ker B_f); it covers both Arf-0 and Arf-1 radical-free quadratics, NOT non-radical-free
+    homogeneous quadratics such as xy + xz + yz or rank-2 quadratics such as xy + z. The Arf-1
+    linear-subspace obstruction holds for radical-free quadratics of half-rank EQUAL TO r (not <= r).
+    On IsTightRankBoundedAbove3 r, d_2 + (r - 1) d_3 sharpens Track 23's d_2 + r d_3 whenever d_3 > 0
+    (Track 23 admits a broader non-radical-free factor class; budgets coincide at d_3 = 0) and
+    Track 12's 2 d_2 + (r - 1) d_3 whenever d_2 > 0 (at rank multiplier 3150 vs Track 12's 2).
+    (2) MMBeyondNSq.Proofs.shiftProgram s P shifts input-wire constants so gate wires (i >= N) at x
+    equal P's gate wires at x + s while input wires (i < N) differ by the constant s_i, matching
+    degQuotDimOnAffine and polarForm (fun z => P.wireZ2 w (z + s)) x y (general cubic polar forms
+    change under translation, while the bilinear f2MM output polar form is shift-invariant).
+    (3) Exact finite-n positivity for diagonal compression: offdiag_diagonal_extraction_beyond_nsq
+    (combining J(A, B) = [[0, A], [B, 0]] with Track 23's polarized_sharp_square_extraction) is
+    strictly positive iff h_0 < floor(n/2)^2 (asymptotic 5/4 n^2), whereas companion
+    coupled_diagonal_extraction_beyond_nsq is strictly positive iff 3 h_0 < 2 floor(n/2)^2 (failing
+    at odd n = 5, h_0 = 3 < 25/6 where c = 0; asymptotic 7/6 n^2).
+    (4) For Wall 30D, asymmetric_square_exceeds_nsq_at_c1 does admit uncoupled product subspaces
+    beyond n^2 (up to n^2 + n - 2 at c = 1 for n >= 3), and in characteristic 2 adjoining I_n to
+    U_nil lowers zero-anticommutator codimension by 1 while A_1 A_2 ceases to vanish.
+    (5) Individual Aff * Pure_B gates have zero-cut cross-polar rank <= 1, though mixed terms like
+    a_0 b_0 b_1 lie outside Deg_<=2 + Pure_B and may still enter mixedCubicSpanDimB; in
+    pureBSeparationCircuit n, the n^2 cyclic pure-B cubic gates are unused by outputs, showing
+    raw cubicSpanDim is fooled by dead/pure-side cubic preprocessing whereas d_mix ignores it.
+    (6) Wall 30A proves Lean lower bounds >= 6 and >= 4 (verify_track30.py checks exact ranks 6, 4);
+    Wall 30B forces >= 2 uncoupled cuts for any target rank < k - 1.
+    (7) All Lean theorems are 100% unconditional; asymptotic liminf lower bounds follow externally
+    by substituting a super-linear tensor-rank lower bound on f2MMTensorRank.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MMBeyondNSq.coset_dickson_cross_polar_rank_le_two"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.coset_dickson_coupled_B"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.coset_dickson_coupled_A"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.pureB_cross_polar_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.pureA_cross_polar_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.aff_mul_pureB_cross_polar_rank_le_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.aff_mul_pureA_cross_polar_rank_le_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.deg3_pureB_coset_dickson_peeling"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.deg3_pureA_coset_dickson_peeling"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_pureB_prep_mc_f2mm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_pureA_prep_mc_f2mm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_deg3_mc_f2mm_d_mix"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_pureB_separation_exceeds_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30A_coupling_asymmetry_pureA"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30A_coupling_asymmetry_quadA_linB"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30B_product_subspace_uncoupled_cut"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30C_linear_span_trap_affA_quadB"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.asymmetric_rect_extraction_sharp"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.asymmetric_square_extraction_sharp"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.asymmetric_square_exceeds_nsq_at_c1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30D_balanced_product_annihilation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.coupled_diagonal_extraction_beyond_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.offdiag_diagonal_extraction_beyond_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30D_diagonal_nilpotent_annihilation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_deg3_matsq_sharp_quarter_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_deg3_matsq_beyond_nsq"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.radical_free_quad_affine_const_codim_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.tight_symp_half_rank_affine_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_tight_rank_bounded_deg4_beyond_track23"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.track30_rank2_quad_factor_deg4_zero_d3_penalty"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "MMBeyondNSq.wall30E_deg4_quarter_weight_dichotomy"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, comparator.json (Nanoda-ready), and verify_track30.py."
+      prompting_notes: >-
+        Mathematical exploration, Coset Dickson Walsh-spectrum proof design, explicit pure-B
+        separation circuit construction, off-diagonal and direct block-orthogonal diagonal
+        compression beyond h = n^2, radical-free affine quadratic collapse and restriction
+        invariance, five rim walls 30A-30E, Lean 4 formalization, and standalone Palomar packaging
+        directed by Paul Miller with AI assistance. Verified strictly against the Lean 4.36.0 kernel
+        (`lake build Challenge`, `lake build --wfail MMBeyondNSq Solution Audit`, and
+        `lake env lean -DwarningAsError=true Audit.lean`) with zero sorry in Solution.lean,
+        MMBeyondNSq.lean, and MMBeyondNSq/, zero custom axioms, zero native_decide, zero
+        maxHeartbeats overrides, and independent 6-suite Python verification
+        (`python3 -W error -B verify_track30.py`).
+
+fidelity:
+  divergences: >-
+    Faithful direct modularization of rhofloor/RhoFloor/Frontier/Track30.lean (5,975 lines,
+    36 public theorems) together with only the required pure-Mathlib4 Track 23 foundations into
+    six clean modules under MMBeyondNSq/ (Defs, MMBase, RM3Core, CosetDickson, CoupledDiagonal,
+    TightDeg4AndWalls, each < 3,100 lines) exposing all 31 core headline theorems through
+    Solution.lean against the standalone pure-Mathlib4 Challenge.lean interface, while keeping
+    the 5 supporting bridge theorems, the explicit circuit witness pureBSeparationCircuit, the
+    affine-shift helpers shiftProgram/shiftProgram_polarForm_eq, and the 10 embedded Track 19 /
+    Track 23 foundation theorems public under MMBeyondNSq.Proofs. In Challenge.lean and
+    Solution.lean, track30_pureB_separation_exceeds_nsq is stated existentially (`exists C, ...`)
+    so Challenge.lean does not leak the concrete separation circuit witness, while the explicit
+    witness theorem remains public as MMBeyondNSq.Proofs.track30_pureB_separation_exceeds_nsq.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge`,
+    `lake build --wfail MMBeyondNSq Solution Audit`, and
+    `lake env lean -DwarningAsError=true Audit.lean`). Audit.lean verifies exact kernel Expr
+    equality of all 69 shared Challenge definitions (68 definition_names matching comparator.json
+    1-to-1 + 1 Prop structure projection, including all inductive constructors) and all 31
+    headline theorem signatures (matching comparator.json 1-to-1) between Challenge and Solution,
+    and verifies that every audited Solution foundation lies strictly in
+    {propext, Classical.choice, Quot.sound}. External human peer review has not yet been conducted.
+
+alignment:
+  namespace: "MMBeyondNSq"
+  statements:
+    - source: "PROOF.md Section 1 Theorem 1.1 (Coset Dickson cross-polar rank <= 2 with zero cuts)"
+      lean: "MMBeyondNSq.coset_dickson_cross_polar_rank_le_two"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Coupled B-anchored Coset Dickson, arbitrary Lambda != 0)"
+      lean: "MMBeyondNSq.coset_dickson_coupled_B"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Coupled A-anchored Coset Dickson, arbitrary Lambda' != 0)"
+      lean: "MMBeyondNSq.coset_dickson_coupled_A"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Arbitrary-degree pure-B zero cross-polar form)"
+      lean: "MMBeyondNSq.pureB_cross_polar_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Arbitrary-degree pure-A zero cross-polar form)"
+      lean: "MMBeyondNSq.pureA_cross_polar_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Single Aff * Pure_B gate cross-polar rank <= 1)"
+      lean: "MMBeyondNSq.aff_mul_pureB_cross_polar_rank_le_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Theorem 1.2 (Single Aff * Pure_A gate cross-polar rank <= 1)"
+      lean: "MMBeyondNSq.aff_mul_pureA_cross_polar_rank_le_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (B-anchored Coset Dickson peeling for IsDeg3OrPureBPrepOn)"
+      lean: "MMBeyondNSq.deg3_pureB_coset_dickson_peeling"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (A-anchored Coset Dickson peeling for IsDeg3OrPureAPrepOn)"
+      lean: "MMBeyondNSq.deg3_pureA_coset_dickson_peeling"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (One-sided arbitrary-degree Pure_B preprocessing MM_n bound)"
+      lean: "MMBeyondNSq.track30_pureB_prep_mc_f2mm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (One-sided arbitrary-degree Pure_A preprocessing MM_n bound)"
+      lean: "MMBeyondNSq.track30_pureA_prep_mc_f2mm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Sharpened degree-3 MM_n bound via d_mix <= cubicSpanDim)"
+      lean: "MMBeyondNSq.track30_deg3_mc_f2mm_d_mix"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Explicit >= n^2 separation between cubicSpanDim and d_mix)"
+      lean: "MMBeyondNSq.track30_pureB_separation_exceeds_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 Wall 30A Part 1 (Pure-A cubic coupling asymmetry at Lambda = I, rk >= 6)"
+      lean: "MMBeyondNSq.wall30A_coupling_asymmetry_pureA"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 Wall 30A Part 2 (Mixed (2, 1) cubic coupling asymmetry at Lambda = I, rk >= 4)"
+      lean: "MMBeyondNSq.wall30A_coupling_asymmetry_quadA_linB"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 Wall 30B (Uncoupled hyperplane barrier rk >= k - 1 vs 1 coupled cut)"
+      lean: "MMBeyondNSq.wall30B_product_subspace_uncoupled_cut"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 Wall 30C (Linear-span trap Span(Aff_A * Quad_B) exact rank = k)"
+      lean: "MMBeyondNSq.wall30C_linear_span_trap_affA_quadB"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Sharp asymmetric (h_A, h_B) rectangular extraction over every field K)"
+      lean: "MMBeyondNSq.asymmetric_rect_extraction_sharp"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Sharp asymmetric square extraction floor(h_A/D) + floor(h_B/D) < D)"
+      lean: "MMBeyondNSq.asymmetric_square_extraction_sharp"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 (Asymmetric c = 1 extraction up to n^2 + n - 2 > n^2)"
+      lean: "MMBeyondNSq.asymmetric_square_exceeds_nsq_at_c1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.1 Wall 30D Part 1 (Balanced product annihilation at h_A = h_B = n^2/2)"
+      lean: "MMBeyondNSq.wall30D_balanced_product_annihilation"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.3 (Companion direct block-orthogonal 7/6 n^2 diagonal compression)"
+      lean: "MMBeyondNSq.coupled_diagonal_extraction_beyond_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.2 (Sharp off-diagonal 5/4 n^2 diagonal compression over every field K)"
+      lean: "MMBeyondNSq.offdiag_diagonal_extraction_beyond_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.4 Wall 30D Part 2 (Diagonal nilpotent block annihilation at ceil(3 n^2/4))"
+      lean: "MMBeyondNSq.wall30D_diagonal_nilpotent_annihilation"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.4 (Degree-3 f2MatSq n bound at sharp 5/4 n^2 threshold)"
+      lean: "MMBeyondNSq.track30_deg3_matsq_sharp_quarter_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4.4 (Companion degree-3 f2MatSq n bound at 7/6 n^2 threshold)"
+      lean: "MMBeyondNSq.track30_deg3_matsq_beyond_nsq"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5.1 (Radical-free affine quadratic collapse in codim <= r, Arf 0 & Arf 1)"
+      lean: "MMBeyondNSq.radical_free_quad_affine_const_codim_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5.2 (Affine restriction invariance of HasTightSympHalfRankLe r)"
+      lean: "MMBeyondNSq.tight_symp_half_rank_affine_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5.2 (Tight radical-free rank-r degree-4 peeling d_2 + (r - 1) d_3)"
+      lean: "MMBeyondNSq.track30_tight_rank_bounded_deg4_beyond_track23"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5.2 (Zero-d_3-penalty specialization at r = 1)"
+      lean: "MMBeyondNSq.track30_rank2_quad_factor_deg4_zero_d3_penalty"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5.3 Wall 30E (Degree-4 quarter-weight dichotomy wall f_k = (a . b)(c . d))"
+      lean: "MMBeyondNSq.wall30E_deg4_quarter_weight_dichotomy"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1 Supporting (Symmetric A-anchored rank-nullity split over every field K)"
+      lean: "MMBeyondNSq.Proofs.polarized_rank_nullity_split_A"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 1 Supporting (Affine-shifted B-anchored cross-polar rectangular tensor-rank bridge)"
+      lean: "MMBeyondNSq.Proofs.cross_polar_rect_tensor_rank_le_B"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 1 Supporting (Affine-shifted A-anchored cross-polar rectangular tensor-rank bridge)"
+      lean: "MMBeyondNSq.Proofs.cross_polar_rect_tensor_rank_le_A"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 1 Supporting (Affine-shifted universal bi-polar square tensor-rank bridge)"
+      lean: "MMBeyondNSq.Proofs.separable_polarForm_affine_tensor_rank_le"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 1 Supporting (Symmetric A-anchored pointwise-sharp square extraction)"
+      lean: "MMBeyondNSq.Proofs.polarized_sharp_square_extraction_A"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 2 Supporting (Concrete pure-B separation witness theorem)"
+      lean: "MMBeyondNSq.Proofs.track30_pureB_separation_exceeds_nsq"
+      module: "MMBeyondNSq.CosetDickson"
+      status: "proved"
+    - source: "PROOF.md Section 5.2 Supporting (Affine-shifted program polarForm identity)"
+      lean: "MMBeyondNSq.Proofs.shiftProgram_polarForm_eq"
+      module: "MMBeyondNSq.TightDeg4AndWalls"
+      status: "proved"
+    - source: "PROOF.md Section 5.2 Supporting (Affine-shifted program degree-quotient preservation)"
+      lean: "MMBeyondNSq.Proofs.degQuotDimOn_shiftProgram"
+      module: "MMBeyondNSq.TightDeg4AndWalls"
+      status: "proved"
+    - source: "Embedded Foundation (B-anchored Rank-Nullity split over every field K)"
+      lean: "MMBeyondNSq.Proofs.polarized_rank_nullity_split"
+      module: "MMBeyondNSq.MMBase"
+      status: "proved"
+    - source: "Embedded Foundation (Pointwise-sharp rectangular compression over every field K)"
+      lean: "MMBeyondNSq.Proofs.rect_row_filtration_sharp"
+      module: "MMBeyondNSq.MMBase"
+      status: "proved"
+    - source: "Embedded Foundation (Pointwise-sharp square polarized extraction c = n - floor(sqrt(h)))"
+      lean: "MMBeyondNSq.Proofs.polarized_sharp_square_extraction"
+      module: "MMBeyondNSq.MMBase"
+      status: "proved"
+    - source: "Embedded Foundation (Bi-polar separable-span tensor-rank bridge)"
+      lean: "MMBeyondNSq.Proofs.separable_polarForm_span_tensor_rank_le"
+      module: "MMBeyondNSq.MMBase"
+      status: "proved"
+    - source: "Embedded Foundation (Even rank of alternating bilinear forms over every field K)"
+      lean: "MMBeyondNSq.Proofs.even_finrank_range_alternating"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
+    - source: "Embedded Foundation (Arbitrary-field bounded-slice-rank alternating 3-form kernel bound)"
+      lean: "MMBeyondNSq.Proofs.alternating_trilinear_bounded_slice_rank_codim_le"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
+    - source: "Embedded Foundation (Prefix-telescoping two-argument polar-form rank <= 2 d)"
+      lean: "MMBeyondNSq.Proofs.deg3_polarForm_separable_rank_le_two_mul_dim"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
+    - source: "Embedded Foundation (Self-contained RM(3, N) quarter-weight dichotomy)"
+      lean: "MMBeyondNSq.Proofs.rm3_quarter_weight_dichotomy"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
+    - source: "Embedded Foundation (Non-erasure 1-cut peeling for degree-3 programs)"
+      lean: "MMBeyondNSq.Proofs.deg3_non_erasure_one_cut_peeling"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
+    - source: "Embedded Foundation (Pure-induction isotropic subspace existence of codim <= r)"
+      lean: "MMBeyondNSq.Proofs.alternating_exists_isotropic_codim_le"
+      module: "MMBeyondNSq.RM3Core"
+      status: "proved"
