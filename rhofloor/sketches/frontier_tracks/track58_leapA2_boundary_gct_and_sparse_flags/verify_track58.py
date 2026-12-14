@@ -383,44 +383,48 @@ def circuit_checks():
 
     # Explicit chronological clean base [0, 1, 4, 5] followed by 0-gate and 2-gate suffixes.
     base_gates = [gates[0], gates[1], gates[4], gates[5]]
-    suffix0 = []
-    suffix2 = [gates[2], gates[3]]
-    circuit0 = base_gates + suffix0
-    circuit2 = base_gates + suffix2
     base_span = check_circuit(base_gates, [outs[1]])
     assert not wild_indices(base_gates)
 
     f = g ^ h ^ outs[1]
-    check_circuit(circuit0, [outs[1]])
-    check_circuit(circuit2, [f])
-    assert wild_indices(circuit2) == [4, 5]
-    assert not in_span(f, base_span)
-
-    cells = {}
-    for t in range(64):
-        key = ((a >> t) & 1, ((b ^ u) >> t) & 1)
-        cells[key] = cells.get(key, 0) | (1 << t)
-    i, j = max(cells, key=lambda key: cells[key].bit_count())
-    cell = cells[i, j]
-    guess = i*b ^ j*a ^ outs[1]
-    assert in_span(guess, base_span)
-    assert cell.bit_count() >= 16 and not (cell & (guess ^ f))
-    assert cell & (guess ^ f ^ ones)
-    corr0 = max(abs(Q(32-(outs[1] ^ g0).bit_count(), 32)) for g0 in base_span)
-    corr2 = max(abs(Q(32-(f ^ guess ^ s*a ^ t*(b ^ u)).bit_count(), 32))
-                for s, t in product((0, 1), repeat=2))
-    assert corr0 == Q(1, 1) >= Q(1, 2)**len(suffix0)
-    assert corr2 == Q(3, 4) >= Q(1, 2)**len(suffix2)
-    for circ, target in [(circuit0, outs[1]), (circuit2, f)]:
+    suffix_cases = [([], outs[1]), ([gates[2], gates[3]], f)]
+    suffix_report = []
+    cell = 0
+    for suf, target in suffix_cases:
+        circ = base_gates + suf
+        check_circuit(circ, [target])
+        assert wild_indices(circ) == list(range(len(base_gates), len(circ)))
+        if not suf:
+            assert in_span(target, base_span)
+            corr = max(abs(Q(32-(target ^ g0).bit_count(), 32)) for g0 in base_span)
+            assert corr == Q(1, 1)
+        else:
+            assert not in_span(target, base_span)
+            cells = {}
+            for t in range(64):
+                key = ((a >> t) & 1, ((b ^ u) >> t) & 1)
+                cells[key] = cells.get(key, 0) | (1 << t)
+            i, j = max(cells, key=lambda key: cells[key].bit_count())
+            cell = cells[i, j]
+            guess = i*b ^ j*a ^ outs[1]
+            assert in_span(guess, base_span)
+            assert cell.bit_count() >= 16 and not (cell & (guess ^ target))
+            assert cell & (guess ^ target ^ ones)
+            corr = max(abs(Q(32-(target ^ guess ^ s*a ^ t*(b ^ u)).bit_count(), 32))
+                       for s, t in product((0, 1), repeat=2))
+            assert corr == Q(3, 4)
+        assert corr >= Q(1, 2)**len(suf)
         assert bias(target, 3, 6) >= Q(1, 2)**(8*len(circ))
+        suffix_report.append((len(suf), corr))
+    assert [h for h, _ in suffix_report] == [0, 2]
     assert excess(g, 3, 6) and not excess(f, 3, 6)
-    print(f"B1b  suffix lengths {len(suffix0)} and {len(suffix2)}; largest cell {cell.bit_count()}/64; correlations {corr0}, {corr2}")
+    print(f"B1b  suffix lengths {suffix_report[0][0]} and {suffix_report[1][0]}; largest cell {cell.bit_count()}/64; correlations {suffix_report[0][1]}, {suffix_report[1][1]}")
 
     quad = a ^ b ^ (u & v)
     quad_gates = [(x, y), (z, w), (u, v)]
     check_circuit(quad_gates, [quad])
     assert bias(quad, 2, 6) == Q(1, 64) < Q(1, 2)**(2*2)
-    assert bias(f, 3, 6) >= Q(1, 2)**(3*len(circuit2))
+    assert bias(f, 3, 6) >= Q(1, 2)**(3*(len(base_gates)+suffix_report[1][0]))
     assert bias(x, 2, 6) == 1 and excess(g, 3, 6)
     print("B1c  unrestricted cancellation and exact S(2,3) bias 1/64; MC 3")
 
