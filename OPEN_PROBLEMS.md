@@ -27,9 +27,9 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 
 ## Tier 2 — Deep Frontier Problems
 
-### 4. Unconditional `E1` (`α ≠ 0` Lang-Twisted Exponential Sums) on Smooth Elliptic Curves & `secp256k1`
-- **Context:** Track 18 discharged the `α = 0` slice (`ψ(ξ x + η y)`) unconditionally; Track 21 (WIP) discharges Fence 1 (`L`-polynomiality `deg ≤ 4 / 3`) for all `(α, ξ, η)` and builds the multi-pole Bombieri–Stepanov engine.
-- **Goal:** Construct the concrete `n`-pole Lang–Artin–Schreier curve ring (`t^p - t = ξ x(L(Q) + R(P₀)) + η y(L(Q) + R(P₀)) + c`) with Riemann–Roch lower bound and Bézout zero count, making `HasLangSheafEllipticBound` (`E1`) 100% unconditional on `secp256k1` and P-521.
+### 4. ~~Unconditional `E1` (`α ≠ 0` Lang-Twisted Exponential Sums) on Smooth Elliptic Curves & `secp256k1`~~ — **SOLVED!**
+- **Status:** Solved and `Astra xhigh` approved in [`Track21.lean`](rhofloor/RhoFloor/Frontier/Track21.lean) (`16,336` L, 31 audited theorems: BOTH Stage 1 Fence 1 and Stage 2 Multi-Pole Bombieri–Stepanov Fence 2 closed 100% unconditionally on all smooth curves & literal `secp256k1`, discharging `Track6.HasLangSheafEllipticBound` for canonical generator records!).
+- **Follow-up Quick Win:** Compose `Track21.lean` + `Track22.lean` + Ben Carman's `P521UnconditionalECPP.p521_n_prime` into a single unconditional capstone proving exponential Taproot key-tweak circuit floors (`signRank > 2^{124}`, `THR_s ∘ THR ≥ 57` on `secp256k1`; `> 2^{257}`, `≥ 103` on `P-521`) with zero analytic hypotheses!
 
 ### 5. Unconditional `G4` 4-Point Shift Exponential Sum (`≤ 12√p` / `≤ 14√p`)
 - **Context:** Discharging `G4` inside Lean 4 would make the `73.8M` (`G4`-only) and `85.8M` (`G4+E1`) non-generic circuit floors on `secp256k1` in `Track6.lean` completely unconditional.
