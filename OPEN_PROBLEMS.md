@@ -19,9 +19,8 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 - **Context:** [`Track6.lean`](rhofloor/RhoFloor/Frontier/Track6.lean) proves paired-sine and `c = 1/10` plateau floors on `secp256k1` (`MAJ ∘ RealLTF ≥ 5.65M`, `THR ∘ THR ≥ 17`, `MAJ ∘ Poly₂ ≥ 13`, `SYM ∘ AND₂ ≥ 166` + compressed-key inheritance).
 - **Goal:** Instantiate the exact same `c = 1/10` theorems on literal NIST P-521 (`p = 2^521 - 1`), certifying the scaled P-521 floors (`THR ∘ THR ≥ 34`, `MAJ ∘ Poly₂ ≥ 1,223`, `SYM ∘ AND₂ ≥ 1.49M`, plus compressed-key inheritance) cleanly in Lean 4.
 
-### 3. Unified Track 12 + Track 19 Degree-3 & Affine-Stepped `MM_n` Composition Module
-- **Context:** [`Track12.lean`](rhofloor/RhoFloor/Frontier/Track12.lean) (`stepA_deg3_program_erasure` and affine-stepped reduction at `L6035–6154`) and [`Track19.lean`](rhofloor/RhoFloor/Frontier/Track19.lean) (`track19_subspace_deg2_sharp_square_tensor_rank_le`) are each standalone Mathlib4-only files with mathematically equivalent `MCCircuit` definitions not yet linked inside a single Lean module.
-- **Goal:** Create a single clean module composing both directly in Lean 4 to prove `f2MMTensorRank (n - Nat.sqrt (2 * cubicSpanDim C.program)) ≤ 2 * C.mcSize` end-to-end with zero gap.
+### 3. ~~Unified Track 12 + Track 19 Degree-3 & Affine-Stepped `MM_n` Composition Module~~ — **SUPERSEDED & SOLVED BY TRACK 23!**
+- **Status:** [`Track23.lean`](rhofloor/RhoFloor/Frontier/Track23.lean) (`Astra xhigh` approved) delivers a single-module end-to-end theorem that not only closes the composition gap but **doubles** the ceiling (`f2MMTensorRank (n - Nat.sqrt (cubicSpanDim C.program)) ≤ 3150 * C.mcSize`, lifting `1/2 → 1`!).
 
 ---
 
@@ -46,6 +45,6 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 - **Status:** Solved and merged via Ben Carman's PR #5 ([`SemaevPCGroebnerFloor.lean`](rhofloor/RhoFloor/SemaevPCGroebnerFloor.lean), `5,514` L, `lake build --wfail` exit 0, `14/14` headline theorems strictly `[propext, Classical.choice, Quot.sound]`): proves 100% unconditional dynamic Polynomial Calculus (Buchberger, F4, F5, XL, Macaulay-matrix under every monomial order, zero Fröberg conjectures) degree AND exponential sparse monomial-size lower bounds directly on literal `semaevS3`/`semaevS4` over `secp256k1` and `NIST P-521`, plus free-oracle `m = 2, 3` work floors and Alon's Combinatorial Nullstellensatz!
 - **Open Extension:** Higher-order Semaev `S_m` (`m ≥ 5`) or algebraic proof systems with bounded auxiliary extension variables (beyond direct bit/radix PC).
 
-### 9. Breaking Past `liminf t / n² ≥ 1/2` for Degree-3 / Degree-4 `MM_n` Circuits
-- **Context:** Track 19's `c*(n, h, K) = n - ⌊√h⌋` saturates the codimension-only polarized erasure ceiling (`h = 2t` vs `h = n²`).
-- **Goal:** Find a non-codimension-only argument (exploiting cubic/quartic algebraic structure beyond linear subspace restriction) that breaks past `t = n²/2` for `m = o(n^{9/4})`.
+### 9. ~~Breaking Past `liminf t / n² ≥ 1/2` for Degree-3 / Affine-Stepped `MM_n` Circuits~~ — **SOLVED (`1/2 → 1`) IN TRACK 23!**
+- **Status:** Solved and `Astra xhigh` approved in [`Track23.lean`](rhofloor/RhoFloor/Frontier/Track23.lean) (`5,933` L, 22 public theorems: self-contained `RM(3, N)` quarter-weight dichotomy + shared two-argument polar-form separable span yielding `f2MMTensorRank (n - Nat.sqrt (cubicSpanDim C.program)) ≤ 3150 * C.mcSize`, lifting conditional `liminf t / n²` from `1/2 → 1` for `m = o(n^{9/4})`, plus bounded-rank degree-4 `d₂ + r · d₃`).
+- **Next Open Frontier:** Pushing past the worst-case `h = n²` codimension wall (`V₀ = {(0, B)}`) for `t > n²` or handling **unstructured** degree-4 circuits (multiplying two high-rank quadratic operands).
