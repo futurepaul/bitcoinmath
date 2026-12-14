@@ -2748,7 +2748,7 @@ theorem zmod_parseval_L2 {p : ℕ} [NeZero p] (g : ZMod p → ℂ) :
     rw [hdiag, Complex.ofReal_mul, Complex.ofReal_sum, Complex.ofReal_natCast]
   exact Complex.ofReal_injective hC
 
-/-- **Exact Fixed-Generator `lsb(k)` Sign-Matching Identity (0-`sorry`!):**
+/-- **Exact Fixed-Generator `lsb(k)` Sign-Matching Identity:**
 For ANY odd `n` and ANY `1 ≤ k < n`, at `α_* = (n - 1) / 2`:
 `-sin(2π α_* k / n) = (-1)^k · sin(π k / n)` with strictly positive envelope `sin(π k / n) > 0`! -/
 theorem fixed_gen_sin_sign_eq_lsb {n k : ℕ} (hn_odd : Odd n) (hk1 : 1 ≤ k) (hkn : k < n) :
@@ -3175,7 +3175,7 @@ private lemma absSinCircle_tail_norm_le (M₀ : ℕ) :
   have hS_norm := hpart_norm M₀
   linarith
 
-/-- **Exact Truncated Fourier Series Bound for `|sin θ|` (0-`sorry` via `AddCircle`!):**
+/-- **Exact Truncated Fourier Series Bound for `|sin θ|` (via `AddCircle`):**
 For EVERY `θ : ℝ` and EVERY `M₀ : ℕ`:
 `||sin θ| - (2/π - (4/π) ∑_{m=1}^{M₀} cos(2 m θ) / (4 m² - 1))| ≤ (2/π) / (2 M₀ + 1)`! -/
 theorem abs_sin_fourier_trunc_le (θ : ℝ) (M₀ : ℕ) :
@@ -3346,7 +3346,7 @@ theorem hasOpNormLe_mono {X Y : Type*} [Fintype X] [Fintype Y]
   ⟨h.1.trans hle, fun v => (h.2 v).trans (mul_le_mul_of_nonneg_right
     (pow_le_pow_left₀ h.1 hle 2) (Finset.sum_nonneg fun _ _ => sq_nonneg _))⟩
 
-/-- **Gram Gershgorin Operator-Norm Theorem (0-`sorry`!):** -/
+/-- **Gram Gershgorin Operator-Norm Theorem:** -/
 theorem hasOpNormLe_of_gram_gershgorin {X Y : Type*} [Fintype X] [Fintype Y] [DecidableEq Y]
     (M : Matrix X Y ℝ) (D R : ℝ) (hDR : 0 ≤ D + R)
     (hdiag : ∀ v : Y, ∑ u : X, M u v * M u v ≤ D)
@@ -3842,7 +3842,7 @@ theorem separableLTF_corr_le_trig_right {X Y : Type*} [Fintype X] [Fintype Y] [N
   simpa [mul_comm (Fintype.card Y : ℝ) (Fintype.card X : ℝ)] using
     separableLTF_corr_le_trig (hasOpNormLe_transpose hB) gT
 
-/-- Sharp logarithmic ceiling on `stairConst (2 * h) + 1 ≤ (2 / π) * ln (2 * h) + 59 / 20` (`h ≥ 1`, 0-`sorry`!):
+/-- Sharp logarithmic ceiling on `stairConst (2 * h) + 1 ≤ (2 / π) * ln (2 * h) + 59 / 20` (`h ≥ 1`):
 absorbs BOTH the staircase nuclear norm AND the `|∑ M| ≤ B √(XY)` bias term into `(2/π) ln m + 2.95`! -/
 theorem stairConst_even_add_one_le {h : ℕ} (hh : 1 ≤ h) :
     stairConst (2 * h) + 1 ≤ (2 / Real.pi) * Real.log ((2 * h : ℕ) : ℝ) + 59 / 20 := by
@@ -3959,7 +3959,7 @@ theorem stairConst_even_add_one_le {h : ℕ} (hh : 1 ≤ h) :
 
 /-! ### 4B. Weighted Partial-to-Total Forster `signRank` & Weighted `THR_W ∘ RealLTF` Floor -/
 
-/-- **Weighted Partial-to-Total Forster Sign-Rank Theorem (0-`sorry`, directly via `ForsterSignRankFloor`!):**
+/-- **Weighted Partial-to-Total Forster Sign-Rank Theorem:**
 For ANY total sign matrix `S : Matrix X Y ℝ` (`IsSignMatrix S`), ANY weighted partial matrix
 `M : Matrix X Y ℝ` (`HasOpNormLe M B_M`), ANY zero-mean/error matrix `E : Matrix X Y ℝ`
 (`HasOpNormLe E B_E`), and ANY constant `μ > 0` satisfying pointwise:
@@ -4276,7 +4276,7 @@ theorem weighted_partial_to_total_signRank_lower {X Y : Type*} [Fintype X] [Fint
   obtain ⟨u, v, hR⟩ := signRank_exists_realization hS
   exact weighted_partial_to_total_forster_signRank hS hμ hM hE hnn hdecomp hR
 
-/-- **Weighted Partial-to-Total `THR_W ∘ RealLTF` / `MAJ_s ∘ RealLTF` Spectral Floor (0-`sorry`!):**
+/-- **Weighted Partial-to-Total `THR_W ∘ RealLTF` / `MAJ_s ∘ RealLTF` Spectral Floor:**
 For ANY weighted matrix `M : Matrix X Y ℝ` (`HasOpNormLe M B`), ANY `ThrOfLTF s X Y` `C` whose
 output sign agrees with `M` on `supp(M)` (i.e. `∀ x y, 0 ≤ M x y * (boolSign (C.eval x y) : ℝ)`):
 `∑ x, ∑ y, |M x y| ≤ (C.weightSum : ℝ) * (stairConst |Y| + 1) * B * √(|X| · |Y|)`

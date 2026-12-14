@@ -7,8 +7,8 @@ public import Mathlib.Tactic.FieldSimp
 /-!
 # Unconditional Kernel-Verified `NIST P-521` Order Relation & 27-Step ECPP Primality of `p521_n`
 
-Builds directly on `BitcoinTaprootFullE1.Model` and `BitcoinTaprootFullE1.ECPP` with zero `sorry`s and zero
-`native_decide`:
+Builds directly on `BitcoinTaprootFullE1.Model` and `BitcoinTaprootFullE1.ECPP` with complete,
+kernel-only proofs:
 * `p521_n_nsmul_G : p521_n • p521_G = 0` via verified zero-inversion `a = -3` Jacobian scalar
   multiplication in Mathlib's `WeierstrassCurve.Affine.Point`.
 * `p521_n_prime : Nat.Prime p521_n` via Ben Carman's 27-step Goldwasser–Kilian ECPP certificate
@@ -357,7 +357,7 @@ theorem jacRep521_smul_G (fuel k : ℕ) (hk : k < 2 ^ fuel) :
       by simp, rfl, by simp, by simp⟩
   simpa [jac521SMul] using jacRep521_smulFuel fuel k hk (1, 1, 0) (p521_Gx, p521_Gy, 1) 0 p521_G h0 hG
 
-/-- **HEADLINE 1A — Exact Order Relation on `NIST P-521` (`p521_n_nsmul_G`, 0-`sorry`!):**
+/-- **HEADLINE 1A — Exact Order Relation on `NIST P-521` (`p521_n_nsmul_G`):**
 Certifies `p521_n • p521_G = 0` directly in Mathlib's `WeierstrassCurve.Affine.Point`
 over the kernel-verified Mersenne prime field `ZMod (2^521 - 1)`. -/
 theorem p521_n_nsmul_G : p521_n • p521_G = 0 := by

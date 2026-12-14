@@ -23,7 +23,7 @@ import Mathlib.RingTheory.UniqueFactorizationDomain.Multiplicity
 /-!
 # Elementary Stepanov–Weil, Bombieri–Perel'muter & Pólya–Vinogradov Character-Sum Engine
 
-This module provides a 100% self-contained, zero-`sorry`, zero-axiom (strictly `[propext,
+This module provides a 100% self-contained, complete, kernel-verified (strictly `[propext,
 Classical.choice, Quot.sound]`) formalization of:
 
 1. **Section 1 — Prime-Modulus Discrete Fourier `L¹` Bounds & 1D/2D Progression Discrepancy:**

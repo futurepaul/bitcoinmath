@@ -989,7 +989,7 @@ theorem secp256k1_xLsb_unconditional_equidistribution :
       ((secp256k1_n - 1 : ℕ) : ℝ) / (2 : ℝ) ^ 119) := by
   sorry
 
-/-! ### 6C. Unconditional Exponential Taproot / Key-Tweak Circuit & Sign-Rank Lower Bounds -/
+/-! ### 6C. Unconditional Taproot / Key-Tweak Circuit, Sign-Rank, and `UPP` Lower Bounds -/
 
 /-- Unconditional sign-rank, `UPP`, `THR_W ∘ RealLTF`, `MAJ_s ∘ RealLTF`, concrete 510-bit
 `MAJ_s ∘ evalLTF`, and unrestricted `THR_s ∘ THR` lower bounds for additive key-tweak

@@ -11,10 +11,11 @@ project:
     elliptic curves over F_p (p >= 5), cofactor-1 and NIST a = -3 curves, Bitcoin's
     literal secp256k1, and literal NIST P-521 (with Ben Carman's 27-step ECPP proof
     of Nat.Prime p521_n); (2) exact 50/50 BIP-340 y_parity balance and LSB(x)
-    equidistribution on secp256k1; and (3) unconditional exponential non-generic
-    circuit and communication lower bounds (signRank, UPP, THR_W o RealLTF,
-    MAJ_s o evalLTF, and unrestricted THR_s o THR) for additive Taproot / BIP-32
-    key-tweak parity on literal secp256k1 and literal NIST P-521.
+    equidistribution on secp256k1; and (3) unconditional non-generic lower bounds for
+    additive Taproot / BIP-32 key-tweak parity on literal secp256k1 and literal NIST
+    P-521: exponential signRank, THR_W o RealLTF integer weight-sum, and MAJ_s o RealLTF
+    / MAJ_s o evalLTF gate-count lower bounds, linear-in-bit-length UPP communication
+    depth lower bounds, and concrete unrestricted THR_s o THR gate-count floors.
   authors:
     - "Paul Miller"
     - "Ben Carman"
@@ -47,7 +48,7 @@ sources:
     id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
     type: "paper"
     relationship: "adapts"
-    location: "Séminaire Bourbaki 15 (1972/1973), Exp. No. 430, 234-241"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (lecture June 1973; published 1974), pp. 234-241"
     note: "Elementary polynomial-method engine adapted in LangWeilStage1.lean and LangWeilStage2.lean to multi-pole Lang-Artin-Schreier covers over smooth elliptic curves."
   - title: "On the number of points of a hyperelliptic curve over a finite prime field"
     authors:
@@ -55,7 +56,7 @@ sources:
     id: "https://doi.org/10.1070/IM1969v003n05ABEH000834"
     type: "paper"
     relationship: "background"
-    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181; English translation: Math. USSR-Izv. 3(5) (1969), 1103-1114"
     note: "Foundational elementary polynomial method for point counting on curves over finite fields without étale cohomology."
   - title: "On Exponential Sums and Group Generators for Elliptic Curves over Finite Fields"
     authors:
@@ -114,12 +115,15 @@ status:
     Weierstrass elliptic curves over F_p (p >= 5), cofactor-1 curves under explicit Hasse
     margins, NIST a = -3 curves, literal secp256k1, and literal NIST P-521 (with ECPP-verified
     p521_n_prime); (2) exact 50/50 BIP-340 y_parity balance and LSB(x) equidistribution on
-    secp256k1; and (3) unconditional exponential non-generic signRank, UPP, THR_W o RealLTF,
-    MAJ_s o evalLTF, and unrestricted THR_s o THR lower bounds for forward additive key-tweak
-    parity (a, b) |-> parity((a + b) G) on literal secp256k1 and literal NIST P-521 (modeling
-    convention false at infinity a + b = 0). Forward key-tweak parity is distinct from discrete
-    logarithm inversion x(kG) |-> LSB(k), and L-polynomial root purity / exact degree equality
-    are outside scope.
+    secp256k1; and (3) unconditional non-generic lower bounds for forward additive
+    key-tweak parity (a, b) |-> parity((a + b) G) on literal secp256k1 and literal
+    NIST P-521 (modeling convention false at infinity a + b = 0): exponential signRank,
+    THR_W o RealLTF integer weight-sum, and MAJ_s o RealLTF / MAJ_s o evalLTF gate-count
+    lower bounds, linear-in-bit-length UPP communication lower bounds, and concrete
+    unrestricted THR_s o THR gate-count floors. Forward key-tweak parity is distinct from
+    general elliptic-curve discrete-logarithm inversion (ECDLP), and arbitrary circuit
+    classes, two-point coupled (G4) bounds, and L-polynomial root purity / exact degree
+    equality are outside scope.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]

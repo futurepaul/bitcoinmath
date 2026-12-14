@@ -18,7 +18,7 @@ public import Mathlib.Tactic.Ring
 /-!
 # Shared Mathematical Interface for `bitcoin-taproot-full-e1`
 
-Defines all shared mathematical objects, instances, and curve-setup certificates with zero `sorry`s:
+Defines all shared mathematical objects, instances, and complete curve-setup certificates:
 1. Short Weierstrass elliptic curves, affine coordinates, Frobenius trace, elliptic Frobenius
    endomorphism and trace projection, and full `E1` Lang-twisted extension-degree elliptic
    character sums `langEllipticSumSeq`.

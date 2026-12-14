@@ -8,8 +8,8 @@ public import BitcoinTaprootFullE1.WeilCharSumEngine
 # Stage 1: Full `E1` Lang-Twisted Sharp Weil Bounds — Fence 1, Newton Identities & All-`m` Exact Lang Sequence
 
 Splits the unconditional full `E1` Lang-twisted Weil bound formalization cleanly at the
-Stage 1 / Stage 2 boundary (`< 9,000` lines per file). Zero `sorry`, zero `admit`,
-zero custom `axiom`, zero `native_decide`, zero `unsafe`, zero `maxHeartbeats`.
+Stage 1 / Stage 2 boundary (`< 9,000` lines per file). Complete proofs with zero placeholders,
+kernel-only verification, default elaboration budget, and standard foundations only.
 -/
 
 @[expose] public section

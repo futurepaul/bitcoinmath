@@ -6,7 +6,7 @@ public import Mathlib.Tactic.FieldSimp
 /-!
 # Kernel-Verified Primality of `secp256k1_n` and Order Relation `secp256k1_n • secp256k1_G = 0`
 
-Builds directly on `BitcoinTaprootFullE1.Model` with zero `sorry`s and zero `native_decide`:
+Builds directly on `BitcoinTaprootFullE1.Model` with complete, kernel-only proofs:
 * `secp256k1_n_prime : Nat.Prime secp256k1_n` via Pocklington certificates,
 * `secp256k1_n_nsmul_G : secp256k1_n • secp256k1_G = 0` via verified zero-inversion Jacobian
   scalar multiplication in Mathlib's `WeierstrassCurve.Affine.Point`.

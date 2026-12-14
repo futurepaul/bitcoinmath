@@ -12,7 +12,7 @@ public import Mathlib.Data.Fintype.Card
 /-!
 # Self-Contained Kernel-Verified Goldwasser–Kilian ECPP Primality Verifier
 
-This module proves an unconditional, 0-`sorry`, 0-`native_decide` **Goldwasser–Kilian /
+This module proves an unconditional, complete, kernel-only **Goldwasser–Kilian /
 Atkin–Morain Elliptic Curve Primality Proving (ECPP)** verifier directly inside Lean's kernel,
 strictly within `[propext, Classical.choice, Quot.sound]`:
 
