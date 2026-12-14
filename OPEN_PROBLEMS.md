@@ -12,8 +12,8 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 
 ## Tier 1 — High-Leverage Quick Wins (Ideal First PRs)
 
-### 1. ~~Literal Unconditional NIST P-521 Sharp Weil Bound~~ — **SOLVED!**
-- **Status:** Solved independently in [`releases/palomar-queue/elliptic-weil-unconditional/`](releases/palomar-queue/elliptic-weil-unconditional/) (`EllipticWeil.p521_expSum_sharp_weil`, Astra-approved) AND in Ben Carman's PR #4 (`P521UnconditionalWeil.lean` + `P521UnconditionalLang.lean` for the monorepo `rhofloor/`). Moving on to Tier 1 #2 and #3!
+### 1. ~~Literal Unconditional NIST P-521 Sharp Weil Bound~~ — **SOLVED & MERGED!**
+- **Status:** Solved and merged in BOTH [`releases/palomar-queue/elliptic-weil-unconditional/`](releases/palomar-queue/elliptic-weil-unconditional/) (`EllipticWeil.p521_expSum_sharp_weil`, Astra-approved) AND Ben Carman's merged PR #4 ([`P521UnconditionalWeil.lean`](rhofloor/RhoFloor/P521UnconditionalWeil.lean) + [`P521UnconditionalLang.lean`](rhofloor/RhoFloor/P521UnconditionalLang.lean) in `rhofloor/`). Moving on to Tier 1 #2 and #3!
 
 ### 2. Concrete NIST P-521 Non-Generic Circuit Floors (Track 6 Transfer)
 - **Context:** [`Track6.lean`](rhofloor/RhoFloor/Frontier/Track6.lean) proves paired-sine and `c = 1/10` plateau floors on `secp256k1` (`MAJ ∘ RealLTF ≥ 5.65M`, `THR ∘ THR ≥ 17`, `MAJ ∘ Poly₂ ≥ 13`, `SYM ∘ AND₂ ≥ 166` + compressed-key inheritance).
