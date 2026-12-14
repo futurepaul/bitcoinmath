@@ -1,0 +1,686 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "secp384k1-ecpp-semaev-fortresses"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization exporting Track 29 (Upgrades B7 + B8)
+    with zero sorry outside Challenge.lean, zero custom axioms, zero native_decide, and zero
+    VCVio or RhoFloor dependencies: (1) complete kernel-verified Goldwasser-Kilian ECPP +
+    Pocklington primality certification for ALL 18 giant 279-384-bit primes across all five
+    secp384k1 candidates (callebtc384k1, roasbeefMain384k1, roasbeefSmallC384k1,
+    roasbeefTwistOptB11, roasbeefLeanCert384k1: 5 field primes c.p, 5 group orders c.n, 5
+    quadratic-twist primes qTw*, q373_twistOpt, q333_leanCert, and q_calle_E1) via 91 unique
+    ECPP steps + 34 Pocklington steps; (2) verified pure-Nat j = 0 Jacobian engine, concrete
+    generators G, cofactor-1 and #E(F_p) = c.n Hasse closure (including all four n < p curves),
+    unconditional Cheon n - 1 immunity (> 2^186, > 2^56x over callebtc), exact 383-bit MOV and
+    doubling-orbit orders, and sharp Weil additive exponential-sum bounds (<= 4 sqrt(p) / <= 3
+    sqrt(p)) on all five literal 384-bit curves; (3) radix-2 Semaev S3 (k = 128) and S4 (k = 96)
+    direct dynamic Polynomial Calculus lockout across all five secp384k1 curves (total-degree
+    D >= 67 / 58, dense Macaulay degree-layer column counts C(256, 67) > 2^208 and
+    C(288, 58) > 2^204, and optimal unbounded-degree sparse PC monomial-size lower bounds
+    >= 17,046,077,302,411 > 2^43 and >= 26,981,184,434,653,034,496 > 2^64); (4) dual
+    zero-hypothesis Seven-Shield Semaev PC Fortresses for roasbeefTwistOptB11 and NIST P-521
+    (plus pure-Mathlib4 Plain/GLV-6/AI-GGM and MOV companion theorems); and (5) the
+    secp256k1 -> secp384k1 -> NIST P-521 unconditional cross-curve numeric ladder.
+  authors:
+    - "Paul Miller"
+    - "Ben Carman"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CR"
+    - "cs.CC"
+  msc2020:
+    - "11Y11"
+    - "11G20"
+    - "11L07"
+    - "14G50"
+    - "68Q17"
+
+sources:
+  - title: "Primality testing using elliptic curves"
+    authors:
+      - "Shafi Goldwasser"
+      - "Joe Kilian"
+    id: "https://doi.org/10.1145/320211.320213"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of the ACM 46(4) (1999), 450-472"
+    note: >-
+      Self-contained kernel-verified Goldwasser-Kilian ECPP verifier (Secp384k1Fortress/ECPP.lean,
+      originally contributed by Ben Carman), 27-step NIST P-521 group-order primality certificate
+      (Secp384k1Fortress/P521Unconditional.lean, Ben Carman), and 91 unique ECPP steps certifying
+      all five 384-bit secp384k1 candidates in Secp384k1Fortress/Secp384k1ECPP.lean.
+  - title: "The determination of the prime or composite nature of large numbers by Fermat's theorem"
+    authors:
+      - "Henry Cabourn Pocklington"
+    id: "pocklington-1914"
+    type: "paper"
+    relationship: "adapts"
+    location: "Proceedings of the Cambridge Philosophical Society 18 (1914), 29-30"
+    note: >-
+      Single-factor and multi-factor Pocklington primality verifier (Secp384k1Fortress/Primality.lean)
+      used for 34 steps in Secp384k1Fortress/Secp384k1ECPP.lean (2 giant 1-step q -> c.n links and
+      32 base/intermediate nodes down to primes <= 27,283), plus secp256k1 and NIST P-521 base primes.
+  - title: "Discrete Logarithm Problems with Auxiliary Inputs"
+    authors:
+      - "Jung Hee Cheon"
+    id: "cheon-2010"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of Cryptology 23(3) (2010), 457-476"
+    note: >-
+      Formalized Cheon n - 1 auxiliary-input attack complexity model (cheonCost / cheonSDHCost)
+      in Secp384k1Fortress/Secp384k1Base.lean and discharged unconditionally on roasbeefTwistOptB11
+      (> 2^186, > 2^56x separation over callebtc384k1) in Secp384k1Fortress/Secp384k1CofactorWeil.lean.
+  - title: "Summation polynomials and the discrete logarithm problem on elliptic curves"
+    authors:
+      - "Igor Semaev"
+    id: "semaev-2004"
+    type: "paper"
+    relationship: "adapts"
+    location: "IACR Cryptology ePrint Archive, Report 2004/031 (2004)"
+    note: >-
+      Exact summation polynomials S3 and S4 over arbitrary commutative rings formalized in
+      Secp384k1Fortress/Model.lean and Secp384k1Fortress/SemaevIdentities.lean, with direct dynamic
+      Polynomial Calculus lower bounds over radix-2 quotient algebras proved in
+      Secp384k1Fortress/SemaevPCRaising.lean and SemaevPCBounds.lean (originally contributed by Ben Carman)
+      and instantiated unconditionally across all five secp384k1 curves and NIST P-521.
+  - title: "On exponential sums in finite fields"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://doi.org/10.2307/2373048"
+    type: "paper"
+    relationship: "background"
+    location: "American Journal of Mathematics 88(1) (1966), 71-105"
+    note: >-
+      Classical Weil-Bombieri L-function degree and sharp sqrt(p) additive exponential-sum bounds
+      along elliptic curves over finite fields.
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (lecture June 1973; published 1974), pp. 234-241"
+    note: >-
+      Elementary polynomial-method engine adapted in BombieriFence2.lean, TraceWeilFence1.lean, and
+      SharpWeil.lean to obtain unconditional <= 4 sqrt(p) / <= 3 sqrt(p) exponential-sum bounds on
+      all five literal 384-bit secp384k1 curves and literal NIST P-521 without étale cohomology.
+  - title: "On the number of points of a hyperelliptic curve over a finite prime field"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://www.mathnet.ru/eng/im2197"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181; English translation: Math. USSR-Izv. 3(5) (1969), 1103-1114"
+    note: >-
+      Foundational elementary polynomial method for point counting on curves over finite fields.
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: >-
+      Exact domain parameters for Bitcoin's secp256k1 and NIST P-521 (secp521r1) formalized in
+      Secp384k1Fortress/Model.lean, Secp256k1Base.lean, and P521Base.lean.
+
+related_formalizations:
+  - id: "elliptic-weil-unconditional"
+    relationship: "adapts"
+    note: >-
+      Reuses the pure-Mathlib4 elementary Weil-Bombieri engine (WeilCharSumEngine, BombieriFence2,
+      TraceWeilFence1, SharpWeil), Primality, Secp256k1Base, and Ben Carman's ECPP and NIST P-521
+      certificates under Secp384k1Fortress/, together with pure-Mathlib4 HasseJ0, Compression,
+      AIGenericFloor, GLVGenericVise, Secp384k1Base, SemaevIdentities, SemaevPCRaising, and
+      SemaevPCBounds, and adds the three new Track 29 modules (Secp384k1ECPP.lean,
+      Secp384k1CofactorWeil.lean, FortressesAndLadder.lean, each < 1,400 lines).
+
+status:
+  scope: >-
+    All 49 headline theorems in Solution.lean are proved unconditionally in Lean 4.36.0 over pure
+    Mathlib4 v4.36.0 with zero sorry, zero custom axioms, zero native_decide, zero maxHeartbeats
+    overrides, and zero RhoFloor or VCVio dependencies (Challenge.lean carries only the 49
+    intentional headline theorem sorry stubs verified against Solution.lean by Audit.lean, with
+    zero sorry in definitions and zero proof-witness leaks). Exact scope qualifications:
+    (1) Semaev PC scope: all concrete secp384k1 and NIST P-521 Semaev S3/S4 lower bounds apply to
+    direct dynamic Polynomial Calculus refutations deriving 1 (capturing Buchberger / F4 / F5 / XL /
+    Macaulay-matrix algebraic attacks over this quotient) under radix-2 (B = 2) affine factor-base
+    encodings with rem a j 0 = 0 and nonzero weights w i j != 0.
+    (2) Sparse Gröbner column-materialization caveat: the dense Macaulay binomial bounds
+    (C(256, 67) > 2^208, C(288, 58) > 2^204, etc.) count dense degree-layer monomial columns and do
+    not claim that every sparse Gröbner implementation materializes all dense columns; in contrast,
+    the sparse PC monomial-size lower bounds (>= 17,046,077,302,411 > 2^43 for S3 and
+    >= 26,981,184,434,653,034,496 > 2^64 for S4) lower-bound total nonzero monomials across all
+    lines of any unbounded-degree dynamic PC refutation.
+    (3) Explicit IPS-extension exclusion: none of these Polynomial Calculus bounds apply to Ideal
+    Proof Systems (IPS) extended with fresh Tseitin extension variables or arbitrary algebraic
+    circuits.
+    (4) Unified fortress capstones vs. companion theorems & pure-Mathlib4 adaptation:
+    roasbeefTwistOptB11_seven_shield_semaev_pc_fortress and nist_p521_seven_shield_semaev_pc_fortress
+    package their respective 7 shields directly in their signatures, accompanied by standalone
+    companion theorems (roasbeefTwistOptB11_plain_ggm_unconditional,
+    roasbeefTwistOptB11_glv6_ggm_unconditional, roasbeefTwistOptB11_ai_ggm_unconditional,
+    p521_embedding_degree_ge_2_128_unconditional, p521_twist_embedding_degree_ge_2_93_unconditional,
+    p521_plain_ggm_half_gt_2pow260, p521_ai_ggm_floors). In this pure-Mathlib4 standalone package,
+    the plain generic group lower bounds (> 2^191 on roasbeefTwistOptB11 and > 2^260 on NIST P-521)
+    are proved natively via PlainGenericAdv (m = 1, zero VCVio), and the two external VCVio
+    Pointcheval-Stern Schnorr EUF-CMA wrapper theorems from the parent repository are omitted while
+    preserving all +127/+137/+265-bit Fiat-Shamir soundness jumps inside the Fortresses and Ladder.
+    (5) Post-quantum Shield 7 boundary: Shield 7 of nist_p521_seven_shield_semaev_pc_fortress proves
+    the ideal 2D coset-QFT Shor single-shot recovery probability (p521_n - 1) / p521_n > 1 - 2^-520
+    and numerical Toffoli/logical-qubit scaling comparisons (4,719 logical qubits, 500 * 521^3 < 2^37
+    vs. 2^63 / 2^127); the underlying SHRINCS BBBV oracle-model query lower bounds reside in
+    Secp384k1Fortress/P521Base.lean under an explicit state-separation hypothesis.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Secp384k1Fortress.q373_twistOpt_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_n_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_p_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.qTwRoasbeefTwistOpt_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.callebtc384k1_n_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.callebtc384k1_p_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.qTwCallebtc_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.q_calle_E1_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefMain384k1_n_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefMain384k1_p_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.qTwRoasbeefMain_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefSmallC384k1_n_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefSmallC384k1_p_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.qTwRoasbeefSmallC_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.q333_leanCert_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_n_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_p_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.qTwRoasbeefLeanCert_prime"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.all_secp384k1_eighteen_primes_certified"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_n_nsmul_G"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.callebtc384k1_n_nsmul_G"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefMain384k1_n_nsmul_G"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefSmallC384k1_n_nsmul_G"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_n_nsmul_G"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.all_five_secp384k1_cofactor_one_and_bijective"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_cheon_nm1_floor_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.callebtc_vs_roasbeefTwistOptB11_cheon_separation_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_embedding_degree_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_doubling_order_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_embedding_degree_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_doubling_order_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.callebtc384k1_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefMain384k1_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefSmallC384k1_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefLeanCert384k1_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.secp384k1_macaulay_and_sparse_arithmetic"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_semaev_pc_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.all_secp384k1_semaev_pc_and_macaulay_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_plain_ggm_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_glv6_ggm_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_ai_ggm_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.roasbeefTwistOptB11_seven_shield_semaev_pc_fortress"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.p521_embedding_degree_ge_2_128_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.p521_twist_embedding_degree_ge_2_93_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.p521_plain_ggm_half_gt_2pow260"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.p521_ai_ggm_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.nist_p521_seven_shield_semaev_pc_fortress"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Secp384k1Fortress.secp256k1_secp384k1_p521_unconditional_ladder"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, comparator.json (Nanoda-ready), and verify_track29.py."
+      prompting_notes: >-
+        18-prime 384-bit Atkin-Morain CM-ECPP and Pocklington primality chains (91 ECPP + 34
+        Pocklington steps), pure-Nat j = 0 Jacobian engine, cofactor-1 n < p Hasse closure, exact
+        383-bit MOV and doubling-orbit orders, sharp Weil instantiation on all five 384-bit curves,
+        radix-2 Semaev S3/S4 direct dynamic PC bounds, dual Seven-Shield Fortresses, and cross-curve
+        numeric ladder directed by Paul Miller with AI assistance, incorporating Ben Carman's
+        Goldwasser-Kilian ECPP verifier, 27-step NIST P-521 primality certificate, NIST P-521 base
+        and Weil modules, and Semaev S3/S4 identities and dynamic Polynomial Calculus engine.
+        Verified strictly against the Lean 4.36.0 kernel (lake build Challenge, lake build --wfail
+        Secp384k1Fortress Solution Audit, lake env lean -DwarningAsError=true Audit.lean) and
+        independent Python verifier (python3 -W error -B verify_track29.py).
+
+fidelity:
+  divergences: >-
+    Standalone pure-Mathlib4 export of Track 29 into 21 cohesive submodules under Secp384k1Fortress/
+    (every Lean file strictly < 6,000 lines; all three new Track 29 modules Secp384k1ECPP.lean,
+    Secp384k1CofactorWeil.lean, and FortressesAndLadder.lean strictly < 1,400 lines) with independent
+    Challenge.lean, Solution.lean, and Audit.lean targets and zero RhoFloor or VCVio imports.
+    To eliminate proof-method and witness leaks in Challenge.lean, prime-field curve statements are
+    expressed via existential-Fact predicates (HasOrderMultiplePoint, HasCofactorOneGenerator,
+    HasShortWeierstrassCofactorOne, SatisfiesSharpWeil), and the MultidegPC / TotalDegPC / PCStep
+    initial-polynomial constructor is named init_P. In this pure-Mathlib4 export, plain generic
+    group lower bounds (> 2^191 on roasbeefTwistOptB11, > 2^260 on NIST P-521) are proved natively
+    via PlainGenericAdv (m = 1), omitting the two external VCVio Pointcheval-Stern Schnorr EUF-CMA
+    wrappers while preserving all +127/+137/+265-bit Fiat-Shamir soundness jumps. Full set_option
+    disclosure: Solution.lean and Audit.lean use default maxRecDepth and default maxHeartbeats;
+    maxRecDepth 65536 (for 384-/521-bit kernel arithmetic and Bombieri-Stepanov/Semaev reduction)
+    is set in Model.lean, Challenge.lean, Secp384k1ECPP.lean, Secp384k1CofactorWeil.lean,
+    FortressesAndLadder.lean, P521Base.lean, P521Unconditional.lean, SemaevIdentities.lean,
+    SemaevPCRaising.lean, SemaevPCBounds.lean, SharpWeil.lean, WeilCharSumEngine.lean,
+    BombieriFence2.lean, and TraceWeilFence1.lean; maxRecDepth 16384 is set in HasseJ0.lean and
+    Secp256k1Base.lean; exponentiation.threshold (512/1024/2048) and linter.concreteInstances false
+    (in BombieriFence2.lean and TraceWeilFence1.lean) are set where needed; zero maxHeartbeats
+    overrides exist anywhere in the package.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (lake build Challenge, lake build --wfail
+    Secp384k1Fortress Solution Audit, and lake env lean -DwarningAsError=true Audit.lean). Audit.lean
+    verifies exact kernel Expr equality of all 147 Challenge definitions/inductives/projections
+    (matching comparator.json 1-to-1, including all inductive constructors), all 27 model
+    theorems/instances with zero sorryAx in Challenge definitions, and all 49 headline theorem
+    signatures (matching comparator.json 1-to-1) between Challenge and Solution, confirming every
+    audited Solution foundation lies strictly in {propext, Classical.choice, Quot.sound}. Independent
+    stdlib verifier verify_track29.py passes with python3 -W error -B (exit 0, zero warnings).
+    External human peer review has not yet been conducted.
+
+alignment:
+  namespace: "Secp384k1Fortress"
+  statements:
+    - source: "PROOF.md Section 2 (q373_twistOpt 373-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.q373_twistOpt_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefTwistOptB11.n 384-bit 1-step Pocklington primality)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_n_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefTwistOptB11.p 384-bit 1-step literal-curve ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_p_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (qTwRoasbeefTwistOpt 383-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.qTwRoasbeefTwistOpt_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (callebtc384k1.n 384-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.callebtc384k1_n_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (callebtc384k1.p 384-bit 1-step literal-curve ECPP primality)"
+      lean: "Secp384k1Fortress.callebtc384k1_p_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (qTwCallebtc 383-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.qTwCallebtc_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (q_calle_E1 279-bit sextic-twist CM-ECPP primality)"
+      lean: "Secp384k1Fortress.q_calle_E1_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefMain384k1.n 384-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefMain384k1_n_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefMain384k1.p 384-bit 1-step literal-curve ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefMain384k1_p_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (qTwRoasbeefMain 383-bit shared-tail CM-ECPP primality)"
+      lean: "Secp384k1Fortress.qTwRoasbeefMain_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefSmallC384k1.n 384-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefSmallC384k1_n_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefSmallC384k1.p 384-bit 1-step literal-curve ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefSmallC384k1_p_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (qTwRoasbeefSmallC 381-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.qTwRoasbeefSmallC_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (q333_leanCert 333-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.q333_leanCert_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefLeanCert384k1.n 384-bit 1-step Pocklington primality)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_n_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (roasbeefLeanCert384k1.p 384-bit 1-step literal-curve ECPP primality)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_p_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (qTwRoasbeefLeanCert 367-bit CM-ECPP primality)"
+      lean: "Secp384k1Fortress.qTwRoasbeefLeanCert_prime"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Unified 18-prime certification across all five secp384k1 candidates)"
+      lean: "Secp384k1Fortress.all_secp384k1_eighteen_primes_certified"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete generator order-multiple check on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_n_nsmul_G"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete generator order-multiple check on callebtc384k1)"
+      lean: "Secp384k1Fortress.callebtc384k1_n_nsmul_G"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete generator order-multiple check on roasbeefMain384k1)"
+      lean: "Secp384k1Fortress.roasbeefMain384k1_n_nsmul_G"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete generator order-multiple check on roasbeefSmallC384k1)"
+      lean: "Secp384k1Fortress.roasbeefSmallC384k1_n_nsmul_G"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Concrete generator order-multiple check on roasbeefLeanCert384k1)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_n_nsmul_G"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Cofactor-1, #E = c.n, and ZMod c.n bijection across all five curves)"
+      lean: "Secp384k1Fortress.all_five_secp384k1_cofactor_one_and_bijective"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional Cheon n - 1 immunity on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_cheon_nm1_floor_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional > 2^56x Cheon separation over callebtc384k1)"
+      lean: "Secp384k1Fortress.callebtc_vs_roasbeefTwistOptB11_cheon_separation_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Exact 383-bit MOV embedding degree on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_embedding_degree_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Exact doubling-orbit order on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_doubling_order_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Exact 383-bit MOV embedding degree on roasbeefLeanCert384k1)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_embedding_degree_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Exact doubling-orbit order on roasbeefLeanCert384k1)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_doubling_order_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional sharp Weil bound on literal roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional sharp Weil bound on literal callebtc384k1)"
+      lean: "Secp384k1Fortress.callebtc384k1_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional sharp Weil bound on literal roasbeefMain384k1)"
+      lean: "Secp384k1Fortress.roasbeefMain384k1_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional sharp Weil bound on literal roasbeefSmallC384k1)"
+      lean: "Secp384k1Fortress.roasbeefSmallC384k1_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Unconditional sharp Weil bound on literal roasbeefLeanCert384k1)"
+      lean: "Secp384k1Fortress.roasbeefLeanCert384k1_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Exact dense Macaulay and optimal sparse PC arithmetic for secp384k1)"
+      lean: "Secp384k1Fortress.secp384k1_macaulay_and_sparse_arithmetic"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Radix-2 Semaev S3/S4 direct dynamic PC floor on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_semaev_pc_floor"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Unified radix-2 Semaev S3/S4 PC and Macaulay floors across all five curves)"
+      lean: "Secp384k1Fortress.all_secp384k1_semaev_pc_and_macaulay_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Companion plain generic group bound > 2^191 on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_plain_ggm_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Companion GLV-6 generic group bound > 2^190 on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_glv6_ggm_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Companion AI-GGM bounds 2^126 / 2^157 / 2^189 on roasbeefTwistOptB11)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_ai_ggm_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Capstone 1: Zero-hypothesis roasbeefTwistOptB11 Seven-Shield Semaev PC Fortress)"
+      lean: "Secp384k1Fortress.roasbeefTwistOptB11_seven_shield_semaev_pc_fortress"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Companion unconditional NIST P-521 MOV bound >= 2^128)"
+      lean: "Secp384k1Fortress.p521_embedding_degree_ge_2_128_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Companion unconditional NIST P-521 twist MOV bound >= 2^93)"
+      lean: "Secp384k1Fortress.p521_twist_embedding_degree_ge_2_93_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Companion plain generic group bound > 2^260 on NIST P-521)"
+      lean: "Secp384k1Fortress.p521_plain_ggm_half_gt_2pow260"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Companion AI-GGM bounds 2^172 / 2^226 / 2^258 on NIST P-521)"
+      lean: "Secp384k1Fortress.p521_ai_ggm_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Capstone 2: Zero-hypothesis NIST P-521 Seven-Shield Semaev PC Fortress)"
+      lean: "Secp384k1Fortress.nist_p521_seven_shield_semaev_pc_fortress"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 7 (Capstone 3: secp256k1 -> secp384k1 -> NIST P-521 Unconditional Ladder)"
+      lean: "Secp384k1Fortress.secp256k1_secp384k1_p521_unconditional_ladder"
+      module: "Solution"
+      status: "proved"
