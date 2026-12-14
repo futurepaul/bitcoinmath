@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary & Plain-English Overview
 
-After 10 eras and 25-for-25 Astra-approved Frontier Tracks (plus 7 merged collaborator PRs and 7-for-7 Palomar packages), `futurepaul/bitcoinmath` sits atop three mature, independently verified mathematical armies:
+After 10 eras and 25-for-25 Astra-approved Frontier Tracks (plus 8 merged collaborator PRs and 7-for-7 Palomar packages), `futurepaul/bitcoinmath` sits atop three mature, independently verified mathematical armies:
 
 - **Army 1 (Elliptic Curves & Bitcoin Cryptography):** Zero-hypothesis unconditional full `E1` Lang-twisted sharp Weil bounds (`Track21`, `P521UnconditionalECPP`, `P521UnconditionalWeil`, `Track29`), zero-hypothesis Taproot key-tweak floors (`Track22`), projective/Jacobian Jacobi & 2-party shared BIP-340 (`Track27`), and Semaev `S₃`/`S₄` dynamic PC & `roABP-IPS` / border CP tensor-rank lower bounds (`SemaevPCGroebnerFloor`, `SemaevTensorIPSBridge`).
 - **Army 2 (Unrestricted Boolean Circuits & Multiplicative Complexity):** Analytic arbitrary-depth `d + m + 1` bias-sharing (`Track25`), `MC(Mul₅) = 13` (dual-referee approved), `MC(TruncMul₄) = 8` (`Track13`), `7 ≤ MC(det₃) ≤ 8` (`Track15`), and audited modular-multiplication degree-filtration / exterior-blade floors `MC(x·y mod secp_p) ≥ 515`, `MC(x·y mod p521) ≥ 1,052` (porting in `Track28`, plus `cave-math/geometry/{product,sign}`).
