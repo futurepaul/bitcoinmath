@@ -1,0 +1,354 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "modmul-mc-secp-p521"
+  description: >-
+    Self-contained pure-Mathlib4 and pure-Core-Lean-4 formalization of unrestricted arbitrary-depth
+    Boolean multiplicative-complexity (MCCircuit) and full 16-gate B_2 nonlinear AND-type gate
+    lower bounds for literal cryptographic two-input unsigned little-endian modular multiplication
+    (x, y) |-> (x * y) mod p, valid even for circuits promised correct only on canonical valid
+    operand pairs 0 <= x, y < p (and hence automatically on the total Boolean hypercube):
+    (1) NIST P-521 modular multiplication modulo 2^521 - 1 requires >= 1,052 AND gates (and >= 1,052
+    nonlinear B_2 gates), established via 521 rotated 533-dim faces plus one 534-dim half-face of
+    full binary rank 521;
+    (2) Bitcoin secp256k1 modular multiplication modulo 2^256 - 2^32 - 977 requires >= 515 AND gates
+    (and >= 515 nonlinear B_2 gates), established via 256 faces of dimension >= 261 (252 at w = 255
+    and 4 at w = 254) with full binary rank 256;
+    (3) self-contained promise-domain ANF degree filtration (MC >= D + r - 2), full 16-gate B_2 to
+    MCCircuit pointwise simulation, and exact sharpness (MC = D + r - 2) for all D >= 2, r >= 1.
+    All 8,192 odd P-521 strip evaluations and all 1,280 secp256k1 strip evaluations are certified
+    inside the pure Lean 4.36.0 kernel by rfl via a formally proved zero-parity top-down D-vector
+    recurrence, with zero native_decide, zero Lean.ofReduceBool, and zero maxHeartbeats overrides.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.CR"
+    - "math.NT"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "94A60"
+    - "11Y16"
+
+sources:
+  - title: "Pure-Kernel Unrestricted Multiplicative Complexity Lower Bounds for NIST P-521 (>= 1,052) and Bitcoin secp256k1 (>= 515) Modular Multiplication"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition, zero-parity top-down D-vector soundness proof, and theorem
+      concordance in PROOF.md, mechanically verified 100% inside the Lean 4.36.0 kernel over pure
+      Mathlib4 and pure Core Lean 4 with zero native_decide and zero maxHeartbeats overrides.
+  - title: "Track 3 (cave-math/geometry/product, commit 1baba66 & durable rank_witnesses.json at 7656288): High-Degree Modular Multiplication Faces and Computational Proof for NIST P-521 (>= 1,052) and secp256k1 (>= 515)"
+    authors:
+      - "Paul Miller"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Originator of the degree-filtration face constructions and computational proof: the 533-dim
+      quarter face (x < 2^519, y < 2^14) plus 534-dim half face (x < 2^520, 2^14 <= y < 2^15) for
+      NIST P-521 (>= 1,052), the 261-dim w in {255, 254} faces for Bitcoin secp256k1 (>= 515), the
+      Mersenne cyclic bit-rotation reduction, strip-partition and threshold-crossing reciprocity,
+      the +/- pairing coprimality shortcut, and the compact 243-rotation 1 + X witness for P-521
+      and 256 x 256 left-inverse witness for secp256k1 archived in rank_witnesses.json (commit
+      7656288). All witnesses are independently re-verified from first principles inside the pure
+      Lean 4.36.0 kernel here.
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "https://doi.org/10.1016/j.tcs.2018.01.006"
+    type: "paper"
+    relationship: "adapts"
+    location: "Theoretical Computer Science 720 (2018), pp. 36-46, Section 3.1, Theorem 5"
+    note: >-
+      Establishes the repeated-degree quotient-rank lower-bound precedent MC(F) >= d + r - 2 for
+      vector-valued Boolean functions. Formalized here on arbitrary promise domains P via
+      coordinate-face annihilation of PolyLe N (D - 1), extended to full 16-gate B_2 circuits, and
+      paired with the exact sharpness benchmark sharpTarget D r achieving MC = D + r - 2 for all
+      D >= 2, r >= 1.
+  - title: "The Multiplicative Complexity of Boolean Functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. AAECC-6 (1988), LNCS 357 (1989), pp. 45-58"
+    note: >-
+      Arbitrary-depth Boolean multiplicative-complexity circuit model (AND/XOR/1 with free affine
+      operations and unit-cost AND gates) and classical ANF prefix-gate degree bound
+      deg(gate_t) <= t + 2 formalized in ModMulMC/EngineAndSharpness.lean.
+
+related_formalizations:
+  - id: "bitcoinmath:rhofloor/RhoFloor/Frontier/Track28.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track28.lean (7,795 lines),
+      Track28/P521Cert.lean (1,128 lines), and Track28/SecpCert.lean (413 lines) into six
+      standalone pure-Mathlib4 / pure-Core-Lean-4 modules under ModMulMC/ (each < 3,200 lines)
+      with independent Challenge, Solution, and Audit targets.
+
+status:
+  scope: >-
+    All 18 headline theorems in Solution.lean (and all supporting soundness, arithmetic,
+    coprimality, span, and certificate theorems across ModMulMC/) are proved unconditionally in
+    Lean 4.36.0 over pure Mathlib4 v4.36.0 and pure Core Lean 4 with zero sorry, zero admit, zero
+    custom axioms, zero native_decide (zero Lean.ofReduceBool), zero unsafe/implemented_by/extern,
+    and zero maxHeartbeats overrides; Challenge.lean contains only the 18 corresponding headline
+    theorem stubs with intentional sorry placeholders and zero sorry in definitions.
+    Transparent option note: set_option maxRecDepth 65536 is used in the pure-kernel certificate
+    and proof modules so 521-bit / 256-bit arithmetic reduces purely inside the Lean 4.36.0 kernel
+    without native_decide, and ModMulMC/P521Cert.lean sets Elab.async false to hold peak RSS under
+    1 GiB (~711 MiB under MemoryMax=8G).
+    Honest scope boundaries:
+    (1) Both cryptographic lower bounds apply to two-input unsigned little-endian binary modular
+    multiplication (x, y) |-> (x * y) mod p (valid even on the canonical valid-operand promise
+    0 <= x, y < p, and hence automatically on the full Boolean hypercube). They are NOT lower
+    bounds for unary curve maps such as x |-> x^3 + 7 mod p, point addition, scalar
+    multiplication, or ECDLP/inversion.
+    (2) Full 16-gate B_2 transfer counts exactly the 8 nonlinear AND-type binary gates via
+    isAndTypeB2Op op := isEssentialB2Op op && !isLinearB2Op op (partitioning B_2 into 8 affine
+    operations — 2 constants, 4 unary projections/negations, XOR/XNOR — and 8 nonlinear AND-type
+    operations).
+    (3) The degree-filtration method gives MC >= D + r - 2 (proved exact for sharpTarget D r,
+    achieving MC = D + r - 2 for all D >= 2, r >= 1); these bounds are lower bounds, not matching
+    upper bounds for modular multiplication.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ModMulMC.b2_to_mc_simulation"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.mcProgram_wire_mem_polyLe"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.mcProgram_gate_mem_polyLe"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.faceSum_eq_zero_of_mem_polyLe"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.mc_ge_of_face_rowSpan_finrank"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.mc_ge_add_sub_two_of_face_rank"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.mc_ge_of_face_full_span"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.b2_nl_ge_of_face_full_span"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.sharpness_degree_filtration_exact"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.p521_modMul_mc_ge_1052_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.p521_modMul_mc_ge_1052"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.p521_modMul_b2_nl_ge_1052_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.p521_modMul_b2_nl_ge_1052"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.secp256k1_modMul_mc_ge_515_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.secp256k1_modMul_mc_ge_515"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.secp256k1_modMul_b2_nl_ge_515_on_valid"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.secp256k1_modMul_b2_nl_ge_515"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ModMulMC.track28_modmul_mc_master"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+alignment:
+  source: "PROOF.md"
+  items:
+    - source: "PROOF.md Section 1.1 (Full 16-gate B_2 to MCCircuit pointwise simulation)"
+      lean: "ModMulMC.b2_to_mc_simulation"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.2 (Wire ANF degree bound <= g + 1)"
+      lean: "ModMulMC.mcProgram_wire_mem_polyLe"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.2 (Boyar-Find / Schnorr prefix-gate ANF degree bound <= t + 2)"
+      lean: "ModMulMC.mcProgram_gate_mem_polyLe"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (Coordinate-face involution annihilation of PolyLe N d)"
+      lean: "ModMulMC.faceSum_eq_zero_of_mem_polyLe"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (Master promise-domain graded quotient-rank bound)"
+      lean: "ModMulMC.mc_ge_of_face_rowSpan_finrank"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (Promise-domain MC >= D + r - 2 bound)"
+      lean: "ModMulMC.mc_ge_add_sub_two_of_face_rank"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (Full-span MC >= D + m - 2 specialization)"
+      lean: "ModMulMC.mc_ge_of_face_full_span"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.3 (Full-span 16-gate B_2 transfer NL >= D + m - 2)"
+      lean: "ModMulMC.b2_nl_ge_of_face_full_span"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.4 (Exact sharpness MC = D + r - 2 for all D >= 2, r >= 1)"
+      lean: "ModMulMC.sharpness_degree_filtration_exact"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (NIST P-521 modular multiplication MC >= 1,052 on valid pairs)"
+      lean: "ModMulMC.p521_modMul_mc_ge_1052_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (NIST P-521 modular multiplication MC >= 1,052 total domain)"
+      lean: "ModMulMC.p521_modMul_mc_ge_1052"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (NIST P-521 modular multiplication B_2 NL >= 1,052 on valid pairs)"
+      lean: "ModMulMC.p521_modMul_b2_nl_ge_1052_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 3 (NIST P-521 modular multiplication B_2 NL >= 1,052 total domain)"
+      lean: "ModMulMC.p521_modMul_b2_nl_ge_1052"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Bitcoin secp256k1 modular multiplication MC >= 515 on valid pairs)"
+      lean: "ModMulMC.secp256k1_modMul_mc_ge_515_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Bitcoin secp256k1 modular multiplication MC >= 515 total domain)"
+      lean: "ModMulMC.secp256k1_modMul_mc_ge_515"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Bitcoin secp256k1 modular multiplication B_2 NL >= 515 on valid pairs)"
+      lean: "ModMulMC.secp256k1_modMul_b2_nl_ge_515_on_valid"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Bitcoin secp256k1 modular multiplication B_2 NL >= 515 total domain)"
+      lean: "ModMulMC.secp256k1_modMul_b2_nl_ge_515"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Unified Track 28 master capstone)"
+      lean: "ModMulMC.track28_modmul_mc_master"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 Supporting (Explicit B_2 to MCCircuit gate-count preservation)"
+      lean: "ModMulMC.Proofs.b2Circuit_to_mcCircuit_mcSize"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 1.1 Supporting (Explicit B_2 to MCCircuit pointwise evaluation)"
+      lean: "ModMulMC.Proofs.b2Circuit_to_mcCircuit_eval"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 2 Supporting (Euclidean floor sum soundness)"
+      lean: "ModMulMC.Proofs.fsRaw_sound"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 2 Supporting (Strip partition identity)"
+      lean: "ModMulMC.Proofs.strip_partition_sum"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 2 Supporting (Threshold-crossing reciprocity)"
+      lean: "ModMulMC.Proofs.threshold_reciprocity"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 2 Supporting (Zero-parity top-down D-vector recurrence soundness)"
+      lean: "ModMulMC.Proofs.evalOddD_sound"
+      module: "ModMulMC.EngineAndSharpness"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (Mersenne cyclic bit-rotation arithmetic correspondence)"
+      lean: "ModMulMC.Proofs.rotL521_eq_mul_two_pow_mod"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (Single-D-loop soundness for NIST P-521 odd u < 16384)"
+      lean: "ModMulMC.Proofs.p521OddU_sound"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (Exact 521-bit P-521 quarter-face parity row r_0)"
+      lean: "ModMulMC.Proofs.p521_quarter_faceRow_eq"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (31-candidate orderOf coprimality for 1 <= y < 32768)"
+      lean: "ModMulMC.Proofs.p521_coprime_of_lt_32768"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (+/- pairing all-bits-equal identity on half range)"
+      lean: "ModMulMC.Proofs.mersenne_half_all_bits_eq"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (Exact 534-dim P-521 half-face all-ones row)"
+      lean: "ModMulMC.Proofs.p521_half_faceRow_eq_ones"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 3 Supporting (Full 521-dim span of P-521 face rows)"
+      lean: "ModMulMC.Proofs.p521_faces_full_span"
+      module: "ModMulMC.P521Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 4 Supporting (Soundness of secpStripFast for w in {254, 255}, y < 1024)"
+      lean: "ModMulMC.Proofs.secpStripFast_sound"
+      module: "ModMulMC.Secp256k1Bounds"
+      status: "proved"
+    - source: "PROOF.md Section 4 Supporting (Full 256-dim span of secp256k1 face rows via 256x256 inverse)"
+      lean: "ModMulMC.Proofs.secp256k1_faces_full_span"
+      module: "ModMulMC.Secp256k1Bounds"
+      status: "proved"
