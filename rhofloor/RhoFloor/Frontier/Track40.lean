@@ -25,9 +25,11 @@ Here we establish:
 3. **General Odd-`n` CRT Splitting (`mc_cycMul_odd_ge`, `mc_cycMul_odd_le`, `qmc_cycMul_odd_le`):**
    `𝔽₂[x]/(x^{2k+1} - 1) ≅ 𝔽₂ × 𝔽₂[x]/(1 + x + ⋯ + x^{2k})` for every `k : ℕ`.
 4. **Exact Unrestricted `MC(CycMul₅) = qMC(CycMul₅) = B2.nlCount(CycMul₅) = 10`**
-   (`mc_cycMul5_ge_10`, `b2_nl_cycMul5_ge_10`, `not_qmc_cycMul5_9`, `mc_cycMul5_le_10`)
-   and **Exact `MC(GF(4)) = 3`**, **`MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`**
-   (`mc_gf4_ge_3`, `mc_cycMul3_ge_4`, `b2_nl_cycMul3_ge_4`, `mc_cycMul3_le_4`).
+   (`mc_cycMul5_ge_10`, `b2_nl_cycMul5_ge_10`, `not_qmc_cycMul5_9`, `mc_cycMul5_le_10`, `b2_nl_cycMul5_le_10`)
+   and **Exact `MC(GF(4)) = qMC(GF(4)) = B2.nlCount(GF(4)) = 3`**,
+   **`MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`**
+   (`mc_gf4_ge_3`, `mc_gf4_le_3`, `b2_nl_gf4_ge_3`, `b2_nl_gf4_le_3`,
+    `mc_cycMul3_ge_4`, `b2_nl_cycMul3_ge_4`, `mc_cycMul3_le_4`, `b2_nl_cycMul3_le_4`).
 5. **General `2^k` Cyclic–Truncated Ring Isomorphism (`mc_cycMul_pow2_iff_truncMul`,
    `qmc_cycMul_pow2_iff_truncMul`):**
    via the involutive binomial/Pascal matrix `P_{i,j} = C(j, i) mod 2` (`x ↦ y + 1`),
@@ -1308,6 +1310,12 @@ theorem mc_cycMul5_le_10 : HasDepth1QMC (cycMul 5) 10 := by
     exact mc_gf16_poly_le_9 ![1, 1, 1, 1]
   exact qmc_cycMul_odd_le 2 9 h9
 
+theorem b2_nl_cycMul5_le_10 :
+    ∃ C : B2Circuit 10 5, C.nlCount = 10 ∧ C.computes (cycMul 5) := by
+  rcases mc_cycMul5_le_10 with ⟨C, hsz, _, hC⟩
+  rcases mcCircuit_to_b2Circuit (by omega : 0 < 10) C hC with ⟨C', hnl, hC'⟩
+  exact ⟨C', hnl.trans hsz, hC'⟩
+
 /-! ### Exact `MC(GF(4)) = 3` and Exact `MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4` -/
 
 private lemma cycQuotMul2_all_rk4 (c : Fin 2 → ZMod 2) (hc : c ≠ 0) :
@@ -1456,6 +1464,18 @@ theorem mc_gf4_le_3 : HasDepth1QMC (cycQuotMul 2) 3 := by
     have hx := hcheck ⟨vecToNat x, vecToNat_lt x⟩ j
     rwa [natToVec_vecToNat x] at hx
 
+theorem b2_nl_gf4_ge_3 (C : B2Circuit 4 2) (hC : C.computes (cycQuotMul 2)) :
+    3 ≤ C.nlCount := by
+  rcases b2Circuit_to_mcCircuit C hC with ⟨C', hsz, hC'⟩
+  have h3 := mc_gf4_ge_3 C' hC'
+  omega
+
+theorem b2_nl_gf4_le_3 :
+    ∃ C : B2Circuit 4 2, C.nlCount = 3 ∧ C.computes (cycQuotMul 2) := by
+  rcases mc_gf4_le_3 with ⟨C, hsz, _, hC⟩
+  rcases mcCircuit_to_b2Circuit (by omega : 0 < 4) C hC with ⟨C', hnl, hC'⟩
+  exact ⟨C', hnl.trans hsz, hC'⟩
+
 /-- **Headline Theorem 6 (Exact Unrestricted Binary `MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`):** -/
 theorem mc_cycMul3_ge_4 (C : MCCircuit 6 3) (hC : C.computes (cycMul 3)) :
     4 ≤ C.mcSize := by
@@ -1471,6 +1491,12 @@ theorem b2_nl_cycMul3_ge_4 (C : B2Circuit 6 3) (hC : C.computes (cycMul 3)) :
 
 theorem mc_cycMul3_le_4 : HasDepth1QMC (cycMul 3) 4 :=
   qmc_cycMul_odd_le 1 3 mc_gf4_le_3
+
+theorem b2_nl_cycMul3_le_4 :
+    ∃ C : B2Circuit 6 3, C.nlCount = 4 ∧ C.computes (cycMul 3) := by
+  rcases mc_cycMul3_le_4 with ⟨C, hsz, _, hC⟩
+  rcases mcCircuit_to_b2Circuit (by omega : 0 < 6) C hC with ⟨C', hnl, hC'⟩
+  exact ⟨C', hnl.trans hsz, hC'⟩
 
 /-! ## Section 7D: General `2^k` Cyclic–Truncated Ring Isomorphism (`CycMul_{2^k} ≅ TruncMul_{2^k}`) -/
 
@@ -2115,41 +2141,64 @@ theorem mc_det3_tr0_le_7 :
 /-! ## Section 9: Unified Track 40 Summary Package -/
 
 /-- **Unified Track 40 Headline Package:**
-Collects the exact unrestricted `MC` & `B₂` theorems proved across `Track40Core`, `Track40DivAlg`,
-and `Track40`:
-1. Universal `MC(IsDivAlg4) ≥ 9` and `B2.nlCount(IsDivAlg4) ≥ 9` (every 4D binary division algebra).
-2. Exact `MC = qMC = 9` for `GF(16)` under all three standard irreducible quartics over `𝔽₂`.
-3. Sharp non-bilinear bent tightness `MC(nonbilin_bent4) = qMC(nonbilin_bent4) = 8` with zero
-   common 4D Lagrangians.
-4. Exact `MC(CycMul₅) = qMC(CycMul₅) = B2.nlCount(CycMul₅) = 10` and `MC(CycMul₃) = qMC(CycMul₃) = 4`.
-5. General `2^k` cyclic–truncated equivalence `MC(CycMul_{2^k}) = MC(TruncMul_{2^k})` for all `k`.
-6. Explicit 7-AND circuits for both trace hyperplanes `det₃|_{tr=1}` and `det₃|_{tr=0}`. -/
+Collects the exact unrestricted `MC`, depth-1 `qMC`, and full 16-gate `B₂.nlCount` theorems proved
+across `Track40Core`, `Track40DivAlg`, and `Track40` (each conjunct matches its corresponding bullet 1-to-1):
+1. Universal `MC(IsDivAlg4) ≥ 9` and `B2.nlCount(IsDivAlg4) ≥ 9` for EVERY 4D binary division algebra.
+2. Exact `MC = qMC = B2.nlCount = 9` for `GF(16)` under ALL THREE standard irreducible quartics over `𝔽₂`:
+   `x⁴ + x + 1`, `x⁴ + x³ + 1`, and `x⁴ + x³ + x² + x + 1`.
+3. Sharp non-bilinear bent tightness for `nonbilin_bent4`: full polar rank `8` on all 15 nonzero
+   linear combinations, exact `MC = qMC = B2.nlCount = 8`, and zero common 4D Lagrangian subspaces.
+4. Exact `MC(CycMul₅) = qMC(CycMul₅) = B2.nlCount(CycMul₅) = 10`.
+5. Exact `MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`.
+6. General `2^k` cyclic–truncated equivalence `MC(CycMul_{2^k}) = MC(TruncMul_{2^k})` and
+   `qMC(CycMul_{2^k}) = qMC(TruncMul_{2^k})` for ALL `k : ℕ`.
+7. Explicit 7-AND circuits for both trace hyperplanes `det₃|_{tr=1}` and `det₃|_{tr=0}`. -/
 theorem track40_master_summary :
-    (∀ (M : Fin 4 → Matrix (Fin 4) (Fin 4) (ZMod 2)), IsDivAlg4 M →
-      ∀ C : MCCircuit 8 4, C.computes (bilinMap M) → 9 ≤ C.mcSize) ∧
-    (HasDepth1QMC (polyMul4 ![1, 1, 0, 0]) 9 ∧
-      ∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.mcSize) ∧
-    (HasDepth1QMC nonbilin_bent4 8 ∧
+    ((∀ (M : Fin 4 → Matrix (Fin 4) (Fin 4) (ZMod 2)), IsDivAlg4 M →
+        ∀ C : MCCircuit 8 4, C.computes (bilinMap M) → 9 ≤ C.mcSize) ∧
+      (∀ (M : Fin 4 → Matrix (Fin 4) (Fin 4) (ZMod 2)), IsDivAlg4 M →
+        ∀ C : B2Circuit 8 4, C.computes (bilinMap M) → 9 ≤ C.nlCount)) ∧
+    ((HasDepth1QMC (polyMul4 ![1, 1, 0, 0]) 9 ∧
+        (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.mcSize) ∧
+        (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 1, 0, 0])) ∧
+        (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.nlCount)) ∧
+      (HasDepth1QMC (polyMul4 ![1, 0, 0, 1]) 9 ∧
+        (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 0, 0, 1]) → 9 ≤ C.mcSize) ∧
+        (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 0, 0, 1])) ∧
+        (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 0, 0, 1]) → 9 ≤ C.nlCount)) ∧
+      (HasDepth1QMC (polyMul4 ![1, 1, 1, 1]) 9 ∧
+        (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 1, 1]) → 9 ≤ C.mcSize) ∧
+        (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 1, 1, 1])) ∧
+        (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 1, 1, 1]) → 9 ≤ C.nlCount))) ∧
+    ((∀ c : Fin 4 → ZMod 2, c ≠ 0 → quadRank (linComb c nonbilin_bent4) = 8) ∧
+      HasDepth1QMC nonbilin_bent4 8 ∧
       (∀ C : MCCircuit 8 4, C.computes nonbilin_bent4 → 8 ≤ C.mcSize) ∧
+      (∃ C : B2Circuit 8 4, C.nlCount = 8 ∧ C.computes nonbilin_bent4) ∧
+      (∀ C : B2Circuit 8 4, C.computes nonbilin_bent4 → 8 ≤ C.nlCount) ∧
       (∀ L : Submodule (ZMod 2) (Vec 8), Module.finrank (ZMod 2) L = 4 →
         (∀ j : Fin 4, ∀ x ∈ L, ∀ y ∈ L, dotProduct x ((polarMat (nonbilin_bent4 j)).mulVec y) = 0) →
         False)) ∧
     (HasDepth1QMC (cycMul 5) 10 ∧
-      ∀ C : MCCircuit 10 5, C.computes (cycMul 5) → 10 ≤ C.mcSize) ∧
+      (∀ C : MCCircuit 10 5, C.computes (cycMul 5) → 10 ≤ C.mcSize) ∧
+      (∃ C : B2Circuit 10 5, C.nlCount = 10 ∧ C.computes (cycMul 5)) ∧
+      (∀ C : B2Circuit 10 5, C.computes (cycMul 5) → 10 ≤ C.nlCount)) ∧
     (HasDepth1QMC (cycMul 3) 4 ∧
-      ∀ C : MCCircuit 6 3, C.computes (cycMul 3) → 4 ≤ C.mcSize) ∧
-    (∀ k s : ℕ,
-      (∃ C : MCCircuit (2 * 2 ^ k) (2 ^ k), C.mcSize = s ∧ C.computes (cycMul (2 ^ k))) ↔
-      (∃ C : MCCircuit (2 * 2 ^ k) (2 ^ k), C.mcSize = s ∧ C.computes (truncMul (2 ^ k)))) ∧
-    (det3Tr1Circuit.mcSize = 7 ∧ det3Tr1Circuit.computes det3_tr1) ∧
-    (det3Tr0Circuit.mcSize = 7 ∧ det3Tr0Circuit.computes det3_tr0) :=
-  ⟨fun _ hM C hC => mc_divAlg4_ge_9 hM C hC,
-   mc_gf16_x4_x_1_exact,
-   ⟨nonbilin_bent4_qmc_le_8, nonbilin_bent4_mc_ge_8, nonbilin_bent4_no_lagrangian⟩,
-   ⟨mc_cycMul5_le_10, mc_cycMul5_ge_10⟩,
-   ⟨mc_cycMul3_le_4, mc_cycMul3_ge_4⟩,
-   mc_cycMul_pow2_iff_truncMul,
-   mc_det3_rk3_tr1_le_7,
-   mc_det3_tr0_le_7⟩
+      (∀ C : MCCircuit 6 3, C.computes (cycMul 3) → 4 ≤ C.mcSize) ∧
+      (∃ C : B2Circuit 6 3, C.nlCount = 4 ∧ C.computes (cycMul 3)) ∧
+      (∀ C : B2Circuit 6 3, C.computes (cycMul 3) → 4 ≤ C.nlCount)) ∧
+    ((∀ k s : ℕ,
+        (∃ C : MCCircuit (2 * 2 ^ k) (2 ^ k), C.mcSize = s ∧ C.computes (cycMul (2 ^ k))) ↔
+        (∃ C : MCCircuit (2 * 2 ^ k) (2 ^ k), C.mcSize = s ∧ C.computes (truncMul (2 ^ k)))) ∧
+      (∀ k s : ℕ, HasDepth1QMC (cycMul (2 ^ k)) s ↔ HasDepth1QMC (truncMul (2 ^ k)) s)) ∧
+    ((det3Tr1Circuit.mcSize = 7 ∧ det3Tr1Circuit.computes det3_tr1) ∧
+      (det3Tr0Circuit.mcSize = 7 ∧ det3Tr0Circuit.computes det3_tr0)) :=
+  ⟨⟨fun _ hM C hC => mc_divAlg4_ge_9 hM C hC, fun _ hM C hC => b2_nl_divAlg4_ge_9 hM C hC⟩,
+   ⟨mc_gf16_x4_x_1_exact, mc_gf16_x4_x3_1_exact, mc_gf16_allOnes_exact⟩,
+   ⟨nonbilin_bent4_all_rk8, nonbilin_bent4_qmc_le_8, nonbilin_bent4_mc_ge_8,
+    nonbilin_bent4_b2_nl_le_8, nonbilin_bent4_b2_nl_ge_8, nonbilin_bent4_no_lagrangian⟩,
+   ⟨mc_cycMul5_le_10, mc_cycMul5_ge_10, b2_nl_cycMul5_le_10, b2_nl_cycMul5_ge_10⟩,
+   ⟨mc_cycMul3_le_4, mc_cycMul3_ge_4, b2_nl_cycMul3_le_4, b2_nl_cycMul3_ge_4⟩,
+   ⟨mc_cycMul_pow2_iff_truncMul, qmc_cycMul_pow2_iff_truncMul⟩,
+   ⟨mc_det3_rk3_tr1_le_7, mc_det3_tr0_le_7⟩⟩
 
 end RhoFloor.Frontier.Track40

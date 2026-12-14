@@ -6,10 +6,13 @@ This document presents the complete mathematical architecture behind the Lean 4 
 
 ## 1. Circuit Models and Quadratic Polar Equivalence (`Track40Core.lean`)
 
-### 1.1 Circuit Definitions
+### 1.1 Circuit Definitions & Exact `MCCircuit ↔ B2Circuit` Equivalence
 - **`MCCircuit n m`**: A straight-line program of `g = mcSize` binary `AND` gates over `𝔽₂`, where gate `t` computes `L_t(x, w_0, ..., w_{t-1}) · R_t(x, w_0, ..., w_{t-1})` for arbitrary affine forms `L_t, R_t`, followed by `m` affine output combinations. No restriction on multiplicative depth is imposed.
-- **`B2Circuit n m`**: A straight-line circuit over the full 16-gate binary basis `B₂` (every 2-input Boolean function `{0, 1}² → {0, 1}` given by a 4-bit truth table), where `nlCount` counts only the 8 nonlinear gates (`deg = 2`, i.e., `a + b + c + d = 1` in `𝔽₂`).
-- **`b2Circuit_to_mcCircuit`**: Every `B2Circuit n m` translates deterministically into an `MCCircuit n m` computing the exact same map with `C'.mcSize = C.nlCount`, because every nonlinear 2-input Boolean gate has the unique ANF `(u + α)(v + β) + γ` (1 `AND` gate) and every linear gate is affine (0 `AND` gates). Thus every unrestricted `MCCircuit` lower bound automatically transfers to `B2Circuit.nlCount`.
+- **`B2Circuit n m`**: A straight-line circuit over the full 16-gate binary basis `B₂` (every 2-input Boolean function `{0, 1}² → {0, 1}` given by a 4-bit truth table), where `nlCount` counts only the 8 nonlinear gates (`deg = 2`, i.e., `op 0 0 + op 0 1 + op 1 0 + op 1 1 = 1` in `𝔽₂`).
+- **`b2Circuit_to_mcCircuit` & `mcCircuit_to_b2Circuit`**:
+  - Every `B2Circuit n m` translates deterministically into an `MCCircuit n m` computing the exact same map with `C'.mcSize = C.nlCount`, because every nonlinear 2-input Boolean gate has the unique ANF `(u + c₂)(v + c₁) + (c₀ + c₁ c₂)` (1 `AND` gate) and every linear gate is affine (0 `AND` gates).
+  - Conversely, for every `n ≥ 1` (`0 < n`, providing an input wire to anchor constant-value linear gates), `mcCircuit_to_b2Circuit` compiles any `MCCircuit n m` into a `B2Circuit n m` computing the exact same map with `C'.nlCount = C.mcSize`, by expanding every `MCAffine` evaluation via linear gates `fun u v => u + mask_i * v` (`isNonlinear = false`) and each `AND` gate via `fun u v => u * v` (`isNonlinear = true`).
+  - Hence unrestricted `MC(F)` and full-`B₂` nonlinear count `B₂.nlCount(F)` coincide identically for every Boolean map on `n ≥ 1` inputs.
 - **`HasDepth1QMC F k`**: Existence of an `MCCircuit` of size `k` whose `k` `AND` gates take only affine functions of the primary inputs `x` (multiplicative depth 1).
 
 ### 1.2 Polar Matrix & Depth-1 Equivalence
@@ -26,26 +29,36 @@ For any `f : 𝔽₂ⁿ → 𝔽₂`, define its polar form `B_f(u, v) = f(u + v
 Let `F : Fin d → BFun 8` (`d ≥ 3`) be a bent quadratic map — meaning every nonzero linear combination `c · F` (`c ∈ 𝔽₂ᵈ \ {0}`) is quadratic with `quadRank (c · F) = 8` (equivalently `|biasSum (c · F)| = 16`).
 
 ### 2.1 Helper-Terminal Decomposition & Backward-Expansion DP
-Suppose an unrestricted arbitrary-depth circuit `C` of size `s` computes `F`. By row-reducing the `d × s` output-gate incidence matrix (the Boyar–Peralta–Turan / Mirwald–Schnorr basis elimination), `d` of the `s` gates can be put in echelon pivot positions, leaving `h = s - d` **helper gates** `H_0, ..., H_{h-1}` and `d` **terminal gates** `T_0, ..., T_{d-1}` such that each linear combination `c · F` depends linearly on the subset of terminal gates indexed by `c` plus an affine combination of helper gates and inputs.
+Suppose an unrestricted arbitrary-depth circuit `C` of size `g` computes `F`. Scanning the gates in topological order relative to the target subspace `S = V ⊔ span(F)` (where `V = affineSubmodule 8`) partitions the `g` gates (`HelperTerminalDecomp`, `Track40Core.lean:2743–2775`) into `d` linearly independent **terminal gates** `q_0, ..., q_{d-1} ∈ S` spanning `S` mod `V`, and `h = g - d` **helper gates** `H_0, ..., H_{h-1}`, with monotone index bounds `before : Fin d → ℕ` (`before i ≤ h`) and exact decompositions:
+- Each helper `H_r` (`r < h`) satisfies
+  `H_r = (∑_{s < r} (uvH r).1 s • H_s + α_r) · (∑_{s < r} (uvH r).2 s • H_s + β_r)`,
+  where `α_r, β_r ∈ V ⊔ span{q_i : before i ≤ r}`.
+- Each terminal `q_i` (`i < d`) satisfies
+  `q_i = (∑_{r < h} cT i r • H_r) + (∑_{r < h} uT i r • H_r + α_i) · (∑_{r < h} vT i r • H_r + β_i) + γ_i`,
+  where `α_i, β_i, γ_i ∈ V ⊔ span{q_j : j < i}` and `cT i r = uT i r = vT i r = 0` for `r ≥ before i`.
+
+**Crucial distinction:** Zero helper-dependency masks (`(uvH r) = (0, 0)` or `uT i = vT i = 0`) mean only that a gate's inputs do not use earlier **helper** wires `H_s` — they do **not** by themselves make the gate depth-1, because `α_r, β_r, α_i, β_i` may still depend linearly on earlier quadratic **terminal** wires `q_j`!
 
 Using the Fourier-collapse identity on a single `AND` gate `L · R`:
 `(-1)^{L · R} = ½ (1 + (-1)^L + (-1)^R - (-1)^{L+R})`,
-expanding a circuit backward from the last gate down to primary inputs bounds `2^h · 2^n / |biasSum(c · F)|` via an exact bitwise dynamic program `dpEval`:
-- At step `j`, if gate `j` has helper-dependency masks `(u_j, v_j) ∈ (𝔽₂ʲ)²`:
+expanding `q_i` and `q_i + q_j` backward from the last helper down to `V ⊔ span{q}` yields an integer upper bound `dpEval` on the L1 character mass:
+- At step `j`, with helper-dependency masks `(u_j, v_j) ∈ (𝔽₂ʲ)²`:
   - `dpStep(j, u_j, v_j, prev)(s) = 2 · prev(lo)` if bit `j` of `s` is `0`,
   - `dpStep(j, u_j, v_j, prev)(s) = prev(lo) + prev(lo ⊕ u_j) + prev(lo ⊕ v_j) + prev(lo ⊕ u_j ⊕ v_j)` if bit `j` of `s` is `1`.
-- Because `dpStep` depends only on the subspace `span{u_j, v_j} ≤ 𝔽₂ʲ`, canonicalizing each `(u_j, v_j)` via `canonPair` collapses ALL `h = 3` helper topologies to `1 × 2 × 5 = 10` cases and ALL `h = 4` helper topologies to `1 × 2 × 5 × 15 = 150` cases!
+- Because `dpStep` depends only on the subspace `span{u_j, v_j} ≤ 𝔽₂ʲ`, canonicalizing each `(u_j, v_j)` via `canonPair` collapses all `h = 3` helper topologies to `1 × 2 × 5 = 10` cases and all `h = 4` helper topologies to `1 × 2 × 5 × 15 = 150` cases.
 
-### 2.2 Exact Pure-Kernel Classification
+### 2.2 Exact Pure-Kernel Classification & Flattening (`bent8_mc_ge_d_add_4`, `bent8_slack4_rigidity`)
 1. **Impossibility of `h ≤ 3` (`bent8_mc_ge_d_add_4`):**
-   For `h = 3`, a single bent output already forces `256 ≤ d3[c] + d3[c⊕u_T] + d3[c⊕v_T] + d3[c⊕u_T⊕v_T]`. Exhaustive kernel check over all `10 × 8³` tuples proves this inequality holds **uniquely** for the depth-1 topology `(0, 0), (0, 0)` with `c = 7, u_T = v_T = 0`. Hence two distinct bent terminal gates would share the exact same helper mask `c = 7`, so their sum cancels all 3 helpers (`c ⊕ c = 0`), collapsing the sum to a single rank-`≤ 4` pair of wedges — contradicting polar rank `8`! Thus **`MC(F) ≥ d + 4`** for every `d ≥ 2` (and in fact `d ≥ 3` in our rigidity pipeline).
-2. **Exact Classification of All 150 Topologies at `h = 4` (`bent8_slack4_rigidity`, `bent8_slack4_b2_rigidity`):**
-   With `d ≥ 3`, pick 3 linearly independent bent outputs (forming 7 nonzero bent combinations in a 3D subspace). Their 3 terminal cosets `(A, B, C)` must form a `(t₁, t₂)`-triangle in the `dp4` graph (`sum_A ≥ 512`, `sum_{A ⊕ B} ≥ 1024`, etc.). Pure-kernel `decide` over all `150` canonical topologies proves:
-   - **134 topologies** have ZERO `(t₁, t₂)`-triangles (`h4_m4_non_surviving_noTriangle`).
-   - **4 surviving `dim = 2` topologies** (`(1,2),(1,4),(2,4)` at helper `k = 3`, and `(1,2)` at `k = 2`) force every triangle-participating terminal coset to satisfy `allTriCosetsDepth1`: purely depth-1 terminals (`u_T = v_T = 0`) and bit `k` constraints that force the unique nonlinear helper to cancel cleanly into a rank-2 wedge contribution (`nested_depth2_all_variants`).
-   - **11 surviving `dim = 1` topologies** have at most one helper with one linear-only input (`v_k = 0`), where `deg2_product_polar_rank_le_2` and `strict_bias_colliding_rank_le_2` collapse the nonlinear gate's quadratic polar matrix to a single wedge `wedgeMat` of rank `≤ 2`.
-   - **1 surviving `dim = 0` topology** (`(0,0),(0,0),(0,0)`) is already pure depth-1.
-   Consequently, EVERY `MCCircuit` with `mcSize ≤ d + 4` (and EVERY `B2Circuit` with `nlCount ≤ d + 4`) yields **`HasDepth1QMC F (d + 4)`**!
+   At `h = 3`, every terminal `q_i` must satisfy `256 ≤ d3[cT i] + d3[cT i ⊕ uT i] + d3[cT i ⊕ vT i] + d3[cT i ⊕ uT i ⊕ vT i]`. Exhaustive pure-kernel verification over all `10 × 8³` tuples proves this inequality holds uniquely when all helper masks `(uvH)` are `0`, `cT i = 7`, and `uT i = vT i = 0`. For `i = 0, 1`, this forces `cT 0 = cT 1 = 7`, so `q_0 + q_1` cancels all three helpers and collapses via `deg2_product_polar_rank_le_2` (which gives `quadRank(A · B + a • A + b • B) ≤ 2` for some `a, b ∈ 𝔽₂`) to a polar-rank `≤ 4 < 8` combination — contradiction! Thus **`MC(F) ≥ d + 4`** for every `d ≥ 3` bent quadratic map on `𝔽₂⁸`.
+2. **Exact 150-Topology Classification at `h = 4` (`h4_m4_non_surviving_noTriangle`, `h4_m4_dim2_allTriCosetsDepth1`):**
+   With `d ≥ 3`, any three distinct terminals `i₀, i₁, i₂` produce three terminal cosets `(A, B, C)` forming a `(t₁, t₂)`-triangle (`sum_A ≥ 512`, `sum_{A ⊕ B} ≥ 1024`, etc.). Pure-kernel `decide` over all `150` canonical topologies yields an exact `134 + 1 + 11 + 4 = 150` partition:
+   - **134 topologies** have ZERO `(t₁, t₂)`-triangles (`h4_m4_non_surviving_noTriangle`) and are eliminated immediately.
+   - **1 `dim = 0` helper topology** (`uvH = (0, 0)` on all 4 helpers): Note that even here a valid `(t₁, t₂)`-triangle with non-singleton terminal cosets exists — namely `(0, 0, 15, 15)`, `(11, 11, 13, 13)`, `(7, 7, 14, 14)` — and helpers/terminals may still depend on earlier quadratic terminals `q_j`. The flattening proof handles this by iteratively absorbing each gate's quadratic polar matrix into a span of rank-`≤ 2` wedges using `deg2_product_polar_rank_le_2` and `nested_depth2_all_variants`.
+   - **11 `dim = 1` helper topologies** (exactly one helper `H_k` with `v_k = 0`, all other `uvH = 0`): Either every helper is already quadratic (falling back to the flattened quadratic-helper induction), or the unique non-quadratic helper `H_k` factors into quadratic/affine pieces whose colliding non-quadratic product is flattened via `strict_bias_of_quad_mul_affine_nonquad`, `bent_product_strict_bias`, and `strict_bias_colliding_rank_le_2`.
+   - **4 `dim = 2` helper topologies** (`(1,2),(1,4),(2,4)` at `k = 3` and `(1,2)` at `k = 2`, `Track40Core.lean:4759–5035`): `h4_m4_dim2_allTriCosetsDepth1` proves that every triangle-participating terminal `q_i` has zero helper-input masks (`uT i = vT i = 0`, while still allowing earlier-terminal dependence `α_i, β_i, γ_i ∈ V ⊔ span{q_{<i}}`) and pins `cT i` to either `15 ^^^ (1 <<< k)` or bit `k = 1`.
+     - If `H_k` were quadratic, the quadratic-helper flattening applies directly.
+     - Otherwise `H_k` is non-quadratic: since `q_0` has `α₀, β₀, γ₀ ∈ V`, `cT 0 k` must be `0` (so `cT 0 = 15 ^^^ (1 <<< k)`). For `q_1`, `cT 1 k` must be `1` (otherwise `cT 1 = cT 0` cancels all 4 helpers in `q_0 + q_1`, and `deg2_product_polar_rank_le_2` forces a nonzero target `e • q_0 + q_1` to have `quadRank ≤ 4 < 8`). With `cT 1 k = 1`, the terminal product `T_1 = (e_{α1} • q_0 + L_{α1})(e_{β1} • q_0 + L_{β1})` satisfies `IsQuad(T_1 + H_k)` and `¬ IsQuad T_1`; factoring `T_1 = P_1 · R_1` (`P_1` quadratic, `R_1` affine) and applying `strict_bias_of_quad_mul_affine_nonquad` produces a rank-`≤ 2` quadratic `q*` with `2^8 < 2 |biasSum(T_1 + q*)|`. Applying `strict_bias_colliding_rank_le_2` to `T_1 + P_H · Q_H` then places `polarMat(q_1)` inside a 6-wedge span (3 other helpers + `T_0` + `q*` + 1 colliding wedge), and the remaining `d - 2` terminals extend this inductively to `d + 4` wedges total!
+   Consequently, EVERY `MCCircuit` with `mcSize ≤ d + 4` (and EVERY `B2Circuit` with `nlCount ≤ d + 4`) yields **`HasDepth1QMC F (d + 4)`** (`bent8_slack4_rigidity`, `bent8_slack4_b2_rigidity`).
 
 ---
 
@@ -56,31 +69,36 @@ Let `M : Fin 4 → M₄(𝔽₂)` satisfy `IsDivAlg4 M`: for every nonzero `c �
 
 Suppose for contradiction that `MC(bilinMap M) ≤ 8`. By `bent8_slack4_rigidity` (`d = 4`, `4 + 4 = 8`), `HasDepth1QMC (bilinMap M) 8` holds, so the 4D subspace `V = span{polarMat (bilinMap M j)} ⊂ Alt₈(𝔽₂)` lies inside `span{W_0, ..., W_7}` for 8 rank-`≤ 2` wedges `W_t = wedgeMat u_t v_t`.
 
-### 3.1 `[8, 4, 4]` Hamming Code `H₈` Structure (`code_8_4_4_equiv_H8`)
+### 3.1 `[8, 4, 4]` Hamming Code `H₈` Structure (`code_8_4_4_equiv_H8`, `orth_H8_affine`)
 Because every nonzero element of `V` has rank `8` and each `W_t` has rank `≤ 2`, every nonzero codeword `λ ∈ 𝔽₂⁸` with `∑_t λ_t W_t ∈ V` must have Hamming weight `wt(λ) ≥ 4` (subadditivity of matrix rank). Thus the 4D coefficient code `C ⊂ 𝔽₂⁸` is a binary `[8, 4, 4]` linear code. We prove unconditionally (`code_8_4_4_equiv_H8`) that every `[8, 4, 4]` binary code is permutation-equivalent to the extended Hamming code `H₈` (`[0xFF, 0xAA, 0xCC, 0xF0]`).
 
-Moreover, `H₈` is self-dual (`H₈^⊥ = H₈`), and the block-zero diagonal conditions (`UL = 0`, `LR = 0` on every `W ∈ V`, reflecting the bilinearity of `bilinMap M` — equivalently the two canonical 4D Lagrangian subspaces `𝔽₂⁴ × {0}` and `{0} × 𝔽₂⁴`!) force BOTH `4×4` diagonal alternating blocks `W_t^{LL}, W_t^{RR}` (`t = 0..7`) to be orthogonal to `H₈`, hence themselves codewords of `H₈` — i.e., **affine maps `𝔽₂³ → Alt₄(𝔽₂)`** (`orth_H8_affine`)!
+Since `H₈` is self-dual (`H₈^⊥ = H₈`), the block-zero diagonal conditions (`UL = 0`, `LR = 0` on every `W ∈ V`, reflecting the two canonical 4D Lagrangian subspaces `𝔽₂⁴ × {0}` and `{0} × 𝔽₂⁴` of a bilinear map) force both `4×4` diagonal alternating families `A(x) = wedgeMat (ua x) (va x)` and `B(x) = wedgeMat (ub x) (vb x)` (`x ∈ 𝔽₂³`) to be orthogonal to `H₈`, hence **affine maps `𝔽₂³ → {pf₄ = 0} ⊂ Alt₄(𝔽₂)`** (`orth_H8_affine`).
 
-### 3.2 Pure-Algebraic Klein-Quadric Dichotomy (`klein_quadric_dichotomy`)
-Every wedge `W_t = (a_t, b_t) ∧ (c_t, d_t)` (`a_t, b_t, c_t, d_t ∈ 𝔽₂⁴`) satisfies the Plücker/Pfaffian constraint: its `4×4` upper-left block `a_t ∧ c_t` and lower-right block `b_t ∧ d_t` lie in the **Klein quadric** `{X ∈ Alt₄(𝔽₂) : rk(X) ≤ 2}` (the zero locus of the quadratic Pfaffian `pf₄(X) = X₀₁ X₂₃ + X₀₂ X₁₃ + X₀₃ X₁₂ = 0`).
-
-In `klein_quadric_dichotomy`, we classify ALL affine 3-spaces `L : 𝔽₂³ → {X ∈ Alt₄(𝔽₂) : rk(X) ≤ 2}` completely algebraically (without brute-forcing `64^4` maps!):
-- **Case 0 (`Rank-1` / degenerate):** `L` factors through a rank-`≤ 1` affine map (all image matrices share a common 1D or 2D kernel/span constraint such that `b_t ∧ d_t` or `a_t ∧ c_t` collapses across `H₈`).
-- **Case 1 (`Type I` / α-plane):** Every `L(z)` contains a fixed 1D line `ℓ` (up to `GL₄(𝔽₂)`, `L(z) = e₀ ∧ φ(z)` for an affine map `φ : 𝔽₂³ → 𝔽₂⁴`).
-- **Case 2 (`Type II` / β-plane):** Every `L(z)` is supported inside a fixed 3D hyperplane `H ⊂ 𝔽₂⁴` (up to `GL₄(𝔽₂)`, supported on coordinates `{0, 1, 2}`).
-
-Since `a_t ∧ c_t` and `b_t ∧ d_t` are BOTH affine maps `𝔽₂³ → {pf₄ = 0}`, and `Type II` is dual to `Type I` under the symplectic duality / transposition swap, every candidate 8-wedge representation falls into one of:
-1. **`rank1_H8_contradiction`:** Whenever one side is degenerate/rank-1, a fixed nonzero vector lies in the kernel of a weight-8 or weight-4 combination of the cross-blocks `A_c`, contradicting `IsDivAlg4 M`.
-2. **`type1_type1_H8_contradiction`:** When both sides are nondegenerate `Type I` (with fixed lines `e₀` on left and `e₀'` on right), the **`type1_plane_lemma_std`** forces every cross-block matrix `a_t d_tᵀ + c_t b_tᵀ` to map a canonical 2D plane into a fixed target, and testing the **3 fixed planes `P₀, P₁, P₂`** kills all `2^{12} = 4,096` remaining bilinear parameter assignments — yielding a rank-deficient nonzero linear combination in `V`, contradicting `IsDivAlg4 M`!
+### 3.2 Zero-Family Elimination, 2-Way Klein-Quadric Dichotomy, & Analytic `Type I × Type I` Kill
+Inside `qmc_divAlg4_ge_9` (`Track40DivAlg.lean:4277–4312`), the diagonal wedge families `A, B : Vec 3 → Alt₄(𝔽₂)` are split into three exhaustive cases:
+1. **Identically zero diagonal family (`∀ x, A x = 0` or `∀ x, B x = 0`, `L4278–4304`):**
+   If `A x = 0` everywhere (or `B x = 0` everywhere), then at every `x ∈ Vec 3` the vectors `ua x, va x` (resp. `ub x, vb x`) are collinear, so every cross-block `X x = outerMat (ua x) (vb x) + outerMat (va x) (ub x)` drops to rank `≤ 1`. This is immediately ruled out by **`rank1_H8_contradiction`**: 8 rank-`≤ 1` matrices in `M₄(𝔽₂)` cannot have every nonzero `H₈`-linear combination invertible.
+2. **2-Way Klein-Quadric Dichotomy for Nonzero Affine Wedge Families (`klein_quadric_dichotomy`, `L1336–1351`):**
+   When both `A` and `B` are nonzero (`∃ x₀, A x₀ ≠ 0` and `∃ y₀, B y₀ ≠ 0`), `klein_quadric_dichotomy` classifies any nonzero affine map `A : Vec 3 → {pf₄ = 0} ⊂ Alt₄(𝔽₂)` completely algebraically into **two** alternatives:
+   - *(Type-II plane)* There exists a non-constant affine 2-plane `L x = c₀ + ℓ · x` (`ℓ ≠ 0`) and a nonzero vector `w₀ : Vec 4` such that on all 4 points `x` with `L x = 1`, `A x ≠ 0` and `(A x) w₀ = 0`. Since `ua x, va x ∈ im(A x) ⊥ w₀` on all 4 points, the corresponding weight-4 cross-block sum `(∑_{L x = 1} X x)` is annihilated by `w₀` (left or right), contradicting `IsDivAlg4`.
+   - *(Full-Rank Type I)* `A` is injective on `Vec 3`, has a unique zero `zA : Vec 3`, and satisfies `∀ x, A x = wedgeMat u* (w x)` for a fixed nonzero `u* : Vec 4` and an affine map `w : Vec 3 → Vec 4`.
+3. **Analytic `Type I × Type I` Contradiction (`type1_plane_lemma_std` & `type1_type1_H8_contradiction`, `L2682–3716`):**
+   When both `A` and `B` are Full-Rank Type I, normalizing `uA ↦ e₀`, `uB ↦ e₀`, and `zA ↦ 0` writes every cross-block (`x ∉ {0, zB}`) in standard form `type1Block (a x) (b x) (c x) (d x) w r` with determinant constraint `a x · d x + b x · c x = 1`.
+   - **`type1_plane_lemma_std` (`L2682–2700`):** On any full-rank affine 2-plane sum of four `type1Block`s (with `a_i d_i + b_i c_i = 1` and `w_3 = w_0 + w_1 + w_2`, `r_3 = r_0 + r_1 + r_2` linearly independent triples):
+     1. At most one `i : Fin 4` has `d_i = 0`.
+     2. If all four `d_i = 1`, then `∑_i b_i = 1` and `∑_i c_i = 1`.
+     3. If `d_0 = 0` and `d_1 = d_2 = d_3 = 1`, then `a_0 + (b_1 + b_2 + b_3) + (c_1 + c_2 + c_3) = 1`.
+   - When `zA = zB` (`type1_case_same_zero`), these parity constraints eliminate every choice of `d` analytically.
+   - When `zA ≠ zB` (`type1_case_diff_zero` + `type1_diff_zero_3planes_kill`, `L2964–3263`), applying `type1_plane_lemma_std` to the two `zB`-avoiding planes `{4,5,6,7}` and `{2,3,6,7}` yields the three parity equations `b₄+b₅+b₆+b₇ = 1`, `c₄+c₅+c₆+c₇ = 1`, and `a₂ + (b₃+b₆+b₇) + (c₃+c₆+c₇) = 1` alongside `p₁(2) = p₁(3) = 0` — an initial parameter space of `2^{11 + 2 + 4 - 3} = 2^{14} = 16,384` assignments. Rather than brute-forcing `16,384` cases in the kernel, `type1_diff_zero_3planes_kill` analytically deduces `q₁(1) = 1`, `p₁(1) = 1`, `q₁(3) = 0`, and `q₁(2) = 0` from invertibility of the three remaining planes `P₀, P₁, P₂`, and then kills all four `(Sb, Sc) ∈ 𝔽₂²` subcases via explicit kernel vectors of `P₀, P₁, P₂`!
 
 Thus **`qmc_divAlg4_ge_9`**, **`mc_divAlg4_ge_9`**, and **`b2_nl_divAlg4_ge_9`** hold for EVERY 4D binary division algebra!
 
-### 3.3 Exact `MC(GF(16)) = 9` & Non-Bilinear Tightness Witness `nonbilin_bent4`
+### 3.3 Exact `MC(GF(16)) = qMC(GF(16)) = B₂.nlCount(GF(16)) = 9` & Non-Bilinear Tightness Witness `nonbilin_bent4`
 - **`isIrred4_isDivAlg4`**: Every irreducible quartic polynomial `p` over `𝔽₂` (`x⁴+x+1`, `x⁴+x³+1`, `x⁴+x³+x²+x+1`) defines a field `GF(16)` satisfying `IsDivAlg4`, so `MC(polyMul4 p) ≥ 9` and `B2.nlCount(polyMul4 p) ≥ 9`.
-- **`mc_gf16_poly_le_9`**: The 9 separated bilinear Karatsuba gates (`a₀b₀, a₁b₁, (a₀+a₁)(b₀+b₁), a₂b₂, a₃b₃, (a₂+a₃)(b₂+b₃), (a₀+a₂)(b₀+b₂), (a₁+a₃)(b₁+b₃), (a₀+a₁+a₂+a₃)(b₀+b₁+b₂+b₃)`) span all 7 product coefficients `c₀..c₆`, hence `polyMul4 p` for EVERY quartic `p`. This gives exact **`MC(GF(16)) = qMC(GF(16)) = B2.nlCount(GF(16)) = 9`** (independently recovering and generalizing the exact `MC(GF(16)) = 9` bound, e.g., Obuchi / Cenk–Özbudak, unconditionally inside the Lean 4 kernel).
+- **`mc_gf16_poly_le_9` & `b2_nl_gf16_poly_le_9`**: The 9 separated bilinear Karatsuba gates (`a₀b₀, a₁b₁, (a₀+a₁)(b₀+b₁), a₂b₂, a₃b₃, (a₂+a₃)(b₂+b₃), (a₀+a₂)(b₀+b₂), (a₁+a₃)(b₁+b₃), (a₀+a₁+a₂+a₃)(b₀+b₁+b₂+b₃)`) span all 7 product coefficients `c₀..c₆`, hence `polyMul4 p` for EVERY quartic `p`. Compiling via `mcCircuit_to_b2Circuit` gives the matching 9-nonlinear-gate `B₂` circuit, proving exact **`MC(GF(16)) = qMC(GF(16)) = B2.nlCount(GF(16)) = 9`** unconditionally in the Lean 4 kernel (recovering and generalizing Yuki Obuchi's exact `MC(GF(16)) = 9` result to all 4D binary division algebras and full `B₂` circuits).
 - **`nonbilin_bent4`**: Combining 8 explicit non-separated wedges `(nonbilinU t, nonbilinV t)` in `𝔽₂⁸` via the `H₈` parity-check matrix `[0xFF, 0xAA, 0xCC, 0xF0]` yields a 4-output bent quadratic map with:
-  - `nonbilin_bent4_qmc_le_8`: `HasDepth1QMC nonbilin_bent4 8` (exact 8-AND upper bound).
-  - `nonbilin_bent4_all_rk8` + `nonbilin_bent4_mc_ge_8`: all 15 nonzero combinations have polar rank `8` (verified via 15 explicit `8×8` inverse matrices `nonbilinInvRows`), so `MC(nonbilin_bent4) ≥ 8` by `bent8_mc_ge_d_add_4`.
+  - `nonbilin_bent4_qmc_le_8` & `nonbilin_bent4_b2_nl_le_8`: exact 8-gate depth-1 and `B₂` upper bounds.
+  - `nonbilin_bent4_all_rk8`, `nonbilin_bent4_mc_ge_8`, `nonbilin_bent4_b2_nl_ge_8`: all 15 nonzero combinations have polar rank `8` (verified via 15 explicit `8×8` inverse matrices `nonbilinInvRows`), so `MC = qMC = B2.nlCount = 8` exact!
   - `nonbilin_bent4_no_lagrangian`: verified via 255 explicit witness vectors `nonbilinWitness` that NO 4D subspace `L ≤ 𝔽₂⁸` is simultaneously totally isotropic for all 4 polar forms (in fact the maximum common isotropic dimension is `3`). This proves that the common-Lagrangian/bilinearity structure of division algebras is **mathematically indispensable** for the jump from `8` to `9`!
 
 ---
@@ -108,9 +126,9 @@ The ring identity `crt_mul_ring_identity` proves both components directly via el
 - `linCompose (crtLiftMat k) (crtProjOutMat k) (cycMul (2k + 1)) = andDirectSum (cycQuotMul (2k))`,
 - `linCompose (crtProjInMat k) (crtLiftOutMat k) (andDirectSum (cycQuotMul (2k))) = cycMul (2k + 1)`.
 
-Combining with `mc_linCompose_le` and `mc_and_directSum_ge`/`le`:
-- **`k = 2` (`n = 5`):** `cycQuotMul 4 = polyMul4 ![1, 1, 1, 1]` (`GF(16)` with exact `MC = qMC = 9`) ⇒ **`MC(CycMul₅) = qMC(CycMul₅) = B2.nlCount(CycMul₅) = 10`**!
-- **`k = 1` (`n = 3`):** `cycQuotMul 2 = GF(4)`. All 3 nonzero linear combinations of `GF(4)` have polar rank `4`, whereas any `≤ 2`-gate circuit with 2 outputs admits a nonzero output combination cancelling gate 2 (leaving polar rank `≤ 2 < 4`), giving exact **`MC(GF(4)) = 3`** (matching 3-AND Karatsuba) ⇒ **`MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`**!
+Combining with `mc_linCompose_le`, `mc_and_directSum_ge`/`le`, and `mcCircuit_to_b2Circuit`:
+- **`k = 2` (`n = 5`):** `cycQuotMul 4 = polyMul4 ![1, 1, 1, 1]` (`GF(16)` with exact `MC = qMC = B₂.nlCount = 9`) ⇒ **`MC(CycMul₅) = qMC(CycMul₅) = B2.nlCount(CycMul₅) = 10`**!
+- **`k = 1` (`n = 3`):** `cycQuotMul 2 = GF(4)`. All 3 nonzero linear combinations of `GF(4)` have polar rank `4`, whereas any `≤ 2`-gate circuit with 2 outputs admits a nonzero output combination cancelling gate 2 (leaving polar rank `≤ 2 < 4`), giving exact **`MC(GF(4)) = qMC(GF(4)) = B2.nlCount(GF(4)) = 3`** (matching 3-AND Karatsuba) ⇒ **`MC(CycMul₃) = qMC(CycMul₃) = B2.nlCount(CycMul₃) = 4`**!
 
 ---
 
@@ -140,8 +158,9 @@ leaves only the `i`-cofactor `i · (a e + b d)`:
 
 ## 7. References & Provenance
 - **Track 13 (`RhoFloor/Frontier/Track13.lean`):** Analytic Pfaffian proof of `MC(TruncMul₄) = MC(CycMul₄) = 8`.
-- **Track 15 (`RhoFloor/Frontier/Track15.lean`):** 5-way penultimate-gate kernel dichotomy proving `7 ≤ MC(det₃) ≤ 8`, exact `MC(det₃|_{a=0}) = 6`, and `MC(TruncMul_{n+1}) ≥ MC(TruncMul_n) + 2` (`10 ≤ MC(TruncMul₅) ≤ 11`).
+- **Track 15 (`RhoFloor/Frontier/Track15.lean`):** 5-way penultimate-gate kernel dichotomy proving `7 ≤ MC(det₃) ≤ 8`, exact `MC(det₃|_{a=0}) = 6`, `{6, 7}` brackets on the `tr = 0` and `a + e = 1` hyperplanes, and `MC(TruncMul_{n+1}) ≥ MC(TruncMul_n) + 2` (`10 ≤ MC(TruncMul₅) ≤ 11`, `MC(TruncMul_n) ≥ 2n` for `n ≥ 4`).
 - **J. Boyar, R. Peralta, D. Pochuev (2000) / R. Mirwald, C.-P. Schnorr (1992):** Multiplicative complexity of quadratic Boolean functions, polar-rank lower bounds, and affine basis elimination.
 - **K. Nyberg (1991):** Maximum dimension `d ≤ n / 2` for vectorial bent functions `𝔽₂ⁿ → 𝔽₂ᵈ` (explaining why `(n = 8, d = 4)` is the extremal bent dimension attained by `GF(16)` and `nonbilin_bent4`).
-- **M. Cenk, F. Özbudak (2010) / S. Winograd (1977) / C. M. Fiduccia, Y. Zalcstein (1977):** Bilinear complexity of polynomial multiplication modulo `x^n` and irreducible polynomials over `𝔽₂` (in particular bilinear rank `9` for `GF(16)` and `11` for `TruncMul₅`).
-- **T. Obuchi (2024) / Boyar–Peralta literature on `GF(2^n)`:** Exact unrestricted multiplicative complexity `MC(GF(16)) = 9` (here generalized to ALL 4D binary division algebras, including non-associative ones, and full `B₂` nonlinear gate count, unconditionally inside the Lean 4 kernel).
+- **M. Cenk, F. Özbudak (2010):** Bilinear complexity of multiplication in finite fields `GF(2^n)` (in particular bilinear rank `9` for `GF(16)`).
+- **M. Cenk, F. Özbudak (2011) & S. Covanov (2019):** Bilinear complexity of truncated polynomial multiplication `TruncMul₅` over `𝔽₂` (`R(TruncMul₅) = 11`: upper bound in Cenk–Özbudak 2011; matching lower bound in Covanov 2019).
+- **Yuki Obuchi (Dec 3, 2026, `ObuchiYuki/small-open-problems`, `gf16-multiplication-and-count-9`):** Exact unrestricted multiplicative complexity `MC(GF(16)) = 9` (here independently formalized and generalized to all 4D binary division algebras, including non-associative ones, and full `B₂` nonlinear gate count unconditionally inside the Lean 4 kernel).

@@ -146,12 +146,8 @@ def verify_core_dp_and_weyl() -> None:
                 out[s] = prev[lo] + prev[lo ^ u] + prev[lo ^ v] + prev[lo ^ u ^ v]
         return out
 
-    # Check every one of the 150 canonical h=4 topologies:
-    # For any non-depth-1 topology (u1,v1,u2,v2,u3,v3 != all 0), check how many s in 0..15 have dp4[s] <= 16.
-    # For bent slack-4 rigidity (d >= 3, at least 7 nonzero bent outputs in span of 16 masks),
-    # a non-trivial topology can have at most 7 bent-compatible masks iff it has a specific structure,
-    # and in particular check the exact count of valid masks (dp4[s] >= 16 => cannot be bent when > 16;
-    # specifically in Track40Core, dp4[s] == 16 is required for a bent sum |bias| = 16 at h=4).
+    # Check exact h=3 uniqueness and the full 150-topology h=4 (t1 >= 512, t2 >= 1024)
+    # triangle classification from Track40Core.lean (134 triangle-free + 11 dim-1 + 4 dim-2 + 1 dim-0).
     d0 = [1]
     d1 = dp_step(0, 0, 0, d0)
     assert d1 == [2, 4]
@@ -232,7 +228,7 @@ def verify_core_dp_and_weyl() -> None:
     assert len(triangle_topos) == 16, f"Expected 16 surviving topologies (134 killed), got {len(triangle_topos)}"
     assert len(dim1_survivors) == 11 and len(dim2_survivors) == 4
     assert sorted(dim2_survivors) == [(2, 1, 2), (3, 1, 2), (3, 1, 4), (3, 2, 4)]
-    print("      PASS: Weyl-squaring (40 forms), h=3 uniqueness, & exact 150-topology h=4 classification (134 triangle-free + 11 dim-1 + 4 dim-2 forced-depth-1 + 1 depth-1).")
+    print("      PASS: Weyl-squaring (40 forms), h=3 uniqueness, & exact 150-topology h=4 classification (134 triangle-free + 11 dim-1 + 4 dim-2 pinned-terminals + 1 dim-0).")
 
 
 # ---------------------------------------------------------------------------
@@ -373,15 +369,53 @@ def verify_divalg4_and_gf16() -> None:
     wts = sorted(bin(w).count("1") for w in h8_words)
     assert wts == [0] + [4] * 14 + [8], f"Bad H8 weight spectrum: {wts}"
 
-    # Verify |GL_4(GF(2))| = 20,160 and singular 4x4 count = 45,376
+    # Verify |GL_4(GF(2))| = 20,160 and singular 4x4 count = 45,376, building a fast invertibility table
+    inv4 = bytearray(65536)
     gl4 = 0
     for bits in range(65536):
         rows = [(bits >> (4 * i)) & 15 for i in range(4)]
         if gf2_rank(rows, 4) == 4:
+            inv4[bits] = 1
             gl4 += 1
     assert gl4 == 20160
     assert 65536 - gl4 == 45376
-    print("      PASS: 3 irreducible quartics, IsDivAlg4, 9-AND circuits (all 256 inputs), H8 & GL_4 verified.")
+
+    # Exhaustive verification of type1_diff_zero_3planes_kill (Track40DivAlg.lean):
+    # All 2^14 = 16,384 parameter assignments satisfying p1_2 = p1_3 = 0 and the three plane-lemma
+    # parity equations (b4^b5^b6^b7=1, c4^c5^c6^c7=1, a2^b3^b6^b7^c3^c6^c7=1) must fail to make
+    # P0, P1, P2 simultaneously invertible (rank 4).
+    def type1_block_packed(a: int, b: int, c: int, d: int, w: tuple[int, int, int], r: tuple[int, int, int]) -> int:
+        r0 = a | ((b & r[0]) << 1) | ((b & r[1]) << 2) | ((b & r[2]) << 3)
+        r1 = (c & w[0]) | ((d & w[0] & r[0]) << 1) | ((d & w[0] & r[1]) << 2) | ((d & w[0] & r[2]) << 3)
+        r2 = (c & w[1]) | ((d & w[1] & r[0]) << 1) | ((d & w[1] & r[1]) << 2) | ((d & w[1] & r[2]) << 3)
+        r3 = (c & w[2]) | ((d & w[2] & r[0]) << 1) | ((d & w[2] & r[1]) << 2) | ((d & w[2] & r[2]) << 3)
+        return r0 | (r1 << 4) | (r2 << 8) | (r3 << 12)
+
+    checked_3plane = 0
+    surviving_3plane = 0
+    for b3, b4, b5, b6, c3, c4, c5, c6 in itertools.product((0, 1), repeat=8):
+        b7 = 1 ^ b4 ^ b5 ^ b6
+        c7 = 1 ^ c4 ^ c5 ^ c6
+        a2 = 1 ^ b3 ^ b6 ^ b7 ^ c3 ^ c6 ^ c7
+        Y2 = type1_block_packed(a2, 1, 1, 0, (0, 1, 0), (1, 1, 0))
+        Y3 = type1_block_packed((b3 & c3) ^ 1, b3, c3, 1, (1, 1, 0), (0, 1, 0))
+        Y4 = type1_block_packed((b4 & c4) ^ 1, b4, c4, 1, (0, 0, 1), (1, 0, 1))
+        Y5 = type1_block_packed((b5 & c5) ^ 1, b5, c5, 1, (1, 0, 1), (0, 0, 1))
+        Y6 = type1_block_packed((b6 & c6) ^ 1, b6, c6, 1, (0, 1, 1), (1, 1, 1))
+        Y7 = type1_block_packed((b7 & c7) ^ 1, b7, c7, 1, (1, 1, 1), (0, 1, 1))
+        base0 = Y3 ^ Y5 ^ Y7
+        base1 = Y3 ^ Y4 ^ Y6
+        base2 = Y2 ^ Y5 ^ Y6
+        for p0 in (0, 1):
+            for p1_1 in (0, 1):
+                for qmask in range(16):
+                    checked_3plane += 1
+                    Y1 = (qmask if p0 else 0) | ((qmask if p1_1 else 0) << 4)
+                    if inv4[Y1 ^ base0] and inv4[Y1 ^ base1] and inv4[Y1 ^ base2]:
+                        surviving_3plane += 1
+    assert checked_3plane == 16384, f"Expected 16384 assignments, checked {checked_3plane}"
+    assert surviving_3plane == 0, f"Unexpected 3-plane survivor count: {surviving_3plane}"
+    print("      PASS: 3 irreducible quartics, IsDivAlg4, 9-AND circuits (all 256 inputs), H8, GL_4, & Type I x Type I 3-plane kill (0/16,384 survivors) verified.")
 
 
 # ---------------------------------------------------------------------------
@@ -754,6 +788,7 @@ def verify_lean_hygiene() -> None:
         "ext" + "ern",
         "maxRec" + "Depth",
         "maxHeart" + "beats",
+        "lint" + "er.",
         "file" + "://",
     ]
     for lf in lean_files:

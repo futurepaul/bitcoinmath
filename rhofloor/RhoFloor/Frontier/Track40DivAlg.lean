@@ -1,28 +1,29 @@
 import RhoFloor.Frontier.Track40Core
 
 /-!
-# Track 40: Exact Unrestricted Multiplicative Complexity of `GF(16)`, Every 4D Binary Division Algebra, `CycMul₅`, `CycMul₃`, General Cyclic/Truncated Ring Isomorphisms, and `det₃|_{tr=1}`
+# Track 40 Division Algebras: Exact Unrestricted `MC = qMC = B₂.nlCount = 9` for `GF(16)`, Universal `MC ≥ 9` for Every 4D Binary Division Algebra, and Non-Bilinear Bent Tightness
 
 Built on top of `RhoFloor.Frontier.Track40Core` (pure Mathlib4, zero custom trust oracles):
 
 - **Section 5:** Exact `MC ≥ 9` and `B2_nl ≥ 9` for EVERY 4-dimensional binary division algebra
   (`mc_divAlg4_ge_9`, `b2_nl_divAlg4_ge_9`, `qmc_divAlg4_ge_9`) via `[8, 4, 4]` Hamming code
-  uniqueness (`H₈ = RM(1, 3)`), the 2-way Klein-quadric affine dichotomy on `{pf₄ = 0} ⊂ Alt₄(𝔽₂)`,
-  the 15-line rank-1 `H₈` all-ones kernel kill (`rank1_H8_contradiction`), and the analytic
-  `Type I × Type I` Plane Lemma (`type1_type1_H8_contradiction`). Exact `MC(GF(16)) = qMC(GF(16)) = B2_nl(GF(16)) = 9`
-  across ALL irreducible degree-4 polynomials (`x⁴+x+1`, `x⁴+x³+1`, `x⁴+x³+x²+x+1`) with explicit
-  9-AND separated bilinear Karatsuba upper bound (`mc_gf16_poly_le_9`).
+  uniqueness (`code_8_4_4_equiv_H8`, `orth_H8_affine`), the 2-way Klein-quadric affine dichotomy on
+  nonzero affine wedge families in `{pf₄ = 0} ⊂ Alt₄(𝔽₂)` (`klein_quadric_dichotomy`), the rank-1
+  `H₈` contradiction (`rank1_H8_contradiction`), and the analytic `Type I × Type I` Plane Lemma and
+  three-plane contradiction (`type1_plane_lemma_std`, `type1_type1_H8_contradiction`). Exact
+  `MC(GF(16)) = qMC(GF(16)) = B2_nl(GF(16)) = 9` across ALL irreducible degree-4 polynomials
+  (`x⁴+x+1`, `x⁴+x³+1`, `x⁴+x³+x²+x+1`) with explicit 9-AND separated bilinear Karatsuba upper bound
+  (`mc_gf16_poly_le_9`, `b2_nl_gf16_poly_le_9`, `mc_gf16_x4_x_1_exact`, `mc_gf16_x4_x3_1_exact`,
+  `mc_gf16_allOnes_exact`).
 - **Section 6:** Sharpness at maximum Nyberg dimension `(n = 8, d = 4, m = 4)`: explicit 4-output
-  non-bilinear bent quadratic map `nonbilin_bent4` with `MC = qMC = 8` (`nonbilin_bent4_all_rk8`,
-  `nonbilin_bent4_qmc_le_8`, `nonbilin_bent4_mc_ge_8`) and ZERO common 4D Lagrangian subspaces
+  non-bilinear bent quadratic map `nonbilin_bent4` with exact `MC = qMC = B2_nl = 8`
+  (`nonbilin_bent4_all_rk8`, `nonbilin_bent4_qmc_le_8`, `nonbilin_bent4_mc_ge_8`,
+  `nonbilin_bent4_b2_nl_ge_8`, `nonbilin_bent4_b2_nl_le_8`) and ZERO common 4D Lagrangian subspaces
   (`nonbilin_bent4_no_lagrangian`), proving that bentness alone cannot separate `8` from `9`.
-- **Section 7:** General direct-sum lower/upper theorems (`mc_and_directSum_ge`, `mc_and_directSum_le`,
-  `b2_nl_and_directSum_ge`, `qmc_and_directSum_ge`), odd-`n` CRT splitting `CycMul_{2k+1} ≅ 𝔽₂ × 𝔽₂[x]/(1+x+⋯+x^{2k})`
-  (`mc_cycMul_odd_ge`, `mc_cycMul_odd_le`), exact `MC(CycMul₅) = qMC(CycMul₅) = B2_nl(CycMul₅) = 10`,
-  exact `MC(GF(4)) = 3` and `MC(CycMul₃) = qMC(CycMul₃) = 4`, and the general involutive Pascal ring
-  isomorphism `MC(CycMul_{2^k}) = MC(TruncMul_{2^k})` for ALL `k : ℕ` (`mc_cycMul_pow2_iff_truncMul`).
-- **Section 8:** Orbit-3 completion for `det₃`: explicit 7-AND circuit for `det₃|_{tr=1}`
-  (`mc_det3_rk3_tr1_le_7`), sharpening the open `det₃` trace-1 hyperplane slice to `≤ 7`.
+
+(General linear-map invariance, direct-sum `AND` splitting, odd-`n` CRT splitting, `CycMul₅`,
+`CycMul₃`, `CycMul_{2^k} ≅ TruncMul_{2^k}`, and `det₃` trace slices are proved in
+`RhoFloor.Frontier.Track40`.)
 -/
 
 set_option autoImplicit false
@@ -4470,7 +4471,14 @@ theorem mc_gf16_poly_le_9 (p : Fin 4 → ZMod 2) : HasDepth1QMC (polyMul4 p) 9 :
   rw [bilinForm_smul, polarMat_smul]
   exact W.smul_mem _ (hconv_mem s)
 
-/-- Exact `MC = 9` for all three standard irreducible polynomials over `𝔽₂`:
+/-- Matching `9`-nonlinear-gate upper bound in the full 16-gate `B₂` basis for `polyMul4 p`. -/
+theorem b2_nl_gf16_poly_le_9 (p : Fin 4 → ZMod 2) :
+    ∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 p) := by
+  rcases mc_gf16_poly_le_9 p with ⟨C, hsz, _, hC⟩
+  rcases mcCircuit_to_b2Circuit (by omega : 0 < 8) C hC with ⟨C', hnl, hC'⟩
+  exact ⟨C', hnl.trans hsz, hC'⟩
+
+/-- Exact `MC = qMC = B₂.nlCount = 9` for all three standard irreducible polynomials over `𝔽₂`:
 `x⁴ + x + 1`, `x⁴ + x³ + 1`, and `x⁴ + x³ + x² + x + 1`. -/
 theorem isIrred4_x4_x_1 : IsIrred4 ![1, 1, 0, 0] := by unfold IsIrred4; decide
 theorem isIrred4_x4_x3_1 : IsIrred4 ![1, 0, 0, 1] := by unfold IsIrred4; decide
@@ -4478,18 +4486,27 @@ theorem isIrred4_allOnes : IsIrred4 ![1, 1, 1, 1] := by unfold IsIrred4; decide
 
 theorem mc_gf16_x4_x_1_exact :
     HasDepth1QMC (polyMul4 ![1, 1, 0, 0]) 9 ∧
-    ∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.mcSize :=
-  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_x4_x_1⟩
+    (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.mcSize) ∧
+    (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 1, 0, 0])) ∧
+    (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 1, 0, 0]) → 9 ≤ C.nlCount) :=
+  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_x4_x_1,
+   b2_nl_gf16_poly_le_9 _, b2_nl_gf16_poly_ge_9 _ isIrred4_x4_x_1⟩
 
 theorem mc_gf16_x4_x3_1_exact :
     HasDepth1QMC (polyMul4 ![1, 0, 0, 1]) 9 ∧
-    ∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 0, 0, 1]) → 9 ≤ C.mcSize :=
-  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_x4_x3_1⟩
+    (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 0, 0, 1]) → 9 ≤ C.mcSize) ∧
+    (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 0, 0, 1])) ∧
+    (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 0, 0, 1]) → 9 ≤ C.nlCount) :=
+  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_x4_x3_1,
+   b2_nl_gf16_poly_le_9 _, b2_nl_gf16_poly_ge_9 _ isIrred4_x4_x3_1⟩
 
 theorem mc_gf16_allOnes_exact :
     HasDepth1QMC (polyMul4 ![1, 1, 1, 1]) 9 ∧
-    ∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 1, 1]) → 9 ≤ C.mcSize :=
-  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_allOnes⟩
+    (∀ C : MCCircuit 8 4, C.computes (polyMul4 ![1, 1, 1, 1]) → 9 ≤ C.mcSize) ∧
+    (∃ C : B2Circuit 8 4, C.nlCount = 9 ∧ C.computes (polyMul4 ![1, 1, 1, 1])) ∧
+    (∀ C : B2Circuit 8 4, C.computes (polyMul4 ![1, 1, 1, 1]) → 9 ≤ C.nlCount) :=
+  ⟨mc_gf16_poly_le_9 _, mc_gf16_poly_ge_9 _ isIrred4_allOnes,
+   b2_nl_gf16_poly_le_9 _, b2_nl_gf16_poly_ge_9 _ isIrred4_allOnes⟩
 
 /-! ## Section 6: Sharpness at Maximum Nyberg Dimension `(n = 8, d = 4, m = 4)` (`nonbilin_bent4`) -/
 
@@ -4720,10 +4737,22 @@ theorem nonbilin_bent4_qmc_le_8 : HasDepth1QMC nonbilin_bent4 8 := by
   rw [nonbilin_bent4_polarMat]
   exact Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (Submodule.subset_span ⟨t, rfl⟩)
 
-/-- **Matching Exact Lower Bound (`MC ≥ 8`):** `nonbilin_bent4` has `MC = qMC = 8` (exact!). -/
+/-- **Matching Exact Lower Bound (`MC ≥ 8`):** `nonbilin_bent4` has `MC = qMC = B₂.nlCount = 8` (exact!). -/
 theorem nonbilin_bent4_mc_ge_8 (C : MCCircuit 8 4) (hC : C.computes nonbilin_bent4) :
     8 ≤ C.mcSize :=
   bent8_mc_ge_d_add_4 (d := 4) (by omega) nonbilin_bent4_isQuad nonbilin_bent4_all_rk8 C hC
+
+theorem nonbilin_bent4_b2_nl_ge_8 (C : B2Circuit 8 4) (hC : C.computes nonbilin_bent4) :
+    8 ≤ C.nlCount := by
+  rcases b2Circuit_to_mcCircuit C hC with ⟨C', hsz, hC'⟩
+  have h8 := nonbilin_bent4_mc_ge_8 C' hC'
+  omega
+
+theorem nonbilin_bent4_b2_nl_le_8 :
+    ∃ C : B2Circuit 8 4, C.nlCount = 8 ∧ C.computes nonbilin_bent4 := by
+  rcases nonbilin_bent4_qmc_le_8 with ⟨C, hsz, _, hC⟩
+  rcases mcCircuit_to_b2Circuit (by omega : 0 < 8) C hC with ⟨C', hnl, hC'⟩
+  exact ⟨C', hnl.trans hsz, hC'⟩
 
 /-- Packed 255-entry non-isotropy witnesses `(w1 | (w2 << 8) | (j << 16))` for `v = 1..255` in `nonbilin_bent4`
 (2-level 16×16 lookup for O(1) kernel reduction depth). -/

@@ -14,16 +14,16 @@ Self-contained, pure-Mathlib4 Lean 4 core establishing:
    - `biasSum_sq_mul_two_pow_quadRank_le` (Weyl-squaring bound) and exact full-rank bent equality
      `biasSum_sq_eq_of_full_quadRank` (`IsQuad f → quadRank f = n → biasSum f ^ 2 = 2^n`).
    - `MCCircuit`, `HasDepth1QMC`, `hasDepth1QMC_iff_polarMat_span`, and full 16-gate `B2Circuit` with
-     size-preserving nonlinear translation `b2Circuit_to_mcCircuit`.
+     size-preserving nonlinear translations `b2Circuit_to_mcCircuit` and `mcCircuit_to_b2Circuit` (for `0 < n`).
 2. **Elementary Fourier-Collapse Laws over `𝔽₂`:**
    - `deg2_product_polar_rank_le_2`, `nested_depth2_all_variants`, `strict_bias_colliding_rank_le_2`,
-     `exists_affine_strict_bias_on_halfspace`, `bent_product_strict_bias`, `mc_deg2_eq_qmc`.
+     `exists_affine_strict_bias_on_halfspace`, `bent_product_strict_bias`.
 3. **Helper-Terminal Scan & Integer Backward-Expansion DP (`dp`):**
    - Clean rank-jump partition of any `MCCircuit` into `d` linearly independent terminals and `h = g - d`
      helpers with `W_k = V ⊔ span{H_{<k}} ⊔ span{q_{<k}}`.
    - 4-line integer DP `dp` upper-bounding the L1 character expansion of `q_i` and `q_i + q_j` into `W`.
    - Exact pure-kernel classification of all `1 × 2 × 5 × 15 = 150` canonical `h = 4` helper topologies
-     under `(t1, t2)` triangles (`h4_m4_triangle_classify`, `h4_m4_dim2_terminals_depth1`).
+     under `(t1, t2)` triangles (`h4_m4_non_surviving_noTriangle`, `h4_m4_dim2_allTriCosetsDepth1`).
 4. **Universal Bent Slack-4 Rigidity at `(n = 8, d ≥ 3, m = 4)`:**
    - `bent8_mc_ge_d_add_4`: `d + 4 ≤ C.mcSize` for any `d ≥ 3` bent quadratic map `F : Fin d → BFun 8`.
    - `bent8_slack4_rigidity`: `C.mcSize ≤ d + 4 → HasDepth1QMC F (d + 4)`.
@@ -947,6 +947,133 @@ theorem b2Circuit_to_mcCircuit {n m : ℕ} {F : Fin m → BFun n} (C : B2Circuit
   refine ⟨⟨k, Q, fun j => repr (C.outputs j)⟩, hk, fun x j => ?_⟩
   change (repr (C.outputs j)).eval (Q.allWires x) = F j x
   rw [hrepr x (C.outputs j)]
+  exact hC x j
+
+private lemma b2_const_isNonlinear_false {n g : ℕ} (c : ZMod 2) (i : Fin (n + g)) :
+    (⟨fun _ _ => c, i, i⟩ : B2Gate n g).isNonlinear = false := by
+  dsimp only [B2Gate.isNonlinear]
+  rw [decide_eq_false_iff_not]
+  fin_cases c <;> decide
+
+private lemma b2_addMul_isNonlinear_false {n g : ℕ} (c : ZMod 2) (i j : Fin (n + g)) :
+    (⟨fun u v => u + c * v, i, j⟩ : B2Gate n g).isNonlinear = false := by
+  dsimp only [B2Gate.isNonlinear]
+  rw [decide_eq_false_iff_not]
+  fin_cases c <;> decide
+
+private lemma b2_mul_isNonlinear_true {n g : ℕ} (i j : Fin (n + g)) :
+    (⟨fun u v => u * v, i, j⟩ : B2Gate n g).isNonlinear = true := by
+  dsimp only [B2Gate.isNonlinear]
+  rfl
+
+private lemma b2CompileAffineAux {n : ℕ} (hn : 0 < n) (c : ZMod 2) :
+    ∀ {r : ℕ} (mask : Fin r → ZMod 2) {g : ℕ} (P : B2Program n g) (map : Fin r → Fin (n + g)),
+      ∃ (g' : ℕ) (P' : B2Program n g') (lift : Fin (n + g) → Fin (n + g')) (w : Fin (n + g')),
+        P'.nlCount = P.nlCount ∧
+        (∀ x i, P'.allWires x (lift i) = P.allWires x i) ∧
+        (∀ x, P'.allWires x w = c + ∑ i : Fin r, mask i * P.allWires x (map i))
+  | 0, _, g, P, _ => by
+      let line : B2Gate n g := ⟨fun _ _ => c, ⟨0, by omega⟩, ⟨0, by omega⟩⟩
+      let P' : B2Program n (g + 1) := .gate P line
+      refine ⟨g + 1, P', Fin.castSucc, Fin.last (n + g), ?_, ?_, ?_⟩
+      · simp [P', B2Program.nlCount, line, b2_const_isNonlinear_false]
+      · intro x i
+        exact Fin.snoc_castSucc (α := fun _ => ZMod 2) _ (P.allWires x) i
+      · intro x
+        change Fin.snoc (α := fun _ => ZMod 2) (P.allWires x) c (Fin.last (n + g)) = c + 0
+        rw [Fin.snoc_last, add_zero]
+  | r + 1, mask, g, P, map => by
+      rcases b2CompileAffineAux hn c (fun i : Fin r => mask i.castSucc) P (fun i : Fin r => map i.castSucc) with
+        ⟨g1, P1, lift1, w1, hnl1, hlift1, hw1⟩
+      let line : B2Gate n g1 := ⟨fun u v => u + mask (Fin.last r) * v, w1, lift1 (map (Fin.last r))⟩
+      let P2 : B2Program n (g1 + 1) := .gate P1 line
+      refine ⟨g1 + 1, P2, fun i => (lift1 i).castSucc, Fin.last (n + g1), ?_, ?_, ?_⟩
+      · simp [P2, B2Program.nlCount, line, b2_addMul_isNonlinear_false, hnl1]
+      · intro x i
+        change Fin.snoc (α := fun _ => ZMod 2) (P1.allWires x) _ (lift1 i).castSucc = P.allWires x i
+        rw [Fin.snoc_castSucc, hlift1]
+      · intro x
+        change Fin.snoc (α := fun _ => ZMod 2) (P1.allWires x)
+            (P1.allWires x w1 + mask (Fin.last r) * P1.allWires x (lift1 (map (Fin.last r))))
+            (Fin.last (n + g1)) =
+          c + ∑ i : Fin (r + 1), mask i * P.allWires x (map i)
+        rw [Fin.snoc_last, hw1, hlift1, Fin.sum_univ_castSucc, add_assoc]
+
+private lemma mcProgram_to_b2Program {n : ℕ} (hn : 0 < n) :
+    ∀ {k : ℕ} (P : MCProgram n k),
+      ∃ (g : ℕ) (Q : B2Program n g) (map : Fin (n + k) → Fin (n + g)),
+        Q.nlCount = k ∧
+        ∀ x i, Q.allWires x (map i) = P.allWires x i
+  | 0, .empty => ⟨0, .empty, id, rfl, fun _ _ => rfl⟩
+  | k + 1, .gate prev line => by
+      rcases mcProgram_to_b2Program hn prev with ⟨g1, Q1, map1, hnl1, hmap1⟩
+      rcases b2CompileAffineAux hn line.lhs.const line.lhs.mask Q1 map1 with
+        ⟨g2, Q2, lift2, wL, hnl2, hlift2, hwL⟩
+      rcases b2CompileAffineAux hn line.rhs.const line.rhs.mask Q2 (fun i => lift2 (map1 i)) with
+        ⟨g3, Q3, lift3, wR, hnl3, hlift3, hwR⟩
+      let andLine : B2Gate n g3 := ⟨fun u v => u * v, lift3 wL, wR⟩
+      let Q4 : B2Program n (g3 + 1) := .gate Q3 andLine
+      let map4 : Fin (n + (k + 1)) → Fin (n + (g3 + 1)) :=
+        Fin.snoc (fun i => (lift3 (lift2 (map1 i))).castSucc) (Fin.last (n + g3))
+      refine ⟨g3 + 1, Q4, map4, ?_, fun x i => ?_⟩
+      · simp [Q4, B2Program.nlCount, andLine, b2_mul_isNonlinear_true, hnl3, hnl2, hnl1]
+      · refine Fin.lastCases ?_ ?_ i
+        · simp only [map4, Fin.snoc_last, MCProgram.allWires]
+          change Fin.snoc (α := fun _ => ZMod 2) (Q3.allWires x)
+              (Q3.allWires x (lift3 wL) * Q3.allWires x wR) (Fin.last (n + g3)) =
+            line.lhs.eval (prev.allWires x) * line.rhs.eval (prev.allWires x)
+          rw [Fin.snoc_last, hlift3, hwL, hwR]
+          have hL : line.lhs.const + ∑ u : Fin (n + k), line.lhs.mask u * Q1.allWires x (map1 u) =
+              line.lhs.eval (prev.allWires x) := by
+            unfold MCAffine.eval; congr 1; exact Finset.sum_congr rfl fun u _ => by rw [hmap1]
+          have hR : line.rhs.const + ∑ u : Fin (n + k), line.rhs.mask u * Q2.allWires x (lift2 (map1 u)) =
+              line.rhs.eval (prev.allWires x) := by
+            unfold MCAffine.eval; congr 1; exact Finset.sum_congr rfl fun u _ => by rw [hlift2, hmap1]
+          rw [hL, hR]
+        · intro u
+          simp only [map4, Fin.snoc_castSucc, MCProgram.allWires]
+          change Fin.snoc (α := fun _ => ZMod 2) (Q3.allWires x) _ (lift3 (lift2 (map1 u))).castSucc =
+            prev.allWires x u
+          rw [Fin.snoc_castSucc, hlift3, hlift2, hmap1]
+
+private lemma b2CompileOutputs {n k : ℕ} (hn : 0 < n) :
+    ∀ {m : ℕ} (outs : Fin m → MCAffine (n + k)) {g : ℕ} (Q : B2Program n g)
+      (map : Fin (n + k) → Fin (n + g)),
+      ∃ (g' : ℕ) (Q' : B2Program n g') (lift : Fin (n + g) → Fin (n + g'))
+        (outWires : Fin m → Fin (n + g')),
+        Q'.nlCount = Q.nlCount ∧
+        (∀ x i, Q'.allWires x (lift i) = Q.allWires x i) ∧
+        (∀ x j, Q'.allWires x (outWires j) = (outs j).eval (fun i => Q.allWires x (map i)))
+  | 0, _, g, Q, _ => ⟨g, Q, id, Fin.elim0, rfl, fun _ _ => rfl, fun _ j => Fin.elim0 j⟩
+  | m + 1, outs, g, Q, map => by
+      rcases b2CompileOutputs hn (fun j : Fin m => outs j.castSucc) Q map with
+        ⟨g1, Q1, lift1, wires1, hnl1, hlift1, hwires1⟩
+      rcases b2CompileAffineAux hn (outs (Fin.last m)).const (outs (Fin.last m)).mask Q1
+          (fun i => lift1 (map i)) with ⟨g2, Q2, lift2, wLast, hnl2, hlift2, hwLast⟩
+      refine ⟨g2, Q2, fun i => lift2 (lift1 i), Fin.snoc (fun j => lift2 (wires1 j)) wLast,
+        hnl2.trans hnl1, fun x i => by rw [hlift2, hlift1], fun x j => ?_⟩
+      refine Fin.lastCases ?_ ?_ j
+      · simp only [Fin.snoc_last]
+        rw [hwLast]
+        unfold MCAffine.eval
+        congr 1
+        exact Finset.sum_congr rfl fun i _ => by rw [hlift1]
+      · intro u
+        simp only [Fin.snoc_castSucc]
+        rw [hlift2, hwires1]
+
+/-- Every XOR–AND `MCCircuit` on `n ≥ 1` inputs compiles into a full 16-gate `B₂` circuit
+computing the exact same Boolean map with identical nonlinear gate count `nlCount = mcSize`. -/
+theorem mcCircuit_to_b2Circuit {n m : ℕ} (hn : 0 < n) {F : Fin m → BFun n} (C : MCCircuit n m)
+    (hC : C.computes F) :
+    ∃ C' : B2Circuit n m, C'.nlCount = C.mcSize ∧ C'.computes F := by
+  rcases mcProgram_to_b2Program hn C.program with ⟨g1, Q1, map1, hnl1, hmap1⟩
+  rcases b2CompileOutputs hn C.outputs Q1 map1 with ⟨g2, Q2, _, outWires, hnl2, _, hout⟩
+  refine ⟨⟨g2, Q2, outWires⟩, by simpa [B2Circuit.nlCount, hnl1] using hnl2, fun x j => ?_⟩
+  change Q2.allWires x (outWires j) = F j x
+  rw [hout x j]
+  have hfun : (fun i => Q1.allWires x (map1 i)) = C.program.allWires x := funext (hmap1 x)
+  rw [hfun]
   exact hC x j
 
 /-! ### Wire Subspaces and `HasDepth1QMC ↔ polarMat ∈ span(k wedges)` -/
