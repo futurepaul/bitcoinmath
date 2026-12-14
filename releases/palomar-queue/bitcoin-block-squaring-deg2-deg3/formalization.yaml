@@ -6,8 +6,9 @@ project:
   description: >-
     100% unconditional, pure-Mathlib4 Lean 4 formalization exporting Track 34
     (Blueprint A Tier A-III): (1) pure finite-sum zero-aliasing sub-prime discrete
-    trapezoidal reproducing kernel (exact L1 constant (2^s+1)/(2^s-1), improving
-    over classical 5/3 approaching 40% from below) and 1-term (lambda_1 = 53/40)
+    trapezoidal reproducing kernel (exact L1 constant (2^s+1)/(2^s-1), equaling 3 at
+    s = 1 and 5/3 at s = 2 and strictly improving over classical 5/3 for s >= 3,
+    approaching a 40% reduction from below) and 1-term (lambda_1 = 53/40)
     and 2-term Bernstein/Putinar-certified (lambda_2 = 1323/1000) rational Lyapunov
     Walsh-Riesz L1 transfer bounds; (2) universal 2-shift non-squareness for all
     primes p >= 5 and kernel-verified global shift-smoothness on NIST P-521
@@ -140,8 +141,10 @@ status:
     threaten PRFs in TC^0 or P/poly. track34_master_capstone bundles both curves'
     GloballyShiftSmooth and zero-2-torsion theorems with the strongest 2-term
     THR_W o Poly_2, THR_W o Poly_3, and mcCircuitHelperCount floors (m = 255/256
-    strict and m = 520/521 strict), while standalone MAJ wrappers, raw correlation
-    bounds, and 1-term floors are exported as separate public theorems in Solution.lean.
+    strict and m = 520/521 strict), while the four concrete degree-2 MAJ wrappers,
+    the general degree-d majority theorem majOfPolyDeg_nat_ge (implying degree-3 MAJ
+    floors alongside the concrete degree-3 THR_W exports), raw correlation bounds,
+    and 1-term floors are exported as separate public theorems in Solution.lean.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -470,14 +473,18 @@ fidelity:
     BlockSquaringEngine.lean 1,028 L, CircuitFloors.lean 1,654 L) plus umbrella
     BlockSquaring.lean (9 L), Solution.lean (478 L), and Audit.lean (255 L) — all
     strictly under 1,700 lines with zero maxRecDepth, zero maxHeartbeats, zero
-    linter overrides, and zero forbidden tokens (setting only autoImplicit false,
-    relaxedAutoImplicit false, and exponentiation.threshold 1024; Audit.lean sets
-    only autoImplicit/relaxedAutoImplicit false). Transparent set_option disclosure
-    for embedded base files: BlockSquaring/CurvePrimes.lean (284 L) and standalone
-    Challenge.lean (943 L) retain maxRecDepth 16384 and exponentiation.threshold 2048
+    linter overrides, and zero forbidden tokens. Exact per-file set_option
+    disclosure across every .lean file in the package: BlockSquaring.lean sets no
+    set_option directives; Audit.lean sets only autoImplicit false and
+    relaxedAutoImplicit false; Solution.lean and the five new BlockSquaring/
+    modules (Defs, KernelAndLyapunov, ShiftSmoothness, BlockSquaringEngine,
+    CircuitFloors) set only autoImplicit false, relaxedAutoImplicit false, and
+    exponentiation.threshold 1024; embedded BlockSquaring/CurvePrimes.lean (284 L)
+    and standalone Challenge.lean (943 L) set autoImplicit false,
+    relaxedAutoImplicit false, maxRecDepth 16384, and exponentiation.threshold 2048
     for kernel Pocklington secp256k1_p_prime and Mathlib Lucas-Lehmer p521_p_prime
     field-primality checks; embedded BlockSquaring/WeilCharSumEngine.lean (5,102 L)
-    retains maxRecDepth 65536 (alongside autoImplicit/relaxedAutoImplicit false).
+    sets autoImplicit false, relaxedAutoImplicit false, and maxRecDepth 65536.
     Zero maxHeartbeats overrides exist anywhere in the package. Challenge.lean
     excludes all internal proof witnesses (lyapunovW1, lyapunovW2, p521_s0,
     Frobenius checkpoints, secp256k1 exponentiation checkpoints) while matching
