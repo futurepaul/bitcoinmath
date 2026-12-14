@@ -1,0 +1,693 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "bias-sharing-gf2n-mc"
+  description: >-
+    Self-contained pure-Mathlib4 Lean 4 formalization of unrestricted arbitrary-depth
+    non-quadratic Walsh-bias-sharing lower bounds for Boolean multiplicative complexity
+    (100% analytic, zero finite replay even at m = 5): any d >= 2 Boolean outputs
+    F_2-linearly independent modulo affine functions (dimension d modulo affSubspace N)
+    whose affine-augmented span has uniform Walsh bias <= 2^{-m} on S \ V require at
+    least d + m nonlinear gates for all m >= 3 and at least d + m + 1 nonlinear gates
+    for all m >= 5 in both MCCircuit (AND/XOR/1) and full 16-gate B2Circuit models,
+    with formal threshold sharpness witnesses at (m = 2, d = 2) (3 = d + m - 1 ANDs)
+    and (m = 4, d = 2) (6 = d + m ANDs) achieving maximum absolute Walsh bias <= 2^{-m}.
+    Coupled with a self-contained quadratic polar-rank Walsh-bias bridge, this yields
+    Mirwald-Schnorr-independent unrestricted GF(2^n) multiplication corollaries across
+    every F_2-basis and every irreducible degree-n modulus: MC(GF(2^n)) >= 2n for all
+    n >= 3, MC(GF(2^n)) >= 2n + 1 for all n >= 5, and concrete cryptographic floors
+    GF(2^5) >= 11, AES GF(2^8) >= 17, GCM GF(2^{128}) >= 257, NIST B-233 >= 467, and
+    NIST B-283 >= 567 (in both MCCircuit and B2Circuit nonlinear gate count).
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+    - "cs.CR"
+    - "math.CO"
+  msc2020:
+    - "68Q17"
+    - "68Q06"
+    - "94D10"
+    - "11T06"
+
+sources:
+  - title: "Unrestricted Analytic Bias-Sharing Lower Bounds (MC >= d + m + 1) and GF(2^n) Multiplication Corollaries"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Complete mathematical exposition and theorem concordance in PROOF.md, proved 100%
+      analytically in Lean 4 over pure Mathlib4 with zero finite replay. Adapts the
+      primary helper/terminal extraction, modified backward expansion, Key Count formula,
+      rank-<= 3 classification, and simultaneous-flip pairing proof lineage from the
+      unrefereed cave-math notes (credited below) with two audit tightenings (unified
+      a < h post-first-terminal helper handling and strengthened r = 3 short-support
+      impossibility under score >= 1/2 / combined singleton multiplicity M_1 >= 5).
+  - title: "Unrefereed research notes: cave-math/stability/rank/README.md and cave-math/stability/sharing/README.md"
+    authors:
+      - "cave-math contributors"
+    type: "other"
+    relationship: "adapts"
+    note: >-
+      Primary mathematical source for the helper/terminal scan, modified backward
+      expansion, Key Count formula p(y) = 2^{-r_y}, single-expression rank-<= 3
+      classification, and simultaneous-flip pairing argument (audited strictly read-only).
+      Unlike the auxiliary replay.py finite check in cave-math/stability/sharing, this
+      Lean 4 formalization proves m >= 5 100% analytically across all 9 (ExprClass 1,
+      ExprClass 2) combinations, handles post-first-terminal helpers a < h uniformly
+      without assuming a = h, and proves the r = 3 short-support impossibility directly
+      under the necessary score >= 1/2 (M_1 >= 5) hypothesis.
+  - title: "The multiplicative complexity of boolean functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "AAECC-6 (1988), LNCS 357 (1989), pp. 45-58"
+    note: >-
+      Foundations of the unrestricted arbitrary-depth Boolean multiplicative-complexity
+      circuit model over (AND, XOR, 1).
+  - title: "The multiplicative complexity of quadratic boolean forms"
+    authors:
+      - "Roland Mirwald"
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1016/0304-3975(92)90235-8"
+    type: "paper"
+    relationship: "background"
+    location: "Theoretical Computer Science 102(2) (1992), 307-328"
+    note: >-
+      Exact polar-rank characterization MC(f) = rank(M_f) / 2 for single quadratic
+      Boolean forms. Regarding Theorem 4.6 (pp. 323-324), cited by MF-147
+      (https://slopdealer.com/research/papers/mf-147/, Sep 4, 2026; alongside related
+      notes MF-144, MF-145, MF-146) to claim MC(GF(2^n)) >= ceil(5n/2) - 2: two
+      substantive qualifications prevent treating MF-147 as a settled benchmark without
+      reconciliation: (1) MF-147's archived evidence bundle contains an unrelated report
+      rather than the cited proof, and (2) Mirwald-Schnorr Theorem 4.6 appears to assume
+      that eliminating variables from a second residual quadratic form leaves the first
+      quadratic form unchanged, which is problematic when the first form has full polar
+      rank 2n. Accordingly, bias-sharing-gf2n-mc does not claim an uncontested GF(2^n)
+      world record until MF-147 / Mirwald-Schnorr Theorem 4.6 is reconciled; our proof
+      is 100% kernel-verified, completely independent of Mirwald-Schnorr, and applies
+      to arbitrary non-quadratic Boolean maps.
+  - title: "Some bilinear forms whose multiplicative complexity depends on the field of constants"
+    authors:
+      - "Shmuel Winograd"
+    id: "https://doi.org/10.1007/BF01683270"
+    type: "paper"
+    relationship: "background"
+    location: "Mathematical Systems Theory 10 (1976/1977), 169-180"
+    note: >-
+      Foundational bilinear multiplicative-complexity lower bound 2n - 1 for polynomial
+      multiplication modulo an irreducible degree-n polynomial; bilinear complexity
+      restricts gates to bilinear products L(x) * R(y), whereas unrestricted Boolean MC
+      allows arbitrary non-bilinear ANDs (x_i x_j, y_i y_j, higher-degree intermediates)
+      of arbitrary depth.
+  - title: "Algebras Having Linear Multiplicative Complexities"
+    authors:
+      - "Charles M. Fiduccia"
+      - "Yechezkel Zalcstein"
+    id: "https://doi.org/10.1145/322003.322014"
+    type: "paper"
+    relationship: "background"
+    location: "Journal of the ACM 24(2) (1977), 311-331"
+    note: >-
+      Bilinear multiplicative complexity lower bounds for multiplication in finite-dimensional
+      algebras (distinct from unrestricted non-bilinear arbitrary-depth Boolean MC).
+  - title: "On multiplication in algebraic extension fields"
+    authors:
+      - "Shmuel Winograd"
+    id: "https://doi.org/10.1016/0304-3975(79)90017-3"
+    type: "paper"
+    relationship: "background"
+    location: "Theoretical Computer Science 8(3) (1979), 359-377"
+    note: >-
+      Characterizes exact 2n - 1 bilinear multiplicative complexity equality over
+      algebraic extension fields (bilinear model only, distinct from unrestricted
+      arbitrary-depth Boolean MC).
+  - title: "On the multiplicative complexity of Boolean functions over the basis (∧, ⊕, 1)"
+    authors:
+      - "Joan Boyar"
+      - "René Peralta"
+      - "Denis Pochuev"
+    id: "https://doi.org/10.1016/S0304-3975(99)00182-6"
+    type: "paper"
+    relationship: "background"
+    location: "Theoretical Computer Science 235(1) (2000), 43-57"
+    note: >-
+      Foundational unrestricted (AND, XOR, 1) multiplicative-complexity lower bounds
+      (degree bound, quadratic functions, and symmetric/predicate bounds).
+  - title: "A Better-Than-3n Lower Bound for the Circuit Complexity of an Explicit Function"
+    authors:
+      - "Magnus Gausdal Find"
+      - "Alexander Golovnev"
+      - "Edward A. Hirsch"
+      - "Alexander S. Kulikov"
+    id: "https://doi.org/10.1109/FOCS.2016.19"
+    type: "paper"
+    relationship: "background"
+    location: "Proc. 57th Annual IEEE Symposium on Foundations of Computer Science (FOCS 2016), pp. 89-98"
+    note: >-
+      Proves a (3 + 1/86)n - o(n) total gate-count lower bound over the full binary
+      basis B_2 for an explicit single-output affine disperser (distinct from a
+      multiplicative-complexity lower bound for GF(2^n) multiplication).
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "https://doi.org/10.1016/j.tcs.2018.02.023"
+    type: "paper"
+    relationship: "background"
+    location: "Theoretical Computer Science 720 (2018), 36-46"
+    note: >-
+      Develops vector-valued Boolean MC lower bounds: its coding-theoretic bounds apply
+      to restricted (degree-2 / depth-1 multiplicative) circuits, while its general
+      explicit unrestricted lower bound is 2n - 3 for another vector-valued function
+      (establishing unrestricted GF(2^n) multiplication floors 2n - 1, 2n, and 2n + 1
+      requires additional arguments).
+  - title: "Efficient Subquadratic Space Complexity Binary Polynomial Multipliers Based on Block Recombination"
+    authors:
+      - "Murat Cenk"
+      - "M. Anwar Hasan"
+      - "Christophe Negre"
+    id: "https://doi.org/10.1109/TC.2013.105"
+    type: "paper"
+    relationship: "background"
+    location: "IEEE Transactions on Computers 63(9) (2014), 2273-2287"
+    note: >-
+      Subquadratic upper-bound circuit constructions for binary polynomial multiplication
+      over GF(2).
+  - title: "Some new results on binary polynomial multiplication"
+    authors:
+      - "Murat Cenk"
+      - "M. Anwar Hasan"
+    id: "https://doi.org/10.1007/s13389-015-0101-6"
+    type: "paper"
+    relationship: "background"
+    location: "Journal of Cryptographic Engineering 5(4) (2015), 289-303"
+    note: >-
+      Subquadratic upper-bound circuits for binary polynomial multiplication over GF(2).
+  - title: "Better Circuits for Binary Polynomial Multiplication"
+    authors:
+      - "Magnus Gausdal Find"
+      - "René Peralta"
+    id: "https://doi.org/10.1109/TC.2018.2874662"
+    type: "paper"
+    relationship: "background"
+    location: "IEEE Transactions on Computers 68(4) (2019), 624-630"
+    note: >-
+      Subquadratic upper-bound circuits for binary polynomial and GF(2^n) multiplication
+      (for example, the 24-AND GF(2^8) upper bound recorded in gf2n-aes-gcm-mc).
+  - title: "quadratic-mc-gap"
+    authors:
+      - "Yuki Obuchi"
+    id: "https://github.com/ObuchiYuki/quadratic-mc-gap"
+    type: "preprint"
+    relationship: "background"
+    location: "GitHub repository ObuchiYuki/quadratic-mc-gap"
+    note: >-
+      Investigates the multiplicative-complexity gap between restricted quadratic/bilinear
+      constructions and unrestricted Boolean circuits for quadratic systems.
+
+related_formalizations:
+  - id: "bitcoinmath@cc9d2c43c2793d931f3ba733658733eaeb10f532:rhofloor/RhoFloor/Frontier/Track25.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track25.lean (8,158 lines, 60
+      public theorems) into three standalone pure-Mathlib4 modules under
+      BiasSharingGF2n/ (Model, ExpansionAndClassify, SharingAndGF2n, each < 4,500 lines)
+      with independent Challenge, Solution, and Audit targets.
+  - id: "gf2n-aes-gcm-mc"
+    relationship: "extends"
+    note: >-
+      Earlier package in this repository proving unrestricted GF(2^n) floors 2n - 1
+      (all n >= 1), 2n only for 3 <= n <= 9 (AES >= 16), and degree-<= 2-restricted
+      coding bounds (AES >= 20, GCM >= 425, B-233 >= 790, B-283 >= 964). Here
+      BiasSharingGF2n/Model.lean aligns with gf2n-aes-gcm-mc/ChallengeModel.lean while
+      upgrading unrestricted arbitrary-depth floors to 2n for all n >= 3 (removing the
+      n <= 9 cap) and 2n + 1 for all n >= 5 (AES >= 17, GCM >= 257, B-233 >= 467,
+      B-283 >= 567) via a general non-quadratic bias-sharing theorem.
+
+status:
+  scope: >-
+    All 30 headline theorems in Solution.lean and all 60 public theorems across
+    BiasSharingGF2n/ are proved unconditionally and 100% analytically in Lean 4.36.0
+    over Mathlib4 v4.36.0 with zero sorry, zero custom axioms, zero native_decide, and
+    zero maxHeartbeats overrides; Challenge.lean contains only the 30 corresponding
+    headline theorem stubs with intentional sorry placeholders and zero sorry in
+    definitions. The general sharing theorems require d >= 2 outputs that are
+    F_2-linearly independent modulo affine functions (dimension d modulo affSubspace N)
+    and satisfy HasBiasBound (uniform Walsh bias <= 2^{-m} on S \ V). The two formal
+    sharpness witnesses (sharpness_m2_d2_three_ands at m = 2, d = 2 with 3 ANDs and
+    sharpness_m4_d2_six_ands at m = 4, d = 2 with 6 ANDs) achieve maximum absolute
+    Walsh bias <= 2^{-m} (attained, with vanishing Walsh coefficients on inactive
+    variables; non-bent, which suffices for HasBiasBound) and prove the m >= 3 and
+    m >= 5 cutoffs exact for the abstract bias-sharing theorem. Inside the rank-<= 3
+    classification, the r = 3 short-support impossibility (r3_short_not_two_singletons)
+    requires score >= 1/2 / combined singleton multiplicity M_1 >= 5 (without it,
+    |I| = 2 can occur, e.g. at h = 5, score = 13/32). Priority note: we do not claim
+    an uncontested GF(2^n) field-multiplication record pending reconciliation of MF-147
+    and Mirwald-Schnorr (1992, Theorem 4.6).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BiasSharingGF2n.sharing_program_ge_d_add_m_sub_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_program_ge_d_add_m"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_program_ge_d_add_m_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharpness_m2_d2_three_ands"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.sharpness_m4_d2_six_ands"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_fieldMulBool_ge_two_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_fieldMulBool_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gf2nMul_ge_two_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gf2nMul_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_gf2nMul_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_gf2nGaloisMul_ge_two_n_add_1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gf2_5_ge_11"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_aes_gf2_8_ge_17"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_aes_gf2_8_ge_17"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_gcm_gf2_128_ge_257"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_gcm_gf2_128_ge_257"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_nist_b233_ge_467"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_nist_b233_ge_467"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.mc_nist_b283_ge_567"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BiasSharingGF2n.b2_nl_nist_b283_ge_567"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical auditing, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, comparator.json (Nanoda-ready), and verify_track25.py."
+      prompting_notes: >-
+        Adversarial proof auditing, analytic formalization (zero finite replay even at
+        m = 5), and standalone Palomar packaging directed by Paul Miller with AI
+        assistance. Verified strictly against the Lean 4.36.0 kernel (`lake build Challenge`,
+        `lake build --wfail BiasSharingGF2n Solution Audit`, and
+        `lake env lean -DwarningAsError=true Audit.lean`) with zero sorry in Solution.lean
+        and BiasSharingGF2n/, zero custom axioms, zero native_decide, zero maxHeartbeats
+        overrides, and independent Python verification (`python3 -W error -B verify_track25.py`).
+
+fidelity:
+  divergences: >-
+    Faithful direct modularization of rhofloor/RhoFloor/Frontier/Track25.lean (8,158
+    lines, 60 public theorems) into three clean modules (BiasSharingGF2n/Model.lean,
+    BiasSharingGF2n/ExpansionAndClassify.lean, BiasSharingGF2n/SharingAndGF2n.lean,
+    each < 4,500 lines) exporting 30 headline theorems through Solution.lean against
+    the standalone pure-Mathlib4 Challenge.lean interface while preserving all 30
+    additional public theorems under BiasSharingGF2n.Proofs.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge`,
+    `lake build --wfail BiasSharingGF2n Solution Audit`, and
+    `lake env lean -DwarningAsError=true Audit.lean`). Audit.lean verifies exact kernel
+    Expr equality of all 60 shared Challenge definitions (including inductive
+    constructors and structure projections) and all 30 headline theorem signatures
+    between Challenge and Solution, and verifies that every audited Solution foundation
+    lies strictly in {propext, Classical.choice, Quot.sound}. External human peer review
+    has not yet been conducted.
+
+alignment:
+  namespace: "BiasSharingGF2n"
+  statements:
+    - source: "PROOF.md Section 5 (Abstract product-program sharing baseline d + m - 1, d >= 2)"
+      lean: "BiasSharingGF2n.sharing_program_ge_d_add_m_sub_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Abstract product-program equality-slack sharing d + m, d >= 2, m >= 3)"
+      lean: "BiasSharingGF2n.sharing_program_ge_d_add_m"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Main analytic product-program sharing d + m + 1, d >= 2, m >= 5)"
+      lean: "BiasSharingGF2n.sharing_program_ge_d_add_m_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Unrestricted MCCircuit sharing d + m, d >= 2, m >= 3)"
+      lean: "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Main unrestricted MCCircuit sharing d + m + 1, d >= 2, m >= 5)"
+      lean: "BiasSharingGF2n.sharing_mcCircuit_ge_d_add_m_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Unrestricted B2Circuit nonlinear-gate sharing d + m, d >= 2, m >= 3)"
+      lean: "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 5 (Main unrestricted B2Circuit nonlinear-gate sharing d + m + 1, d >= 2, m >= 5)"
+      lean: "BiasSharingGF2n.sharing_b2Circuit_nl_ge_d_add_m_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 7 (Formal threshold sharpness witness at m = 2, d = 2: 3 ANDs)"
+      lean: "BiasSharingGF2n.sharpness_m2_d2_three_ands"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 7 (Formal threshold sharpness witness at m = 4, d = 2: 6 ANDs)"
+      lean: "BiasSharingGF2n.sharpness_m4_d2_six_ands"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Universal quadratic-map polar-rank sharing d + m, m >= 3)"
+      lean: "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Universal quadratic-map polar-rank sharing d + m + 1, m >= 5)"
+      lean: "BiasSharingGF2n.quadMap_mcCircuit_ge_d_add_m_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent unrestricted MC(GF(2^n)) >= 2n for all n >= 3)"
+      lean: "BiasSharingGF2n.mc_fieldMulBool_ge_two_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent unrestricted MC(GF(2^n)) >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.mc_fieldMulBool_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Polynomial-modulus unrestricted MC(GF(2^n)) >= 2n for all n >= 3)"
+      lean: "BiasSharingGF2n.mc_gf2nMul_ge_two_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Polynomial-modulus unrestricted MC(GF(2^n)) >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.mc_gf2nMul_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (GaloisField 2 n unrestricted MC >= 2n for all n >= 3)"
+      lean: "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (GaloisField 2 n unrestricted MC >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.mc_gf2nGaloisMul_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent B2Circuit nonlinear gates >= 2n for all n >= 3)"
+      lean: "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent B2Circuit nonlinear gates >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.b2_nl_fieldMulBool_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Polynomial-modulus B2Circuit nonlinear gates >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.b2_nl_gf2nMul_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (GaloisField 2 n B2Circuit nonlinear gates >= 2n + 1 for all n >= 5)"
+      lean: "BiasSharingGF2n.b2_nl_gf2nGaloisMul_ge_two_n_add_1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: GF(2^5) X^5 + X^2 + 1, MC >= 11)"
+      lean: "BiasSharingGF2n.mc_gf2_5_ge_11"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: AES GF(2^8), MC >= 17)"
+      lean: "BiasSharingGF2n.mc_aes_gf2_8_ge_17"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: AES GF(2^8), B2 nonlinear gates >= 17)"
+      lean: "BiasSharingGF2n.b2_nl_aes_gf2_8_ge_17"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: GCM GF(2^{128}), MC >= 257)"
+      lean: "BiasSharingGF2n.mc_gcm_gf2_128_ge_257"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: GCM GF(2^{128}), B2 nonlinear gates >= 257)"
+      lean: "BiasSharingGF2n.b2_nl_gcm_gf2_128_ge_257"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: NIST B-233 GF(2^{233}), MC >= 467)"
+      lean: "BiasSharingGF2n.mc_nist_b233_ge_467"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: NIST B-233 GF(2^{233}), B2 nonlinear gates >= 467)"
+      lean: "BiasSharingGF2n.b2_nl_nist_b233_ge_467"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: NIST B-283 GF(2^{283}), MC >= 567)"
+      lean: "BiasSharingGF2n.mc_nist_b283_ge_567"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Concrete floor: NIST B-283 GF(2^{283}), B2 nonlinear gates >= 567)"
+      lean: "BiasSharingGF2n.b2_nl_nist_b283_ge_567"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Section 2 (Helper/terminal straight-line extraction)"
+      lean: "BiasSharingGF2n.Proofs.helper_terminal_extract"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 2 (MCCircuit to product-program embedding)"
+      lean: "BiasSharingGF2n.Proofs.mcCircuit_to_productProgram"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Master modified backward expansion identity)"
+      lean: "BiasSharingGF2n.Proofs.master_backward_expansion"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Single-terminal modified backward expansion)"
+      lean: "BiasSharingGF2n.Proofs.terminal_modified_expansion"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 3 (Simultaneous pair modified backward expansion)"
+      lean: "BiasSharingGF2n.Proofs.pair_modified_expansion"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Missing-mask characterization via lower-triangular column span)"
+      lean: "BiasSharingGF2n.Proofs.missMask_eq_iff"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Exact Key Count formula p(y) = 2^{-r_y})"
+      lean: "BiasSharingGF2n.Proofs.missProb_eq"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Score >= 1/2 forces rank r <= 3)"
+      lean: "BiasSharingGF2n.Proofs.rank_le_three_of_score"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 4 (Single-expression 3-way classification: long, nonExcShort, excShort)"
+      lean: "BiasSharingGF2n.Proofs.single_expr_classify"
+      module: "BiasSharingGF2n.ExpansionAndClassify"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Polynomial-modulus gf2nMul equals AdjoinRoot power-basis fieldMulBool)"
+      lean: "BiasSharingGF2n.Proofs.gf2nMul_eq_fieldMulBool"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 1 (B2Circuit to MCCircuit exact nonlinear-gate simulation size)"
+      lean: "BiasSharingGF2n.Proofs.b2Circuit_to_mcCircuit_mcSize"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 1 (B2Circuit to MCCircuit exact functional equivalence)"
+      lean: "BiasSharingGF2n.Proofs.b2Circuit_to_mcCircuit_computes"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Pure-N polynomial irreducibility certificate soundness)"
+      lean: "BiasSharingGF2n.Proofs.irreducible_bitToPoly_of_check"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Kernel irreducibility and degree 5 of polyGF32)"
+      lean: "BiasSharingGF2n.Proofs.polyGF32_irreducible"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 1 (Kernel irreducibility and degree 8 of polyAES)"
+      lean: "BiasSharingGF2n.Proofs.polyAES_irreducible"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Exact quadratic Walsh-square identity)"
+      lean: "BiasSharingGF2n.Proofs.isQuad_walsh_sum_sq_eq"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Quadratic Walsh-square kernel bound)"
+      lean: "BiasSharingGF2n.Proofs.isQuad_walsh_sum_sq_le"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Quadratic polar-rank >= 2m implies Walsh bias <= 2^{-m})"
+      lean: "BiasSharingGF2n.Proofs.isQuad_bias_le_of_quadRank"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Nondegeneracy of GF(2^n) multiplication polar form)"
+      lean: "BiasSharingGF2n.Proofs.fieldMulQuad_ker_eq_bot"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Exact polar rank 2n of GF(2^n) multiplication functionals)"
+      lean: "BiasSharingGF2n.Proofs.fieldMulQuad_quadRank_eq_two_n"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Exact bent Walsh magnitude 2^n on K x K)"
+      lean: "BiasSharingGF2n.Proofs.fieldMulQuad_walsh_exact"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Exact bent Walsh magnitude 2^n for fieldMulBool b)"
+      lean: "BiasSharingGF2n.Proofs.fieldMulBool_walsh_exact"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Baseline unrestricted MC(GF(2^n)) >= 2n - 1 for n >= 2)"
+      lean: "BiasSharingGF2n.Proofs.mc_fieldMulBool_ge_two_n_sub_1"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent AES GF(2^8) MC >= 17)"
+      lean: "BiasSharingGF2n.Proofs.mc_aes_fieldMulBool_ge_17"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent GCM GF(2^{128}) MC >= 257)"
+      lean: "BiasSharingGF2n.Proofs.mc_gcm_fieldMulBool_ge_257"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Arbitrary irred deg-128 modulus GCM MC >= 257)"
+      lean: "BiasSharingGF2n.Proofs.mc_gcm_poly_ge_257"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent NIST B-233 MC >= 467)"
+      lean: "BiasSharingGF2n.Proofs.mc_nist_b233_fieldMulBool_ge_467"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Arbitrary irred deg-233 modulus NIST B-233 MC >= 467)"
+      lean: "BiasSharingGF2n.Proofs.mc_nist_b233_poly_ge_467"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Basis-independent NIST B-283 MC >= 567)"
+      lean: "BiasSharingGF2n.Proofs.mc_nist_b283_fieldMulBool_ge_567"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
+    - source: "PROOF.md Section 6 (Arbitrary irred deg-283 modulus NIST B-283 MC >= 567)"
+      lean: "BiasSharingGF2n.Proofs.mc_nist_b283_poly_ge_567"
+      module: "BiasSharingGF2n.SharingAndGF2n"
+      status: "proved"
