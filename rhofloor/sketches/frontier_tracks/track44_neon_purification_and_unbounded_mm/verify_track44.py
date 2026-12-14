@@ -236,6 +236,37 @@ def cubics():
                 checked += 1
     g = determinant_forms(3)[0]
     check(nullity([g], 9, 3) >= 2 and not wedge(g, {7}) and g != {7}, "cubic obstruction")
+    # Stage 1 9D slice-rank-4 cubic obstruction: nullity 6, zero decomposables in kernel, killed on 5D space.
+    r4 = {35, 67, 131, 259, 13, 21, 137, 81, 145, 273, 161, 321, 38, 134, 262,
+          138, 194, 268, 52, 84, 148, 324, 388, 280, 168, 200, 328, 400, 448}
+    kill5 = (85, 163, 285, 250, 42)
+    check(rank(kill5) == 5 and all(not derive(r4, triple) for triple in combinations(kill5, 3)),
+          "9D rank-4 killing subspace")
+    basis3 = list(monomials(9, 3))
+    pivots, kbasis = {}, []
+    for idx, m in enumerate(basis3):
+        col, comb_mask = wedge(r4, {m}), 1 << idx
+        while col:
+            key = max(col)
+            if key not in pivots:
+                pivots[key] = (col, comb_mask)
+                break
+            pcol, pmask = pivots[key]
+            col ^= pcol
+            comb_mask ^= pmask
+        else:
+            kbasis.append(comb_mask)
+    check(len(kbasis) == 6, "9D rank-4 nullity")
+    pair_idx = {m: i for i, m in enumerate(monomials(9, 2))}
+    for mask in range(1, 1 << len(kbasis)):
+        u_mask = 0
+        for i, kb in enumerate(kbasis):
+            if mask >> i & 1:
+                u_mask ^= kb
+        u = {basis3[j] for j in range(len(basis3)) if u_mask >> j & 1}
+        # A nonzero 3-form is decomposable iff its contraction map has rank 3.
+        contr_rank = rank(sum(1 << pair_idx[p] for p in contract(u, 1 << i)) for i in range(9))
+        check(contr_rank > 3, "9D rank-4 no decomposable annihilator")
     check(nullity([determinant_forms(4)[0]], 12, 2) == 0, "rank-four threshold")
     q = {3, 12, 48}
     t = wedge(q, {64}) ^ {21, 42}
@@ -254,7 +285,7 @@ def cubics():
     check(nullity([a, b], 24, 3) == 3, "two cubic kernel")
     check(nullity([a, a], 24, 3) > 3, "dependent negative control")
     return [f"Cubics OK | {checked} determinant contractions | sharp s = 1..4 and 3 vs 4",
-            "Cubic kernels OK | 9D obstruction | 39D nullity 1 | 18D pair 57 | 24D pair 3 | duplicate fails"]
+            "Cubic kernels OK | 9D det & rank-4 nullity-6 obstructions | 39D nullity 1 | 18D pair 57 | 24D pair 3 | duplicate fails"]
 
 
 def quartics():

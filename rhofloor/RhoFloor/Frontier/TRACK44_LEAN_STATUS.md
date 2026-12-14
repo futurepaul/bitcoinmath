@@ -322,7 +322,7 @@ The standard-library implementation uses binary elimination and exterior product
 Sources OK | 5 modules | 3625 lines | 42 capstone conjuncts
 Audit OK | 98 public anchors and axiom reports | 0 forbidden hits | 9 earlier modules
 Cubics OK | 65198 determinant contractions | sharp s = 1..4 and 3 vs 4
-Cubic kernels OK | 9D obstruction | 39D nullity 1 | 18D pair 57 | 24D pair 3 | duplicate fails
+Cubic kernels OK | 9D det & rank-4 nullity-6 obstructions | 39D nullity 1 | 18D pair 57 | 24D pair 3 | duplicate fails
 Endpoint falsified | k = 2 | s = 1 | rank 10 | partition rank 5 | square zero
 Quartics OK | 44B nullity 225 of 495 | gamma nullities 0,0,1 in 12D and 14D
 WL2A.1 OK | 2640 triple tests | 180 nonzero reconstructions | at most 14 products
