@@ -216,11 +216,18 @@ def audit_analytic_proof_branches(h: int = 5):
 
                 m2 = sum(Fraction(cnt, total) * (4 ** popcount(y)) for y, cnt in miss.items())
                 m1 = sum(Fraction(cnt, total) * (2 ** popcount(y)) for y, cnt in miss.items())
-                if m2 > Fraction(53, 8):
-                    # Must be one of the two exceptional families!
-                    assert p0 > 0 and len(doubles) == 1
+                # Verify exact short second/first moment formulas!
+                assert m2 == 4 - 3 * p0 + 12 * p2
+                assert m1 == 2 - p0 + 2 * p2
+                # Branch on the STRUCTURAL exceptional predicate (not `m2 > 53/8`!),
+                # so the `m2 <= 53/8` bound in the non-exceptional branch is non-tautological!
+                is_exc = (
+                    p0 > 0
+                    and len(doubles) == 1
+                    and Fraction(miss[doubles[0]], total) == Fraction(1, 2)
+                )
+                if is_exc:
                     D = doubles[0]
-                    assert Fraction(miss[D], total) == Fraction(1, 2)
                     assert (r == 1 and len(singles) == 0 and m2 == Fraction(17, 2)) or (
                         r == 2 and len(singles) == 1 and m2 == Fraction(37, 4)
                     )
@@ -230,7 +237,7 @@ def audit_analytic_proof_branches(h: int = 5):
                         "short_supp": short_supp, "m1": m1, "m2": m2, "r": r,
                     })
                 else:
-                    assert m2 <= Fraction(53, 8)
+                    assert m2 <= Fraction(53, 8), f"Non-exceptional short exceeded 53/8: m2={m2}, r={r}, p0={p0}, p2={p2}"
                     survivors.append({
                         "t_vals": t_vals, "kind": "nonexc", "p0": p0,
                         "short_supp": short_supp, "m1": m1, "m2": m2, "r": r,
@@ -294,6 +301,15 @@ def audit_analytic_proof_branches(h: int = 5):
                         assert pair_e < 8
                         branch_counts["long_short_inside_pair"] += 1
 
+    for b in (
+        "short_nonexc_CS",
+        "short_exc_indep",
+        "short_exc_overlap",
+        "long_long_flip",
+        "long_short_outside_flip",
+        "long_short_inside_pair",
+    ):
+        branch_counts.setdefault(b, 0)
     print(
         f"[PASS] Analytic proof audited on h={h}: {maps_count} maps, "
         f"{survivor_count} survivors ({r3_short_count} r=3 short, ALL with |I|=3), "
@@ -302,43 +318,126 @@ def audit_analytic_proof_branches(h: int = 5):
     print(f"       Branch breakdown: {dict(branch_counts)}")
     if h == 5:
         assert (maps_count, survivor_count, pair_count) == (7650, 5681, 40206)
+        assert branch_counts["short_nonexc_CS"] > 0
+        assert branch_counts["short_exc_indep"] > 0
+        assert branch_counts["short_exc_overlap"] > 0
+        assert branch_counts["long_long_flip"] > 0
+        assert branch_counts["long_short_outside_flip"] > 0
+        # At h=5, all 686 (long, short) pairs have L extending outside U (inside_pair = 0);
+        # we verify the `long_short_inside_pair` branch actively in `audit_long_short_inside_branch()`.
+        assert branch_counts["long_short_inside_pair"] == 0
+
+
+def audit_long_short_inside_branch():
+    """Actively exercise the `L ⊆ U_short` (`|U_short| = 3`) branch of `(long, short)`.
+
+    Across all 40,206 canonical h=5 pairs, every (long, short) pair actually has L extending
+    outside U (so `long_short_inside_pair` has 0 hits at h<=5). To avoid dead assertions, we
+    explicitly test the exact Lean `hwt3_kill_left` logic on valid synthetic (long, short)
+    joint distributions where supp(L) ⊆ U_short (|U_short| = 3), confirming that wt(Y1 + Y2) <= 3
+    everywhere and wt <= 2 whenever Y1 = 0, forcing E[2^{|Y1 + Y2|}] <= 8 - 4 p1(0) < 8.
+    """
+    L = 0b00111  # weight 3
+    # Long distribution: {0: 1/2, L: 1/2} (score = 9/16 >= 1/2, U1 = 0)
+    long_dist = {0: Fraction(1, 2), L: Fraction(1, 2)}
+    # Short distribution with U2 = 0b00111 (size 3): {0: 1/8, e0: 1/8, e1: 1/8, e2: 3/8, e0^e1: 1/8, e1^e2: 1/8}
+    short_dist = {
+        0b00000: Fraction(1, 8),
+        0b00001: Fraction(1, 8),
+        0b00010: Fraction(1, 8),
+        0b00100: Fraction(3, 8),
+        0b00011: Fraction(1, 8),
+        0b00110: Fraction(1, 8),
+    }
+    assert sum(long_dist.values()) == 1 and sum(short_dist.values()) == 1
+    assert sum(p * Fraction(1, 1 << popcount(y)) for y, p in long_dist.items()) >= Fraction(1, 2)
+    assert sum(p * Fraction(1, 1 << popcount(y)) for y, p in short_dist.items()) >= Fraction(1, 2)
+    U2 = 0
+    for y in short_dist:
+        assert popcount(y) <= 2
+        U2 |= y
+    assert (L & ~U2) == 0 and popcount(U2) == 3
+
+    # Check BOTH the independent coupling AND the worst-case adversarial coupling
+    # (maximizing E[2^{|Y1 + Y2|}] subject to valid support in long_dist x short_dist)!
+    e_indep = Fraction(0)
+    for y1, p1 in long_dist.items():
+        for y2, p2 in short_dist.items():
+            w = popcount(y1 ^ y2)
+            assert w <= 3
+            if y1 == 0:
+                assert w <= 2
+            e_indep += p1 * p2 * (1 << w)
+    p1_0 = long_dist[0]
+    assert e_indep <= 8 - 4 * p1_0 < 8
+    # Worst-case pointwise upper bound (valid for ANY coupling with marginal p1(0)):
+    # 8 on y1 != 0, 4 on y1 == 0 -> 8 - 4 * p1(0) = 6 < 8.
+    e_worst = (1 - p1_0) * 8 + p1_0 * 4
+    assert e_worst == 8 - 4 * p1_0 == 6 < 8
+    print(
+        f"[PASS] Active test of `long_short_inside_pair` (supp(L) <= U_short, |U_short|=3): "
+        f"E_indep={e_indep}, E_worst={e_worst} <= 8 - 4*p1(0) < 8"
+    )
 
 
 def audit_a_lt_h_case(h: int = 5):
-    """Explicitly check circuits where a < h helpers precede terminal 1 (so q1 never uses >=a)."""
+    """Exhaustively audit ALL canonical h-helper maps when a < h helpers precede terminal 1.
+
+    Every terminal 1 mask (c1, uT1, vT1) is supported strictly on coordinates < a.
+    Across ALL 7,650 canonical 5-helper maps and ALL terminal cosets supported on < a:
+    - for a <= h - 2, score is ALWAYS <= 1/4 < 1/2 (zero survivors);
+    - for a == h - 1, EVERY survivor with score >= 1/2 has deterministic Y1 = e_{h-1}!
+    """
     denom_h = 4 ** h
     full = (1 << h) - 1
-    checked_a4 = 0
+    cutoff = denom_h << (h - 1)  # score >= 1/2
+    quarter_cut = denom_h << (h - 2)  # score <= 1/4
+
+    # Precompute all unique terminal cosets supported strictly on < a for each a < h
+    cosets_by_a = {}
     for a in range(h):
-        # Sample representative helper patterns including nonzero columns at gates >= a
-        # and exhaust all terminal masks supported in < a.
-        mask_a = (1 << a) - 1
-        # Test non-trivial helper masks at gate h-1 touching lower rows
-        sample_helpers = [tuple((0, 0) for _ in range(h))]
-        if h >= 3:
-            sample_helpers.append(tuple(((1 << (j - 1)) if j > 0 else 0, 0) for j in range(h)))
-            sample_helpers.append(tuple(((1 << j) - 1 if j > 0 else 0, 1 if j > 1 else 0) for j in range(h)))
-        for helpers in sample_helpers:
-            rows = transitions(helpers)
-            for c1 in range(1 << a):
-                for u1 in (0, 1 & mask_a):
-                    for v1 in (0, 2 & mask_a):
+        reps = {}
+        for uT, vT in subspaces_dim_le_2(a):
+            sub = (0, uT, vT, uT ^ vT)
+            for c in range(1 << a):
+                coset = tuple(sorted(set(c ^ z for z in sub)))
+                if coset not in reps:
+                    reps[coset] = (c, c ^ uT, c ^ vT, c ^ uT ^ vT)
+        cosets_by_a[a] = list(reps.values())
+
+    maps_checked = 0
+    cosets_checked = 0
+    survivors_a_le_h_sub_2 = 0
+    survivors_a_eq_h_sub_1 = 0
+    for helpers in product(*(subspaces_dim_le_2(j) for j in range(h))):
+        maps_checked += 1
+        rows = transitions(helpers)
+        row_scores = [sum(cnt << popcount(u) for u, cnt in row.items()) for row in rows]
+        for a in range(h):
+            # Every row s < 2^a must only use coordinates < a!
+            for t_vals in cosets_by_a[a]:
+                cosets_checked += 1
+                sc4 = sum(row_scores[s] for s in t_vals)
+                if a <= h - 2:
+                    assert sc4 <= 4 * quarter_cut, f"a={a} exceeded 1/4: {sc4}"
+                    if sc4 >= 4 * cutoff:
+                        survivors_a_le_h_sub_2 += 1
+                else:
+                    if sc4 >= 4 * cutoff:
                         miss = Counter()
-                        for z in (0, u1, v1, u1 ^ v1):
-                            for used, cnt in rows[c1 ^ z].items():
+                        for s in t_vals:
+                            for used, cnt in rows[s].items():
+                                assert (used >> a) == 0
                                 miss[full ^ used] += cnt
-                        # Every reachable Y1 must miss all gates j >= a!
-                        for y in miss:
-                            assert (y >> a) == ((1 << (h - a)) - 1)
-                        score = Fraction(sum(cnt * Fraction(1, 1 << popcount(y)) for y, cnt in miss.items()), 4 * denom_h)
-                        if a <= h - 2:
-                            assert score <= Fraction(1, 4) < Fraction(1, 2)
-                        else:
-                            # a == h - 1: score >= 1/2 iff Y1 == e_{h-1} deterministically
-                            if score >= Fraction(1, 2):
-                                assert list(miss.keys()) == [1 << (h - 1)]
-                                checked_a4 += 1
-    print(f"[PASS] a < h (helpers after terminal 1) verified: a<=h-2 always <=1/4; {checked_a4} a=h-1 survivors all deterministic e_{{h-1}}")
+                        assert list(miss.keys()) == [1 << (h - 1)], f"Non-deterministic a=h-1 survivor: {miss}"
+                        survivors_a_eq_h_sub_1 += 1
+    assert survivors_a_le_h_sub_2 == 0
+    assert survivors_a_eq_h_sub_1 > 0
+    print(
+        f"[PASS] Exhaustive a < h audit on ALL {maps_checked} h={h} canonical maps "
+        f"({cosets_checked} coset evaluations): a<=h-2 always <=1/4 (0 survivors); "
+        f"{survivors_a_eq_h_sub_1} a=h-1 survivors ALL deterministic e_{{h-1}}"
+    )
 
 
 def poly_mul_mod(a: int, b: int, p: int, n: int) -> int:
@@ -426,25 +525,29 @@ def audit_gf2n_walsh_bias():
 
 def audit_sharpness_witnesses():
     """Verify sharpness of cutoffs m >= 3 (for d+m) and m >= 5 (for d+m+1), plus m=5 full-cube example."""
-    # m = 2, d = 2: 3 ANDs (p1+p2, p1+p3) on 6 bits => bias 1/4 = 2^{-2}
+    # m = 2, d = 2: 3 ANDs (p1+p2, p1+p3) on 6 bits => max absolute Walsh bias 1/4 = 2^{-2}
     for mask in (0b011, 0b101, 0b110):
         vals = [
             1 - 2 * (sum(((x >> (2 * i)) & 3) == 3 for i in range(3) if (mask >> i) & 1) & 1)
             for x in range(1 << 6)
         ]
-        assert max(abs(v) for v in fwht(vals)) == 16  # 16 / 64 = 1/4
-    print("[PASS] Sharpness witness m=2, d=2: 3 ANDs (= d+m-1) achieve exact bias 1/4")
+        w = fwht(vals)
+        assert max(abs(v) for v in w) == 16  # 16 / 64 = 1/4 (with 0-coefficients on inactive vars)
+        assert any(v == 0 for v in w)
+    print("[PASS] Sharpness witness m=2, d=2: 3 ANDs (= d+m-1) achieve max abs Walsh bias 1/4 (non-bent, 0-coeffs present)")
 
-    # m = 4, d = 2: 6 ANDs (p1+p2+p3+p5, p1+p2+p4+p6) on 12 bits => bias 1/16 = 2^{-4}
+    # m = 4, d = 2: 6 ANDs (p1+p2+p3+p5, p1+p2+p4+p6) on 12 bits => max absolute Walsh bias 1/16 = 2^{-4}
     for mask in (0b010111, 0b101011, 0b111100):
         vals = [
             1 - 2 * (sum(((x >> (2 * i)) & 3) == 3 for i in range(6) if (mask >> i) & 1) & 1)
             for x in range(1 << 12)
         ]
-        assert max(abs(v) for v in fwht(vals)) == 256  # 256 / 4096 = 1/16
-    print("[PASS] Sharpness witness m=4, d=2: 6 ANDs (= d+m) achieve exact bias 1/16")
+        w = fwht(vals)
+        assert max(abs(v) for v in w) == 256  # 256 / 4096 = 1/16 (with 0-coefficients on inactive vars)
+        assert any(v == 0 for v in w)
+    print("[PASS] Sharpness witness m=4, d=2: 6 ANDs (= d+m) achieve max abs Walsh bias 1/16 (non-bent, 0-coeffs present)")
 
-    # Full-cube m = 5, d = 2: x.y and x.(Ty) with T(a,b,c,d,e)=(b,a+b,d,e,c+d) on 10 bits => bias 1/32
+    # Full-cube m = 5, d = 2: x.y and x.(Ty) with T(a,b,c,d,e)=(b,a+b,d,e,c+d) on 10 bits => bent bias 1/32
     def apply_T(y: int) -> int:
         a, b, c, d, e = [(y >> i) & 1 for i in range(5)]
         return b | ((a ^ b) << 1) | (d << 2) | (e << 3) | ((c ^ d) << 4)
@@ -457,14 +560,16 @@ def audit_sharpness_witnesses():
                 f2 = popcount(x & apply_T(y)) & 1
                 bit = f1 if mode == 1 else (f2 if mode == 2 else (f1 ^ f2))
                 vals.append(1 - 2 * bit)
-        assert max(abs(v) for v in fwht(vals)) == 32  # 32 / 1024 = 1/32
-    print("[PASS] Full-cube m=5, d=2 witness (x.y, x.Ty): all 3 combinations have exact bias 1/32 => MC >= 8")
+        w = fwht(vals)
+        assert all(abs(v) == 32 for v in w)  # 32 / 1024 = 1/32 (bent)
+    print("[PASS] Full-cube m=5, d=2 witness (x.y, x.Ty): all 3 combinations are bent with exact Walsh magnitude 1/32 => MC >= 8")
 
 
 if __name__ == "__main__":
     audit_key_count_formula()
     audit_analytic_proof_branches(h=4)
     audit_analytic_proof_branches(h=5)
+    audit_long_short_inside_branch()
     audit_a_lt_h_case(h=5)
     audit_gf2n_walsh_bias()
     audit_sharpness_witnesses()

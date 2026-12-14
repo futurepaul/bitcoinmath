@@ -3951,8 +3951,8 @@ private lemma short_first_moment {h : ℕ} (u v : Fin h → (Fin h → ZMod 2)) 
     have hcases : wt y = 0 ∨ wt y = 1 ∨ wt y = 2 := by omega
     rcases hcases with hw | hw | hw <;> rw [hw] <;> simp <;> ring
 
-/-- Strengthened `r = 3` impossibility lemma: when `0` is reachable, `r = 3`, and no long mask is
-reachable, there cannot be exactly two reachable singletons (`|I| = 2`)! -/
+/-- Strengthened `r = 3` impossibility lemma: when `0` is reachable, `r = 3`, no long mask is
+reachable, and combined singleton multiplicity is `≥ 5` (forced by `score ≥ 1/2`), `|I| = 2` is impossible! -/
 private lemma r3_short_not_two_singletons {h : ℕ} {u v : Fin h → (Fin h → ZMod 2)}
     (hu : ∀ j k : Fin h, j.1 ≤ k.1 → u j k = 0)
     (hv : ∀ j k : Fin h, j.1 ≤ k.1 → v j k = 0)
