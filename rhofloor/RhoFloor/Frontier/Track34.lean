@@ -9,34 +9,34 @@ public import RhoFloor.Frontier.Track25
 # Track 34 Frontier Formalization: Block-Squaring Degree-2, Degree-3, & Constant-Degree-`d`
 Boolean Polynomial Non-Correlation on Literal Bitcoin `secp256k1` & `NIST P-521`,
 Helper ANDs (`h ≥ 7 / 15` Even With Unlimited Free Terminal ANDs), & `NIST P-521`
-Shift-Resultant Irreducibility
+Shift-Resultant Nonvanishing (via Irreducibility of Its Two Cubic Factors)
 
 Zero-hypothesis, 100% unconditional Lean 4 formalization of Blueprint A Tier A-III (`A3.1`–`A3.3`)
 together with a self-contained finite-sum Riesz–Lyapunov & trapezoidal kernel engine (`A1.1`–`A1.2`).
-Depends solely on lightweight zero-shard `RhoFloor` modules (`WeilCharSumEngine`, `Secp256k1`,
-`BitcoinPQShrincsVsP521Floor`, `Track25`, transitively adding `Primality`), with ZERO heavy Era-2
-shards and ZERO `MeasureTheory`.
+Pure finite-sum proof (zero explicit `MeasureTheory` usage; imports only 6 lightweight `RhoFloor`
+modules — `WeilCharSumEngine`, `Secp256k1`, `BitcoinPQShrincsVsP521Floor`, `Track25`, transitively
+adding `Primality` — with ZERO heavy Era-2 shards).
 
 ## Architecture
 1. **Section 1 — Finite-Sum Trapezoidal Reproducing Kernel & 1- and 2-Term Rational Lyapunov Engine:**
    - Discrete Fejér kernel `fejerKernel` via the exact Dirichlet-squared nonnegativity identity
      (zero division by `sin`) and shifted trapezoidal reproducing kernel `trapKernel A B c`.
    - Exact zero-aliasing finite-grid reproduction (`trapKernel_reproduces_trigPoly`) and exact
-     prime-modulus `L¹` bound (`trapKernel_prime_L1_le`, specializing to exact `(A + B) / (A - B)`
+     prime-modulus `L¹` bound (`trapKernel_prime_L1_subprime_le`, giving exact `(A + B) / (A - B)`
      whenever `A ≤ p` with zero mod-`p` aliasing!).
    - Both the 1-term rational Lyapunov certificate (`w₁(θ) = 1 + (2/7) sin(πθ)`, `λ₁ = 53/40`) and
      the 2-term rational Lyapunov certificate (`w₂(θ) = 1 + (7/20) sin(πθ) - (7/200) sin²(πθ)`,
-     `λ₂ = 1323/1000`), proved via exact negative-discriminant / Putinar / Bernstein identities,
-     yielding finite-sum prime-modulus Walsh–Riesz `L¹` bounds (`prime_walshRiesz_L1_le_1term`,
-     `prime_walshRiesz_L1_le_2term`).
+     `λ₂ = 1323/1000`), proved via exact negative-discriminant / integer Bernstein identities,
+     yielding finite-sum prime-modulus Walsh–Riesz `L¹` bounds (`prime_walshRiesz_L1_subprime_1term`,
+     `prime_walshRiesz_L1_subprime_2term`).
 2. **Section 2 — Universal Shifted-Cubic Non-Squareness & `NIST P-521` / `secp256k1` Global
    Shift-Smoothness:**
    - Universal shift & discriminant Bézout identities (`weierstrass_shift_bezout_universal`,
      `weierstrass_disc_bezout_universal`) and universal 2-shift non-squareness for every prime
      `p ≥ 5` and all `(a, b)`.
-   - Fast 521-squaring Frobenius cubic irreducibility engine (`cubicMul521`, `sqPow2`) certifying
-     BOTH `p521_shift_resultant_no_roots` (`(c³ - 9c)² ≠ 27(4 - b²)` on `NIST P-521`) AND
-     `p521_cubic_ne_zero` (`x³ - 3x + b ≠ 0`), yielding `p521_2shift_globally_smooth`.
+   - Fast 521-squaring Frobenius cubic irreducibility engine (`cubicMul521`, `sqPow2521`) certifying
+     BOTH `p521_shift_resultant_no_roots` (`(c³ - 9c)² ≠ 27(4 - b²)` via irreducibility of its two
+     cubic factors `c³ - 9c ± s₀`) AND `p521_cubic_ne_zero`, yielding `p521_2shift_globally_smooth`.
    - Self-contained `secp256k1` cubic non-residuosity (`-1323`, `-7`) yielding
      `secp256k1_2shift_globally_smooth` and `secp256k1_cubic_ne_zero`.
    - Arbitrary-cardinality squarefree shifted-product non-squareness (`shifted_cubic_finset_prod_not_isSquare`)
@@ -55,12 +55,12 @@ shards and ZERO `MeasureTheory`.
    `MAJ ∘ Poly₃`, Helper ANDs `h ≥ 7 / 15` With Unlimited Free Terminal ANDs) & Master Capstone:**
    - Correlation-to-size lower bounds for `MAJ ∘ Poly_d` and weighted integer thresholds
      `THR_W ∘ Poly_d`.
-   - Concrete `helperGateCount` on `Track25.MCCircuit m 1` (counting non-terminal AND gates fed into
-     at least one later AND gate, allowing arbitrarily many free terminal AND gates) and complete
-     structural collapse theorem (`mcCircuit_helper_collapse_deg2` + `helperGateCount_ge_of_deg2_corr`).
+   - Concrete `mcCircuitHelperCount` on `Track25.MCCircuit m 1` (counting non-terminal AND gates fed
+     into ≥ 1 later AND gate, allowing arbitrarily many free terminal AND gates) and structural
+     collapse theorem (`mcCircuit_helper_collapse_deg2` + `helperGateCount_nat_ge_of_deg2_corr`).
    - Zero-hypothesis numerical floors on literal `secp256k1` (`m = 255` half-cube & `m = 256`
      strict full-width) and literal `NIST P-521` (`m = 520` half-cube & `m = 521` strict full-width)
-     for both 1-term and 2-term Lyapunov engines, bundled into `track34_master_capstone`.
+     for both 1-term and 2-term Lyapunov engines, with strongest floors in `track34_master_capstone`.
 -/
 
 @[expose] public section
@@ -1255,7 +1255,7 @@ theorem walshRiesz_dyadic_L1_le_2term {m q : ℕ} (hq : 1 ≤ q) (a : Fin m → 
     have hs1 : Real.sin (Real.pi * θ) ≤ 1 := Real.sin_le_one _
     nlinarith
 
-/-- **Sub-Prime 1-Term Prime-Modulus Walsh–Riesz `L¹` Bound (`2^{k + s} ≤ p`, `s ≥ 1`):**
+/-- **Sub-Prime 1-Term Prime-Modulus Walsh–Riesz `L¹` Bound (`2^{k + s - 1} ≤ p`, `s ≥ 1`):**
 Taking `A = 2^{k + s - 1}` and `M = 2^{k + s} = 2^s * 2^k` eliminates all mod-`p` aliasing, giving
 kernel constant `(2^s + 1) / (2^s - 1)`! -/
 theorem prime_walshRiesz_L1_subprime_1term
@@ -1728,7 +1728,7 @@ theorem p521_cubic_no_root_of_eval_sq521 {lin const : ℕ} {v17 u : ℕ × ℕ �
   rw [evalCubic521_mul hc, hq0, mul_zero] at h1
   exact zero_ne_one h1
 
--- 17-checkpoint 32-squaring chain for P-521 shift resultant `c³ = 9 c + p521_s0`
+-- 521-squaring checkpoint chain (16 x 32 + 8 + 1 = 521) for P-521 shift resultant `c³ = 9 c + p521_s0`
 private def p521Res_v1 : ℕ × ℕ × ℕ := (0x196882bafe5019824ae7611c90c867889050cfbaa10e7b887bb0522ab88f5bd658ad192ca008b7a970884ea6c1dc5b7eb0a0e8340a85ab6a53802e0a286cc491d9d, 0xe3c74d062d54212317454bfffaaa35a2dee50cd840c256c208b07e762153d5990f8df5f8231dd999daebc4f48920309e826eb48005ae3ff52eb7cf93755ae30d76, 0x26f60621162f3731eddcd34f330638bc79d6c06c3790973c8fe3773763b24e3353a08cab59184a809a3f0b325a92e27ba04e688e15ab2b2f5925a7e775af2a58a5)
 private def p521Res_v2 : ℕ × ℕ × ℕ := (0x17611750c2024a8f447bcb0c781dc50e15e39c25de95d4fd32ce3d6e0d75f07b41f6c3a1c1a6f709abf7a916acfac7067498c46693169d005ac620f30d962088115, 0x11c097a6e3ea5fe1f8d5e1c14986dce79e918f432858840627f302ffbfff130e2d25e47a5c4f11339979605f423943ccd3bf75404f9bf28267fadd84ebab0252fef, 0x5b84cbbba39827f704c9390b39a541d3de9231aef54cf8382f5550a233e04b46ef6e698dd575d929eb495811a9293529ce72893895e3ab25de6f675871203a46f1)
 private def p521Res_v3 : ℕ × ℕ × ℕ := (0x1ecfea487ce68f57e9bb8af1e70aca2f73a4656a4460fb67d2259b2d6dffc2972782e64e0716388ddc21729ba46bd1e41acbb74d7609245c9943da2f3463bb546ca, 0x1da136fd54a1716ecccee0afe629ee3a590621dc4c8624762c1a95e64e941f004cae4ed929dac0dda0b697708c7f064e7f6b9c7d46500e53eb0a6941efd35409c05, 0x2b3563b92abbba1ca556cb237300ae1e584416f4ddff8c7ece71fc7bb4fcdf005dd834c12e6a7021a561766d1453735492f17b31db27a166ce17e76f6f5eb671d8)
@@ -1747,7 +1747,7 @@ private def p521Res_v15 : ℕ × ℕ × ℕ := (0xc1d5a27c9784a3396bb52cc4095c5f
 private def p521Res_v16 : ℕ × ℕ × ℕ := (0x1c1c0b15480ab2895e0a171b8546c891494395232a4100d5886e04a29ed1aaf3ce0284b292cf5ef1e99a4f01e9511b16a53f48a5869a47d9fdb173bdcd85ee9b2, 0xbe6268f476dd2ffe4890f44d87395a48f071fbc3a424f7054f6086b670f0258a787f2c009a2d4952a0beb8e4fee666d19f93d70b9d3e85761f63dd8871c6bc5468, 0x18528063b7cc7d5405e420f201288edc682d49fc743856e1bce1c5bbedb486d711cac4e0e2c016055cc4519525c74bebd8cec835de0af3ddc326a0ee1534a0636bf)
 private def p521Res_v17 : ℕ × ℕ × ℕ := (0x18fc24a0a51a1870dba3f0e325f2897ecd86829261ccc3b19a8261ca97e2fb3e6652bfdead0987a1e8952ef5d5555ad0cf0225a65523a49e5a5962818821917fc78, 0x118ffed43f0aba27e16f9879550eb094f7c55ef3fb100e1e01bd6863282238e011a63c49956e839c3fd1ba1568b69b43ab7fe5a92563381c8612ad1f0f66098fead, 0x1680a48fe47ba697db64ad2f79ace915886994e79a5ddf62663f9a5e3c04d62044478ab0387e696503e722d7071c70dd32d4f9b99c7a0f3af0f11a3fbea5126ab40)
 
--- 17-checkpoint 32-squaring chain for P-521 curve cubic `x³ = 3 x + (p521_p - p521_b)`
+-- 521-squaring checkpoint chain (16 x 32 + 8 + 1 = 521) for P-521 curve cubic `x³ = 3 x + (p521_p - p521_b)`
 private def p521Cur_v1 : ℕ × ℕ × ℕ := (0x1e2c9b9f78300de9f068de3e313816e44f2fad3944ea69b2392b0e534b9c9953e7c22ab6e19fcd5ec956671a83d008e53ba3931abfeffcbfadb35cf0d350072db6a, 0x92ef70666f14123915afbc47abf305b77aa232bfcb5aa10627cf79bed2ed6a2a141928b819f5a3c69dcf5edaedc26bc294abbde7b9ee9f29d6cea1890d8438e3d0, 0x16d7743a7fc49856d2a17363af634f02fe0e3ae208164227fee92803b4e08c9fd6afe17b73fc439fdbad870b49daabd60aa0962c8184322685e62fc4b0bd6976f57)
 private def p521Cur_v2 : ℕ × ℕ × ℕ := (0x374aba5ae64d910b48dd53ec4aeb930f3130811a7ec010acc1b1d233fa9079c343784fc22c4b1c3809ddeb0c517575d9b91fe239ab8c9bff09932744502e91ebda, 0x1cd486d020e2be71b68f01c760049ec3340328afbf92f1227bb6a677333bf257a409ea6892db93c9ad01a1cb11d7424ea6a1facf0863f5e6991b2a9280d4c881907, 0x19eba10d1104f909646beefa9a2c61f9e51553451c7c831cce2980b22a6578cd41638b0eebeb1c19a6c7c8c49bdeaaee1557d410b4cb94506f2d14c24dc05b6f6d6)
 private def p521Cur_v3 : ℕ × ℕ × ℕ := (0x163634e74509ecacc19c373dc9284a241f62fa199286cfd4f33248798a5b4d28a25b35cc291a7f100db8121a4f656d682d0ff90e9bf8b262a832a9a23f932c232a5, 0x15db20f518e8bbd17cffd9a419fe4a509419d05a2d61846016b38a25be6f177b9e5ce3214036cc220dd8c4af3e481fa9ced2b4e4a6ed53eaec61bd291e8e053639b, 0x1bec322bfe6897500cbe9ce19846ba36da2089ca3329aa5c48f5b6063eb8e5a1190fd0c69b162c99a01f02597076040da49ccfe7c7d2cee411bf0c225dea8583702)
@@ -4918,19 +4918,19 @@ theorem p521_521_strict_thr_poly3_ge_48 {W : ℕ}
     p521_deg3_corr_2term_521_strict h
 
 /-- **Track 34 Master Capstone Theorem (Zero-Hypothesis, Unconditional):**
-Bundles all Blueprint A Tier A-III (`A3.1`–`A3.3`) theorems on literal Bitcoin `secp256k1`
-and literal `NIST P-521`:
-1. `NIST P-521` global shift-smoothness (`p521_globallyShiftSmooth`, certified via 521-squaring
-   Frobenius irreducibility of `c³ - 9c - s₀`) and zero 2-torsion (`p521_cubic_ne_zero`);
-2. Bitcoin `secp256k1` global shift-smoothness and zero 2-torsion;
-3. Literal Bitcoin `secp256k1`:
-   - `MAJ ∘ Poly₂ ≥ 69` (`m = 255` half-cube) and `≥ 79` (`m = 256` strict full-width),
-   - `mcCircuitHelperCount ≥ 7` even with unlimited free terminal AND gates (`m = 255` & `m = 256` strict),
-   - `MAJ ∘ Poly₃ ≥ 5` (`m = 255` & `m = 256` strict);
-4. Literal `NIST P-521`:
-   - `MAJ ∘ Poly₂ ≥ 17,330` (`m = 520` half-cube) and `≥ 19,929` (`m = 521` strict full-width),
-   - `mcCircuitHelperCount ≥ 15` even with unlimited free terminal AND gates (`m = 520` & `m = 521` strict),
-   - `MAJ ∘ Poly₃ ≥ 45` (`m = 520` half-cube) and `≥ 48` (`m = 521` strict full-width). -/
+Bundles the strongest 2-term `THR_W ∘ Poly₂`, `THR_W ∘ Poly₃`, and helper-AND floors together with
+both curves' algebraic shift-smoothness and zero-2-torsion theorems (`MAJ ∘ Poly_d` follows directly
+from `THR_W` via `computedByMajOfPolyDeg_imp_intThreshold`; raw correlation and 1-term theorems are
+proved separately in Sections 3–4):
+1. `NIST P-521` & `secp256k1` `GloballyShiftSmooth` (via `c³ - 9c ± s₀` / `-1323`) & zero 2-torsion;
+2. Literal Bitcoin `secp256k1` (`m = 255` half-cube & `m = 256` strict full-width):
+   - `THR_W ∘ Poly₂ ≥ 69` (`m = 255`) and `≥ 79` (`m = 256` strict),
+   - `mcCircuitHelperCount ≥ 7` even with unlimited free terminal AND gates (`m = 255` & `m = 256`),
+   - `THR_W ∘ Poly₃ ≥ 5` (`m = 255` & `m = 256` strict);
+3. Literal `NIST P-521` (`m = 520` half-cube & `m = 521` strict full-width):
+   - `THR_W ∘ Poly₂ ≥ 17,330` (`m = 520`) and `≥ 19,929` (`m = 521` strict),
+   - `mcCircuitHelperCount ≥ 15` even with unlimited free terminal AND gates (`m = 520` & `m = 521`),
+   - `THR_W ∘ Poly₃ ≥ 45` (`m = 520`) and `≥ 48` (`m = 521` strict). -/
 theorem track34_master_capstone :
     GloballyShiftSmooth (p := p521_p) (-3 : ZMod p521_p) (p521_b : ZMod p521_p) ∧
     (∀ x : ZMod p521_p, x ^ 3 + (-3 : ZMod p521_p) * x + (p521_b : ZMod p521_p) ≠ 0) ∧

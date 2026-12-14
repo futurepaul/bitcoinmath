@@ -3,7 +3,8 @@
 Track 34 Independent Verification Suite:
 Block-Squaring Degree-2, Degree-3, & Constant-Degree-d Boolean Polynomial
 Non-Correlation on Literal Bitcoin secp256k1 & NIST P-521, Helper AND Gates
-(With Unlimited Free Terminal ANDs), & NIST P-521 Shift-Resultant Irreducibility
+(With Unlimited Free Terminal ANDs), & NIST P-521 Shift-Resultant Nonvanishing
+(via Irreducibility of Its Two Cubic Factors)
 ================================================================================
 
 Run strictly with:
@@ -173,7 +174,7 @@ def cubic_mul_mod(lin: int, const: int, u: tuple[int, int, int], v: tuple[int, i
 
 
 def verify_suite2_algebra_and_irreducibility() -> None:
-    print("\n[Suite 2] Universal Shift/Discriminant Bezout & secp256k1 / NIST P-521 Irreducibility...")
+    print("\n[Suite 2] Universal Shift/Discriminant Bezout & secp256k1 / NIST P-521 Shift-Resultant Nonvanishing...")
 
     # 2a. Universal Bezout identities
     rng = random.Random(34)
@@ -237,110 +238,298 @@ def legendre(a: int, p: int) -> int:
     return 1 if pow(a, (p - 1) // 2, p) == 1 else -1
 
 
+def is_affine_truth_table(vals: np.ndarray) -> bool:
+    """Exact check that vals[0..2^k-1] in {0,1} is GF(2)-affine (all 2nd derivatives vanish)."""
+    n = len(vals)
+    k = n.bit_length() - 1
+    assert (1 << k) == n
+    c0 = int(vals[0])
+    a_bits = [int(vals[1 << j]) ^ c0 for j in range(k)]
+    xs = np.arange(n, dtype=np.int64)
+    recon = np.full(n, c0, dtype=np.int8)
+    for j in range(k):
+        if a_bits[j]:
+            recon ^= ((xs >> j) & 1).astype(np.int8)
+    return bool(np.array_equal(vals, recon))
+
+
+def is_deg_le_2_truth_table(vals: np.ndarray) -> bool:
+    """Exact check that vals[0..2^m-1] in {0,1} has GF(2) degree <= 2 (all 3rd derivatives vanish)."""
+    n = len(vals)
+    m = n.bit_length() - 1
+    assert (1 << m) == n
+    for i in range(m):
+        d1 = vals ^ vals[np.arange(n) ^ (1 << i)]
+        if not is_affine_truth_table(d1):
+            return False
+    return True
+
+
+def eval_mc_affine(mask: int, const: int, wires: np.ndarray) -> np.ndarray:
+    out = np.full(wires.shape[0], const & 1, dtype=np.int8)
+    w_idx = 0
+    tmp = mask
+    while tmp:
+        if tmp & 1:
+            out ^= wires[:, w_idx]
+        tmp >>= 1
+        w_idx += 1
+    return out
+
+
 def verify_suite3_block_squaring_and_helper_collapse() -> None:
-    print("\n[Suite 3] Small-Prime Deg-2 & Deg-3 Block-Squaring + Helper-AND Collapse Sanity...")
+    print("\n[Suite 3] Non-Vacuous Deg-2/3/4 Block-Squaring & Multi-Circuit Helper-AND Collapse...")
 
     rng = np.random.default_rng(3434)
-    # Test deg-3 two-level block-squaring on p = 257, m = 8, r1 = 2, r2 = 2
-    p, m, r1, r2 = 257, 8, 2, 2
-    N = 1 << m
-    f = np.array([legendre(x ** 3 + 7, p) for x in range(N)], dtype=np.float64)
-    bits = np.array([[(x >> j) & 1 for j in range(m)] for x in range(N)], dtype=np.int8)
-    # Random degree-3 polynomial on 8 bits
-    q_vals = np.zeros(N, dtype=np.int8)
-    for i in range(m):
-        for j in range(i + 1, m):
-            for k in range(j + 1, m):
-                if rng.integers(0, 2):
-                    q_vals ^= bits[:, i] & bits[:, j] & bits[:, k]
-    for i in range(m):
-        for j in range(i + 1, m):
-            if rng.integers(0, 2):
-                q_vals ^= bits[:, i] & bits[:, j]
 
-    E0 = abs(float(np.mean(f * np.where(q_vals, -1.0, 1.0))))
-    # Level 1 split: x = 2^r1 * v1 + u1
-    U1, V1 = 1 << r1, 1 << (m - r1)
-    max_off1 = 0.0
+    # 3a. Non-vacuous Degree-2 block-squaring across 5 random quadratic polynomials (p=2053, m=11, r=3)
+    p2, m2, r_d2 = 2053, 11, 3
+    N2 = 1 << m2
+    assert N2 < p2
+    f2 = np.array([legendre(x ** 3 + 7, p2) for x in range(N2)], dtype=np.float64)
+    bits2 = np.array([[(x >> j) & 1 for j in range(m2)] for x in range(N2)], dtype=np.int8)
+    U2_d2, V2_d2 = 1 << r_d2, 1 << (m2 - r_d2)
+    f2_mat = f2.reshape(V2_d2, U2_d2)
+    max_rhs_d2 = 0.0
+    for trial in range(5):
+        q2 = np.zeros(N2, dtype=np.int8)
+        for i in range(m2):
+            if rng.integers(0, 2):
+                q2 ^= bits2[:, i]
+            for j in range(i + 1, m2):
+                if rng.integers(0, 2):
+                    q2 ^= bits2[:, i] & bits2[:, j]
+        E2 = abs(float(np.mean(f2 * np.where(q2, -1.0, 1.0))))
+        q2_mat = q2.reshape(V2_d2, U2_d2)
+        max_off = 0.0
+        for u in range(U2_d2):
+            for up in range(U2_d2):
+                if u == up:
+                    continue
+                dq = q2_mat[:, u] ^ q2_mat[:, up]
+                assert is_affine_truth_table(dq)
+                val = abs(float(np.mean(f2_mat[:, u] * f2_mat[:, up] * np.where(dq, -1.0, 1.0))))
+                if val > max_off:
+                    max_off = val
+        rhs = 1.0 / U2_d2 + max_off
+        assert rhs < 1.0, f"Deg-2 CS bound unexpectedly vacuous: {rhs}"
+        assert E2 ** 2 <= rhs + 1e-12
+        max_rhs_d2 = max(max_rhs_d2, rhs)
+    print(f"  Deg-2 (p={p2}, m={m2}, r={r_d2}, 5 random polys): ALL affine-collapsed & NON-VACUOUS (max CS RHS = {max_rhs_d2:.4f} < 1)!")
+
+    # 3b. Non-vacuous Degree-3 two-level block-squaring across 3 random cubic polynomials (p=16411, m=14, r1=3, r2=4)
+    p3, m3, r1, r2 = 16411, 14, 3, 4
+    N3 = 1 << m3
+    assert N3 < p3
+    f3 = np.array([legendre(x ** 3 + 7, p3) for x in range(N3)], dtype=np.float64)
+    xs3 = np.arange(N3, dtype=np.int64)
+    bits3 = np.stack([(xs3 >> j) & 1 for j in range(m3)], axis=1).astype(np.int8)
+    U1, U2, V2 = 1 << r1, 1 << r2, 1 << (m3 - r1 - r2)
+    f3_3d = f3.reshape(V2, U2, U1)
+    # Verify 4-shift disjointness across ALL off-diagonal pairs (u1 != u1p, u2 != u2p)
     for u1 in range(U1):
         for u1p in range(U1):
             if u1 == u1p:
                 continue
-            v1s = np.arange(V1)
-            i1 = (v1s << r1) + u1
-            i2 = (v1s << r1) + u1p
-            F1 = f[i1] * f[i2]
-            q1 = q_vals[i1] ^ q_vals[i2]  # MUST be deg <= 2 in v1!
-            # Level 2 split: v1 = 2^r2 * v2 + u2
-            U2, V2 = 1 << r2, 1 << (m - r1 - r2)
-            max_off2 = 0.0
             for u2 in range(U2):
                 for u2p in range(U2):
                     if u2 == u2p:
                         continue
-                    # Check all 4 shifts are pairwise distinct in [0, 2^{r1+r2})!
                     shifts = {
                         u1 + (u2 << r1),
                         u1p + (u2 << r1),
                         u1 + (u2p << r1),
                         u1p + (u2p << r1),
                     }
-                    assert len(shifts) == 4 and max(shifts) < (1 << (r1 + r2)) < p
-                    v2s = np.arange(V2)
-                    j1 = (v2s << r2) + u2
-                    j2 = (v2s << r2) + u2p
-                    dq2 = q1[j1] ^ q1[j2]  # MUST be affine in v2!
-                    # Verify dq2 is strictly affine in v2 (second derivative vanishes identically)
-                    for h1 in range(V2):
-                        c0 = int(dq2[h1] ^ dq2[0])
-                        for x2 in range(V2):
-                            assert int(dq2[x2 ^ h1] ^ dq2[x2]) == c0
-                    val2 = abs(float(np.mean(F1[j1] * F1[j2] * np.where(dq2, -1.0, 1.0))))
-                    max_off2 = max(max_off2, val2)
-            E1_sq = float(np.mean(F1 * np.where(q1, -1.0, 1.0))) ** 2
-            assert E1_sq <= 1.0 / U2 + max_off2 + 1e-12
-            max_off1 = max(max_off1, math.sqrt(1.0 / U2 + max_off2))
-    assert E0 ** 2 <= 1.0 / U1 + max_off1 + 1e-12
-    print(f"  p={p}, m={m}, r1={r1}, r2={r2}: 4-shift disjointness, affine collapse, & nested CS verified (|E|^2={E0**2:.5f} <= {1/U1 + max_off1:.5f})!")
+                    assert len(shifts) == 4 and max(shifts) < (1 << (r1 + r2)) < p3
+    max_rhs_d3 = 0.0
+    for trial in range(3):
+        q3 = np.zeros(N3, dtype=np.int8)
+        for i in range(m3):
+            for j in range(i + 1, m3):
+                for k in range(j + 1, m3):
+                    if rng.integers(0, 2):
+                        q3 ^= bits3[:, i] & bits3[:, j] & bits3[:, k]
+                if rng.integers(0, 2):
+                    q3 ^= bits3[:, i] & bits3[:, j]
+        E3 = abs(float(np.mean(f3 * np.where(q3, -1.0, 1.0))))
+        q3_3d = q3.reshape(V2, U2, U1)
+        max_off1 = 0.0
+        for u1 in range(U1):
+            for u1p in range(u1 + 1, U1):
+                F1 = f3_3d[:, :, u1] * f3_3d[:, :, u1p]  # shape (V2, U2)
+                Q1 = q3_3d[:, :, u1] ^ q3_3d[:, :, u1p]  # shape (V2, U2)
+                # Vectorized over all u2 < u2p pairs
+                max_off2 = 0.0
+                for u2 in range(U2):
+                    # Broadcast u2 against all u2p > u2
+                    if u2 + 1 >= U2:
+                        continue
+                    F2_prod = F1[:, u2 : u2 + 1] * F1[:, u2 + 1 :]  # (V2, U2 - u2 - 1)
+                    Q2_diff = Q1[:, u2 : u2 + 1] ^ Q1[:, u2 + 1 :]  # (V2, U2 - u2 - 1)
+                    if u1 == 0 and u1p == 1 and u2 == 0:
+                        for col in range(Q2_diff.shape[1]):
+                            assert is_affine_truth_table(Q2_diff[:, col])
+                    vals = np.abs(np.mean(F2_prod * np.where(Q2_diff, -1.0, 1.0), axis=0))
+                    mval = float(np.max(vals))
+                    if mval > max_off2:
+                        max_off2 = mval
+                E1_sq = float(np.mean(F1 * np.where(Q1, -1.0, 1.0))) ** 2
+                inner_rhs = 1.0 / U2 + max_off2
+                assert E1_sq <= inner_rhs + 1e-12
+                off1 = math.sqrt(inner_rhs)
+                if off1 > max_off1:
+                    max_off1 = off1
+        rhs3 = 1.0 / U1 + max_off1
+        assert rhs3 < 1.0, f"Deg-3 CS bound unexpectedly vacuous: {rhs3}"
+        assert E3 ** 2 <= rhs3 + 1e-12
+        max_rhs_d3 = max(max_rhs_d3, rhs3)
+    print(f"  Deg-3 (p={p3}, m={m3}, r1={r1}, r2={r2}, 3 random polys): 4-shift disjoint, affine-collapsed, & NON-VACUOUS (max CS RHS = {max_rhs_d3:.4f} < 1)!")
 
-    # Test Helper-AND collapse: circuit with h=2 helper ANDs + 10 terminal ANDs on m=6 bits
-    m_h = 6
+    # 3c. General d=4 three-level iterated block-squaring sanity (p=4099, m=12, rs=[2,2,2], k=6)
+    p4, m4, rs4 = 4099, 12, (2, 2, 2)
+    N4 = 1 << m4
+    assert N4 < p4
+    f4 = np.array([legendre(x ** 3 + 7, p4) for x in range(N4)], dtype=np.float64)
+    xs4 = np.arange(N4, dtype=np.int64)
+    bits4 = np.stack([(xs4 >> j) & 1 for j in range(m4)], axis=1).astype(np.int8)
+    q4 = np.zeros(N4, dtype=np.int8)
+    for i in range(m4):
+        for j in range(i + 1, m4):
+            for k in range(j + 1, m4):
+                for l in range(k + 1, m4):
+                    if rng.integers(0, 2):
+                        q4 ^= bits4[:, i] & bits4[:, j] & bits4[:, k] & bits4[:, l]
+    r4_1, r4_2, r4_3 = rs4
+    U4_1, U4_2, U4_3, V4 = 1 << r4_1, 1 << r4_2, 1 << r4_3, 1 << (m4 - sum(rs4))
+    q4_4d = q4.reshape(V4, U4_3, U4_2, U4_1)
+    # Check 8-shift disjointness and exact 3-step degree drop to affine on sampled off-diagonal triples
+    for _ in range(30):
+        u1, u1p = rng.choice(U4_1, size=2, replace=False)
+        u2, u2p = rng.choice(U4_2, size=2, replace=False)
+        u3, u3p = rng.choice(U4_3, size=2, replace=False)
+        shifts8 = {
+            int(a + (b << r4_1) + (c << (r4_1 + r4_2)))
+            for a in (u1, u1p)
+            for b in (u2, u2p)
+            for c in (u3, u3p)
+        }
+        assert len(shifts8) == 8 and max(shifts8) < (1 << sum(rs4)) < p4
+        dq3 = (
+            q4_4d[:, u3, u2, u1] ^ q4_4d[:, u3, u2, u1p]
+            ^ q4_4d[:, u3, u2p, u1] ^ q4_4d[:, u3, u2p, u1p]
+            ^ q4_4d[:, u3p, u2, u1] ^ q4_4d[:, u3p, u2, u1p]
+            ^ q4_4d[:, u3p, u2p, u1] ^ q4_4d[:, u3p, u2p, u1p]
+        )
+        assert is_affine_truth_table(dq3)
+    print(f"  Deg-4 (p={p4}, m={m4}, rs={list(rs4)}): 8-shift disjointness & 3-step affine collapse verified!")
+
+    # 3d. Multi-circuit Helper-AND structural collapse (h in {0, 1, 2, 3} helpers + 4..12 free terminal ANDs)
+    m_h = 7
     Nh = 1 << m_h
-    X = np.array([[(x >> j) & 1 for j in range(m_h)] for x in range(Nh)], dtype=np.int8)
-    # 2 helper AND gates (depth 3!)
-    h0 = (X[:, 0] ^ X[:, 1]) & (X[:, 2] ^ 1)
-    h1 = (h0 ^ X[:, 3]) & (X[:, 4] ^ X[:, 5])
-    # 10 terminal AND gates reading primary inputs AND helpers h0, h1
-    out = np.zeros(Nh, dtype=np.int8)
-    for t in range(10):
-        L = (h0 if t % 2 == 0 else h1) ^ X[:, t % m_h] ^ X[:, (t + 2) % m_h]
-        R = (h1 if t % 3 == 0 else 0) ^ X[:, (t + 1) % m_h] ^ (t & 1)
-        out ^= L & R
-    # Fixing the 2 helper left inputs: x0 ^ x1 = 0 (so h0 = 0), then h0 ^ x3 = x3 = 0 (so h1 = 0)
-    mask_V = ((X[:, 0] ^ X[:, 1]) == 0) & (X[:, 3] == 0)
-    assert int(np.sum(mask_V)) == Nh // 4
-    # On V, h0 = 0 and h1 = 0, so out equals a deg <= 2 polynomial q(x)
-    q_red = np.zeros(Nh, dtype=np.int8)
-    for t in range(10):
-        L = X[:, t % m_h] ^ X[:, (t + 2) % m_h]
-        R = X[:, (t + 1) % m_h] ^ (t & 1)
-        q_red ^= L & R
-    assert np.array_equal(out[mask_V], q_red[mask_V])
-    # Verify q_red has degree <= 2 (all 3rd discrete derivatives vanish)
-    for a in range(1, Nh):
-        if bin(a).count("1") == 1:
-            for b in range(1, Nh):
-                if bin(b).count("1") == 1:
-                    for c in range(1, Nh):
-                        if bin(c).count("1") == 1:
-                            for x in range(Nh):
-                                d3 = (
-                                    q_red[x] ^ q_red[x ^ a] ^ q_red[x ^ b] ^ q_red[x ^ c]
-                                    ^ q_red[x ^ a ^ b] ^ q_red[x ^ a ^ c] ^ q_red[x ^ b ^ c]
-                                    ^ q_red[x ^ a ^ b ^ c]
-                                )
-                                assert d3 == 0
-    print("  Helper-AND collapse (h=2 helpers + 10 free terminal ANDs -> deg<=2 on codim-2 affine V) verified!")
+    xs_h = np.arange(Nh, dtype=np.int64)
+    X_h = np.stack([(xs_h >> j) & 1 for j in range(m_h)], axis=1).astype(np.int8)
+    configs = [(0, 4), (0, 8), (1, 6), (1, 10), (2, 6), (2, 12), (3, 6), (3, 12)]
+    for h_target, t_term in configs:
+        # Build straight-line MCProgram: first h_target helper gates (each forced to be read by a later gate),
+        # followed by t_term terminal gates reading primary inputs + helper wires (never read by any later gate).
+        gates: list[tuple[tuple[int, int], tuple[int, int]]] = []
+        for g in range(h_target):
+            l_mask = int(rng.integers(1, 1 << (m_h + g)))
+            r_mask = int(rng.integers(1, 1 << (m_h + g)))
+            l_c, r_c = int(rng.integers(0, 2)), int(rng.integers(0, 2))
+            gates.append(((l_mask, l_c), (r_mask, r_c)))
+        for t in range(t_term):
+            l_mask = int(rng.integers(0, 1 << (m_h + h_target)))
+            r_mask = int(rng.integers(0, 1 << (m_h + h_target)))
+            # Ensure every helper wire is actually read by at least one terminal gate
+            if h_target > 0:
+                l_mask |= 1 << (m_h + (t % h_target))
+            l_c, r_c = int(rng.integers(0, 2)), int(rng.integers(0, 2))
+            gates.append(((l_mask, l_c), (r_mask, r_c)))
+        g_tot = len(gates)
+        # Compute mcCircuitHelperCount exactly matching Track34.mcWireReadByGate
+        wire_read = [False] * (m_h + g_tot)
+        for k_idx, ((lm, _), (rm, _)) in enumerate(gates):
+            for w in range(m_h + k_idx):
+                if ((lm >> w) & 1) or ((rm >> w) & 1):
+                    wire_read[w] = True
+        helper_flags = [wire_read[m_h + j] for j in range(g_tot)]
+        h_count = sum(helper_flags)
+        assert h_count == h_target, f"Expected {h_target} helpers, got {h_count}"
+
+        # Evaluate full circuit wires
+        wires = np.zeros((Nh, m_h + g_tot), dtype=np.int8)
+        wires[:, :m_h] = X_h
+        for k_idx, ((lm, lc), (rm, rc)) in enumerate(gates):
+            L = eval_mc_affine(lm, lc, wires[:, : m_h + k_idx])
+            R = eval_mc_affine(rm, rc, wires[:, : m_h + k_idx])
+            wires[:, m_h + k_idx] = L & R
+        out_mask = int(rng.integers(1, 1 << (m_h + g_tot)))
+        out_const = int(rng.integers(0, 2))
+        out_vals = eval_mc_affine(out_mask, out_const, wires)
+
+        # Run exact Track34.mcProgram_helper_collapse algorithm!
+        eqs: list[tuple[int, int]] = []  # (a_mask on m_h bits, b_const)
+        V_mask = np.ones(Nh, dtype=bool)
+        # Affine representations (a_mask, b_const) for primary & helper wires; deg-2 truth tables for all wires
+        aff_rep: list[tuple[int, int] | None] = [(1 << i, 0) for i in range(m_h)]
+        deg2_rep: list[np.ndarray] = [X_h[:, i].copy() for i in range(m_h)]
+        for k_idx, ((lm, lc), (rm, rc)) in enumerate(gates):
+            # Combine affine representations of inputs read by left & right
+            aL, bL = 0, lc
+            aR, bR = 0, rc
+            for w in range(m_h + k_idx):
+                if (lm >> w) & 1:
+                    rep = aff_rep[w]
+                    assert rep is not None
+                    aL ^= rep[0]
+                    bL ^= rep[1]
+                if (rm >> w) & 1:
+                    rep = aff_rep[w]
+                    assert rep is not None
+                    aR ^= rep[0]
+                    bR ^= rep[1]
+            fL = eval_mc_affine(aL, bL, X_h)
+            fR = eval_mc_affine(aR, bR, X_h)
+            if helper_flags[k_idx]:
+                vals_on_V = np.unique(fL[V_mask])
+                if len(vals_on_V) > 1:
+                    eqs.append((aL, bL))
+                    V_mask &= (fL == 0)
+                    aff_rep.append((0, 0))
+                    deg2_rep.append(np.zeros(Nh, dtype=np.int8))
+                else:
+                    c_val = int(vals_on_V[0])
+                    if c_val == 0:
+                        aff_rep.append((0, 0))
+                        deg2_rep.append(np.zeros(Nh, dtype=np.int8))
+                    else:
+                        aff_rep.append((aR, bR))
+                        deg2_rep.append(fR)
+            else:
+                aff_rep.append(None)
+                deg2_rep.append(fL & fR)
+
+        assert len(eqs) <= h_count
+        assert int(np.sum(V_mask)) * (1 << len(eqs)) == Nh
+        # Reconstruct collapsed degree-<=2 output polynomial q on ALL of {0,1}^m_h
+        q_out = np.full(Nh, out_const, dtype=np.int8)
+        for w in range(m_h + g_tot):
+            if (out_mask >> w) & 1:
+                q_out ^= deg2_rep[w]
+        assert np.array_equal(out_vals[V_mask], q_out[V_mask])
+        assert is_deg_le_2_truth_table(q_out)
+        # Verify exact Fourier indicator expansion 2^|eqs| * 1_V(x) = sum_c (-1)^{L_c(x)}
+        ind_recon = np.zeros(Nh, dtype=np.int64)
+        for c_bits in range(1 << len(eqs)):
+            acc = np.zeros(Nh, dtype=np.int8)
+            for idx_e, (ae, be) in enumerate(eqs):
+                if (c_bits >> idx_e) & 1:
+                    acc ^= eval_mc_affine(ae, be, X_h)
+            ind_recon += np.where(acc, -1, 1)
+        assert np.array_equal(ind_recon, np.where(V_mask, 1 << len(eqs), 0))
+    print(f"  Helper-AND collapse: verified across {len(configs)} arbitrary circuits (h in 0..3, 4..12 free terminal ANDs, exact codim & Fourier indicator)!")
 
 
 # ---------------------------------------------------------------------------
@@ -422,16 +611,12 @@ def verify_suite4_exact_lean_arithmetic() -> None:
 
 
 def verify_suite5_lean_hygiene_and_cross_check() -> None:
-    print("\n[Suite 5] Raw Track34.lean Hygiene, Zero-Shard Imports, & Exact Small-Exponent Cross-Check...")
+    print("\n[Suite 5] Raw Track34.lean Hygiene, Transitive RhoFloor.* Closure, & Exact Small-Exponent Cross-Check...")
     import pathlib
     import re
 
-    lean_path = (
-        pathlib.Path(__file__).resolve().parents[3]
-        / "RhoFloor"
-        / "Frontier"
-        / "Track34.lean"
-    )
+    rhofloor_root = pathlib.Path(__file__).resolve().parents[3]
+    lean_path = rhofloor_root / "RhoFloor" / "Frontier" / "Track34.lean"
     src = lean_path.read_text(encoding="utf-8")
     forbidden = re.findall(
         r"sorry|admit|axiom|native_decide|unsafe|implemented_by|extern|maxHeartbeats|maxRecDepth",
@@ -440,18 +625,54 @@ def verify_suite5_lean_hygiene_and_cross_check() -> None:
     )
     assert not forbidden, f"Forbidden tokens found in Track34.lean: {forbidden}"
 
-    imports = [
+    # Verify exact direct imports AND full transitive RhoFloor.* closure (zero Era-2 shards!)
+    direct_imports = [
         m.group(1)
         for line in src.splitlines()
         if (m := re.match(r"^(?:public\s+|private\s+)?import\s+([A-Za-z0-9_.]+)", line.strip()))
     ]
-    allowed_imports = {
+    allowed_direct = {
         "RhoFloor.WeilCharSumEngine",
         "RhoFloor.Secp256k1",
         "RhoFloor.BitcoinPQShrincsVsP521Floor",
         "RhoFloor.Frontier.Track25",
     }
-    assert set(imports) == allowed_imports, f"Unexpected imports: {imports}"
+    assert set(direct_imports) == allowed_direct, f"Unexpected direct imports: {direct_imports}"
+    assert not any("MeasureTheory" in imp for imp in direct_imports)
+
+    transitive: set[str] = set()
+    queue = ["RhoFloor.Frontier.Track34"]
+    while queue:
+        mod = queue.pop(0)
+        if mod in transitive:
+            continue
+        transitive.add(mod)
+        mod_path = rhofloor_root / (mod.replace(".", "/") + ".lean")
+        if mod_path.exists():
+            for line in mod_path.read_text(encoding="utf-8").splitlines():
+                m = re.match(r"^(?:public\s+|private\s+)?import\s+(RhoFloor\.[A-Za-z0-9_.]+)", line.strip())
+                if m and m.group(1) not in transitive:
+                    queue.append(m.group(1))
+    expected_transitive = {
+        "RhoFloor.BitcoinPQShrincsVsP521Floor",
+        "RhoFloor.Frontier.Track25",
+        "RhoFloor.Frontier.Track34",
+        "RhoFloor.Primality",
+        "RhoFloor.Secp256k1",
+        "RhoFloor.WeilCharSumEngine",
+    }
+    assert transitive == expected_transitive, f"Unexpected transitive RhoFloor closure: {sorted(transitive)}"
+
+    # Verify zero local-URI links across all Track 34 markdown docs
+    local_uri = "file:" + "//"
+    md_paths = [
+        rhofloor_root / "RhoFloor" / "Frontier" / "TRACK34_LEAN_STATUS.md",
+        pathlib.Path(__file__).resolve().parent / "BRIEF.md",
+        pathlib.Path(__file__).resolve().parent / "PROOF_DRAFT.md",
+    ]
+    for mp in md_paths:
+        if mp.exists():
+            assert local_uri not in mp.read_text(encoding="utf-8"), f"Local URI link found in {mp}"
 
     # Verify exact 10th-power rational certificates used in Track34.lean Section 4.3
     b1 = Fraction(53, 80)
@@ -501,7 +722,7 @@ def verify_suite5_lean_hygiene_and_cross_check() -> None:
         assert diff > 0 and inner < diff * diff
 
     lines = len(src.splitlines())
-    print(f"  Track34.lean ({lines} lines): 0 forbidden tokens, 4 zero-shard imports, all 11 Lean certificates cross-checked!")
+    print(f"  Track34.lean ({lines} lines): 0 forbidden tokens, 4 direct / 6 transitive zero-shard RhoFloor modules, 0 local-URI links, all 11 Lean certificates cross-checked!")
 
 
 def main() -> None:

@@ -1,4 +1,4 @@
-# Track 34 Lean 4 Status: Block-Squaring Degree-2, Degree-3, & Constant-Degree-`d` Non-Correlation on Literal Bitcoin `secp256k1` & `NIST P-521`, Helper ANDs (`h ≥ 7 / 15`), & `NIST P-521` Shift-Resultant Irreducibility
+# Track 34 Lean 4 Status: Block-Squaring Degree-2, Degree-3, & Constant-Degree-`d` Non-Correlation on Literal Bitcoin `secp256k1` & `NIST P-521`, Helper ANDs (`h ≥ 7 / 15`), & `NIST P-521` Shift-Resultant Nonvanishing (via Irreducibility of Its Two Cubic Factors)
 
 **Status:** COMPLETE & VERIFIED (`EXIT=0`, `0` warnings under `--wfail`, `157/157` public declarations audited strictly `⊆ [propext, Classical.choice, Quot.sound]`)
 **Primary Lean module:** [`Track34.lean`](Track34.lean) (**4,970 lines**)
@@ -23,8 +23,9 @@ taskset -c 3 python3 -W error -B \
   - `RhoFloor.Secp256k1` (`secp256k1` prime & curve parameters)
   - `RhoFloor.BitcoinPQShrincsVsP521Floor` (`p521_p = 2^521 - 1`, `p521_b`, `Fact p521_p.Prime`)
   - `RhoFloor.Frontier.Track25` (`MCCircuit`, `MCProgram`, `MCGate`, `MCAffine`, `mcAffine_eval_z2`)
-- **Full transitive `RhoFloor.*` import closure (6 lightweight files, ZERO heavy Era-2 shards, ZERO `MeasureTheory`):**
+- **Full transitive `RhoFloor.*` import closure (6 lightweight files, pure finite-sum proof with zero explicit `MeasureTheory` usage and ZERO heavy Era-2 shards):**
   - `RhoFloor.BitcoinPQShrincsVsP521Floor`, `RhoFloor.Frontier.Track25`, `RhoFloor.Frontier.Track34`, `RhoFloor.Primality`, `RhoFloor.Secp256k1`, `RhoFloor.WeilCharSumEngine`.
+  - *(Note: `RhoFloor.WeilCharSumEngine` imports standard Mathlib complex-analysis modules which transitively pull `Mathlib.MeasureTheory.*`, whereas `Track34.lean` itself uses strictly finite sums and zero explicit `MeasureTheory` declarations.)*
 - **Forbidden-token scan (`grep -inE 'sorry|admit|axiom|native_decide|unsafe|implemented_by|extern|maxHeartbeats|maxRecDepth' RhoFloor/Frontier/Track34.lean`):** **0 matches** (code and comments).
 - **Compiler warnings under `--wfail`:** **0 warnings**.
 - **Peak memory / build time:** **1.1 GB peak RSS, 21s build** (`22.8s` total wall clock) on Core 3 (`LEAN_NUM_THREADS=1`).
@@ -32,6 +33,8 @@ taskset -c 3 python3 -W error -B \
 ---
 
 ## 2. Certified Flagship Bounds Summary
+
+> **Threshold-circuit convention ([`Track34.lean:L3319-L3330`](Track34.lean#L3319-L3330)):** `ComputedByIntThresholdOfPolyDeg d W target` (`THR_W ∘ Poly_d`) and `ComputedByMajOfPolyDeg d s target` (`MAJ_s ∘ Poly_d`) require a strictly positive signed margin (`0 < target x * ∑ i, (w i : ℝ) * z2SignR (polys i x)`, so exact `0` ties are excluded). Any constant bias term represented by a degree-`0` constant polynomial is included in the integer weight budget `W = ∑ |w_i|` (or fan-in `s` for unweighted `MAJ`), matching Blueprint A.
 
 ### 2.1 Literal Bitcoin `secp256k1` (`y² = x³ + 7` over `𝔽_p`, `p = 2²⁵⁶ - 2³² - 977`)
 
@@ -67,7 +70,7 @@ taskset -c 3 python3 -W error -B \
 
 ### Section 2: Universal Shifted-Cubic Non-Squareness & `NIST P-521` / `secp256k1` Global Shift-Smoothness ([`Track34.lean:L1363-L2255`](Track34.lean#L1363-L2255))
 - [`weierstrass_shift_bezout_universal`](Track34.lean#L1368), [`weierstrass_disc_bezout_universal`](Track34.lean#L1378), [`weierstrass_cubic_shift_not_isSquare`](Track34.lean#L1426) — universal 2-shift non-squareness for every prime `p ≥ 5` and all `(a, b)`.
-- [`p521_shift_resultant_no_roots`](Track34.lean#L1845), [`p521_cubic_ne_zero`](Track34.lean#L1868), [`p521_2shift_globally_smooth`](Track34.lean#L1887), [`p521_globallyShiftSmooth`](Track34.lean#L2137) — 521-squaring Frobenius certificates proving `c³ - 9c ± s₀` and `x³ - 3x + b₅₂₁` have no roots in `𝔽_{2⁵²¹-1}`.
+- [`p521_shift_resultant_no_roots`](Track34.lean#L1845), [`p521_cubic_ne_zero`](Track34.lean#L1868), [`p521_2shift_globally_smooth`](Track34.lean#L1887), [`p521_globallyShiftSmooth`](Track34.lean#L2137) — `16 × 32 + 8 + 1 = 521`-squaring Frobenius certificates proving nonvanishing of the sextic shift-resultant factor `(c³ - 9c)² - 27(4 - b₅₂₁²)` over `𝔽_{2⁵²¹-1}` (via irreducibility of its two cubic factors `c³ - 9c ± s₀`) and nonvanishing of `x³ - 3x + b₅₂₁`.
 - [`secp256k1_shift_resultant_no_roots`](Track34.lean#L2029), [`secp256k1_cubic_ne_zero`](Track34.lean#L2057), [`secp256k1_2shift_globally_smooth`](Track34.lean#L2085), [`secp256k1_globallyShiftSmooth`](Track34.lean#L2148) — self-contained cubic non-residuosity witnesses for `-1323` and `-7` mod `Secp256k1.p`.
 - [`shifted_cubic_finset_prod_not_isSquare`](Track34.lean#L2164) — arbitrary-cardinality squarefree product `∏_{s ∈ S} H(X + s)` non-squareness over `𝔽_p[X]` via `AdjoinRoot` + formal derivative.
 
@@ -80,10 +83,10 @@ taskset -c 3 python3 -W error -B \
 - [`deg3_block_squaring_corr_le`](Track34.lean#L3202) — explicit two-level `deg ≤ 3` specialization.
 
 ### Section 4: Flagship Circuit Floors & Master Capstone ([`Track34.lean:L3271-L4968`](Track34.lean#L3271-L4968))
-- [`ComputedByIntThresholdOfPolyDeg`](Track34.lean#L3319), [`ComputedByMajOfPolyDeg`](Track34.lean#L3327), [`intThreshold_polyDeg_ge_of_corr`](Track34.lean#L3345), [`intThreshold_polyDeg_nat_ge`](Track34.lean#L3414), [`majOfPolyDeg_nat_ge`](Track34.lean#L3496).
+- [`ComputedByIntThresholdOfPolyDeg`](Track34.lean#L3319), [`ComputedByMajOfPolyDeg`](Track34.lean#L3327), [`computedByMajOfPolyDeg_imp_intThreshold`](Track34.lean#L3332), [`intThreshold_polyDeg_ge_of_corr`](Track34.lean#L3345), [`intThreshold_polyDeg_nat_ge`](Track34.lean#L3414), [`majOfPolyDeg_nat_ge`](Track34.lean#L3496).
 - [`mcWireReadByGate`](Track34.lean#L3511), [`mcProgramHelperCount`](Track34.lean#L3522), [`mcCircuitHelperCount`](Track34.lean#L3526), [`mcProgram_helper_collapse`](Track34.lean#L3717), [`mcCircuit_helper_collapse_deg2`](Track34.lean#L3962), [`helperGateCount_nat_ge_of_deg2_corr`](Track34.lean#L4001).
 - [`isValidSecpXMod`](Track34.lean#L4251) / [`isValidSecpXStrict`](Track34.lean#L4256) / [`isValidP521XMod`](Track34.lean#L4262) / [`isValidP521XStrict`](Track34.lean#L4268) with exact iff characterizations ([`L4271-L4295`](Track34.lean#L4271-L4295)).
-- [`track34_master_capstone`](Track34.lean#L4934) — unified zero-hypothesis capstone theorem bundling all `NIST P-521` and `secp256k1` algebraic smoothness, `MAJ/THR ∘ Poly₂`, `MAJ/THR ∘ Poly₃`, and helper-AND floors.
+- [`track34_master_capstone`](Track34.lean#L4934) — literally bundles the strongest 2-term `THR_W ∘ Poly₂`, `THR_W ∘ Poly₃`, and `mcCircuitHelperCount` floors on both `secp256k1` (`m = 255` & `256` strict) and `NIST P-521` (`m = 520` & `521` strict) together with both curves' `GloballyShiftSmooth` and zero-2-torsion theorems. Unweighted majority (`MAJ ∘ Poly_d`) follows directly from `THR_W` via [`computedByMajOfPolyDeg_imp_intThreshold`](Track34.lean#L3332); standalone majority wrappers, raw correlation bounds, and 1-term Lyapunov floors are proved as separate theorems in Sections 3–4.
 
 ---
 
@@ -91,20 +94,20 @@ taskset -c 3 python3 -W error -B \
 
 | Property / Question | Status | Exact Scope & Caveats |
 | :--- | :---: | :--- |
-| Correlation against **all** `deg ≤ d` `GF(2)` polynomials | **PROVED** | Holds unconditionally for **every** `q : (Fin m → Bool) → ZMod 2` with `HasBoolDegLe d q` (`d = 2, 3`, and general `d` via `deg_d_block_squaring_corr_le`). |
-| Full-space Gowers `U^{d+1}` uniformity norm `‖f‖_{U^{d+1}}` | **NOT PROVED** | Block-squaring bounds the **restricted-subgroup** Gowers norm over low-bit dyadic shifts (`h_j ∈ {0,1}^{r_j} ≪ R_j`), which suffices to eliminate ALL `deg ≤ d` Boolean polynomials (since every pure-`v` degree-`d` monomial cancels under a single `u`-shift and cross terms drop in degree), but does **NOT** bound arbitrary full-space `h ∈ {0,1}^m` Gowers shifts. |
-| `MAJ ∘ Poly₂` / `THR_W ∘ Poly₂` & `MAJ ∘ Poly₃` / `THR_W ∘ Poly₃` | **PROVED** | Concrete integer weight lower bounds on literal `secp256k1` (`m = 255` & strict `m = 256`) and `NIST P-521` (`m = 520` & strict `m = 521`). |
+| Correlation against **all** `deg ≤ d` `GF(2)` polynomials | **PROVED** | Holds unconditionally for **every** `q : (Fin m → Bool) → ZMod 2` with `HasBoolDegLe d q` (`d = 2, 3`, and general constant `d` via `deg_d_block_squaring_corr_le`). |
+| Gowers `U^{d+1}` uniformity norms (full-space or restricted-subgroup) | **NOT PROVED** | Track 34 bounds correlation with ALL `deg ≤ d` `GF(2)` polynomials only, NOT Gowers `U^{d+1}` uniformity norms (neither full-space nor low-bit restricted-subgroup `U^{d+1}`). |
+| `MAJ ∘ Poly₂` / `THR_W ∘ Poly₂` & `MAJ ∘ Poly₃` / `THR_W ∘ Poly₃` | **PROVED** | Concrete integer weight lower bounds (strictly positive signed margin, ties excluded, constant bias counted in `W`) on literal `secp256k1` (`m = 255` & strict `m = 256`) and `NIST P-521` (`m = 520` & strict `m = 521`). |
 | Helper AND gates `h` with unlimited free terminal ANDs | **PROVED** | Proved on `Track25.MCCircuit m 1` (`mcCircuitHelperCount`): fixing at most `h` affine equations collapses all helper ANDs to affine, collapsing every terminal AND gate to `deg ≤ 2` (`h ≥ 7` on `secp256k1`, `h ≥ 15` on `NIST P-521`). |
-| Total `MC` (`AND/XOR/1`) super-linear lower bounds | **NOT PROVED** | Block-squaring yields `h ≥ Ω(m / 2^{d-1})` for helper ANDs (here `d = 2 ⇒ h ≥ Ω(m)` with small constant `≈ 0.027 m`), not super-linear `ω(m)` total multiplicative complexity. |
-| Razborov–Rudich natural-proofs barrier | **COMPATIBLE (BARRIER-RESPECTING)** | Correlation against `Poly_d` (`d = 2, 3`) is a **natural** property (large and `P`-constructive on truth tables); accordingly, it yields concrete polynomial/exponential-in-`m` floors against restricted low-degree classes (`MAJ ∘ Poly₂`, `MAJ ∘ Poly₃`, bounded-helper-AND circuits) without contradicting PRFs in `TC⁰`/`P/poly`. |
+| Super-linear `ω(m)` total `MC` (`AND/XOR/1`) lower bounds | **NOT PROVED** | Track 34 proves concrete finite-width helper-AND floors (`h ≥ 7` / `h ≥ 15`) and does not establish super-linear total multiplicative complexity. |
+| Razborov–Rudich natural-proofs barrier | **COMPATIBLE (QUALIFIED)** | Small correlation with `deg ≤ d` `GF(2)` polynomials is a large property, while exhaustive truth-table verification over all degree-`≤ d` polynomials takes `2^{Θ(m^d)}` time (exceeding `poly(2^m)` for `d > 1`, so we do not claim `poly(2^m)` constructivity for `d > 1`). Our bounds apply strictly to restricted low-degree / bounded-helper classes (`THR_W/MAJ ∘ Poly₂`, `THR_W/MAJ ∘ Poly₃`, and bounded-helper-AND `MCCircuit`s) and do not threaten PRFs in `TC⁰` or `P/poly`. |
 
 ---
 
 ## 5. Attributions
 
-- **Walsh–Riesz `L¹` Lyapunov transfer framework:** Fouvry & Mauduit (1996, *Acta Arithmetica*, dyadic trigonometric product `L¹` bounds); 1-term and 2-term rational certificates and zero-aliasing sub-prime trapezoidal reproducing kernel formalized self-containedly in Section 1.
+- **Walsh–Riesz `L¹` Lyapunov transfer framework:** É. Fouvry & C. Mauduit, *"Sommes des chiffres et nombres presque premiers"*, *Mathematische Annalen* 305 (1996), pp. 571–599, and *"Méthodes de crible et fonctions sommes des chiffres"*, *Acta Arithmetica* 77 (1996), pp. 339–351; 1-term and 2-term rational certificates and zero-aliasing sub-prime trapezoidal reproducing kernel formalized self-containedly in Section 1.
 - **Unconditional Stepanov–Weil character sum engine:** `RhoFloor.WeilCharSumEngine` (`norm_sum_quadraticChar_eval_mul_stdAddChar_le`).
-- **Mersenne-prime `2^521 - 1` kernel-checkpoint pattern & `NIST P-521` primality:** Ben Carman (`RhoFloor.BitcoinPQShrincsVsP521Floor`, `RhoFloor.Primality`, PRs #1/#2/#4).
+- **`NIST P-521` field prime (`p521_p_prime`) & `P-521` ECPP context:** `RhoFloor.BitcoinPQShrincsVsP521Floor` (`L128`) proves `Nat.Prime (2^521 - 1)` directly via Mathlib's `lucas_lehmer_sufficiency` (predating Ben Carman's subsequent ECPP and `P-521` group-order primality contributions in `RhoFloor.P521UnconditionalECPP` / PRs #1/#2/#4).
 - **Straight-line `MCCircuit` / `MCProgram` formal model:** `RhoFloor.Frontier.Track25`.
 
 ---
