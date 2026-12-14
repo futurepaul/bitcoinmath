@@ -121,7 +121,19 @@ sources:
 related_formalizations:
   - id: "bitcoin-taproot-full-e1"
     relationship: "adapts"
-    note: "Reuses the 9 pure-Mathlib4 base modules of bitcoin-taproot-full-e1 under BitcoinBIP32RPole/ and extends them with three new pure-Mathlib4 modules: ProjectiveJacobiAndSharedBIP340.lean (3,356 lines), RPoleLangWeil.lean (4,353 lines), and MultiChildBIP32Floors.lean (1,492 lines), each strictly under 4,500 lines and with zero maxRecDepth, zero maxHeartbeats, and zero forbidden tokens."
+    note: >-
+      Reuses the 9 pure-Mathlib4 base modules of bitcoin-taproot-full-e1 under BitcoinBIP32RPole/
+      and extends them with three new pure-Mathlib4 modules: ProjectiveJacobiAndSharedBIP340.lean
+      (3,356 lines), RPoleLangWeil.lean (4,353 lines), and MultiChildBIP32Floors.lean (1,492 lines),
+      each strictly under 4,500 lines with zero maxRecDepth, zero maxHeartbeats, and zero forbidden
+      tokens (setting only autoImplicit false, relaxedAutoImplicit false, exponentiation.threshold
+      2048, and linter.concreteInstances false). Among the embedded base files, ECPP.lean sets
+      autoImplicit false and relaxedAutoImplicit false; Model.lean, Challenge.lean, and
+      Secp256k1.lean retain maxRecDepth 16384; and WeilCharSumEngine.lean, P521.lean,
+      LangWeilStage1.lean, LangWeilStage2.lean, ForsterMurogaEngine.lean, and TaprootFloors.lean
+      retain maxRecDepth 65536 (alongside autoImplicit/relaxedAutoImplicit false,
+      exponentiation.threshold 1024/2048, and linter.concreteInstances false where present; zero
+      maxHeartbeats overrides anywhere).
 
 status:
   scope: >-
@@ -138,10 +150,11 @@ status:
     literal curve-group domains (including infinity 0 = 0*G with coordinates
     totalized to 0) for explicit-tweak BIP-32 xpub, fixed-coefficient MuSig2/FROST,
     and Schnorr adaptor R' = R + T (does not cover hash-adaptive SHA-256 /
-    HMAC-SHA512 coupling); (4) r-pole genus-1 Lang-twisted sharp Weil bounds
-    (<= (4 m_y + 3 m_x) sqrt(p) active-pole, <= (4 m_y + 3 m_x) sqrt(p) + (r - m_y - m_x)
-    all-r, <= 4r sqrt(p), <= 3r sqrt(p); Fence 1 proves degree bound |R| <= 4 m_y + 3 m_x,
-    not exact degree equality or root purity); and (5) quantitative multi-child BIP-32
+    HMAC-SHA512 coupling); (4) r-pole genus-1 Lang-twisted sharp Weil bounds for
+    every coefficient tuple with at least one active pole (exists j, xi j != 0 or
+    eta j != 0) (<= (4 m_y + 3 m_x) sqrt(p) active-pole, <= (4 m_y + 3 m_x) sqrt(p)
+    + (r - m_y - m_x) all-r, <= 4r sqrt(p), <= 3r sqrt(p); Fence 1 proves degree
+    bound |R| <= 4 m_y + 3 m_x, not exact degree equality or root purity); and (5) quantitative multi-child BIP-32
     XOR-bias and smooth correlation bounds (< 2^-124 on secp256k1, < 2^-257 on NIST P-521;
     quantitative ceilings, NOT cryptographic or exact statistical independence; raw
     unweighted y-parity HasOpNormLe becomes trivial >= n by r = 18 on secp256k1 and

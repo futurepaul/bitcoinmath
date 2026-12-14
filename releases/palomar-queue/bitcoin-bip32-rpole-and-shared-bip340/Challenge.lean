@@ -1592,7 +1592,7 @@ theorem secp256k1_rPole_E1_sharp_weil {r : ℕ}
         ((3 * r : ℕ) : ℝ) * Real.sqrt (secp256k1_p : ℝ)) := by
   sorry
 
-/-- Zero-hypothesis `r`-pole `E1` sharp Weil bounds on literal `NIST P-521` (wired to Ben Carman's ECPP proof of `Nat.Prime p521_n`). -/
+/-- Zero-hypothesis `r`-pole `E1` sharp Weil bounds on literal `NIST P-521`. -/
 theorem p521_rPole_E1_sharp_weil {r : ℕ}
     (s : Fin r → ZMod p521_n) (hs_inj : Function.Injective s)
     (α : ZMod p521_n)
