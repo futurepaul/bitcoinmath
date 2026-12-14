@@ -72,7 +72,9 @@ Fix any coordinate subset $U \subseteq \operatorname{Fin} h$ and $t \in \mathrm{
 
 ## 4. Key Count Formula, Strict Singleton Pivot Budget, & Single-Expression Classification
 
-By strict lower-triangularity of $u, v$, the missing mask $Y = \mathbf{1} + U$ equals $y$ iff $\mathbf{1} + y + c \in \operatorname{im}(M_y)$, where $M_y := \mathrm{colMap}\,u\,v\,u_T\,v_T\,y$ has active columns $\{u_T, v_T\} \cup \{u_j, v_j : y_j = 0\}$ (`BiasSharingGF2n.Proofs.missMask_eq_iff`). Therefore (`BiasSharingGF2n.Proofs.missProb_eq`):
+By strict lower-triangularity of $u, v$, for every random draw $\xi \in \mathrm{ExprRand}\,h$, the missing mask $Y(\xi) = \mathbf{1} + U(\xi)$ satisfies the exact affine characterization
+$$Y(\xi) = y \iff M_y(\xi) = \mathbf{1} + y + c$$
+(`BiasSharingGF2n.Proofs.missMask_eq_iff`, where $M_y := \mathrm{colMap}\,u\,v\,u_T\,v_T\,y$ has active columns $\{u_T, v_T\} \cup \{u_j, v_j : y_j = 0\}$). Consequently, $y$ is reachable ($p(y) > 0$) iff $\mathbf{1} + y + c \in \operatorname{im}(M_y)$, in which case the preimage $\{\xi : Y(\xi) = y\}$ is a coset of $\ker(M_y)$, giving (`BiasSharingGF2n.Proofs.missProb_eq`):
 $$p(y) = \begin{cases} 2^{-r_y} & \text{if } \mathbf{1} + y + c \in \operatorname{im}(M_y), \\ 0 & \text{otherwise}, \end{cases} \qquad r_y := \operatorname{rank}_{\mathbb{F}_2}(M_y).$$
 
 Suppose $h = m$, so $\mathrm{score} := \mathbb{E}[2^{-|Y|}] \ge 1/2$. Set $r := r_0 = \operatorname{rank}(M_0)$ and integer multiplicity $\mathrm{mult}(y) := 2^{r - r_y}$ (if $p(y) > 0$, else $0$), so $\sum_y \mathrm{mult}(y) = 2^r$ and $2 M_2 + 3 M_3 \le 4$ (`score_ge_half_nat_ineq`).

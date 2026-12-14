@@ -85,18 +85,20 @@ sources:
     location: "Theoretical Computer Science 102(2) (1992), 307-328"
     note: >-
       Exact polar-rank characterization MC(f) = rank(M_f) / 2 for single quadratic
-      Boolean forms. Regarding Theorem 4.6 (pp. 323-324), cited by MF-147
-      (https://slopdealer.com/research/papers/mf-147/, Sep 4, 2026; alongside related
-      notes MF-144, MF-145, MF-146) to claim MC(GF(2^n)) >= ceil(5n/2) - 2: two
-      substantive qualifications prevent treating MF-147 as a settled benchmark without
-      reconciliation: (1) MF-147's archived evidence bundle contains an unrelated report
-      rather than the cited proof, and (2) Mirwald-Schnorr Theorem 4.6 appears to assume
-      that eliminating variables from a second residual quadratic form leaves the first
-      quadratic form unchanged, which is problematic when the first form has full polar
-      rank 2n. Accordingly, bias-sharing-gf2n-mc does not claim an uncontested GF(2^n)
-      world record until MF-147 / Mirwald-Schnorr Theorem 4.6 is reconciled; our proof
-      is 100% kernel-verified, completely independent of Mirwald-Schnorr, and applies
-      to arbitrary non-quadratic Boolean maps.
+      Boolean forms. MF-147 (https://slopdealer.com/research/papers/mf-147/, Sep 4,
+      2026) publicly claimed MC(GF(2^n)) >= ceil(5n/2) - 2 describing a trace
+      non-degeneracy argument, while companion notes in the same series (MF-144,
+      MF-145, MF-146; notably MF-145) explicitly invoke Mirwald-Schnorr Theorem 4.6
+      (pp. 323-324) for the two-output sharing step. Two substantive qualifications
+      prevent treating MF-147 as a settled benchmark without reconciliation: (1)
+      MF-147's archived evidence bundle contains an unrelated report rather than the
+      claimed proof, and (2) Mirwald-Schnorr Theorem 4.6 (invoked in MF-145) appears
+      to assume that eliminating variables from a second residual quadratic form
+      leaves the first quadratic form unchanged, which is problematic when the first
+      form has full polar rank 2n. Accordingly, bias-sharing-gf2n-mc does not claim
+      an uncontested GF(2^n) world record until MF-147 / Mirwald-Schnorr Theorem 4.6
+      is reconciled; our proof is 100% kernel-verified, completely independent of
+      Mirwald-Schnorr, and applies to arbitrary non-quadratic Boolean maps.
   - title: "Some bilinear forms whose multiplicative complexity depends on the field of constants"
     authors:
       - "Shmuel Winograd"
