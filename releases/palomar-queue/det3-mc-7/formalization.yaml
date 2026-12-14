@@ -1,0 +1,403 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "det3-mc-7"
+  description: >-
+    Unrestricted arbitrary-depth Boolean multiplicative complexity bounds over F_2
+    for the 3x3 binary determinant/permanent det_3 and its three GL_3(F_2) x GL_3(F_2)
+    linear-mask hyperplane orbits (7 <= MC(det_3) <= 8, exact MC(det_3|_{a=0}) = 6,
+    MC(det_3|_{a=1}) <= 6, 6 <= MC(det_3|_{a+e=1}) <= 7, MC(det_3|_{a+e=0}) <= 7,
+    6 <= MC(det_3|_{tr=0}) <= 7) together with truncated binary polynomial multiplication
+    in F_2[t]/(t^n) (unrestricted inductive step MC(TruncMul_{n+1}) >= MC(TruncMul_n) + 2,
+    standalone MC(TruncMul_3) >= 5, MC(TruncMul_n) >= 2n - 1 for n >= 3,
+    9 <= MC(TruncMul_5) <= 11, and conditional lifts MC(TruncMul_n) >= 2n for n >= 4
+    and 10 <= MC(TruncMul_5) <= 11 given MC(TruncMul_4) >= 8), proved 100% inside the
+    Lean 4 kernel with zero external C++/SAT oracles.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "cs.CC"
+  msc2020:
+    - "68Q06"
+    - "68Q17"
+
+sources:
+  - title: "Unrestricted Boolean Multiplicative Complexity of det_3 and TruncMul_n"
+    authors:
+      - "Paul Miller"
+    type: "original-proof"
+    relationship: "other"
+    author_endorsement: "participated"
+    note: >-
+      Full mathematical exposition and theorem concordance in PROOF.md, establishing
+      7 <= MC(det_3) <= 8 across all three GL_3(F_2) x GL_3(F_2) linear-mask orbits
+      via the 5-way penultimate_gate_kernel_dichotomy and pure-algebra 5-variable
+      refutation no_3gate_F0_and_Q1, exact MC(det_3|_{a=0}) = 6, and unrestricted
+      TruncMul_n bounds.
+  - title: "The multiplicative complexity of Boolean functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "background"
+    location: "AAECC-6 (1988), LNCS 357 (1989), 45-58"
+    note: "Foundations of unrestricted Boolean multiplicative complexity."
+  - title: "The multiplicative complexity of quadratic Boolean forms"
+    authors:
+      - "Roland Mirwald"
+      - "Claus-Peter Schnorr"
+    type: "paper"
+    relationship: "background"
+    location: "FOCS 1987; Theoretical Computer Science (1992)"
+    note: "Exact polar-rank characterization MC(f) = rank(M_f) / 2 for quadratic Boolean functions."
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "arXiv:1407.6169"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:1407.6169 (2014 / extended 2018)"
+    note: >-
+      Foundational techniques for vector-valued Boolean multiplicative complexity;
+      related low-variable MC literature includes Boyar-Peralta (TCS 2008),
+      Turan-Peralta (2015, 2021), Calik-Turan-Peralta (2018, 6-variable census),
+      and Find-Peralta (2018/2019).
+  - title: "On the tensor rank of 3x3 permanent and determinant"
+    authors:
+      - "Siddharth Krishna"
+      - "Visu Makam"
+    id: "arXiv:1801.00496"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:1801.00496 (2018)"
+    note: >-
+      Analyzes the tensor rank of the 3x3 permanent/determinant over characteristic 2
+      (Cross_3 rank 5 over F_2, corresponding to the 5 + 3 = 8-AND upper bound mc_det3_le_8).
+  - title: "Multiplication of polynomials modulo x^n"
+    authors:
+      - "Murat Cenk"
+      - "Ferruh Ozbudak"
+    type: "paper"
+    relationship: "background"
+    location: "2011"
+    note: "Bilinear upper bound R_{F_2}(TruncMul_5) <= 11."
+  - title: "Improved method for finding optimal formulae for bilinear maps in a finite field"
+    authors:
+      - "Svyatoslav Covanov"
+    type: "paper"
+    relationship: "background"
+    location: "2019, Section 7.4"
+    note: "Matching bilinear lower bound R_{F_2}(TruncMul_5) >= 11 (establishing R_{F_2}(TruncMul_5) = 11)."
+  - title: "Automated Lower Bounds for Bilinear Complexity over Finite Fields"
+    authors:
+      - "Chengu Wang"
+    id: "arXiv:2603.07280"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:2603.07280 (2026), Table 6"
+    note: "Tabulates exact bilinear ranks including R_{F_2}(TruncMul_4) = 8 and R_{F_2}(TruncMul_5) = 11."
+  - title: "Unrestricted Boolean Multiplicative Complexity of Four-Term Binary Polynomial Multiplication: Rational Places, Hasse Jets, and the Failure of Nonlinear Feedback"
+    authors:
+      - "Gregory Morse"
+    id: "arXiv:2608.30238"
+    type: "paper"
+    relationship: "background"
+    location: "arXiv:2608.30238 (2026)"
+    note: "Exact unrestricted MC(Mul_4) = 9 for the 7-output full 4-term binary polynomial product."
+  - title: "Unrestricted Substitution Lemma and d = 5 Slack-1 Quadratic MC Separation"
+    authors:
+      - "Yuki Obuchi"
+    id: "https://github.com/ObuchiYuki/quadratic-mc-gap"
+    type: "preprint"
+    relationship: "adapts"
+    location: "GitHub repository ObuchiYuki/quadratic-mc-gap; Six AND Gates Beat Seven (Nov 2026); unrestricted substitution lemma"
+    note: >-
+      Yuki Obuchi's unrestricted substitution lemma applies directly to (a_n, b_n) in
+      TruncMul_{n+1} to yield MC(TruncMul_{n+1}) >= MC(TruncMul_n) + 2 (formalized here in
+      general output-retaining form as circuit_elim_subspace and instantiated in mc_truncMul_step).
+      Yuki Obuchi also established the d = 5 slack-1 separation F_5 (MC = 6 < qMC = 7).
+  - title: "5-AND Transfer Theorem and 4-Output Slack-2 Quadratic MC Separation"
+    authors:
+      - "Yu Yoshimuta"
+    id: "https://github.com/my-name-is-yu/math"
+    type: "preprint"
+    relationship: "background"
+    location: "GitHub repository my-name-is-yu/math (four-output-gap and small-budget/STRUCTURE.md; credited in CITATION.cff of the ObuchiYuki/math fork)"
+    note: >-
+      Established the d = 4 slack-2 separation (MC = 6 < qMC = 7) and the 5-AND transfer
+      theorem (implying slack1_rigidity_d_le_4 used in the standalone TruncMul_3 base bound).
+
+related_formalizations:
+  - id: "bitcoinmath@44b31cd:rhofloor/RhoFloor/Frontier/Track15.lean"
+    relationship: "adapts"
+    note: >-
+      Packaged cleanly from rhofloor/RhoFloor/Frontier/Track15.lean (20,481 lines) into four
+      standalone pure-Mathlib4 modules under Det3MC7/ (CircuitModel, Foundation,
+      CubicAndOrbits13, Orbit2AndMain, each < 8,000 lines) with independent Challenge,
+      Solution, and Audit targets.
+  - id: "truncmul4-mc-8"
+    relationship: "related"
+    note: >-
+      Companion standalone Palomar package proving exact MC(TruncMul_4) = 8 in namespace
+      TruncMul4MC8. To keep det3-mc-7 self-contained and compact, mc_truncMul5_ge_10_of_truncMul4
+      and mc_truncMul_ge_two_mul_of_truncMul4 are stated conditionally on h4 (MC(TruncMul_4) >= 8
+      in Det3MC7.MCCircuit for parameterized finite-sum Det3MC7.truncMul 4); composing with
+      truncmul4-mc-8 (or Track13.mc_truncMul4_ge_8) requires translating both separate circuit
+      namespaces and explicit 4-coefficient truncMul4 vs. parameterized finite-sum truncMul 4.
+
+status:
+  scope: >-
+    Establishes 18 kernel-verified theorems over unrestricted arbitrary-depth Boolean
+    XOR-AND circuits (MCCircuit) and depth-1 quadratic circuits (HasDepth1QMC):
+    10 unconditional Target A bounds for det_3 and its GL_3(F_2) x GL_3(F_2) hyperplane
+    slices (7 <= MC(det_3) <= 8, exact MC(det_3|_{a=0}) = 6, MC(det_3|_{a=1}) <= 6,
+    6 <= MC(det_3|_{a+e=1}) <= 7, MC(det_3|_{a+e=0}) <= 7, 6 <= MC(det_3|_{tr=0}) <= 7),
+    6 unconditional Target B bounds (MC(TruncMul_5) <= qMC(TruncMul_5) <= 11,
+    MC(TruncMul_{n+1}) >= MC(TruncMul_n) + 2, multi-step lift mc_truncMul_ge_of_base,
+    MC(TruncMul_3) >= 5, MC(TruncMul_n) >= 2n - 1 for n >= 3, MC(TruncMul_5) >= 9),
+    and 2 conditional Target B lift theorems taking h4 : MC(TruncMul_4) >= 8
+    (mc_truncMul5_ge_10_of_truncMul4, mc_truncMul_ge_two_mul_of_truncMul4).
+    The sorry_count and axioms below describe the completed proofs in Solution.lean and
+    Det3MC7/; Challenge.lean supplies the corresponding 18 theorem signatures with
+    intentional sorry placeholders.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Det3MC7.mc_det3_le_8"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_ge_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk1_a0_le_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk1_a0_ge_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk1_a1_le_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk2_a0_le_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk2_a1_le_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk2_a1_ge_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk3_tr0_le_7"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_det3_rk3_tr0_ge_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul5_le_11"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul_step"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul_ge_of_base"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul5_ge_10_of_truncMul4"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul_ge_two_mul_of_truncMul4"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul3_ge_5"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul_ge_two_mul_sub_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "Det3MC7.mc_truncMul5_ge_9"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0 and Mathlib4 v4.36.0 on Linux."
+      prompting_notes: >-
+        Interactive mathematical exploration and Lean 4 proof engineering directed by
+        Paul Miller with AI assistance. All 18 headline theorems in Solution.lean and
+        Det3MC7/ are verified strictly inside the Lean 4.36.0 kernel via
+        `lake build Challenge`, `lake build --wfail Det3MC7 Solution Audit`, and
+        `lake env lean Audit.lean`, with zero sorry outside Challenge.lean, zero
+        native_decide, zero custom axioms, zero maxHeartbeats overrides, and zero
+        external C++/SAT oracles. comparator.json enables Nanoda for independent
+        Comparator verification.
+
+fidelity:
+  divergences: >-
+    det3 and its five canonical hyperplane slices are defined directly on coordinate
+    vectors Vec 9 -> ZMod 2 and Vec 8 -> ZMod 2 (matching Matrix.det on 3x3 matrices
+    over F_2, verified in Det3MC7/Foundation.lean via vec9ToMat and det3_gl3ActLin).
+    truncMul n is defined directly via parameterized finite sums over Fin n -> BFun (2 * n)
+    representing F_2[t]/(t^n). The lift theorems mc_truncMul5_ge_10_of_truncMul4 and
+    mc_truncMul_ge_two_mul_of_truncMul4 take h4 (MC(TruncMul_4) >= 8 in Det3MC7.MCCircuit
+    for Det3MC7.truncMul 4) as an explicit hypothesis so det3-mc-7 stays standalone without
+    duplicating the truncmul4-mc-8 package; bridging from Track13.mc_truncMul4_ge_8 (or
+    TruncMul4MC8.mc_truncMul4_ge_8) requires translating both the separate circuit namespaces
+    and explicit 4-coefficient truncMul4 vs. finite-sum truncMul 4.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Built cleanly with Lean 4.36.0 and Mathlib4 v4.36.0 (`lake build Challenge`,
+    `lake build --wfail Det3MC7 Solution Audit`, and `lake env lean Audit.lean`).
+    Audit.lean verifies kernel equality of all 26 shared Challenge definitions (including
+    inductive constructors and structure projections) and all 18 headline theorem
+    signatures, and confirms that all audited Solution foundations lie strictly in
+    {propext, Classical.choice, Quot.sound}. External human peer review and Palomar
+    registry Comparator/Nanoda runs are pending.
+
+alignment:
+  namespace: "Det3MC7"
+  statements:
+    - source: "PROOF.md Part I.1 (MC(det_3) <= 8)"
+      lean: "Det3MC7.mc_det3_le_8"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.2 (Flagship MC(det_3) >= 7)"
+      lean: "Det3MC7.mc_det3_ge_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.1 (MC(det_3|_{a=0}) <= 6)"
+      lean: "Det3MC7.mc_det3_rk1_a0_le_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.5 (Exact MC(det_3|_{a=0}) >= 6)"
+      lean: "Det3MC7.mc_det3_rk1_a0_ge_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.1 (MC(det_3|_{a=1}) <= 6 via Schur complement)"
+      lean: "Det3MC7.mc_det3_rk1_a1_le_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.1 (MC(det_3|_{a+e=0}) <= 7)"
+      lean: "Det3MC7.mc_det3_rk2_a0_le_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.1 (MC(det_3|_{a+e=1}) <= 7)"
+      lean: "Det3MC7.mc_det3_rk2_a1_le_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.6 (Orbit 2 MC(det_3|_{a+e=1}) >= 6)"
+      lean: "Det3MC7.mc_det3_rk2_a1_ge_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.1 (MC(det_3|_{tr=0}) <= 7)"
+      lean: "Det3MC7.mc_det3_rk3_tr0_le_7"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.4 (Orbit 3 MC(det_3|_{tr=0}) >= 6)"
+      lean: "Det3MC7.mc_det3_rk3_tr0_ge_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.1 (qMC(TruncMul_5) <= 11)"
+      lean: "Det3MC7.mc_truncMul5_le_11"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.2 (Unrestricted +2 inductive step)"
+      lean: "Det3MC7.mc_truncMul_step"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Multi-step inductive lift)"
+      lean: "Det3MC7.mc_truncMul_ge_of_base"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Conditional MC(TruncMul_5) >= 10 given h4)"
+      lean: "Det3MC7.mc_truncMul5_ge_10_of_truncMul4"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Conditional MC(TruncMul_n) >= 2n for n >= 4 given h4)"
+      lean: "Det3MC7.mc_truncMul_ge_two_mul_of_truncMul4"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Standalone MC(TruncMul_3) >= 5)"
+      lean: "Det3MC7.mc_truncMul3_ge_5"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Standalone MC(TruncMul_n) >= 2n - 1 for n >= 3)"
+      lean: "Det3MC7.mc_truncMul_ge_two_mul_sub_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part II.3 (Standalone MC(TruncMul_5) >= 9)"
+      lean: "Det3MC7.mc_truncMul5_ge_9"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md Part I.2 (GL_3(F_2) x GL_3(F_2) 3-orbit normalization)"
+      lean: "Det3MC7.gl3RowReduce_spec"
+      module: "Det3MC7.Foundation"
+      status: "proved"
+    - source: "PROOF.md Part II.2 (Multi-variable nonlinear subspace elimination)"
+      lean: "Det3MC7.circuit_elim_subspace"
+      module: "Det3MC7.Foundation"
+      status: "proved"
+    - source: "PROOF.md Part I.3 (5-way Penultimate-Gate Kernel Dichotomy)"
+      lean: "Det3MC7.penultimate_gate_kernel_dichotomy"
+      module: "Det3MC7.CubicAndOrbits13"
+      status: "proved"
+    - source: "PROOF.md Part I.5 (6-variable and 7-variable Orbit 1 descent)"
+      lean: "Det3MC7.mc_rk1F_ge_5"
+      module: "Det3MC7.CubicAndOrbits13"
+      status: "proved"
+      note: "Built on mc_rk1G0_ge_4 and mc3_6var_obstruction."
+    - source: "PROOF.md Part I.6 (Pure-algebra 5-variable F_0/Q_1 refutation)"
+      lean: "Det3MC7.no_3gate_F0_and_Q1"
+      module: "Det3MC7.Orbit2AndMain"
+      status: "proved"
+      note: "Closes Case B-rk2 (Micro-corner #1) in rk2_caseB_rk2_kill without external SAT/C++ oracles."

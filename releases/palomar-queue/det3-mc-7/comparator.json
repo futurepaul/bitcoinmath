@@ -1,0 +1,31 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Det3MC7.mc_det3_le_8",
+    "Det3MC7.mc_det3_ge_7",
+    "Det3MC7.mc_det3_rk1_a0_le_6",
+    "Det3MC7.mc_det3_rk1_a0_ge_6",
+    "Det3MC7.mc_det3_rk1_a1_le_6",
+    "Det3MC7.mc_det3_rk2_a0_le_7",
+    "Det3MC7.mc_det3_rk2_a1_le_7",
+    "Det3MC7.mc_det3_rk2_a1_ge_6",
+    "Det3MC7.mc_det3_rk3_tr0_le_7",
+    "Det3MC7.mc_det3_rk3_tr0_ge_6",
+    "Det3MC7.mc_truncMul5_le_11",
+    "Det3MC7.mc_truncMul_step",
+    "Det3MC7.mc_truncMul_ge_of_base",
+    "Det3MC7.mc_truncMul5_ge_10_of_truncMul4",
+    "Det3MC7.mc_truncMul_ge_two_mul_of_truncMul4",
+    "Det3MC7.mc_truncMul3_ge_5",
+    "Det3MC7.mc_truncMul_ge_two_mul_sub_one",
+    "Det3MC7.mc_truncMul5_ge_9"
+  ],
+  "definition_names": [],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
