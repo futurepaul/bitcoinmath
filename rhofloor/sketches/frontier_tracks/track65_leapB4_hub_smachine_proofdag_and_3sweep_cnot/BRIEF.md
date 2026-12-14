@@ -5,14 +5,14 @@ The Lean entry point is `RhoFloor.Frontier.Track65`. Its theorem `RhoFloor.Track
 ## Clean reversible computation and communication
 
 * For any odd permutation on $N\ge4$ bits with multiplicative complexity at least $L$, every clean implementation has at least $L+1$ Toffolis. The proof applies the forward span filtration and the Grassmann cut bound to actual gate lists. The equality case gives an even encoding at each cut.
-* In any binary basis, inversion costs at least $2N-2$ clean Toffolis. Cubing in odd dimension $N\ge5$ costs at least $(3N-1)/2$. For the four-bit inverse in a specified tower basis, MC and the minimum garbage-allowing count both equal five. The clean minimum lies in $[6,20]$. Lean checks both gate-list witnesses.
+* In any binary basis with $N\ge4$, inversion costs at least $2N-2$ clean Toffolis. Cubing in odd dimension $N\ge5$ costs at least $(3N-1)/2$. For the four-bit inverse in a specified tower basis, MC and the minimum garbage-allowing count both equal five. The clean minimum lies in $[6,20]$. Lean checks both gate-list witnesses.
 * With unrestricted local registers, an operation crossing a cut communicates at most one bit. Weighted cut communication is at most maximum edge congestion times $c+2t$. For reversal of a side-$L$ grid with $L\ge2$, the exact lower bound is $2dL^{d-1}\lfloor L^2/4\rfloor$. A CNOT routing construction gives an upper bound $6dL^dL$. On expanders the normalized potential is at most $2|E|/\phi$ for positive congestion and expansion.
 
 The reverse-product viewpoint and the shared forward/backward span are credited to `/home/futurepaul/dev/cave-math/geometry/reverse/finite/README.md`. The finite-field witness uses the Stage 1 five-product equations.
 
 ## Proof DAGs and the three-sector lock
 
-For $n\ge2$ take $M=2n-3$. The commutator target has zero signed path chain, proof size at least $n+1$ after arbitrary finite acyclic definitional extensions, and exact base-presentation van Kampen area $2n$. The bound covers both Track 59 and Track 56 programs. It uses the diagonal of a skew-valued Schreier invariant and a rational column-rank test. A partial path automaton on $m$ states, completed with one sentinel, proves the sector subgroup exclusion for every $m\ge1$. The variation result gives rank at most $s+k$ on tuples of visits with explicit cumulative variation bounds.
+For $n\ge2$ take $M=2n-3$. The commutator target has zero signed path chain, proof size at least $n+1$ after arbitrary finite acyclic definitional extensions, and exact base-presentation van Kampen area $2n$. The bound covers both Track 59 and Track 56 programs. It uses the diagonal of a skew-valued Schreier invariant and a rational column-rank test. A partial path automaton on $m$ states, completed with one sentinel, proves the sector subgroup exclusion for every $m\ge1$. For tuples of visits with explicit cumulative variation bounds $V_i$ and defect $D$ ($k\ge1, s>0$), the variation result gives an approximating family $A$ of span rank at most $s+k$ within uniform error at most $k(\sum_i V_i)/s + (k-1)D$.
 
 ## Binary two-sweep bounds and the three-sweep limitation
 
