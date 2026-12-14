@@ -168,7 +168,7 @@ lemma coeff_eq_zero_of_not_isDegLe3_of_deg4GateCount_le_one {N m : ℕ} (P : MCP
 
 /-- **`[EXACT SINGLE-GATE ZERO-CUT COLLAPSE ENGINE]`:**
 For ANY `P : MCProgram N m` satisfying `IsDeg3ClosedOnGoodGates P` with `deg4GateCount P ≤ 1`
-(the lone `> deg 3` gate can have **arbitrary degree**!), constructs a globally degree-`≤ 3`
+(the lone `> deg 3` gate has degree `≤ 6` since prior wires have `deg ≤ 3`), constructs a globally degree-`≤ 3`
 program `P' : MCProgram N m` on the full space `⊤` (**`0` cuts!**) agreeing identically with `P`
 on all `IsDegLe 3` wires and reproducing every globally `IsDegLe 3` affine wire combination of `P`! -/
 theorem single_high_deg_gate_zero_cut_collapse {N m : ℕ} (P : MCProgram N m)
@@ -329,8 +329,8 @@ lemma f2MM_output_isDegLe3 {n : ℕ} (C : MCCircuit (n * n + n * n) (n * n))
 /-- **`[FRONT A HEADLINE — EXACT t₄ ≤ 1 ZERO-CUT MM_n THEOREM (WITH d_mix)]`:**
 Closes Track 35's `0 vs 5` cut gap at `deg4GateCount ≤ 1` and upgrades to Track 30's `d_mix`:
 for EVERY `n : ℕ` and EVERY `MCCircuit` `C` computing `f2MM n` with
-`IsDeg3ClosedOnGoodGates C.program` and `deg4GateCount C.program ≤ 1` (arbitrary degree of the
-lone `> deg 3` gate!), **ZERO extra cuts** are required:
+`IsDeg3ClosedOnGoodGates C.program` and `deg4GateCount C.program ≤ 1` (the lone `> deg 3`
+gate has degree `≤ 6` since prior wires have `deg ≤ 3`), **ZERO extra cuts** are required:
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor\sqrt{d_{\mathrm{mix}}(C)}\rfloor}\right) \;\le\; 3150 \cdot C.\mathrm{mcSize}. $$ -/
 theorem track36_single_deg4_zero_cut_dmix_mm {n : ℕ}
     (C : MCCircuit (n * n + n * n) (n * n))
@@ -2565,7 +2565,7 @@ private lemma peel_alt2_ops_on_subspace {N k : ℕ}
     by rw [hVstar_dim]; exact hVsub_codim, fun z => Submodule.mem_map.mpr ⟨z.1, z.2, rfl⟩,
     hωJ_rk, hlamB_supp, hlamB_eq, htailB⟩
 
-/-- **`[CORE QUOTIENT-DIMENSION DEGREE-4 COLLAPSE ENGINE — CLOSING BLUEPRINT B2.4]`:**
+/-- **`[CORE QUOTIENT-DIMENSION DEGREE-4 COLLAPSE ENGINE — QUOTIENT-DIM VARIANT OF B2.4]`:**
 For ANY `P : MCProgram N m`, ANY starting subspace `V₀ ≤ 𝔽₂^N` satisfying
 `IsDeg3OrUnstructured22ProgramOn P V₀` and `degQuotDimOn P 3 V₀ ≤ t₄` (**arbitrarily many `(2, 2)`
 degree-4 gates!**), constructs `W₂ ≤ V₀`, a pure degree-3 program `P' : MCProgram N m` on `W₂`,
@@ -2738,8 +2738,8 @@ private lemma mm_tensor_rank_of_deg3_collapse {n h : ℕ}
         simp_rw [Finset.mul_sum, Finset.sum_mul, mul_assoc]; exact Finset.sum_comm
 
 /-- **`[FRONT A HEADLINE — QUOTIENT-DIMENSION degQuotDim 3 ≤ t₄ UNSTRUCTURED DEG-4 MM_n]`:**
-Resolves Blueprint B2.4's open quotient-dimension variant for **arbitrarily many `(2, 2)`
-degree-4 gates**:
+Proves a weaker quotient-dimension variant of Blueprint B2.4 under `IsDeg3OrUnstructured22Program`
+(with `2 d₂ + 4 t₄² + 8 t₄` rather than `d₂ + 4 t₄² + 2 t₄`, allowing arbitrarily many `(2, 2)` gates):
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor\sqrt{2 \cdot d_2(C) + 4 t_4^2 + 8 t_4}\rfloor}\right)
   \;\le\; 3150 \cdot C.\mathrm{mcSize}. $$ -/
 theorem track36_quotient_dim_deg4_mm {n t₄ : ℕ}
@@ -3045,7 +3045,7 @@ We unify all three frontier engines:
 2. **Track 30 `d_mix = min(d_B, d_A)` upgrade** for unstructured `(2, 2)` degree-4 `MM_n`
    circuits via a subspace-relativized gate-count collapse engine and output-only cross-polar bridge.
 3. **Track 30 `Pure_B`/`Pure_A` + unbounded-degree `(1, 3)+` affine-stepped unification** with
-   **zero extra cuts** (strictly sharpening Track 23's affine-stepped theorem from `d₂` to `d_mix`).
+   **zero extra cuts** (upgrading affine-stepped `d₂` to `d_mix` under `IsDeg3ClosedOnGoodGates`).
 4. **Full Hybrid `(2, 2)` Arbitrary-Rank + Unbounded-Degree `(1, 3)+` Affine-Stepped circuits**
    for both `MM_n` and `f2MatSq n`, absorbing arbitrarily many unbounded-degree affine-stepped gates
    into `d₂` with zero extra cut overhead via invertible lower-triangular wire replacement.
@@ -3284,7 +3284,7 @@ theorem track36_quotient_dim_deg4_matsq_quarter_nsq {n t₄ : ℕ}
   exact helim c₀ α (isDegLe_comp_add (fun x : (⊤ : Submodule (ZMod 2) (Fin (n * n) → ZMod 2)) => x.1) (fun _ _ => rfl) h3)
 
 /-- **`[FRONT B HEADLINE 3 — EXACT deg4GateCount ≤ 1 ZERO-CUT MATRIX SQUARING AT 5/4 n²]`:**
-A single lone gate exceeding degree 3 (arbitrary degree, arbitrary rank!) incurs **ZERO** extra cuts! -/
+Under `IsDeg3OrUnstructured22Program`, a single lone deg-4 gate (unrestricted rank) incurs **ZERO** extra cuts! -/
 theorem track36_single_deg4_matsq_zero_cut {n : ℕ}
     (C : MCCircuit (n * n) (n * n))
     (hcomp : C.computes (f2MatSq n))
@@ -4476,9 +4476,9 @@ theorem track36_pureA_prep_and_affine_stepped_mm {n : ℕ}
     (fun r X => G r ⟨ΦA X, hΦA_in X⟩) (fun r Y => H r ⟨ΦB Y, hΦB_in Y⟩)
     (fun w => by obtain ⟨c, hc⟩ := hspan w; exact ⟨c, fun X Y => by simpa only [add_zero] using hc ⟨ΦA X, hΦA_in X⟩ ⟨ΦB Y, hΦB_in Y⟩⟩)
 
-/-- **`[FRONT B HEADLINE 7 — TWO-SIDED d_mix SHARPENING OF TRACK 23 AFFINE-STEPPED ABOVE 3]`:**
-Strictly sharpens Track 23's unbounded-degree affine-stepped `MM_n` theorem from `cubicSpanDim`
-down to `d_mix = min(d_B, d_A)` with **zero extra cuts** and exact constant `3150`! -/
+/-- **`[FRONT B HEADLINE 7 — TWO-SIDED d_mix BOUND FOR AFFINE-STEPPED + DEG-3-CLOSED CIRCUITS]`:**
+Upgrades the affine-stepped `MM_n` bound from `d₂` to `d_mix = min(d_B, d_A)` under the strictly
+stronger hypothesis `IsDeg3ClosedOnGoodGates C.program` (plus `IsAffineSteppedAbove 3`) with constant `3150`! -/
 theorem track36_deg3_or_affine_stepped_dmix_mm {n : ℕ}
     (C : MCCircuit (n * n + n * n) (n * n)) (hcomp : C.computes (f2MM n))
     (hclosed : IsDeg3ClosedOnGoodGates C.program)
@@ -4532,8 +4532,8 @@ lemma lin_mul_isDegLe2_eq_lin_mul_aff {E : Type*} [AddCommGroup E] [Module (ZMod
         rw [hxe, map_zero, zero_mul, zero_mul, zero_add, add_zero]
       rw [hpf, add_assoc, zmod2_add_self, add_zero, hx1, one_mul, one_mul]
 
-/-- Hybrid gate class combining (1) deg-3 closed gates, (2) arbitrary-rank `(2, 2)` degree-4 gates,
-and (3) unbounded-degree `(1, 3)+` affine-stepped gates (`IsDegLe 1 u ∨ IsDegLe 1 v`). -/
+/-- Hybrid gate class permitting arbitrary interleaving of (1) deg-3 closed gates, (2) arbitrary-rank
+`(2, 2)` deg-4 gates, and (3) `(1, 3)+` affine-stepped gates (subject to per-gate semantic restrictions). -/
 def IsHybrid22AndAffineSteppedProgram {N m : ℕ} (P : MCProgram N m) : Prop :=
   ∀ (g : ℕ) (hg : g < m),
     ∃ L₁ L₂ : MCAffine (N + g),
@@ -4892,8 +4892,8 @@ private lemma compose_elim_subspace {N m : ℕ} (P P_mid P' : MCProgram N m)
   exact ⟨c₂, β₂, fun x => by rw [hβ₁ ⟨x.1, hW_le x.2⟩, hβ₂ x]⟩
 
 /-- **`[FRONT B HEADLINE 8 — FULL HYBRID (2, 2) ARBITRARY-RANK + UNBOUNDED-DEGREE (1, 3)+ MM_n]`:**
-Unifies Track 23 (arbitrary unbounded-degree `(1, 3)+` affine-stepped gates) AND Track 35
-(`≤ t₄` arbitrary-rank `(2, 2)` degree-4 gates) in ONE theorem with **ZERO extra cuts** for
+Unifies unbounded-degree `(1, 3)+` affine-stepped gates AND `≤ t₄` arbitrary-rank `(2, 2)` deg-4 gates
+under `IsHybrid22AndAffineSteppedProgram` (subject to its per-gate semantic restrictions) with **ZERO extra cuts** for
 the affine-stepped gates:
 $$ R_{\mathbb{F}_2}\!\left(\mathrm{MM}_{n - \lfloor\sqrt{d_2(C) + 2 t_4^2 + 3 t_4}\rfloor}\right)
   \;\le\; 3150 \cdot C.\mathrm{mcSize}. $$ -/
