@@ -1,0 +1,401 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "p521-unconditional-sweep"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization exporting Track 26 on
+    literal NIST P-521 (secp521r1, y^2 = x^3 - 3x + b_521 over F_{2^521 - 1}),
+    discharging all field-primality (Lucas-Lehmer p521_p_prime), subgroup-primality
+    (Ben Carman's 27-step Goldwasser-Kilian ECPP p521_n_prime), exact base-point
+    order (p521_addOrderOf_G), and cofactor-1 cardinality (p521_fintype_card_eq_n
+    via Stepanov-Weil's Hasse bound) inside Lean's kernel: (1) exact no-2-torsion
+    p521_cubic_ne_zero; (2) Upgrade A2: two separate >= (p521_n - 1)/2 (>= 50%)
+    generator-averaged lsb(k) populations forcing MAJ_s o RealLTF > 2^48 (> 280T,
+    zero Weil), Depth2ThrCircuit >= 29, TC0Circuit 521 2 size >= 30 (Pop. 1) and
+    total-extension signRank >= 2^34 (Pop. 2); (3) Upgrade B9a: sharp truncated
+    Polya-Vinogradov + Stepanov-Weil character-sum engine and Mersenne (396, 125)
+    single-key isValidP521X floors: signRank > 2^61 / UPP >= 62 on (396, 124),
+    signRank > 2^62 (> 4.95e18) / UPP >= 63 / THR_W & MAJ_s o RealLTF > 86.6e15
+    (> 2^56) / unrestricted Depth2ThrCircuit >= 33 / TC0Circuit 521 2 size >= 34
+    on (396, 125) / x < p521_p; and (4) Upgrade B9b: literal NIST P-521 x-only
+    rational-bank (non-n-antisymmetric used branches) & shared-polynomial-wire
+    (deg A >= 1, zero trace-exclusion) algebraic ECDLP routers forcing D > 2^198 /
+    2^199 (B = 2^320, with D <= 2^depth -> depth >= 199 / 200) and D > 2^262 /
+    2^263 (B = 2^256, with D <= 2^depth -> depth >= 263 / 264), plus the unified
+    master capstone.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CC"
+    - "cs.CR"
+  msc2020:
+    - "11L07"
+    - "11T23"
+    - "11Y11"
+    - "68Q17"
+
+sources:
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (published 1974), pp. 234-241"
+    note: "Elementary polynomial-method character-sum engine embedded in P521Sweep/WeilCharSumEngine.lean and applied to Hasse cofactor-1 cardinality (P521Order.lean) and truncated Polya-Vinogradov + Weil bounds (SingleKeyPolyaWeil.lean)."
+  - title: "Congruences in two unknowns"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://doi.org/10.1070/IM1972v006n04ABEH001895"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 36(4) (1972), 683-711 (https://www.mathnet.ru/eng/im2329); English trans. Math. USSR-Izv. 6(4) (1972), 677-704"
+    note: "Elementary polynomial method for curve character sums without etale cohomology."
+  - title: "A linear lower bound on the unbounded error probabilistic communication complexity"
+    authors:
+      - "Jürgen Forster"
+    id: "https://doi.org/10.1016/S0022-0000(02)00019-3"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Journal of Computer and System Sciences 65(4) (2002), 612-625"
+    note: "Forster spectral sign-rank lower bound embedded in P521Sweep/ForsterMurogaEngine.lean and applied in GenAvgFloors.lean and SingleKeyPolyaWeil.lean."
+  - title: "Probabilistic communication complexity"
+    authors:
+      - "Ramamohan Paturi"
+      - "Janos Simon"
+    id: "https://doi.org/10.1016/0022-0000(86)90046-2"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Journal of Computer and System Sciences 33(1) (1986), 106-123"
+    note: "Unbounded-error UPP communication complexity lower bound from sign-rank embedded in P521Sweep/ForsterMurogaEngine.lean."
+  - title: "Theory of majority decision elements"
+    authors:
+      - "Saburo Muroga"
+      - "Iwao Toda"
+      - "Satoru Takasu"
+    id: "https://doi.org/10.1016/0016-0032(61)90702-5"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Journal of the Franklin Institute 271(5) (1961), 376-418; see also S. Muroga, Threshold Logic and Its Applications (Wiley-Interscience, 1971)"
+    note: "Hadamard-Muroga integer-weight rounding for arbitrary real-weight threshold gates embedded in P521Sweep/ForsterMurogaEngine.lean (murogaWeightBound)."
+  - title: "Majority gates vs. general weighted threshold gates"
+    authors:
+      - "Mikael Goldmann"
+      - "Johan Håstad"
+      - "Alexander Razborov"
+    id: "https://doi.org/10.1007/BF01200426"
+    type: "paper"
+    relationship: "background"
+    location: "Computational Complexity 2(4) (1992), 277-300"
+    note: "Contextualizes the separation between bounded-weight top-gate depth-2 threshold circuits (MAJ o RealLTF, THR_W o RealLTF) and unrestricted arbitrary-weight THR o THR."
+  - title: "Almost all primes can be quickly certified"
+    authors:
+      - "Shafi Goldwasser"
+      - "Joe Kilian"
+    id: "https://doi.org/10.1145/12130.12162"
+    type: "paper"
+    relationship: "formalizes"
+    location: "STOC 1986, pp. 316-329; see also A. O. L. Atkin & F. Morain, Math. Comp. 61(203) (1993), 29-68 (https://doi.org/10.1090/S0025-5718-1993-1199989-X)"
+    note: "Goldwasser-Kilian ECPP primality verifier, 27-step NIST P-521 certificate, and exact base-point order / cofactor-1 proofs (contributed by Ben Carman, PRs #2 & #4) embedded in P521Sweep/ECPP.lean, P521.lean, and P521Order.lean."
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: "Exact parameters for NIST P-521 (secp521r1) formalized in P521Sweep/P521Base.lean, P521.lean, and P521Order.lean."
+
+related_formalizations:
+  - id: "bitcoin-bip32-rpole-and-shared-bip340"
+    relationship: "adapts"
+    note: >-
+      Reuses the pure-Mathlib4 Stepanov-Weil character-sum engine
+      (WeilCharSumEngine.lean), Forster-Muroga sign-rank/UPP/staircase/Muroga
+      engine (ForsterMurogaEngine.lean), Ben Carman's ECPP & NIST P-521
+      primality/order certificates (ECPP.lean, P521.lean), and sharp oddParitySign
+      DFT L1 / dyadic stairConst helpers (WeierstrassWeilHelpers.lean).
+  - id: "bitcoin-riesz-weil-mc-bip340"
+    relationship: "complements"
+    note: >-
+      Companion package addressing arbitrary-depth multiplicative complexity (MC),
+      MAJ o XOR, and multi-output B2 circuit floors on 255/520-bit half-cubes,
+      whereas this package establishes zero-hypothesis depth-2 threshold/TC0,
+      signRank/UPP, and x-only algebraic router floors on literal NIST P-521.
+
+status:
+  scope: >-
+    Proves 20 headline theorems unconditionally inside the Lean 4.36.0 kernel on
+    literal NIST P-521 (y^2 = x^3 - 3x + b_521 over F_{2^521 - 1}) with zero
+    unproved primality, group-order, cofactor, or Weil hypotheses. Important scope
+    qualifications: (1) Upgrade A2 establishes TWO SEPARATE >= (p521_n - 1)/2
+    (>= 50%) generator-population cardinality bounds (Pop. 1: MAJ > 2^48 / THR >= 29
+    / TC0 >= 30 on swValidSet 262 259; Pop. 2: total-extension signRank >= 2^34 on
+    swValidSet 343 177) — it does NOT bound their common intersection or isolate
+    a single fixed generator such as literal p521_G alone; (2) Upgrade B9a bounds
+    single-key curve membership isValidP521XBool on x < p521_p (NOT ECDLP
+    inversion), where signRank (> 2^62), UPP (>= 63), THR_W o RealLTF (> 2^56),
+    and MAJ_s o RealLTF (> 2^56) are in the exponential regime while unrestricted
+    arbitrary-real-weight THR_s o THR (Depth2ThrCircuit >= 33, TC0Circuit >= 34)
+    is in the sublinear Omega(n / log n) Muroga regime; (3) Upgrade B9b bounds
+    exact x-only algebraic ECDLP routers on literal p521_G: rational-bank bounds
+    (including the rational-bank conjunct of track26_p521_unconditional_sweep_master)
+    explicitly require non-n-antisymmetry (tracePoly != 0) on every used bucket,
+    shared-polynomial-wire bounds require deg A >= 1 (discharging trace non-vanishing
+    automatically), and every depth conclusion explicitly carries its degree-to-depth
+    premise (D <= 2^depth or C.wire.totalDegree <= 2^depth); (4) all new Track 26
+    analytical proofs invoke zero MeasureTheory lemmas (pure finite sums and
+    elementary real analysis), while embedded WeilCharSumEngine.lean and
+    ForsterMurogaEngine.lean transitively pull Mathlib.MeasureTheory.*.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "P521Sweep.p521_cubic_ne_zero"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_generator_avg_maj_thr_and_signRank_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_generator_avg_tc0_depth2_ge_30_unconditional"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.sum_norm_indicatorFourierSum_fin_truncated_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.abs_sum_fin_shift_quadraticChar_eval_truncated_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.murogaWeightBound_32_le_86600T"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_unconditional_singleKey_exp_floors_396_124"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_unconditional_singleKey_exp_floors_396_125"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_isValidP521X_unbounded_majOfLTF_gt_2pow56"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_isValidP521X_unconditional_unrestricted_thrOfThr_ge_33"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_n_sub_one_gt_router_cutoffs"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_non_antisym_rat_bank_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_non_antisym_poly_bank_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_shared_poly_wire_mobius_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_shared_poly_wire_affine_floor"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_mobius_floor_2pow320"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_poly_floor_2pow320"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_shared_poly_wire_floors_2pow320"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.p521_xonly_router_floors_2pow256"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "P521Sweep.track26_p521_unconditional_sweep_master"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, Comparator configuration, and verify_track26.py."
+      prompting_notes: >-
+        Zero-hypothesis literal NIST P-521 circuit and x-only algebraic router
+        sweep (generator-averaged lsb(k), truncated Polya-Vinogradov + Stepanov-Weil
+        on the Mersenne (396, 125) split, and x-only rational-bank / shared-wire
+        routers) directed by Paul Miller with AI assistance and mechanically
+        verified in the Lean 4.36.0 kernel with zero sorry outside Challenge.lean
+        and zero native_decide.
+
+fidelity:
+  divergences: >-
+    Splits Track 26 cleanly into four new pure-Mathlib4 modules under P521Sweep/
+    (Defs.lean 370 L, GenAvgFloors.lean 2,433 L, SingleKeyPolyaWeil.lean 1,122 L,
+    RouterFloors.lean 338 L) plus umbrella P521Sweep.lean (14 L), Solution.lean
+    (320 L), and Audit.lean (222 L) — all compiled with default maxRecDepth,
+    default maxHeartbeats, zero linter overrides, and zero forbidden tokens.
+    Every .lean file in the package (all 16 files) is strictly under 5,500 lines.
+    Complete per-file set_option disclosure across all 16 .lean files:
+    P521Sweep.lean sets no set_option directives; Audit.lean and
+    P521Sweep/ECPP.lean set only autoImplicit false and relaxedAutoImplicit false;
+    Solution.lean, P521Sweep/Defs.lean, P521Sweep/P521Order.lean,
+    P521Sweep/RouterEngine.lean, P521Sweep/GenAvgFloors.lean,
+    P521Sweep/SingleKeyPolyaWeil.lean, and P521Sweep/RouterFloors.lean set only
+    autoImplicit false, relaxedAutoImplicit false, and exponentiation.threshold
+    1024; P521Sweep/P521Base.lean and standalone Challenge.lean set autoImplicit
+    false, relaxedAutoImplicit false, maxRecDepth 16384, and
+    exponentiation.threshold 2048; P521Sweep/WeilCharSumEngine.lean sets
+    autoImplicit false, relaxedAutoImplicit false, and maxRecDepth 65536;
+    P521Sweep/P521.lean, P521Sweep/ForsterMurogaEngine.lean, and
+    P521Sweep/WeierstrassWeilHelpers.lean set autoImplicit false,
+    relaxedAutoImplicit false, maxRecDepth 65536, and exponentiation.threshold
+    2048. Zero maxHeartbeats and zero linter.* overrides exist anywhere across
+    all 16 .lean files. Challenge.lean excludes all internal proof witnesses and
+    ECPP/Weil certificates while matching Solution.lean identically on all 89
+    definition_names, 13 sorry-free model setup theorems/instances, and 20
+    headline theorem_names.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean compares Challenge and Solution
+    kernel environments (exact levelParams, type, kernel value, inductive metadata,
+    and constructor equality for all 89 definition_names matching comparator.json
+    1-to-1; exact levelParams and type equality for all 13 sorry-free model
+    theorems/instances with zero sorryAx in Challenge definitions; and exact
+    levelParams and statement-type equality for all 20 headline theorem_names
+    matching comparator.json 1-to-1) and confirms every audited Solution foundation
+    lies strictly in {propext, Classical.choice, Quot.sound}. Independent verifier
+    verify_track26.py passes with python3 -W error -B (exit 0, zero warnings).
+
+alignment:
+  namespace: "P521Sweep"
+  statements:
+    - source: "PROOF.md 20-theorem concordance (p521_cubic_ne_zero)"
+      lean: "P521Sweep.p521_cubic_ne_zero"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_generator_avg_maj_thr_and_signRank_unconditional)"
+      lean: "P521Sweep.p521_generator_avg_maj_thr_and_signRank_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_generator_avg_tc0_depth2_ge_30_unconditional)"
+      lean: "P521Sweep.p521_generator_avg_tc0_depth2_ge_30_unconditional"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (sum_norm_indicatorFourierSum_fin_truncated_le)"
+      lean: "P521Sweep.sum_norm_indicatorFourierSum_fin_truncated_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (abs_sum_fin_shift_quadraticChar_eval_truncated_le)"
+      lean: "P521Sweep.abs_sum_fin_shift_quadraticChar_eval_truncated_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (murogaWeightBound_32_le_86600T)"
+      lean: "P521Sweep.murogaWeightBound_32_le_86600T"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_unconditional_singleKey_exp_floors_396_124)"
+      lean: "P521Sweep.p521_unconditional_singleKey_exp_floors_396_124"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_unconditional_singleKey_exp_floors_396_125)"
+      lean: "P521Sweep.p521_unconditional_singleKey_exp_floors_396_125"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_isValidP521X_unbounded_majOfLTF_gt_2pow56)"
+      lean: "P521Sweep.p521_isValidP521X_unbounded_majOfLTF_gt_2pow56"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_isValidP521X_unconditional_unrestricted_thrOfThr_ge_33)"
+      lean: "P521Sweep.p521_isValidP521X_unconditional_unrestricted_thrOfThr_ge_33"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_n_sub_one_gt_router_cutoffs)"
+      lean: "P521Sweep.p521_n_sub_one_gt_router_cutoffs"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_non_antisym_rat_bank_floor)"
+      lean: "P521Sweep.p521_xonly_non_antisym_rat_bank_floor"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_non_antisym_poly_bank_floor)"
+      lean: "P521Sweep.p521_xonly_non_antisym_poly_bank_floor"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_shared_poly_wire_mobius_floor)"
+      lean: "P521Sweep.p521_xonly_shared_poly_wire_mobius_floor"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_shared_poly_wire_affine_floor)"
+      lean: "P521Sweep.p521_xonly_shared_poly_wire_affine_floor"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_mobius_floor_2pow320)"
+      lean: "P521Sweep.p521_xonly_mobius_floor_2pow320"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_poly_floor_2pow320)"
+      lean: "P521Sweep.p521_xonly_poly_floor_2pow320"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_shared_poly_wire_floors_2pow320)"
+      lean: "P521Sweep.p521_shared_poly_wire_floors_2pow320"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (p521_xonly_router_floors_2pow256)"
+      lean: "P521Sweep.p521_xonly_router_floors_2pow256"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 20-theorem concordance (track26_p521_unconditional_sweep_master)"
+      lean: "P521Sweep.track26_p521_unconditional_sweep_master"
+      module: "Solution"
+      status: "proved"
