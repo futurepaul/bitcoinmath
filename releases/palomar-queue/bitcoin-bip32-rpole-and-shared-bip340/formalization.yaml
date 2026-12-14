@@ -1,0 +1,500 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "bitcoin-bip32-rpole-and-shared-bip340"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization (zero étale cohomology,
+    zero unproved analytic hypotheses, zero G4) exporting Bitcoin Cryptography
+    Flagship #2: (1) libsecp256k1 projective (X : Z) and Jacobian (X : Y : Z)
+    point-validation circuit, sign-rank, and UPP lower bounds via elementary genus-0
+    Jacobi sums ONLY (zero Stepanov, zero Weil, zero G4); (2) 2-party additively
+    shared BIP-340 public-key ECDLP (x(k*G) = u + v mod p) lower bounds across every
+    total Boolean completion for both lsb(k) and upper-half 2k > n predicates on
+    literal Bitcoin secp256k1 and literal NIST P-521; (3) universal bijection
+    transport lifting floors onto literal public-key BIP-32 xpub, MuSig2 (BIP-327),
+    FROST, and Schnorr adaptor / Lightning PTLC domains; (4) full r-pole genus-1
+    Lang-twisted sharp Weil bounds (<= (4 m_y + 3 m_x) sqrt(p), <= 4r sqrt(p),
+    <= 3r sqrt(p)) on smooth elliptic curves, cofactor-1 curves, literal secp256k1,
+    and literal NIST P-521 (wired to Ben Carman's 27-step Goldwasser-Kilian ECPP
+    proof of Nat.Prime p521_n); and (5) quantitative multi-child BIP-32 XOR-bias
+    and pairwise smooth y-correlation bounds (< 2^-124 on secp256k1, < 2^-257 on
+    NIST P-521), all 24 concrete zero-hypothesis multi-child BIP-32 / MuSig2
+    XOR-parity floor tuples across r in {2, 3, 4, 8, 16, 32} (exponential signRank,
+    THR_W o RealLTF, and MAJ_s o RealLTF; linear UPP bit depth; concrete
+    unrestricted THR_s o THR gate floors 47..57 and 94..102), plus generic
+    7-component and literal r = 2 public-key xpub / MuSig2 multi-nonce transport.
+  authors:
+    - "Paul Miller"
+    - "Ben Carman"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CC"
+    - "cs.CR"
+  msc2020:
+    - "11L07"
+    - "11G20"
+    - "68Q17"
+
+sources:
+  - title: "On exponential sums in finite fields"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://doi.org/10.2307/2373048"
+    type: "paper"
+    relationship: "background"
+    location: "American Journal of Mathematics 88(1) (1966), 71-105"
+    note: "Classical L-function degree and sharp sqrt(p) exponential-sum bounds along algebraic curves over finite fields."
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (lecture June 1973; published 1974), pp. 234-241"
+    note: "Elementary polynomial-method engine adapted to single-pole (LangWeilStage1/2.lean) and r-pole (RPoleLangWeil.lean) Lang-Artin-Schreier covers over smooth elliptic curves."
+  - title: "On the number of points of a hyperelliptic curve over a finite prime field"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://www.mathnet.ru/eng/im2197"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 33 (1969), 1171-1181; English translation: Math. USSR-Izv. 3(5) (1969), 1103-1114"
+    note: "Foundational elementary polynomial method for point counting on curves over finite fields without étale cohomology."
+  - title: "On Exponential Sums and Group Generators for Elliptic Curves over Finite Fields"
+    authors:
+      - "David Kohel"
+      - "Igor E. Shparlinski"
+    id: "kohel-shparlinski-2000"
+    type: "paper"
+    relationship: "adapts"
+    location: "Algorithmic Number Theory (2000), Theorem 1"
+    note: "Sharp group-character-twisted elliptic Weil bounds formalized unconditionally for 1 pole in LangWeilStage1/2.lean and extended unconditionally to r distinct rational poles in RPoleLangWeil.lean."
+  - title: "Primality testing using elliptic curves"
+    authors:
+      - "Shafi Goldwasser"
+      - "Joe Kilian"
+    id: "https://doi.org/10.1145/320211.320213"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of the ACM 46(4) (1999), 450-472"
+    note: "Self-contained kernel-verified Goldwasser-Kilian ECPP verifier (BitcoinBIP32RPole/ECPP.lean) and 27-step unconditional ECPP primality certificate for NIST P-521's 521-bit group order p521_n (BitcoinBIP32RPole/P521.lean), originally contributed by Ben Carman."
+  - title: "A linear lower bound on the unbounded error probabilistic communication complexity"
+    authors:
+      - "Jürgen Forster"
+    id: "forster-2002"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of Computer and System Sciences (2002)"
+    note: "Forster's exact sign-rank theorem formalized with zero general-position assumptions and extended to weighted partial-to-total sign-rank bounds in BitcoinBIP32RPole/ForsterMurogaEngine.lean."
+  - title: "Probabilistic communication complexity"
+    authors:
+      - "Ramamohan Paturi"
+      - "Janos Simon"
+    id: "paturi-simon-1986"
+    type: "paper"
+    relationship: "adapts"
+    location: "Journal of Computer and System Sciences (1986)"
+    note: "Unbounded-error UPP communication lower bound in terms of sign-rank formalized in BitcoinBIP32RPole/ForsterMurogaEngine.lean."
+  - title: "Threshold Logic and Its Applications"
+    authors:
+      - "Saburo Muroga"
+    id: "muroga-1971"
+    type: "book"
+    relationship: "adapts"
+    location: "Wiley-Interscience (1971)"
+    note: "Hadamard-Muroga integer-weight LP rounding formalized in ForsterMurogaEngine.lean and paired with exact integer certificates in ProjectiveJacobiAndSharedBIP340.lean and MultiChildBIP32Floors.lean to obtain concrete unrestricted THR_s o THR gate floors."
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: "Exact parameters for Bitcoin's secp256k1 and NIST P-521 (secp521r1) formalized in BitcoinBIP32RPole/Model.lean, Secp256k1.lean, and P521.lean."
+
+related_formalizations:
+  - id: "bitcoin-taproot-full-e1"
+    relationship: "adapts"
+    note: >-
+      Reuses the 9 pure-Mathlib4 base modules of bitcoin-taproot-full-e1 under BitcoinBIP32RPole/
+      and extends them with three new pure-Mathlib4 modules: ProjectiveJacobiAndSharedBIP340.lean
+      (3,356 lines), RPoleLangWeil.lean (4,353 lines), and MultiChildBIP32Floors.lean (1,492 lines),
+      each strictly under 4,500 lines with zero maxRecDepth, zero maxHeartbeats, and zero forbidden
+      tokens (setting only autoImplicit false, relaxedAutoImplicit false, exponentiation.threshold
+      2048, and linter.concreteInstances false). Among the embedded base files, ECPP.lean sets
+      autoImplicit false and relaxedAutoImplicit false; Model.lean, Challenge.lean, and
+      Secp256k1.lean retain maxRecDepth 16384; and WeilCharSumEngine.lean, P521.lean,
+      LangWeilStage1.lean, LangWeilStage2.lean, ForsterMurogaEngine.lean, and TaprootFloors.lean
+      retain maxRecDepth 65536 (alongside autoImplicit/relaxedAutoImplicit false,
+      exponentiation.threshold 1024/2048, and linter.concreteInstances false where present; zero
+      maxHeartbeats overrides anywhere).
+
+status:
+  scope: >-
+    Proves unconditionally inside the Lean 4.36.0 kernel (zero G4, zero étale
+    cohomology, zero unproved analytic hypotheses): (1) libsecp256k1 projective
+    (X : Z) and Jacobian (X : Y : Z) curve-membership floors via elementary genus-0
+    Jacobi sums ONLY (2-party projective/Jacobian coordinate split; does not address
+    1-party bit-split x = x_hi 2^b + x_lo); (2) 2-party additively shared BIP-340
+    public-key ECDLP (x(k*G) = u + v mod p) floors across EVERY total Boolean
+    completion F for both lsb(k) and upper-half 2k > n predicates on literal
+    secp256k1 and literal NIST P-521 (distinct from 1-party bit-split ECDLP, which
+    still requires genus-4 G4; msb(k) is upper-half 2k > n, distinct from highest
+    binary bit of a fixed-width encoding); (3) universal bijection transport onto
+    literal curve-group domains (including infinity 0 = 0*G with coordinates
+    totalized to 0) for explicit-tweak BIP-32 xpub, fixed-coefficient MuSig2/FROST,
+    and Schnorr adaptor R' = R + T (does not cover hash-adaptive SHA-256 /
+    HMAC-SHA512 coupling); (4) r-pole genus-1 Lang-twisted sharp Weil bounds for
+    every coefficient tuple with at least one active pole (exists j, xi j != 0 or
+    eta j != 0) (<= (4 m_y + 3 m_x) sqrt(p) active-pole, <= (4 m_y + 3 m_x) sqrt(p)
+    + (r - m_y - m_x) all-r, <= 4r sqrt(p), <= 3r sqrt(p); Fence 1 proves degree
+    bound |R| <= 4 m_y + 3 m_x, not exact degree equality or root purity); and (5) quantitative multi-child BIP-32
+    XOR-bias and smooth correlation bounds (< 2^-124 on secp256k1, < 2^-257 on NIST P-521;
+    quantitative ceilings, NOT cryptographic or exact statistical independence; raw
+    unweighted y-parity HasOpNormLe becomes trivial >= n by r = 18 on secp256k1 and
+    r = 33 on NIST P-521), all 24 concrete zero-hypothesis multi-child floor tuples
+    across r in {2, 3, 4, 8, 16, 32} (exponential signRank, THR_W o RealLTF, and
+    MAJ_s o RealLTF / evalLTF; linear UPP bit depth; concrete unrestricted THR_s o THR
+    gate floors), plus generic 7-component and literal r = 2 public-key xpub / MuSig2
+    multi-nonce transport.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "BitcoinBIP32RPole.norm_mulChar_cubic_quadChar_sum_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.cubic_quadChar_proj_and_jac_hasOpNormLe"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_seven_not_cube"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_mulChar_jacobi_vanishing_and_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_projective_valid_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_jacobian_valid_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_shared_bip340_lsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_shared_bip340_msb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_shared_bip340_lsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_shared_bip340_msb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.bijection_transport_opNorm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.bijection_transport_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_bip32_xpub_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_musig2_frost_adaptor_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_schnorr_adaptor_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_bip32_xpub_and_musig2_unconditional_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.elliptic_rPole_lang_expSum_sharp_weil_normalized"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.elliptic_rPole_lang_expSum_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.cofactor_one_rPole_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_rPole_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_rPole_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.cofactor_one_hasRPoleCoordBound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.multichild_sineProd_fourier_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.multichild_raw_xor_fourier_and_opNorm"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_and_p521_multichild_independence"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_multichild_bip32_yParity_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_multichild_bip32_xLsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_multichild_bip32_yParity_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.p521_multichild_bip32_xLsb_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.cofactor_one_multichild_xpub_and_musig2_transport"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "BitcoinBIP32RPole.secp256k1_and_p521_multichild_xpub_and_musig2_floors"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, Comparator configuration, verify_track27.py, and verify_track32.py."
+      prompting_notes: >-
+        Genus-0 Jacobi projective/Jacobian floors, 2-party additively shared BIP-340
+        ECDLP transfer, bijection transport, r-pole genus-1 Bombieri-Stepanov engine,
+        and 24 concrete multi-child BIP-32 / MuSig2 circuit lower bounds directed by
+        Paul Miller with AI assistance, incorporating Ben Carman's Goldwasser-Kilian
+        ECPP verifier and 27-step NIST P-521 primality certificate, verified against
+        the Lean 4.36.0 kernel and Audit.lean with zero sorry outside Challenge.lean
+        and zero native_decide.
+
+fidelity:
+  divergences: >-
+    Composes the 9 embedded pure-Mathlib4 base modules from bitcoin-taproot-full-e1
+    under BitcoinBIP32RPole/ with three new pure-Mathlib4 modules:
+    ProjectiveJacobiAndSharedBIP340.lean (3,356 lines), RPoleLangWeil.lean (4,353 lines),
+    and MultiChildBIP32Floors.lean (1,492 lines), keeping every file strictly under
+    9,000 lines and every new module strictly under 4,500 lines. All three new modules,
+    Solution.lean, and Audit.lean use default maxRecDepth and default maxHeartbeats
+    with zero forbidden tokens; set_option disclosure for embedded bitcoin-taproot-full-e1
+    base files: Model.lean / Challenge.lean / Secp256k1.lean use maxRecDepth 16384 for
+    kernel Pocklington/Lucas-Lehmer decide checks, and WeilCharSumEngine.lean, P521.lean,
+    LangWeilStage1.lean, LangWeilStage2.lean, ForsterMurogaEngine.lean, and
+    TaprootFloors.lean retain maxRecDepth 65536 (and exponentiation.threshold 1024/2048;
+    zero maxHeartbeats overrides anywhere in the package). In ComputesSharedBIP340Bit and
+    ComputesSharedBIP340BitBits, the unused [Fact n.Prime] typeclass parameter was omitted
+    so Challenge.lean remains free of group-order primality witness leaks while preserving
+    exact mathematical equivalence.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean compares Challenge and Solution
+    kernel environments (exact levelParams, type, kernel value, inductive metadata, and
+    constructor equality for all 133 definition_names matching comparator.json 1-to-1;
+    exact levelParams and type equality for all 33 model theorems/instances with zero
+    sorryAx in Challenge definitions; and exact levelParams and statement-type equality
+    for all 31 headline theorem_names matching comparator.json 1-to-1) and confirms every
+    audited Solution foundation lies strictly in {propext, Classical.choice, Quot.sound}.
+    Independent stdlib verifiers verify_track27.py and verify_track32.py pass with
+    python3 -W error -B (exit 0, zero warnings).
+
+alignment:
+  namespace: "BitcoinBIP32RPole"
+  statements:
+    - source: "PROOF.md theorem index (norm_mulChar_cubic_quadChar_sum_le)"
+      lean: "BitcoinBIP32RPole.norm_mulChar_cubic_quadChar_sum_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (cubic_quadChar_proj_and_jac_hasOpNormLe)"
+      lean: "BitcoinBIP32RPole.cubic_quadChar_proj_and_jac_hasOpNormLe"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_seven_not_cube)"
+      lean: "BitcoinBIP32RPole.secp256k1_seven_not_cube"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_mulChar_jacobi_vanishing_and_bound)"
+      lean: "BitcoinBIP32RPole.secp256k1_mulChar_jacobi_vanishing_and_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_projective_valid_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_projective_valid_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_jacobian_valid_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_jacobian_valid_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_shared_bip340_lsb_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_shared_bip340_lsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_shared_bip340_msb_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_shared_bip340_msb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_shared_bip340_lsb_floors)"
+      lean: "BitcoinBIP32RPole.p521_shared_bip340_lsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_shared_bip340_msb_floors)"
+      lean: "BitcoinBIP32RPole.p521_shared_bip340_msb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (bijection_transport_opNorm)"
+      lean: "BitcoinBIP32RPole.bijection_transport_opNorm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (bijection_transport_floors)"
+      lean: "BitcoinBIP32RPole.bijection_transport_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_bip32_xpub_unconditional_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_bip32_xpub_unconditional_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_musig2_frost_adaptor_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_musig2_frost_adaptor_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_schnorr_adaptor_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_schnorr_adaptor_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_bip32_xpub_and_musig2_unconditional_floors)"
+      lean: "BitcoinBIP32RPole.p521_bip32_xpub_and_musig2_unconditional_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (elliptic_rPole_lang_expSum_sharp_weil_normalized)"
+      lean: "BitcoinBIP32RPole.elliptic_rPole_lang_expSum_sharp_weil_normalized"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (elliptic_rPole_lang_expSum_sharp_weil)"
+      lean: "BitcoinBIP32RPole.elliptic_rPole_lang_expSum_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (cofactor_one_rPole_E1_sharp_weil)"
+      lean: "BitcoinBIP32RPole.cofactor_one_rPole_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_rPole_E1_sharp_weil)"
+      lean: "BitcoinBIP32RPole.secp256k1_rPole_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_rPole_E1_sharp_weil)"
+      lean: "BitcoinBIP32RPole.p521_rPole_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (cofactor_one_hasRPoleCoordBound)"
+      lean: "BitcoinBIP32RPole.cofactor_one_hasRPoleCoordBound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (multichild_sineProd_fourier_le)"
+      lean: "BitcoinBIP32RPole.multichild_sineProd_fourier_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (multichild_raw_xor_fourier_and_opNorm)"
+      lean: "BitcoinBIP32RPole.multichild_raw_xor_fourier_and_opNorm"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_and_p521_multichild_independence)"
+      lean: "BitcoinBIP32RPole.secp256k1_and_p521_multichild_independence"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_multichild_bip32_yParity_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_multichild_bip32_yParity_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_multichild_bip32_xLsb_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_multichild_bip32_xLsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_multichild_bip32_yParity_floors)"
+      lean: "BitcoinBIP32RPole.p521_multichild_bip32_yParity_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (p521_multichild_bip32_xLsb_floors)"
+      lean: "BitcoinBIP32RPole.p521_multichild_bip32_xLsb_floors"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (cofactor_one_multichild_xpub_and_musig2_transport)"
+      lean: "BitcoinBIP32RPole.cofactor_one_multichild_xpub_and_musig2_transport"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md theorem index (secp256k1_and_p521_multichild_xpub_and_musig2_floors)"
+      lean: "BitcoinBIP32RPole.secp256k1_and_p521_multichild_xpub_and_musig2_floors"
+      module: "Solution"
+      status: "proved"
