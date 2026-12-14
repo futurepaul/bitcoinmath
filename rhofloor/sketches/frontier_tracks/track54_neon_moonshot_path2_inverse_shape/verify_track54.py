@@ -299,6 +299,13 @@ def geometry():
     extended = cells + list(map(inverse, reversed(cells))) + kept
     assert [retract(w) for w in extended if retract(w)] == kept
     assert retract(word(*extended)) == word(*extended) == word(*kept)
+    # Interleaved example: D = z_3 W_3^{-1}, cells [D^{-1}, z_3 r z_3^{-1}, D] -> W_3 r W_3^{-1}
+    d_first = ds[0]
+    interleaved = [inverse(d_first), cell((3,), old), d_first]
+    target_w = cell(psi[3], old)
+    assert word(*interleaved) == target_w
+    assert [retract(w) for w in interleaved if retract(w)] == [target_w]
+    assert retract(word(*interleaved)) == target_w
     for n in range(1, 8):
         s = 2*n+1
         fill = [{(a+b+c+j) % s for j in range(n)} for a, b, c in product(range(n), repeat=3)]
