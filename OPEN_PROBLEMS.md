@@ -43,9 +43,9 @@ Self-contained Lean 4 targets where collaborators (humans or agents) can land cl
 - **Context:** [`Track20.lean`](rhofloor/RhoFloor/Frontier/Track20.lean) proved exact `cover(Q_3⁻¹(0), 𝔽_q) = q² + q` over every finite field `𝔽_q`, universal odd-`b` covers over every `𝔽_q` (`q⁴ + q² + q - 2` at `b = 5`), and asymptotically optimal `(1 + O(2^{-k})) 2^{2k}` odd-`b` covers over `𝔽₂` (`≤ 2^{2k} + 3 · 2^k`, narrowing `b = 5` to `[18, 20]` and full cube to `[49, 51]`, with `b = 7 → 82`, `b = 9 → 274`).
 - **Goal:** Determine exact `cover(Q_5⁻¹(0), 𝔽₂) ∈ [18, 20]` (and over `𝔽_q`: `[q⁴ + 2, q⁴ + q² + q - 2]`) and pin down the exact lower-order term `cover(Q_{2k+1}⁻¹(0)) - q^{2k}` for odd `b ≥ 5`.
 
-### 8. Semaev `S₃`/`S₄` Complexity & Non-Generic Prime-Field Bounds
-- **Context:** Ben Carman's [`SemaevS3S4Identities.lean`](rhofloor/RhoFloor/SemaevS3S4Identities.lean) establishes exact universal algebraic identities (`S₃` étale cubic trace, P-521 Waring rank-5, `S₄` Ferrari resolvent splitting & perfect-square discriminant).
-- **Goal:** Formalize degree-of-regularity / Macaulay-rank lower bounds or explicit algebraic-circuit complexity bounds for structured Semaev polynomial systems over `secp256k1` and P-521.
+### 8. ~~Semaev `S₃`/`S₄` Complexity & Non-Generic Prime-Field Bounds~~ — **SOLVED & MERGED!**
+- **Status:** Solved and merged via Ben Carman's PR #5 ([`SemaevPCGroebnerFloor.lean`](rhofloor/RhoFloor/SemaevPCGroebnerFloor.lean), `5,514` L, `lake build --wfail` exit 0, `14/14` headline theorems strictly `[propext, Classical.choice, Quot.sound]`): proves 100% unconditional dynamic Polynomial Calculus (Buchberger, F4, F5, XL, Macaulay-matrix under every monomial order, zero Fröberg conjectures) degree AND exponential sparse monomial-size lower bounds directly on literal `semaevS3`/`semaevS4` over `secp256k1` and `NIST P-521`, plus free-oracle `m = 2, 3` work floors and Alon's Combinatorial Nullstellensatz!
+- **Open Extension:** Higher-order Semaev `S_m` (`m ≥ 5`) or algebraic proof systems with bounded auxiliary extension variables (beyond direct bit/radix PC).
 
 ### 9. Breaking Past `liminf t / n² ≥ 1/2` for Degree-3 / Degree-4 `MM_n` Circuits
 - **Context:** Track 19's `c*(n, h, K) = n - ⌊√h⌋` saturates the codimension-only polarized erasure ceiling (`h = 2t` vs `h = n²`).
