@@ -10,8 +10,9 @@ Checks executed (100% matched to Lean 4 theorems in RhoFloor/Frontier/Track39.le
                for (s, k) in {(1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(2,3),(3,1),(3,2)}:
                exact uniform rank 2ks, exact syzygy sum_i omega_i ^ tau_i = 0, and
                Lagrangian witness proving non-Koszulness.
-  - Check A.4: Master q-fold symplectic Koszul rigidity Star(q, m) at (s=2, q=2, m=1)
-               and (s=3, q=2, m=1).
+  - Check A.4: Master q-fold symplectic Koszul rigidity Star(q, m) at q=2, m=1
+               at the exact theorem threshold 2(q + m - 1)s + 2 = 4s + 2:
+               (s=2, min_rank=10) and (s=3, min_rank=14).
   - Check B.1: Exact all-degree (p, q) Boolean derivative product law
                f2DerivIter(f * g) = topForm_p(f) ^ topForm_q(g) for (p, q) in
                {(1,2), (2,2), (2,3), (2,4), (3,3)}.
@@ -21,9 +22,12 @@ Checks executed (100% matched to Lean 4 theorems in RhoFloor/Frontier/Track39.le
   - Check C.1: Universal 4 <= N <= 9 cubic x cubic wall (combinatorial N = 4..8,
                alternating pairing parity on N = 9, trivial N = 3 boundary) and
                explicit 4-dimensional AG(2, 3) Cartan isotropic subspace in Lambda^3(F_2^9).
-  - Check C.2: Minimal rigid 3-form on F_2^10 (dim ker = 1) and infinite Galois tr(det)
-               family on (F_{2^m})^3 ~= F_2^{3m} for m = 1, 2, 3, 4 verifying exact
-               uniform contraction rank 2m and ker_dim = 1 at m = 4 (N = 12).
+  - Check C.2: Minimal rigid 3-form on F_2^10 (dim ker = 1) and infinite Galois
+               coord_0(det) family (nonzero F_2-linear coordinate projection composed
+               with det_{F_{2^m}}) on (F_{2^m})^3 ~= F_2^{3m} for m = 1, 2, 3, 4,
+               exhaustively verifying uniform contraction rank 2m over ALL 2^{3m} - 1
+               nonzero vectors (including all 4,095 nonzero vectors at m = 4) and
+               ker_dim = 1 at m = 4 (N = 12).
 """
 
 from itertools import combinations
@@ -187,14 +191,16 @@ def koszul_triv_dim(omegas, n, k):
 
 
 # ---------------------------------------------------------------------------
-# GF(2^s) arithmetic (explicit irreducible polynomials for s = 1, 2, 3, 4)
+# GF(2^s) arithmetic (explicit irreducible polynomials for s = 1, 2, 3, 4, 5, 7)
 # ---------------------------------------------------------------------------
 
 GF2_MOD = {
-    1: 0b11,      # x + 1
-    2: 0b111,     # x^2 + x + 1
-    3: 0b1011,    # x^3 + x + 1
-    4: 0b10011,   # x^4 + x + 1
+    1: 0b11,       # x + 1
+    2: 0b111,      # x^2 + x + 1
+    3: 0b1011,     # x^3 + x + 1
+    4: 0b10011,    # x^4 + x + 1
+    5: 0b100101,   # x^5 + x^2 + 1
+    7: 0b10000011, # x^7 + x + 1
 }
 
 
@@ -357,41 +363,33 @@ def check_a3_galois_family():
 
 
 def check_a4_qfold_star():
-    print("[Check A.4] Master q-fold symplectic Koszul rigidity Star(q, m) at q=2, m=1")
-    rng = random.Random(3904)
-    for s, n in [(2, 6), (3, 8)]:
-        # Find s 2-forms on F_2^n with uniform min_rank = n = 2*1*s + 2? Wait:
-        # Star(q=2, m=1): threshold is 2*(m+q-1)*s + 2? No, our Lean theorem uses 2*m*s + 2 for q=1,
-        # and for general q: 2*(m + q - 1)*s + 2? Wait: let's check our exact threshold in Star(q, m):
-        # For q=2, m=1, threshold is 2*1*s + 2 = 2s + 2 (so s=2 -> 6, s=3 -> 8)!
-        # Wait: at q=2, s=2, only 1 subset I={0,1}, equation is (w0 ^ w1) ^ tau = 0 (deg 5),
-        # and trivial space for m=1 is 0! Wait: rank 6 has dim Lambda^1 = 6, dim Lambda^5 = 6,
-        # w0 ^ w1 has dim 1 in Lambda^4. Check!
-        found = None
-        for _ in range(500):
-            ws = [std_symp_2form(n // 2)]
-            for _ in range(s - 1):
-                w = {}
-                for i in range(n):
-                    for j in range(i + 1, n):
-                        if rng.getrandbits(1):
-                            w[(1 << i) | (1 << j)] = 1
-                ws.append(w)
-            ok = True
-            for mask in range(1, 1 << s):
-                cw = {}
-                for i in range(s):
-                    if (mask >> i) & 1:
-                        cw = ext_add(cw, ws[i])
-                if symp_rank_2form(cw, n) < n:
-                    ok = False
-                    break
-            if ok:
-                found = ws
-                break
-        assert found is not None
-        q = 2
-        m = 1
+    print("[Check A.4] Master q-fold symplectic Koszul rigidity Star(q, m) at q=2, m=1 (threshold 4s + 2)")
+    q = 2
+    m = 1
+    for s in (2, 3):
+        # Exact hypothesis of exterior_qfold_koszul_rigidity_ext_fin (Track39.lean:L2590):
+        # min_rank >= 2 * (q + m - 1) * s + 2 = 4 * s + 2 (so s=2 -> 10, s=3 -> 14).
+        n = 2 * (q + m - 1) * s + 2
+        r = n // 2  # r = 5 (s=2), r = 7 (s=3); embed into (F_{2^r})^2 ~= F_2^{2r}
+        # Deterministic full-rank s-tuple: omega_i((u0, u1), (v0, v1)) = coord_0(x^i * (u0*v1 + u1*v0))
+        # over F_{2^r}; every nonzero F_2-combination uses a nonzero scalar in F_{2^r}^* and has exact rank 2r = n.
+        ws = []
+        for i in range(s):
+            alpha = 1 << i
+            w = {}
+            for a in range(r):
+                for b in range(r):
+                    if gf_mul(alpha, gf_mul(1 << a, 1 << b, r), r) & 1:
+                        w[(1 << a) | (1 << (r + b))] = 1
+            ws.append(w)
+        # Explicitly verify every nonzero F_2-linear combination achieves exact rank n = 4s + 2!
+        for mask in range(1, 1 << s):
+            cw = {}
+            for i in range(s):
+                if (mask >> i) & 1:
+                    cw = ext_add(cw, ws[i])
+            rk = symp_rank_2form(cw, n)
+            assert rk == n, f"Expected full rank {n} for (s={s}, mask={mask}), got {rk}"
         qsets = list(combinations(range(s), q))
         dom_masks = basis_k_masks(n, m)
         cod_masks = basis_k_masks(n, 2 * q + m)
@@ -400,17 +398,14 @@ def check_a4_qfold_star():
         for I in qsets:
             prod_w = {0: 1}
             for i in I:
-                prod_w = ext_mul(prod_w, found[i])
+                prod_w = ext_mul(prod_w, ws[i])
             for dm in dom_masks:
                 cols.append(ext_to_bitmask(ext_mul(prod_w, {dm: 1}), cod_idx))
         ker_dim = gf2_kernel_dim_from_cols(cols, len(qsets) * len(dom_masks))
-        # At m = 1, trivial q-fold submodule is generated by 0 (since m < 2) plus Koszul-antisymmetric
-        # Wait: for q >= 2, (w_i ^ w_j) ^ tau_{ij} = 0 ALSO has Koszul-trivial relations from (q+1)-sets
-        # (for s = 3, q = 2, {0,1,2} gives tau_{01} = w_2 ^ alpha, tau_{02} = w_1 ^ alpha, tau_{12} = w_0 ^ alpha,
-        # which for m = 1 requires alpha in Lambda^{-1} = 0, so triv = 0!
-        # Wait: at s = 3, n = 8, q = 2, m = 1: dim dom = 3*8 = 24, dim cod = C(8, 5) = 56, so ker_dim = 0!).
+        # At m = 1 (< 2), trivQFoldSubmodule q 1 omega = 0, so rigidity forces ker_dim == 0.
         assert ker_dim == 0, f"Expected ker_dim=0 for Star(s={s}, q={q}, m={m}) at min_rank={n}, got {ker_dim}"
-        print(f"  Star(s={s}, q={q}, m={m}) at min_rank={n}: ker_dim={ker_dim} (100% rigid!)")
+        print(f"  Star(s={s}, q={q}, m={m}) at exact threshold min_rank={n} (= 2(q+m-1)s + 2): "
+              f"all {2**s - 1} combos rank={n}, ker_dim={ker_dim} (100% rigid!)")
 
 
 # ---------------------------------------------------------------------------
@@ -622,7 +617,7 @@ def galois_det3_form(m):
 
 
 def check_c2_n10_and_galois_det3():
-    print("[Check C.2] Minimal N=10 rigid 3-form (ker_dim=1) and Galois tr(det) family on F_2^{3m}")
+    print("[Check C.2] Minimal N=10 rigid 3-form (ker_dim=1) and Galois coord_0(det) family on F_2^{3m}")
     # Explicit 9-term 3-form on F_2^10 achieving ker_dim = 1
     triples_10 = [(0, 1, 2), (3, 4, 5), (6, 7, 8), (0, 3, 9), (1, 4, 9),
                   (2, 6, 9), (5, 7, 9), (0, 5, 8), (1, 6, 7)]
@@ -630,17 +625,34 @@ def check_c2_n10_and_galois_det3():
     kd10 = wedge33_ker_dim(tau10, 10)
     assert kd10 == 1, f"Expected ker_dim=1 on F_2^10, got {kd10}"
 
-    rng = random.Random(3922)
     for m in (1, 2, 3, 4):
         n = 3 * m
         tau_m = galois_det3_form(m)
-        if m <= 3:
-            sample_vs = range(1, 1 << n)
-        else:
-            sample_vs = [1 << i for i in range(n)] + [rng.randrange(1, 1 << n) for _ in range(150)]
-        for v in sample_vs:
-            rk = symp_rank_2form(contract_3form(tau_m, v, n), n)
-            assert rk == 2 * m, f"Expected contraction rank {2*m} for m={m}, got {rk}"
+        # Precompute basis contraction adjacency matrices M[k][i] (row i of iota_{e_k} tau_m)
+        # so exhaustive verification over ALL 2^{3m} - 1 nonzero vectors (up to 4,095 at m=4) is fast.
+        basis_rows = [[0] * n for _ in range(n)]
+        for mask in tau_m:
+            bits = [i for i in range(n) if (mask >> i) & 1]
+            a, b, c = bits
+            basis_rows[a][b] ^= (1 << c)
+            basis_rows[a][c] ^= (1 << b)
+            basis_rows[b][a] ^= (1 << c)
+            basis_rows[b][c] ^= (1 << a)
+            basis_rows[c][a] ^= (1 << b)
+            basis_rows[c][b] ^= (1 << a)
+        total_nonzero = (1 << n) - 1
+        for v in range(1, 1 << n):
+            rows = [0] * n
+            vv = v
+            while vv:
+                lsb = vv & -vv
+                k = lsb.bit_length() - 1
+                br = basis_rows[k]
+                for i in range(n):
+                    rows[i] ^= br[i]
+                vv ^= lsb
+            rk = gf2_rank_int_rows(rows)
+            assert rk == 2 * m, f"Expected contraction rank {2*m} for m={m}, v={v}, got {rk}"
         kd = wedge33_ker_dim(tau_m, n)
         if m == 1:
             assert kd == 1
@@ -648,7 +660,7 @@ def check_c2_n10_and_galois_det3():
             assert kd >= 2  # confirms universal 4 <= N <= 9 wall
         else:
             assert kd == 1  # m = 4 (N = 12) already achieves ker_dim = 1!
-        print(f"  m={m} (N={n}): uniform contraction rank={2*m} verified; ker_dim={kd}")
+        print(f"  m={m} (N={n}): uniform contraction rank={2*m} exhaustively verified on all {total_nonzero} nonzero vectors; ker_dim={kd}")
     print(f"  N=10 explicit 9-term witness: ker_dim={kd10} (sharp N=9 -> 10 rigidity transition!)")
 
 
