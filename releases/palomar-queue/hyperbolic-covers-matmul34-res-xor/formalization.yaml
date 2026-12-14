@@ -78,7 +78,7 @@ sources:
     id: "https://doi.org/10.1016/S0021-9800(66)80007-8"
     type: "paper"
     relationship: "background"
-    location: "J. Combin. Theory 1(1) (March 1966), pp. 96-104"
+    location: "J. Combin. Theory 1(1) (June 1966), pp. 96-104"
     note: >-
       Classical one-family projective flat-space cover theorem providing finite-geometry context
       for covers of hyperbolic quadrics Q^+(2b - 1, q).
