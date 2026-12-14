@@ -1,0 +1,828 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "bitcoin-riesz-weil-mc-bip340"
+  description: >-
+    100% unconditional, pure-Mathlib4 Lean 4 formalization exporting Track 33
+    (Blueprint A Tiers A-I + A-II): (1) finite-sum discrete trapezoidal reproducing
+    kernel and 1-term rational Lyapunov Riesz-Weil engine (w(t) = 1 + (2/7)|sin(pi*t)|,
+    transfer upper bound lambda = 53/40, gap M_gap = 1683/1400) yielding uniform
+    arbitrary-subset shifted dyadic L1 <= (9/7)(53/40)^|S|, tight q = 4 full-cube
+    L1 <= (164143/140000)(53/40)^m, discrete Dirichlet L1 <= (2/pi) ln(2H) + 2, and
+    shifted-geometric L1 <= ln p + 3; (2) Schnorr / Boyar-Peralta-Pochuev / Boyar-Find
+    linear-subspace collapse for arbitrary-depth MCCircuit, MAJ o XOR floor, log-free
+    paired-sine sin^2 (BIP-340 even-y lift_x, 4-char agreement / 9-char squared minorant
+    with 6 eta!=0 and 2 eta=0,alpha!=0 non-DC modes, zero G4), Taproot cos^2, bit-j
+    shifted-sine minorants, and universal smooth cubic shift-product non-squareness
+    for all primes p >= 5; (3) zero-hypothesis full E1 sharp Weil on literal NIST P-521;
+    and (4) all 22 concrete zero-hypothesis unconditional lower bounds on literal
+    Bitcoin secp256k1 (255-bit half-cube [0, 2^255)) and NIST P-521 (520-bit half-cube
+    [0, 2^520)): isValidX MC >= 21 / 46, MAJ o XOR > 1,984,197 (> 2^20.92) /
+    > 6.26e13 (> 2^45.83), Taproot symmetric ECDLP MC >= 19 / 44, even-y BIP-340
+    lift_x(x) -> lsb(k) MC >= 18 / 43 (zero G4), scalar-mult LSB & MSB MC >= 20 / 45,
+    EVERY bit j MC >= 12 / 36, arbitrary (242,13) / (491,29) bit-partition
+    signRank >= 54 / 11,760 and UPP.depth >= 6 / 14, direct multi-output
+    k -> x_{0..d-1}(kG) MCCircuit & full-B2 C_B2^nl >= 25 (d = 22) / >= 84 (d = 81),
+    and the 20-conjunct master capstone.
+  authors:
+    - "Paul Miller"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Paul Miller"
+
+classification:
+  arxiv:
+    - "math.NT"
+    - "cs.CC"
+    - "cs.CR"
+  msc2020:
+    - "11L07"
+    - "11T23"
+    - "68Q17"
+
+sources:
+  - title: "Sommes des chiffres et nombres presque premiers"
+    authors:
+      - "Étienne Fouvry"
+      - "Christian Mauduit"
+    id: "https://doi.org/10.1007/BF01444238"
+    type: "paper"
+    relationship: "adapts"
+    location: "Mathematische Annalen 305 (1996), 571-599"
+    note: "Dyadic Walsh-Riesz L1 transfer framework adapted into the self-contained finite-sum 1-term rational Lyapunov certificate (53/40) and arbitrary-subset gap certificate (1683/1400) in RieszWeilMC/RieszLyapunovEngine.lean."
+  - title: "Méthodes de crible et fonctions sommes des chiffres"
+    authors:
+      - "Étienne Fouvry"
+      - "Christian Mauduit"
+    id: "https://doi.org/10.4064/aa-77-4-339-351"
+    type: "paper"
+    relationship: "adapts"
+    location: "Acta Arithmetica 77 (1996), 339-351"
+    note: "Companion Walsh-Riesz digit-sum transfer inequalities informing RieszWeilMC/RieszLyapunovEngine.lean."
+  - title: "The multiplicative complexity of Boolean functions"
+    authors:
+      - "Claus-Peter Schnorr"
+    id: "https://doi.org/10.1007/3-540-51083-4_47"
+    type: "paper"
+    relationship: "adapts"
+    location: "AAECC-6 (1988), LNCS 357, 45-58"
+    note: "Linear/affine-subspace collapse framework for multiplicative complexity over (AND, XOR, 1) formalized in RieszWeilMC/CollapseAndMinorants.lean."
+  - title: "On the multiplicative complexity of Boolean functions over the basis (AND, XOR, 1)"
+    authors:
+      - "Joan Boyar"
+      - "René Peralta"
+      - "Denis Pochuev"
+    id: "https://doi.org/10.1016/S0304-3975(99)00182-6"
+    type: "paper"
+    relationship: "adapts"
+    location: "Theoretical Computer Science 235(1) (2000), 43-57"
+    note: "Multiplicative complexity lower-bound framework via affine restriction formalized in mc_affine_subspace_collapse."
+  - title: "Multiplicative Complexity of Vector Valued Boolean Functions"
+    authors:
+      - "Joan Boyar"
+      - "Magnus Gausdal Find"
+    id: "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=919080#page=4"
+    type: "paper"
+    relationship: "adapts"
+    location: "NIST Technical Publication (2015), p. 4 (affine-subspace collapse immediately preceding Proposition 1.4, which states the resulting nonlinearity bound)"
+    note: "Direct formalization of affine/linear-subspace collapse for arbitrary-depth MCCircuit in mc_affine_subspace_collapse."
+  - title: "A linear lower bound on the unbounded error probabilistic communication complexity"
+    authors:
+      - "Jürgen Forster"
+    id: "https://doi.org/10.1016/S0022-0000(02)00019-3"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Journal of Computer and System Sciences 65(4) (2002), 612-625"
+    note: "Forster spectral sign-rank lower bound embedded in RieszWeilMC/ForsterSignRank.lean and applied to arbitrary bit-partitions in RieszWeilMC/SignRankAndMultiOutput.lean."
+  - title: "Probabilistic communication complexity"
+    authors:
+      - "Ramamohan Paturi"
+      - "Janos Simon"
+    id: "https://doi.org/10.1016/0022-0000(86)90046-2"
+    type: "paper"
+    relationship: "formalizes"
+    location: "Journal of Computer and System Sciences 33(1) (1986), 106-123"
+    note: "Unbounded-error UPP communication complexity lower bound from sign-rank embedded in RieszWeilMC/ForsterSignRank.lean."
+  - title: "Counting points on curves over finite fields (d'après S. A. Stepanov)"
+    authors:
+      - "Enrico Bombieri"
+    id: "https://www.numdam.org/item/SB_1972-1973__15__234_0/"
+    type: "paper"
+    relationship: "adapts"
+    location: "Séminaire Bourbaki, Vol. 15 (1972/1973), Exp. No. 430 (published 1974), pp. 234-241"
+    note: "Elementary polynomial-method character-sum engine embedded in RieszWeilMC/WeilCharSumEngine.lean and RieszWeilMC/LangWeilStage1A-2B.lean."
+  - title: "Congruences in two unknowns"
+    authors:
+      - "Sergei A. Stepanov"
+    id: "https://doi.org/10.1070/IM1972v006n04ABEH001895"
+    type: "paper"
+    relationship: "background"
+    location: "Izv. Akad. Nauk SSSR Ser. Mat. 36(4) (1972), 683-711 (https://www.mathnet.ru/eng/im2329); English trans. Math. USSR-Izv. 6(4) (1972), 677-704"
+    note: "Elementary polynomial method for curve character sums without étale cohomology."
+  - title: "BIP 340: Schnorr Signatures for secp256k1"
+    authors:
+      - "Pieter Wuille"
+      - "Jonas Nick"
+      - "Tim Ruffing"
+    id: "https://bips.dev/340/"
+    type: "standard"
+    relationship: "background"
+    location: "Bitcoin Improvement Proposals (2020)"
+    note: "Defines even-y lift_x on full 256-bit x including off-curve failure; secp256k1_bip340_lift_x_mc_ge_18 formalizes the even-y promise of successful lifts on the 255-bit half-cube [0, 2^255), and p521_bip340_lift_x_mc_ge_43 formalizes the analogous even-y convention on NIST P-521 for [0, 2^520)."
+  - title: "SEC 2: Recommended Elliptic Curve Domain Parameters (Version 2.0)"
+    authors:
+      - "Certicom Research"
+    id: "https://www.secg.org/sec2-v2.pdf"
+    type: "standard"
+    relationship: "formalizes"
+    location: "Standards for Efficient Cryptography Group (2010)"
+    note: "Exact parameters for Bitcoin secp256k1 and NIST P-521 (secp521r1) formalized in RieszWeilMC/CurvePrimes.lean, Secp256k1.lean, and P521.lean."
+  - title: "Natural Proofs"
+    authors:
+      - "Alexander A. Razborov"
+      - "Steven Rudich"
+    id: "https://doi.org/10.1006/jcss.1997.1494"
+    type: "paper"
+    relationship: "background"
+    location: "Journal of Computer and System Sciences 55(1) (1997), 24-35"
+    note: "Contextualizes the Walsh-flatness Parseval ceiling (<= m/2 for single-output MC) and natural-property boundary."
+
+related_formalizations:
+  - id: "bitcoin-bip32-rpole-and-shared-bip340"
+    relationship: "adapts"
+    note: >-
+      Reuses the pure-Mathlib4 full E1 Lang-Weil engine (split cleanly into four
+      < 4,300-line shards LangWeilStage1A/1B/2A/2B), Stepanov-Weil character-sum
+      engine (WeilCharSumEngine.lean), Ben Carman's ECPP & NIST P-521 group-order
+      primality certificate (ECPP.lean, P521.lean), Pocklington secp256k1 certificates
+      (CurvePrimes.lean, Secp256k1.lean), and Forster/Paturi-Simon sign-rank/UPP engine
+      (ForsterSignRank.lean).
+  - id: "bias-sharing-gf2n-mc"
+    relationship: "adapts"
+    note: >-
+      Reuses the unrestricted non-quadratic multi-output MCCircuit and B2Circuit
+      bias-sharing engine (BiasSharingExpansion.lean, BiasSharingTheorem.lean) to
+      obtain direct multi-output floors MC, C_B2^nl >= 25 (d = 22 on secp256k1) and
+      >= 84 (d = 81 on NIST P-521).
+  - id: "bitcoin-block-squaring-deg2-deg3"
+    relationship: "complements"
+    note: >-
+      Companion package addressing full 256/521-bit strict x < p degree-2 and degree-3
+      block-squaring bounds, whereas this package establishes arbitrary-depth MC,
+      MAJ o XOR, Taproot symmetric ECDLP, even-y BIP-340 lift_x, scalar-mult bits,
+      arbitrary bit-partition signRank/UPP, and direct multi-output floors on the
+      255/520-bit half-cube domains.
+
+status:
+  scope: >-
+    Proves unconditionally inside the Lean 4.36.0 kernel (all Track 33 proofs use
+    pure finite sums and invoke zero MeasureTheory lemmas; embedded
+    WeilCharSumEngine.lean and modules importing Mathlib transitively pull
+    Mathlib.MeasureTheory.*): (1) finite-sum trapezoidal reproducing kernel and
+    1-term rational Lyapunov Riesz-Weil engine (53/40, M_gap = 1683/1400) for
+    arbitrary subsets and tight q = 4 full cubes, plus discrete Dirichlet and
+    shifted geometric L1; (2) linear-subspace collapse for arbitrary-depth MCCircuit,
+    MAJ o XOR floor (strictly positive signed margin, ties excluded, constant bias
+    counted in fan-in s), log-free paired-sine sin^2 (BIP-340 even-y lift_x, 4-char
+    agreement / 9-char squared minorant splitting 8 non-DC modes into 6 eta != 0 and
+    2 eta = 0, alpha != 0, zero G4), Taproot cos^2, bit-j shifted-sine minorants, and
+    universal smooth cubic shift-product non-squareness; (3) zero-hypothesis full E1
+    sharp Weil on literal NIST P-521; and (4) all 22 concrete zero-hypothesis floors
+    on literal Bitcoin secp256k1 (255-bit [0, 2^255)) and NIST P-521 (520-bit
+    [0, 2^520)), bundled into the 20-conjunct master capstone
+    track33_unconditional_bitcoin_p521_master_capstone (which includes both
+    standalone LSB >= 20/45 and standalone MSB >= 20/45 floors). All concrete
+    theorems operate on 255/520-bit half-cube input domains (NOT full 256/521-bit
+    strict x < p); single-bit scalar-mult floors exclude k = 0; multi-output
+    secp256k1SmulLow22 / p521SmulLow81 are total with affPointX (0 smul G) = 0;
+    UPPProtocol.depth uses signed leaf contributions (signRank <= 2^depth, giving
+    depth >= 6 / 14 without the +1 bit-counting offset).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "RieszWeilMC.walshRieszSum_eq_subsetRieszProd_univ"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.subsetRieszProd_eq_trigPoly"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.fejerKernel_eq_normSq_div"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.norm_fejerKernel_eq_re"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.fejerKernel_prime_avg_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.trapezoidal_prime_L1_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.trapezoidal_exact_reproduction_general"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.trapezoidal_exact_reproduction_subset"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.trigPoly_modulus_L1_le_grid_L1"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.subset_riesz_shifted_dyadic_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.subset_riesz_dyadic_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.walsh_riesz_q4_dyadic_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.modulus_walsh_riesz_L1_le_tight"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.modulus_subset_riesz_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.discrete_dirichlet_even_grid_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.shifted_geometric_modulus_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.mc_affine_subspace_collapse"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.mc_lower_of_walsh_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.mc_lower_of_weighted_minorant"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.maj_poly1_lower_of_walsh_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.sineMask_eq_stdAddChar"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.sineMask_mul_lsb_eq_sin"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.sin_sq_le_sin_and_eCircle"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.taproot_cos_sq_minorant"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.bit_j_shifted_sin_minorant"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.smooth_cubic_shift_prod_not_isSquare"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_full_E1_sharp_weil"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_pure_lang_eq_neg_one"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_validX_walsh_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_taproot_sym_mc_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_bip340_lift_x_mc_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_smul_x_lsb_mc_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_smul_x_msb_mc_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_smul_x_any_bit_mc_bound"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_isValidX_walsh_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_isValidX_walsh_flat"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_isValidX_mc_ge_21"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_isValidX_maj_xor_gt"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_isValidX_mc_ge_46"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_isValidX_maj_xor_gt"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_taproot_sym_ecdlp_mc_ge_19"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_taproot_sym_ecdlp_mc_ge_44"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_bip340_lift_x_mc_ge_18"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_bip340_lift_x_mc_ge_43"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_smul_x_lsb_mc_ge_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_smul_x_msb_mc_ge_20"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_smul_x_any_bit_mc_ge_12"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_smul_x_lsb_mc_ge_45"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_smul_x_msb_mc_ge_45"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_smul_x_any_bit_mc_ge_36"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.arbitrary_bit_partition_gram_offdiag_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_isValidX_arbitrary_partition_signRank_ge_54"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_isValidX_arbitrary_partition_upp_ge_6"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_isValidX_arbitrary_partition_signRank_ge_11760"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_isValidX_arbitrary_partition_upp_ge_14"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.low_d_block_factorized_L1_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.cofactor_one_low_d_block_walsh_le"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_smul_low22_mc_ge_25"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.secp256k1_smul_low22_b2_nl_ge_25"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_smul_low81_mc_ge_84"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.p521_smul_low81_b2_nl_ge_84"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "RieszWeilMC.track33_unconditional_bitcoin_p521_master_capstone"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "frontier LLM coding agents (Gemini / Claude / GPT family)"
+      framework: "AI-assisted mathematical exploration, proof engineering, and Lean 4 formalization"
+      tool_setup: "Lean 4.36.0, Mathlib4 v4.36.0, Audit.lean, Comparator configuration, and verify_track33.py."
+      prompting_notes: >-
+        Finite-sum discrete trapezoidal kernel, 1-term rational Lyapunov Riesz-Weil
+        engine, linear-subspace collapse, log-free paired-sine / cosine / bit-j
+        minorants, zero-hypothesis NIST P-521 full E1 sharp Weil, arbitrary
+        bit-partition signRank/UPP, and direct multi-output bias-sharing floors
+        directed by Paul Miller with AI assistance and mechanically verified in the
+        Lean 4.36.0 kernel with zero sorry outside Challenge.lean and zero native_decide.
+
+fidelity:
+  divergences: >-
+    Splits Track 33 cleanly into five pure-Mathlib4 modules under RieszWeilMC/
+    (Defs.lean 398 L, RieszLyapunovEngine.lean 2,042 L, CollapseAndMinorants.lean
+    988 L, SingleOutputFloors.lean 3,211 L, SignRankAndMultiOutput.lean 1,649 L)
+    plus umbrella RieszWeilMC.lean (20 L), Solution.lean (756 L), and Audit.lean
+    (329 L) — all strictly under 3,300 lines with default maxRecDepth, default
+    maxHeartbeats, zero linter overrides, and zero forbidden tokens. Every .lean
+    file in the package (all 22 files) is strictly under 6,000 lines (embedded
+    LangWeilStage1/2 are split into 4 shards of 3,509-4,293 L). Complete per-file
+    set_option disclosure across all 22 .lean files: RieszWeilMC.lean sets no
+    set_option directives; Audit.lean, RieszWeilMC/ECPP.lean, and
+    RieszWeilMC/LangWeilModel.lean set only autoImplicit false and
+    relaxedAutoImplicit false; Solution.lean and the five new Track 33 modules
+    (Defs, RieszLyapunovEngine, CollapseAndMinorants, SingleOutputFloors,
+    SignRankAndMultiOutput) set only autoImplicit false, relaxedAutoImplicit false,
+    and exponentiation.threshold 1024; RieszWeilMC/CurvePrimes.lean and standalone
+    Challenge.lean set autoImplicit false, relaxedAutoImplicit false, maxRecDepth
+    16384, and exponentiation.threshold 2048; RieszWeilMC/Secp256k1.lean sets
+    autoImplicit false, relaxedAutoImplicit false, and maxRecDepth 16384;
+    RieszWeilMC/WeilCharSumEngine.lean sets autoImplicit false, relaxedAutoImplicit
+    false, and maxRecDepth 65536; RieszWeilMC/P521.lean, RieszWeilMC/ForsterSignRank.lean,
+    RieszWeilMC/BiasSharingExpansion.lean, and RieszWeilMC/BiasSharingTheorem.lean
+    set autoImplicit false, relaxedAutoImplicit false, maxRecDepth 65536, and
+    exponentiation.threshold 2048; RieszWeilMC/LangWeilStage1A.lean,
+    LangWeilStage1B.lean, LangWeilStage2A.lean, and LangWeilStage2B.lean set
+    autoImplicit false, relaxedAutoImplicit false, exponentiation.threshold 1024,
+    maxRecDepth 65536, and linter.concreteInstances false. Zero maxHeartbeats
+    overrides exist anywhere in the package. Challenge.lean excludes all internal
+    proof witnesses (lyapunovW, secpC, p521C, secpL1Bound, p521L1Bound) while
+    matching Solution.lean identically on all 100 definition_names, 25 sorry-free
+    model setup theorems/instances, and 62 headline theorem_names.
+
+review:
+  status: "self-assessed"
+  reviewers: []
+  notes: >-
+    Lean 4.36.0 with Mathlib4 v4.36.0. Audit.lean compares Challenge and Solution
+    kernel environments (exact levelParams, type, kernel value, inductive metadata,
+    and constructor equality for all 100 definition_names matching comparator.json
+    1-to-1; exact levelParams and type equality for all 25 sorry-free model
+    theorems/instances with zero sorryAx in Challenge definitions; and exact
+    levelParams and statement-type equality for all 62 headline theorem_names
+    matching comparator.json 1-to-1) and confirms every audited Solution foundation
+    lies strictly in {propext, Classical.choice, Quot.sound}. Independent verifier
+    verify_track33.py passes with python3 -W error -B (exit 0, zero warnings).
+
+alignment:
+  namespace: "RieszWeilMC"
+  statements:
+    - source: "PROOF.md 62-theorem concordance (walshRieszSum_eq_subsetRieszProd_univ)"
+      lean: "RieszWeilMC.walshRieszSum_eq_subsetRieszProd_univ"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (subsetRieszProd_eq_trigPoly)"
+      lean: "RieszWeilMC.subsetRieszProd_eq_trigPoly"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (fejerKernel_eq_normSq_div)"
+      lean: "RieszWeilMC.fejerKernel_eq_normSq_div"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (norm_fejerKernel_eq_re)"
+      lean: "RieszWeilMC.norm_fejerKernel_eq_re"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (fejerKernel_prime_avg_le)"
+      lean: "RieszWeilMC.fejerKernel_prime_avg_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (trapezoidal_prime_L1_bound)"
+      lean: "RieszWeilMC.trapezoidal_prime_L1_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (trapezoidal_exact_reproduction_general)"
+      lean: "RieszWeilMC.trapezoidal_exact_reproduction_general"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (trapezoidal_exact_reproduction_subset)"
+      lean: "RieszWeilMC.trapezoidal_exact_reproduction_subset"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (trigPoly_modulus_L1_le_grid_L1)"
+      lean: "RieszWeilMC.trigPoly_modulus_L1_le_grid_L1"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (subset_riesz_shifted_dyadic_L1_le)"
+      lean: "RieszWeilMC.subset_riesz_shifted_dyadic_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (subset_riesz_dyadic_L1_le)"
+      lean: "RieszWeilMC.subset_riesz_dyadic_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (walsh_riesz_q4_dyadic_L1_le)"
+      lean: "RieszWeilMC.walsh_riesz_q4_dyadic_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (modulus_walsh_riesz_L1_le_tight)"
+      lean: "RieszWeilMC.modulus_walsh_riesz_L1_le_tight"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (modulus_subset_riesz_L1_le)"
+      lean: "RieszWeilMC.modulus_subset_riesz_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (discrete_dirichlet_even_grid_L1_le)"
+      lean: "RieszWeilMC.discrete_dirichlet_even_grid_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (shifted_geometric_modulus_L1_le)"
+      lean: "RieszWeilMC.shifted_geometric_modulus_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (mc_affine_subspace_collapse)"
+      lean: "RieszWeilMC.mc_affine_subspace_collapse"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (mc_lower_of_walsh_flat)"
+      lean: "RieszWeilMC.mc_lower_of_walsh_flat"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (mc_lower_of_weighted_minorant)"
+      lean: "RieszWeilMC.mc_lower_of_weighted_minorant"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (maj_poly1_lower_of_walsh_flat)"
+      lean: "RieszWeilMC.maj_poly1_lower_of_walsh_flat"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (sineMask_eq_stdAddChar)"
+      lean: "RieszWeilMC.sineMask_eq_stdAddChar"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (sineMask_mul_lsb_eq_sin)"
+      lean: "RieszWeilMC.sineMask_mul_lsb_eq_sin"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (sin_sq_le_sin_and_eCircle)"
+      lean: "RieszWeilMC.sin_sq_le_sin_and_eCircle"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (taproot_cos_sq_minorant)"
+      lean: "RieszWeilMC.taproot_cos_sq_minorant"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (bit_j_shifted_sin_minorant)"
+      lean: "RieszWeilMC.bit_j_shifted_sin_minorant"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (smooth_cubic_shift_prod_not_isSquare)"
+      lean: "RieszWeilMC.smooth_cubic_shift_prod_not_isSquare"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_full_E1_sharp_weil)"
+      lean: "RieszWeilMC.p521_full_E1_sharp_weil"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_pure_lang_eq_neg_one)"
+      lean: "RieszWeilMC.p521_pure_lang_eq_neg_one"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_validX_walsh_flat)"
+      lean: "RieszWeilMC.cofactor_one_validX_walsh_flat"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_taproot_sym_mc_bound)"
+      lean: "RieszWeilMC.cofactor_one_taproot_sym_mc_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_bip340_lift_x_mc_bound)"
+      lean: "RieszWeilMC.cofactor_one_bip340_lift_x_mc_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_smul_x_lsb_mc_bound)"
+      lean: "RieszWeilMC.cofactor_one_smul_x_lsb_mc_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_smul_x_msb_mc_bound)"
+      lean: "RieszWeilMC.cofactor_one_smul_x_msb_mc_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_smul_x_any_bit_mc_bound)"
+      lean: "RieszWeilMC.cofactor_one_smul_x_any_bit_mc_bound"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_isValidX_walsh_flat)"
+      lean: "RieszWeilMC.secp256k1_isValidX_walsh_flat"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_isValidX_walsh_flat)"
+      lean: "RieszWeilMC.p521_isValidX_walsh_flat"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_isValidX_mc_ge_21)"
+      lean: "RieszWeilMC.secp256k1_isValidX_mc_ge_21"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_isValidX_maj_xor_gt)"
+      lean: "RieszWeilMC.secp256k1_isValidX_maj_xor_gt"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_isValidX_mc_ge_46)"
+      lean: "RieszWeilMC.p521_isValidX_mc_ge_46"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_isValidX_maj_xor_gt)"
+      lean: "RieszWeilMC.p521_isValidX_maj_xor_gt"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_taproot_sym_ecdlp_mc_ge_19)"
+      lean: "RieszWeilMC.secp256k1_taproot_sym_ecdlp_mc_ge_19"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_taproot_sym_ecdlp_mc_ge_44)"
+      lean: "RieszWeilMC.p521_taproot_sym_ecdlp_mc_ge_44"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_bip340_lift_x_mc_ge_18)"
+      lean: "RieszWeilMC.secp256k1_bip340_lift_x_mc_ge_18"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_bip340_lift_x_mc_ge_43)"
+      lean: "RieszWeilMC.p521_bip340_lift_x_mc_ge_43"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_smul_x_lsb_mc_ge_20)"
+      lean: "RieszWeilMC.secp256k1_smul_x_lsb_mc_ge_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_smul_x_msb_mc_ge_20)"
+      lean: "RieszWeilMC.secp256k1_smul_x_msb_mc_ge_20"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_smul_x_any_bit_mc_ge_12)"
+      lean: "RieszWeilMC.secp256k1_smul_x_any_bit_mc_ge_12"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_smul_x_lsb_mc_ge_45)"
+      lean: "RieszWeilMC.p521_smul_x_lsb_mc_ge_45"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_smul_x_msb_mc_ge_45)"
+      lean: "RieszWeilMC.p521_smul_x_msb_mc_ge_45"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_smul_x_any_bit_mc_ge_36)"
+      lean: "RieszWeilMC.p521_smul_x_any_bit_mc_ge_36"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (arbitrary_bit_partition_gram_offdiag_le)"
+      lean: "RieszWeilMC.arbitrary_bit_partition_gram_offdiag_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_isValidX_arbitrary_partition_signRank_ge_54)"
+      lean: "RieszWeilMC.secp256k1_isValidX_arbitrary_partition_signRank_ge_54"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_isValidX_arbitrary_partition_upp_ge_6)"
+      lean: "RieszWeilMC.secp256k1_isValidX_arbitrary_partition_upp_ge_6"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_isValidX_arbitrary_partition_signRank_ge_11760)"
+      lean: "RieszWeilMC.p521_isValidX_arbitrary_partition_signRank_ge_11760"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_isValidX_arbitrary_partition_upp_ge_14)"
+      lean: "RieszWeilMC.p521_isValidX_arbitrary_partition_upp_ge_14"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (low_d_block_factorized_L1_le)"
+      lean: "RieszWeilMC.low_d_block_factorized_L1_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (cofactor_one_low_d_block_walsh_le)"
+      lean: "RieszWeilMC.cofactor_one_low_d_block_walsh_le"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_smul_low22_mc_ge_25)"
+      lean: "RieszWeilMC.secp256k1_smul_low22_mc_ge_25"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (secp256k1_smul_low22_b2_nl_ge_25)"
+      lean: "RieszWeilMC.secp256k1_smul_low22_b2_nl_ge_25"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_smul_low81_mc_ge_84)"
+      lean: "RieszWeilMC.p521_smul_low81_mc_ge_84"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (p521_smul_low81_b2_nl_ge_84)"
+      lean: "RieszWeilMC.p521_smul_low81_b2_nl_ge_84"
+      module: "Solution"
+      status: "proved"
+    - source: "PROOF.md 62-theorem concordance (track33_unconditional_bitcoin_p521_master_capstone)"
+      lean: "RieszWeilMC.track33_unconditional_bitcoin_p521_master_capstone"
+      module: "Solution"
+      status: "proved"
