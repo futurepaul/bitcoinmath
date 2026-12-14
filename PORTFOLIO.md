@@ -58,8 +58,10 @@ All files below compile cleanly (`exit 0`, zero warnings, zero `sorry`/`admit`/c
 
 | Track | Lane | Status | Target |
 | --- | --- | --- | --- |
-| **Track 15** | Exact Small-`MC` | Active | Unrestricted `MC(det₃)` & `MC(TruncMul₅)` (exact bounds + Lean certificates) |
-| **Track 21** | Elliptic / Bitcoin | Active | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
+| **Track 15** | Exact Small-`MC` | Active (`20,381` L compiling!) | Unrestricted `MC(det₃) ≥ 7` & `MC(TruncMul₅) ≥ 9` (exact bounds + Lean certificates) |
+| **Track 21** | Elliptic / Bitcoin | Active (`13,646` L compiling!) | Full `E1` Lang-twisted exponential sums (`α ≠ 0` and `α = 0`): unconditional Fence 1 for all `(χ, ξ, η)` + multi-pole Bombieri–Stepanov Fence 2 |
+| **Track 22** | Bitcoin / Elliptic | Active | **Bitcoin Breakthrough:** (A) Exponential non-generic circuit floors (`signRank > 2^{115}` `secp256k1`, `> 2^{245}` `P-521`, `THR ∘ RealLTF`, `UPP`) on Taproot / BIP-32 key-tweak parity `(a, b) ↦ y_parity((a + b)G)` using ONLY `E1` (zero `G4`); (B) Unconditional additive genus-4 `G4` (`α = β = 0`, `≤ 12√p` / `≤ 14√p`) via Klein-four splitting `Jac(C_c) ∼ E₁ × E₂ × Jac(w² = H(x)H(x+c))` |
+| **Track 23** | P vs NP / `MM_n` Fence | Active | **Shattering `liminf t/n² = 1/2`:** Coupled (non-polarized!) linear embeddings `(A(X, Y), B(X, Y)) ∈ W` on arbitrary codim-`t` subspaces `W ⊆ M_n × M_n` (`t` past `n²/2` toward `n²`), end-to-end single-module degree-3 / affine-stepped `MM_n` composition, and breaking the polarized `2(r+1)` penalty on Degree-4 wires |
 | *Track 3 (Sibling)* | Exact Small-`MC` | Active (separate repo) | `MC(Mul₅) = 13` computer-assisted proof candidate (dual-audited; kernel certification in progress, 6/45 reps kernel-certified) |
 
 ---
