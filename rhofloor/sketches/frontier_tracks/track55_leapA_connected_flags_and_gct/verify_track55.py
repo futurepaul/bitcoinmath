@@ -97,8 +97,18 @@ def analytic():
               for x, y in product(range(4), repeat=2)) for m in range(16)]
     check(min(b) == Q(1, 4) and bias((0, 1), 1) == 0, "order guard")
     check(all(b[i]*b[j] <= b[i ^ j] for i, j in product(range(16), repeat=2)), "Fourier")
-    # Without additivity, two characters negative at different points violate the bound.
-    check(Q(1, 2)**2 > mean([1, 1, -1, -1]), "nonlinear control")
+    # Without additivity, two nonlinear sign functions violate multiplicativity;
+    # without multilinearity, restriction can drop order-2 bias (43/64 -> 1/4).
+    g1 = [int(x == 3) for x in range(4)]
+    g2 = [int(x == 2) for x in range(4)]
+    m1 = mean((-1)**v for v in g1)
+    m2 = mean((-1)**v for v in g2)
+    m12 = mean((-1)**(a ^ b) for a, b in zip(g1, g2))
+    check(m1 == Q(1, 2) and m2 == Q(1, 2) and m12 == 0 and m1*m2 > m12, "nonlinear control")
+    ind1100 = [int(x == 3) for x in range(16)]
+    rest1100 = [ind1100[x] for x in range(4)]
+    check(bias(ind1100, 2) == Q(43, 64) and bias(rest1100, 2) == Q(1, 4) < bias(ind1100, 2),
+          "non-multilinear restriction control")
     for d in (2, 3, 4):
         full = sum(len(basis2(y)) == d for y in product(range(2**d), repeat=d))
         beta = 1 - Q(2*full, 2**(d*d))
@@ -126,9 +136,21 @@ def analytic():
     check(min(sum((a & x).bit_count() % 2 for x in masks) for a in (1, 2, 3)) == 6, "code")
     check(2+(6+3)//4-1 == 3 and len(basis2([1, 1])) < 2, "bad code")
     patterns = list(product(range(10), repeat=2))
+    cube2 = list(product(range(2), repeat=2))
+    mon2 = [y0 * y1 for y0, y1 in cube2]
     for p in patterns:
-        surviving = [q for q in patterns if all(i == j for i, j in zip(p, q))]
-        check(surviving == [p], "additive coordinate pullback")
+        # Build actual isolate(p)(y) vectors in (Fin 2 -> F_2^10) and evaluate every pattern q.
+        iso_vecs = [([y0 if j == p[0] else 0 for j in range(10)],
+                     [y1 if j == p[1] else 0 for j in range(10)]) for y0, y1 in cube2]
+        evals = {q: [x0[q[0]] * x1[q[1]] for x0, x1 in iso_vecs] for q in patterns}
+        surviving = [q for q, vals in evals.items() if any(vals)]
+        check(surviving == [p] and evals[p] == mon2, "additive coordinate pullback")
+    # Negative control: non-injective pattern pair (p, p) cancels mod 2 on isolate(p).
+    p0 = patterns[0]
+    iso0 = [([y0 if j == p0[0] else 0 for j in range(10)],
+             [y1 if j == p0[1] else 0 for j in range(10)]) for y0, y1 in cube2]
+    dup = [(x0[p0[0]] * x1[p0[1]]) ^ (x0[p0[0]] * x1[p0[1]]) for x0, x1 in iso0]
+    check(dup != mon2 and all(v == 0 for v in dup), "duplicate pattern cancellation control")
     check(len(patterns) == 5*2*10 and 100+(5+3)//4-1 == 101, "strict floor")
     check(100+(4+3)//4-1 == 100, "repetition threshold")
     # d=2, s=8, a=5 gives 160 inputs and 10 packets of 64 coordinates.
@@ -535,14 +557,14 @@ PINS = {
     "SKETCH.md": "577af18384b9ea7d5cee0f0a149b611eec3ddb264566e9e2604795a580105837",
     "WISH_PROOFS.md": "a1dbefdcf5c1e54a0967368944535fb13c22112fb64bc0233c5780ee46a0d23f",
     "probe_track55.py": "42bae98fb5de14b9dc1ea2b1b8e02bdd0192415dca5abcb2e9c4d4e7daaef29f",
-    "Track55.lean": "107a166468816ac9393c7690dd91c5fecc059cad7351d3967b14de52bf9fa643",
-    "Track55DegDAnalyticRank.lean": "ea34d509897783f49a5664924d88c8b5406ee46d01d9a79675b3d2af51e1e90f",
+    "Track55.lean": "c89c4e56ca79cad00496af3223acaf19c1e9e8ab8e926f553817a5f7251583f0",
+    "Track55DegDAnalyticRank.lean": "fc9636fd2364aab245ba542bf1dd855f2b82d254141160557873a52b0ba72271",
     "Track55GCTMultiplicityGaps.lean": "e000f3dd086d7f412d61872bb268931482873a405b6ccb0668d7c098e17290b5",
     "Track55CommutatorKoszulAndAbsF.lean": "ef1e881b2286ca456d62f0c22feafe0af2bd340aa25d2ddf8c2626c07d2d076e",
 }
 LOGS = {
     "commands": "121739635cbe51ad7e3eadda3b93be91f10e01b42949816517a6304fbb076ce2",
-    "build": "3eb2116c4c718dd76e9f003b0e4a37345bf22ebc62b22a7781aa81d11ce99796",
+    "build": "3f2409799238c4e615bc084f45f3458739307380f9430ebe63ec1029b4949934",
     "audit": "31b33a067a71416b169e3257eef6ff05d2d16ecf9dd9e23cd0f81acde7feeb7b",
     "alignment": "c2ee42f4effa4543747b935e0a415cf4cd51b4bab4ce8513d471afb4d1f8b85c",
 }

@@ -12,16 +12,16 @@ The source baseline is commit `32b92beca8f9ac0b8480852d8b780cc8adbc11fb` on `tra
 
 | File | Lines | Explicit declarations | Additional non-private constants | SHA-256 |
 | --- | ---: | ---: | ---: | --- |
-| Track55.lean | 135 | 1 | 0 | 107a166468816ac9393c7690dd91c5fecc059cad7351d3967b14de52bf9fa643 |
+| Track55.lean | 135 | 1 | 0 | c89c4e56ca79cad00496af3223acaf19c1e9e8ab8e926f553817a5f7251583f0 |
 | Track55CommutatorKoszulAndAbsF.lean | 961 | 115 | 41 | ef1e881b2286ca456d62f0c22feafe0af2bd340aa25d2ddf8c2626c07d2d076e |
-| Track55DegDAnalyticRank.lean | 1184 | 124 | 90 | ea34d509897783f49a5664924d88c8b5406ee46d01d9a79675b3d2af51e1e90f |
+| Track55DegDAnalyticRank.lean | 1184 | 124 | 90 | fc9636fd2364aab245ba542bf1dd855f2b82d254141160557873a52b0ba72271 |
 | Track55GCTMultiplicityGaps.lean | 1167 | 247 | 111 | e000f3dd086d7f412d61872bb268931482873a405b6ccb0668d7c098e17290b5 |
 
 The inventory contains 3,447 source lines and 487 declarations. The 242 additional names include projections, recursors, equation lemmas and auxiliary proof declarations. Enumeration uses the module of origin, including `Fin.consEquiv.eq_1` and `Module.finBasis.congr_simp`. The full audit covers all 729 non-private constants. Of these, 61 use no axioms, 73 use only `propext`, 7 only `Quot.sound`, 69 both of those, and 519 use those two plus `Classical.choice`.
 
 ## Build
 
-Run from the rhofloor directory with the prebuilt Mathlib cache. Each module was compiled with warning promotion. The combined log lists its latest successful compilation in dependency order, followed by the four-target Lake build. The last pass rebuilt the two files with final whitespace edits and reused the up-to-date GCT and umbrella objects. Identifiers and elapsed times are specific to this run.
+Run from the rhofloor directory with the prebuilt Mathlib cache. Each module was compiled with warning promotion. The combined log lists its latest successful compilation in dependency order, followed by the four-target Lake build. The last pass rebuilt all four modules cleanly. Identifiers and elapsed times are specific to this run.
 
 <!-- commands -->
 ```bash
@@ -38,20 +38,22 @@ echo "exit 0"
 <!-- build -->
 ```text
 -- Track55DegDAnalyticRank
-Running as unit: run-p3656231-i20416977.scope; invocation ID: f207679741d9428c8cf4da757b891c65
+Running as unit: run-p3765556-i20514497.scope; invocation ID: da1c0ec873a746dcaeb1e0189cb36a3e
 exit 0
 -- Track55CommutatorKoszulAndAbsF
-Running as unit: run-p3656818-i20417003.scope; invocation ID: 2bf944dbd6274136bc802695ac5e6553
+Running as unit: run-p3766609-i20514508.scope; invocation ID: 86a72b02faa0492ba4127a27a4b809e1
 exit 0
 -- Track55GCTMultiplicityGaps
-Running as unit: run-p3625934-i20451490.scope; invocation ID: 419bc23ebe5849aa80c1420f2cd368e1
+Running as unit: run-p3768077-i20514558.scope; invocation ID: 09226af705a84fd6935b07a517f8f2a4
 exit 0
 -- Track55
-Running as unit: run-p3636813-i20352512.scope; invocation ID: c708ad3cdeb0459e9e1c8e8a153cea59
+Running as unit: run-p3788830-i20567207.scope; invocation ID: 49bfd856b8fc435a98e9c69840911945
 exit 0
-Running as unit: run-p3658666-i20417109.scope; invocation ID: 8e8717d582a4437482aef2f0c2446869
-✔ [3907/3923] Built RhoFloor.Frontier.Track55DegDAnalyticRank (5.9s)
-✔ [3918/3923] Built RhoFloor.Frontier.Track55CommutatorKoszulAndAbsF (13s)
+Running as unit: run-p3789024-i20576750.scope; invocation ID: 66b324ee675248539f363f24957b8a80
+✔ [3916/3923] Built RhoFloor.Frontier.Track55DegDAnalyticRank (5.9s)
+✔ [3918/3923] Built RhoFloor.Frontier.Track55CommutatorKoszulAndAbsF (15s)
+✔ [3920/3923] Built RhoFloor.Frontier.Track55GCTMultiplicityGaps (158s)
+✔ [3922/3923] Built RhoFloor.Frontier.Track55 (659ms)
 Build completed successfully (3923 jobs).
 exit 0
 ```

@@ -46,10 +46,10 @@ theorem track55_master_capstone :
       (Fin k → Fin d → V s)), IsDegDProgram d C → (∀ (j : Fin (k * d * s)), repeated k a j ∈
       C.wires) → k * d * s < C.mcSize) ∧
     (∀ {r l a : ℕ}, r + 2 * a < l * a → ∃ G : Fin r → Packet (2*a) l, ∀ (c : V r), c ≠ 0 → a ≤ #{i | mix G c i ≠ 0}) ∧
-    (∀ {d a s : ℕ}, 2 ≤ d → 4 * d ≤ s → 2 ^ d < a → ∃ G : Fin (2*a*d*s) → Fin (2*a) → (Fin d → V s) → F,
-      ∀ (C : Circuit (Fin (2 * a) → Fin d → V s)),
-      IsDegDProgram d C → (∀ (j : Fin (2 * a * d * s)), liftCode G j ∈ C.wires) → 2 * a * d * s + (a
-      + 2 ^ d - 1) / 2 ^ d - 1 ≤ C.mcSize ∧ 2 * a * d * s < C.mcSize) ∧
+    (∀ {d a s : ℕ}, 2 ≤ d → 4 * d ≤ s → 2 ^ d < a → ∃ (p : Fin (4*d*s) ↪ (Fin d → Fin s))
+      (G : Fin (2*a*d*s) → Packet (2*a) (4*d*s)), (∀ c ≠ 0, a ≤ #{i | mix G c i ≠ 0}) ∧
+      (∀ c i, Deg d (combine (fun j => coded p G j i) c)) ∧ ∀ (C : Circuit (Fin (2 * a) → Fin d → V s)),
+      IsDegDProgram d C → (∀ j, liftCode (coded p G) j ∈ C.wires) → 2 * a * d * s + (a + 2 ^ d - 1) / 2 ^ d - 1 ≤ C.mcSize ∧ 2 * a * d * s < C.mcSize) ∧
     (∀ (n : ℕ), phi4e4 n = mobius n) ∧
     (∀ (n : ℕ), HasPartRank (phi4e4 n) 7) ∧
     (∀ {k : ℕ}, 1 ≤ k → Deg 2 (qLeft k) ∧ Deg 2 (qRight k) ∧ Deg 4 (qLeft k * qRight k) ∧ k ≤ sliceRank

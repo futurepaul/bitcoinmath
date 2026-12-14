@@ -861,12 +861,12 @@ lemma combine_coded (p : Fin l ↪ (Fin d → Fin s)) (G : Fin r → Packet k l)
 
 /-- At fixed degree and fixed group size, the excess grows linearly in the input count. -/
 theorem linear_excess (hd : 2 ≤ d) (hs : 4*d ≤ s) (ha : 2^d < a) :
-    ∃ G : Fin (2*a*d*s) → Fin (2*a) → (Fin d → V s) → F,
+    ∃ (p : Fin (4*d*s) ↪ (Fin d → Fin s)) (G : Fin (2*a*d*s) → Packet (2*a) (4*d*s)),
+      (∀ c ≠ 0, a ≤ #{i | mix G c i ≠ 0}) ∧ (∀ c i, Deg d (combine (fun j => coded p G j i) c)) ∧
       ∀ C : Circuit (Fin (2*a) → Fin d → V s), IsDegDProgram d C →
-      (∀ j, liftCode G j ∈ C.wires) →
+      (∀ j, liftCode (coded p G) j ∈ C.wires) →
       2*a*d*s + (a + 2^d - 1) / 2^d - 1 ≤ C.mcSize ∧ 2*a*d*s < C.mcSize := by
-  have ha' : 0 < a := lt_trans (by positivity) ha
-  have hd' : 0 < d := by omega
+  have ha' : 0 < a := lt_trans (by positivity) ha; have hd' : 0 < d := by omega
   have hs' : 0 < s := by omega
   have cap : Fintype.card (Fin (4*d*s)) ≤ Fintype.card (Fin d → Fin s) := by
     rw [Fintype.card_fun,Fintype.card_fin,Fintype.card_fin,Fintype.card_fin]
@@ -875,13 +875,13 @@ theorem linear_excess (hd : 2 ≤ d) (hs : 4*d ≤ s) (ha : 2^d < a) :
   have gap : 2*a*d*s + 2*a < 4*d*s*a := by
     have h : 1 < d*s := lt_of_lt_of_le (show 1 < d by omega) (Nat.le_mul_of_pos_right d hs')
     have h' := Nat.mul_lt_mul_of_pos_left h (show 0 < 2*a by positivity)
-    rw [mul_one] at h'
-    have e : 4*d*s*a = 2*a*d*s + 2*a*(d*s) := by ring
-    rw [e]; omega
+    rw [mul_one] at h'; have e : 4*d*s*a = 2*a*d*s + 2*a*(d*s) := (by ring); rw [e]; omega
   obtain ⟨G,hG⟩ := packet_distance (a := a) gap
-  refine ⟨coded p G,fun C h hf => ?_⟩
+  have hdeg : ∀ c i, Deg d (combine (fun j => coded p G j i) c) :=
+    fun c i => by rw [combine_coded]; exact pattern_deg p _
+  refine ⟨p, G, hG, hdeg, fun C h hf => ?_⟩
   have lb := code_lifted_floor hd (show 1 ≤ 2*a*d*s by exact Nat.succ_le_of_lt (by positivity))
-    ha' h (coded p G) hf (fun c i => by rw [combine_coded]; exact pattern_deg p _) (by
+    ha' h (coded p G) hf hdeg (by
       intro c hc
       refine ⟨_,hG c hc,fun i hi => ?_⟩
       obtain ⟨j,hj⟩ := Function.ne_iff.mp (mem_filter.mp hi).2
