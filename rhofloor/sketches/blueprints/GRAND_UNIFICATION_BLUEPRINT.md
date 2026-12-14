@@ -6,7 +6,7 @@
 
 ## 1. Executive Summary & Plain-English Overview
 
-After 10 eras and **31-for-31** Astra-approved Frontier Tracks (plus 9 merged collaborator PRs and 16-for-16 Palomar packages), `futurepaul/bitcoinmath` sits atop three mature, independently verified mathematical armies — and has **already closed & packaged 100% of Blueprint A (`Tracks 33 & 34`) AND Tiers B-I & B-II of Blueprint B (`Tracks 30, 31, 35, & 36`)**:
+After 10 eras and **31-for-31** Astra-approved Frontier Tracks (plus 9 merged collaborator PRs and 17-for-17 Palomar packages), `futurepaul/bitcoinmath` sits atop three mature, independently verified mathematical armies — and has **already closed & packaged 100% of Blueprint A (`Tracks 33 & 34`) AND Tiers B-I & B-II of Blueprint B (`Tracks 30, 31, 35, & 36`)**:
 
 - **Army 1 (Elliptic Curves & Bitcoin Cryptography):** Zero-hypothesis unconditional full `E1` Lang-twisted sharp Weil bounds (`Track21`, `P521UnconditionalECPP`, `P521UnconditionalWeil`, `Track29`), zero-hypothesis Taproot key-tweak floors (`Track22`), projective/Jacobian Jacobi & 2-party shared BIP-340 (`Track27`), and Semaev `S₃`/`S₄` dynamic PC & `roABP-IPS` / border CP tensor-rank lower bounds (`SemaevPCGroebnerFloor`, `SemaevTensorIPSBridge`).
 - **Army 2 (Unrestricted Boolean Circuits & Multiplicative Complexity):** Analytic arbitrary-depth `d + m + 1` bias-sharing (`Track25`), `MC(Mul₅) = 13` (dual-referee approved), `MC(TruncMul₄) = 8` (`Track13`), `7 ≤ MC(det₃) ≤ 8` (`Track15`), and pure-kernel modular-multiplication degree-filtration floors `MC(x·y mod secp_p) ≥ 515`, `MC(x·y mod p521) ≥ 1,052` (`Track28`, crediting `cave-math/geometry/product` `1baba66`, plus `cave-math/geometry/sign`).
