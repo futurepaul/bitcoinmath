@@ -73,7 +73,7 @@ for all `(ξ, η) ≠ (0, 0)` across all five literal 384-bit `secp384k1` curves
 
 ## Section 4: Upgrade B8 — Unconditional Radix-2 Semaev `S₃` (`k = 128`) & `S₄` (`k = 96`) Direct Dynamic PC Floors
 
-Let `p > 200` be any prime (discharged unconditionally for all 5 `secp384k1` primes) and `b ∈ ZMod p`. All concrete `secp384k1` / `P-521` bounds fix radix `B = 2` with `rem a j 0 = 0` and nonzero affine weights `w i j ≠ 0`, for direct dynamic PC refutations deriving `1`:
+Let `p > 200` be any prime (discharged unconditionally for all 5 `secp384k1` primes) and `b ∈ ZMod p`. All concrete `secp384k1` / `P-521` bounds fix radix `B = 2` with `rem a j 0 = 0` and nonzero affine weights `w i j ≠ 0`, for direct dynamic PC refutations deriving `1`. The Macaulay binomial inequalities below count dense degree-layer monomial columns (they do not establish that every sparse Gröbner implementation materializes all dense columns, whereas the sparse monomial-size theorems lower-bound total nonzero monomials across all lines of any unbounded-degree dynamic PC refutation). None of these bounds apply to Ideal Proof Systems (IPS) extended with fresh Tseitin variables:
 1. **Semaev `S₃` (`k = 128`, 2 blocks of 128 Boolean variables = `256` variables):**
    - `semaevS3_pc_degree_and_size_unconditional` (Ben Carman's PR #5) locks total-degree PC whenever `4 ≤ D` and `2(D - 4) + 3 ≤ 128`, i.e., **`D ≤ 66`** (`2·62 + 3 = 127 ≤ 128`), forcing `D_PC ≥ 67`, and locks multidegree PC at `(64, 64)` (`2·62 + 3 = 127 ≤ 128`).
    - Dense Macaulay degree-layer column count: `2^{208} · 67! < 256^{\underline{67}} ⇒ 2^{208} < C(256, 67)` (`log₂ ≈ 208.17 > 207 > 192`).

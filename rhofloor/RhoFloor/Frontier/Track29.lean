@@ -62,20 +62,20 @@ completes **Upgrades B7 and B8** of the Cross-Era Audit:
    383-bit MOV embedding degrees (`(n - 1) / 2 > 2^{382}`), unconditional Cheon `n - 1` floor
    (`> 2^{186}`, `> 2^{56}×` over `callebtc`), and unconditional sharp Weil exponential-sum bounds
    (`≤ 4√p` / `≤ 3√p`) across all 5 literal 384-bit curves.
-4. **Section 4 — Upgrade B8: Unconditional Semaev `S₃` (`k = 128`) & `S₄` (`k = 96`) Dynamic PC /
-   Gröbner-Basis Degree, Macaulay Width & Exponential Sparse Monomial-Size Lower Bounds on ALL FIVE
-   `secp384k1` Curves:**
+4. **Section 4 — Upgrade B8: Unconditional Radix-2 Semaev `S₃` (`k = 128`) & `S₄` (`k = 96`) Direct
+   Dynamic PC Degree, Dense Macaulay Layer Counts & Exponential Sparse Monomial-Size Lower Bounds
+   on ALL FIVE `secp384k1` Curves:**
    - `S₃` (`k = 128`): total-degree PC locked at `D = 66` (required `≥ 67`), multidegree locked at
-     `(64, 64)`, Macaulay width `C(256, 67) > 2^{208} > 2^{207} > 2^{192}`, unbounded-degree sparse
+     `(64, 64)`, dense Macaulay layer count `C(256, 67) > 2^{208} > 2^{207} > 2^{192}`, sparse
      PC monomial size `≥ 17,046,077,302,411` (`> 2^{43}`, `log₂ ≈ 43.95`).
    - `S₄` (`k = 96`): total-degree PC locked at `D = 57` (required `≥ 58`), multidegree locked at
-     `(49, 49, 49)`, Macaulay width `C(288, 58) > 2^{204} > 2^{192}`, unbounded-degree sparse PC
+     `(49, 49, 49)`, dense Macaulay layer count `C(288, 58) > 2^{204} > 2^{192}`, sparse PC
      monomial size `≥ 26,981,184,434,653,034,496` (`> 2^{64}`, `log₂ ≈ 64.55`).
-5. **Section 5 — Zero-Hypothesis `roasbeefTwistOptB11` (`secp384k1`) Seven-Shield Semaev PC Fortress.**
-6. **Section 6 — Zero-Hypothesis `NIST P-521` Seven-Shield Semaev PC Fortress (unifying PR #1–#5 +
-   unconditional Shoup GGM `> 2^{260}`, AI-GGM `2^{172}/2^{226}/2^{258}`, Schnorr EUF-CMA, and
-   honest Shor vs. `SHRINCS` BBBV cliff).**
-7. **Section 7 — Cross-Curve Unconditional Security Ladder (`secp256k1 → secp384k1 → NIST P-521`).**
+5. **Section 5 — Zero-Hypothesis `roasbeefTwistOptB11` (`secp384k1`) Seven-Shield Semaev PC Fortress
+   (plus companion Shoup GGM `> 2^{191}` and Pointcheval–Stern Schnorr EUF-CMA reduction theorems).**
+6. **Section 6 — Zero-Hypothesis `NIST P-521` Seven-Shield Semaev PC Fortress (plus companion
+   Shoup GGM `> 2^{260}` & Schnorr EUF-CMA reduction theorems, and ideal Shor scaling comparisons).**
+7. **Section 7 — Cross-Curve Unconditional Numeric Ladder (`secp256k1 → secp384k1 → NIST P-521`).**
 -/
 
 @[expose] public section
@@ -2658,7 +2658,7 @@ minimality, and state-separated BBBV oracle-model query lower bounds):
    `SHA-256` BBBV oracle-model query lower bounds live in `BitcoinPQShrincsVsP521Floor` under an
    explicit state-separation hypothesis).** -/
 theorem nist_p521_seven_shield_semaev_pc_fortress :
-    -- Shield 1: 6 unconditional primes + cofactor-1 + non-anomalous/Hasse + seed/roots/SSWU/squarefree CM
+    -- Shield 1: 6 unconditional primes + cofactor-1 + non-anomalous/Hasse + drand48 seed + squarefree CM
     ((Nat.Prime p521_p ∧ Nat.Prime p521_n ∧ Nat.Prime p521_q_twist ∧
       Nat.Prime p521_nm1_p391 ∧ Nat.Prime P521UnconditionalECPP.p521_qtw_m1_q365 ∧
       Nat.Prime P521UnconditionalECPP.p521_cm_q277) ∧
@@ -2732,7 +2732,7 @@ theorem nist_p521_seven_shield_semaev_pc_fortress :
        2 * p521_n ≤ F * (W₂ - F ^ 2) → F ^ 2 ≤ W₂ →
        6 * p521_n ≤ F ^ 2 * (W₃ - F ^ 2) → F ^ 2 ≤ W₃ →
        27 * p521_n ^ 2 ≤ W₂ ^ 3 ∧ 24 * p521_n ≤ W₃ ^ 2)) ∧
-    -- Shield 7: Honest Quantum Boundary — Unconditional Shor single-shot recovery vs. SHRINCS BBBV cliff
+    -- Shield 7: Honest Quantum Scaling — Ideal 2D coset-QFT Shor recovery & Toffoli/qubit comparisons vs. 2^63/2^127
     ((∀ k r : ZMod p521_n,
         ∑ c ∈ Finset.univ.filter (fun c : ZMod p521_n => c ≠ 0),
           ‖shorCosetQft2D p521_n k r c (c * k)‖ ^ 2 = ((p521_n : ℝ) - 1) / (p521_n : ℝ)) ∧
