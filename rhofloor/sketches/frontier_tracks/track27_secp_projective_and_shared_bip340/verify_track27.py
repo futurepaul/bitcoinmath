@@ -1,17 +1,20 @@
 #!/usr/bin/env python3
 """
-Track 27 Independent Numerical & Exact Big-Integer Verification Script
-======================================================================
-Independently verifies EVERY mathematical identity, spectral bound, and concrete
-numeric inequality formalized in `RhoFloor/Frontier/Track27.lean`:
+Track 27 Independent Numerical Corroboration & Concrete-Threshold Check Script
+==============================================================================
+Provides floating-point numerical corroboration and concrete big-integer
+threshold spot-checks for the theorem families formalized in
+`RhoFloor/Frontier/Track27.lean` (exact mathematical certificates come from Lean):
 
-  Front A: `libsecp256k1` Projective (X : Z) & Jacobian (X : Y : Z) point validation
-           via elementary genus-0 Jacobi sums (ZERO Stepanov, ZERO Weil, ZERO G4).
-  Front B: 2-Party additively shared BIP-340 public-key ECDLP (`x(kG) = u + v mod p`)
-           for `lsb(k)` and `msb(k)` on literal `secp256k1` and `NIST P-521`
-           via Track 21 `E1` + Track 22 `sineMask` (ZERO G4, ZERO hypotheses).
-  Front C: Public-key BIP-32 `xpub`, MuSig2 (BIP-327), FROST, & Schnorr adaptor
-           bijection-invariance transport on literal `secp256k1` and `NIST P-521`.
+  Front A: Small-prime (11 primes p == 1 mod 3) Jacobi-sum collapse checks
+           (checking the 3-Jacobi identity on all nontrivial cubic characters r != 0,
+           2/3 vanishing, and |DFT| <= 3 sqrt(p) for all r; plus sampled 5-row
+           projective/Jacobian matrix checks for p <= 43) and concrete secp256k1 floors.
+  Front B: Small prime-order y^2 = x^3 + 7 curve checks (7 curves) for the exact
+           unscaled fiber-sum witness W(x) = 2 sin(pi y_e/p) t(k_e) and minorant m(x)
+           on both lsb(k) and upper-half (2k > n) msb(k), plus concrete secp256k1 & P-521 certs.
+  Front C: Small-curve (p = 13, 3 coefficient tuples) bijection-transport spot-checks
+           plus concrete NIST P-521 Taproot numeric thresholds.
 
 Uses Python standard library ONLY (zero external deps, zero warnings under `-W error -B`).
 """
@@ -336,28 +339,30 @@ def verify_front_b() -> None:
                 assert prod >= -1e-12
                 assert abs(prod - abs(math.sin(sc * math.pi * k / n))) < 1e-12
 
-            # Build witness W(x) and minorant m(x) on ZMod p:
-            # W(x) = 1/2 sum_{k=1..n-1 : x(kG) = x} s_p(y(kG)) * t(k)
-            # m(x) = 1/2 sum_{k=1..n-1 : x(kG) = x} L_{M0}(pi y(kG)/p) * L_{M0}(sc pi k/n)
+            # Build exact unscaled fiber-sum witness W(x) and minorant m(x) on ZMod p
+            # (matching `shared_bip340_ecdlp_master_floors` in Track27.lean verbatim):
+            # W(x) = sum_{k=1..n-1 : x(kG) = x} s_p(y(kG)) * t(k)
+            # m(x) = sum_{k=1..n-1 : x(kG) = x} L_{M0}(pi y(kG)/p) * L_{M0}(sc pi k/n)
             W = [0.0] * p
             m_min = [0.0] * p
             valid_x_to_ke = {}
             for k in range(1, n):
                 xk, yk = k_to_pt[k]
                 sy = ((-1.0) ** (yk % 2)) * math.sin(math.pi * yk / p)
-                W[xk] += 0.5 * sy * t_mask(k)
-                m_min[xk] += 0.5 * abs_sin_minorant(M0, math.pi * yk / p) * abs_sin_minorant(M0, sc * math.pi * k / n)
+                W[xk] += sy * t_mask(k)
+                m_min[xk] += abs_sin_minorant(M0, math.pi * yk / p) * abs_sin_minorant(M0, sc * math.pi * k / n)
                 if yk % 2 == 0:
                     valid_x_to_ke[xk] = (k, yk)
 
-            # Verify exact zero on QNR x, exact canonical even-y identity on valid x, and 0 <= m(x) <= |W(x)|!
+            # Verify exact zero on QNR x, exact doubled canonical even-y identity W(x) = 2 sin(pi y_e/p) t(k_e),
+            # and 0 <= m(x) <= |W(x)|!
             for x in range(p):
                 if x not in valid_x_to_ke:
                     # Only possible nonzero x not having even y is y=0 (2-torsion), impossible since n is odd prime!
                     assert abs(W[x]) < 1e-12 and abs(m_min[x]) < 1e-12
                 else:
                     ke, ye = valid_x_to_ke[x]
-                    expected_W = math.sin(math.pi * ye / p) * t_mask(ke)
+                    expected_W = 2.0 * math.sin(math.pi * ye / p) * t_mask(ke)
                     assert abs(W[x] - expected_W) < 1e-11
                     assert m_min[x] >= -1e-12
                     assert m_min[x] <= abs(W[x]) + 1e-11

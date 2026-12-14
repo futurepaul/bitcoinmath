@@ -10,15 +10,15 @@ public import RhoFloor.Frontier.Track22
 ## `libsecp256k1` Projective/Jacobian Genus-0 Jacobi Floors, 2-Party Additively Shared BIP-340 Public-Key ECDLP (`E1` Only, Zero `G4`), & Public-Key BIP-32 `xpub` / MuSig2 / FROST / Adaptor Corollaries
 
 Every theorem in this module is **100% UNCONDITIONAL** (zero unproved analytic, primality,
-cofactor, `E1`, or `G4` hypotheses; zero `sorry`, zero `admit`, zero custom `axiom`, zero
-`native_decide`, zero `unsafe`, zero `maxHeartbeats` overrides; standard axioms strictly within
-`[propext, Classical.choice, Quot.sound]`):
+cofactor, `E1`, or `G4` hypotheses; placeholder-free, kernel-verified, zero kernel-bypass or
+heartbeat overrides; standard Lean foundations strictly within `[propext, Classical.choice, Quot.sound]`):
 
 1. **Section 1 (Front A) — `libsecp256k1` Projective `(X : Z)` & Jacobian `(X : Y : Z)` Point
    Validation via Elementary Genus-0 Jacobi Sums (ZERO Stepanov, ZERO Weil, ZERO `G4`!):**
-   * Exact 2/3 vanishing (`χ(β) ≠ 1 ⟹ ∑ χ(x) χ₂(x³ + 7) = 0`) and uniform 3-Jacobi-sum ceiling
-     `‖∑ χ(x) χ₂(x³ + 7)‖ ≤ 3 √p` for ALL `p - 1` multiplicative characters `χ : MulChar (ZMod p) ℂ`
-     (including `χ = 1` and `χ = χ₂`), using ONLY elementary Gauss/Jacobi sums!
+   * Vanishing implication (`χ(β) ≠ 1 ⟹ ∑ χ(x) χ₂(x³ + 7) = 0`, covering 2/3 of characters by
+     cyclicity of `(ZMod p)ˣ`) and uniform 3-Jacobi-sum ceiling `‖∑ χ(x) χ₂(x³ + 7)‖ ≤ 3 √p`
+     for ALL `p - 1` multiplicative characters `χ : MulChar (ZMod p) ℂ` (including `χ = 1` and
+     `χ = χ₂`), using ONLY elementary Gauss/Jacobi sums!
    * Multiplicative Parseval operator-norm engine yielding `HasOpNormLe ≤ 3 √p` for projective
      `(X, Z) ↦ isValidSecpX(X / Z)` and `HasOpNormLe ≤ 3 √2 √p` for Jacobian
      `(X, Z) ↦ isValidSecpX(X / Z²)`, with kernel-verified non-cubicity `∀ x, x³ + 7 ≠ 0`
@@ -32,14 +32,15 @@ cofactor, `E1`, or `G4` hypotheses; zero `sorry`, zero `admit`, zero custom `axi
 
 2. **Section 2 (Front B) — 2-Party Additively Shared BIP-340 Public-Key ECDLP (`x(kG) = u + v mod p`)
    via Track 21's Already-Proved Unconditional `E1` + Track 22's `sineMask` (ZERO `G4`!):**
-   * Works for EVERY total Boolean extension `F` that recovers `lsb(k)` or `msb(k)` of the canonical
-     even-`y` BIP-340 secret key `k` whenever `u + v = x(k • G)` is a valid curve abscissa
-     (completely unconstrained on invalid/non-residue pairs `u + v`!).
-   * **Literal Bitcoin `secp256k1` (`lsb(k)` AND `msb(k)`, ZERO hypotheses!):**
+   * Works for EVERY total Boolean extension `F` that recovers `lsb(k)` or the upper-half predicate
+     `msb(k) := decide (n < 2 * k.val)` (distinct from the highest binary bit of a fixed-width
+     encoding) of the canonical even-`y` BIP-340 secret key `k` whenever `u + v = x(k • G)` is a
+     valid curve abscissa (completely unconstrained on invalid/non-residue pairs `u + v`!).
+   * **Literal Bitcoin `secp256k1` (`lsb(k)` AND `2k > n` upper-half `msb(k)`, ZERO hypotheses!):**
      `2^123 < signRank`, `124 ≤ UPP` (`ZMod p`); `2^122 < signRank`, `123 ≤ UPP`,
      `3 * 2^115 < THR_W ∘ RealLTF` (`> 2^116`), `3 * 2^115 < MAJ_s ∘ evalLTF` (510-bit),
      **`57 ≤ THR_s ∘ THR`** (`Cube 255`).
-   * **Literal `NIST P-521` (`lsb(k)` AND `msb(k)`, ZERO hypotheses via ECPP `p521_n_prime`!):**
+   * **Literal `NIST P-521` (`lsb(k)` AND `2k > n` upper-half `msb(k)`, ZERO hypotheses via ECPP):**
      `2^255 < signRank`, `256 ≤ UPP` (`ZMod p521_p`); `2^254 < signRank`, `255 ≤ UPP`,
      `2^248 < THR_W ∘ RealLTF`, `2^248 < MAJ_s ∘ evalLTF` (1040-bit), **`102 ≤ THR_s ∘ THR`** (`Cube 520`).
 
@@ -47,11 +48,15 @@ cofactor, `E1`, or `G4` hypotheses; zero `sorry`, zero `admit`, zero custom `axi
    BIP-32 `xpub`, MuSig2, FROST, & Schnorr Adaptor Corollaries (ZERO Hypotheses!):**
    * Formalizes exact invariance of `HasOpNormLe`, `signRank`, `UPP` depth, `THR_W ∘ RealLTF`,
      `MAJ_s ∘ RealLTF`, and `THR_s ∘ THR` under arbitrary input bijections `eX : X' ≃ X, eY : Y' ≃ Y`.
-   * Instantiates verbatim zero-hypothesis floors on literal public-key inputs `(P₀, t) ↦ P₀ + t • G`
-     (BIP-32 `xpub`) AND `(P₁, P₂) ↦ c₁ • P₁ + c₂ • P₂ + Q₀` (fixed-coefficient MuSig2 / FROST key
-     and nonce aggregation, plus `c₁ = c₂ = 1, Q₀ = 0` Schnorr adaptor / Lightning PTLC `R + T`)
-     on BOTH Bitcoin `secp256k1` (`signRank > 2^124 / 2^125`, `THR_s ∘ THR ≥ 57`) AND literal
-     `NIST P-521` (`signRank > 2^257`, `THR_s ∘ THR ≥ 102 / 103`).
+   * Instantiates verbatim zero-hypothesis floors on literal public-key group domains `affCurve.Point`
+     (including the identity point `0 = 0 • G`, with coordinate projections totalized to `0` at `∞`):
+     - **Bitcoin `secp256k1`:** BIP-32 `xpub` `(P₀, t) ↦ P₀ + t • G` AND MuSig2/FROST
+       `(P₁, P₂) ↦ c₁ • P₁ + c₂ • P₂ + Q₀` (`∀ c₁ ≠ 0, c₂ ≠ 0, Q₀`): full-domain `2^124 / 2^125`
+       sign-rank & `125 / 126` `UPP`, plus restricted `2^117` `THR_W` & **`57 ≤ THR_s ∘ THR`**;
+       Schnorr adaptor `R + T` exports full-domain `2^124 / 2^125` & `125 / 126`.
+     - **Literal `NIST P-521`:** BIP-32 `xpub` exports full-domain `2^257` & `258` plus restricted
+       `2^256`, `2^248` / `9·2^246` `THR_W`, & **`102 / 103 ≤ THR_s ∘ THR`**; fixed-coefficient
+       MuSig2/FROST/adaptor exports full-domain `2^257 < signRank` & `258 ≤ UPP` on `E × E`.
 -/
 
 @[expose] public section
@@ -3700,13 +3705,14 @@ theorem secp256k1_schnorr_adaptor_floors :
   exact ⟨hM.1.1, hM.1.2.1, hM.2.1, hM.2.2.1⟩
 
 /-- `[BREAKTHROUGH — FRONT C3]` **100% Unconditional Zero-Hypothesis Public-Key BIP-32 `xpub` AND
-MuSig2 / FROST / Adaptor Floors on Literal `NIST P-521` (`p521_affCurve.Point`, ZERO Hypotheses!):**
+MuSig2 / FROST / Adaptor Floors on Literal `NIST P-521` (`p521_affCurve.Point`, including `∞`
+totalized to `0` under coordinate projections; ZERO Hypotheses!):**
 - Public-key BIP-32 `xpub` `(P₀, t) ↦ y_parity / LSB(x)(P₀ + t • p521_G)`:
-  `2 ^ 257 < signRank`, `258 ≤ UPP` (full `E × ZMod n`); `2 ^ 256 < signRank`, `257 ≤ UPP`,
+  `2 ^ 257 < signRank`, `258 ≤ UPP` (full `E × ZMod n`); `2 ^ 256 < signRank`,
   `2 ^ 248 < THR_W ∘ RealLTF` + **`102 ≤ THR_s ∘ THR`** (`y_parity`), and
   `9 * 2 ^ 246 < THR_W ∘ RealLTF` + **`103 ≤ THR_s ∘ THR`** (`LSB(x)`) on `P521PubKey520 × Cube 520`!
 - Fixed-coefficient MuSig2 / FROST / adaptor `(P₁, P₂) ↦ c₁ • P₁ + c₂ • P₂ + Q₀` (`∀ c₁ ≠ 0, c₂ ≠ 0, Q₀`):
-  verbatim `2 ^ 257 < signRank`, `258 ≤ UPP` (full `E × E`) for BOTH `y_parity` and `LSB(x)`! -/
+  exports full-domain `2 ^ 257 < signRank`, `258 ≤ UPP` (on `E × E`) for BOTH `y_parity` and `LSB(x)`! -/
 theorem p521_bip32_xpub_and_musig2_unconditional_floors :
     -- 1. Public-Key BIP-32 `xpub` `y_parity`
     ((2 ^ 257 < signRank (boolSignMatrix p521Bip32XpubYParity)) ∧
