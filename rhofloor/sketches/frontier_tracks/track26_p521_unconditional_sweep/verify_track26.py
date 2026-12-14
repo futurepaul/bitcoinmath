@@ -55,17 +55,39 @@ def muroga_weight_bound(s: int) -> int:
 
 
 def verify_upgrade_a2() -> None:
-    """Verify Upgrade A2 generator-averaged P-521 lsb(k) numerical milestones."""
-    assert (P521_N - 1) // 2 > (1 << 519)
-    assert 280_000_000_000_000 < (1 << 49)
-    assert (1 << 48) == 281_474_976_710_656
-    assert 280_000_000_000_000 < (1 << 48)
-    # Muroga bound check for s = 28 -> 29 <= s for Depth2ThrCircuit 521 s, 30 <= C.size for TC0Circuit 521 2
+    """Reconstruct exact Upgrade A2 spectral & Muroga inequalities matching Track26.lean."""
+    pi_lo = Decimal("3.1415")
+    pi_hi = Decimal("3.1416")
+    ln2_hi = Decimal("0.6931471808")
+
+    # Part 1: Balanced (262, 259) split -> MAJ > 290T > 2^48 > 280T, M(28) <= 170T < 290T -> THR >= 29 (TC0 >= 30)
+    assert (P521_N - 1) // 2 >= 31 * (1 << 515)
+    l1_ub = (Decimal(2) / pi_lo) * (Decimal(521) * ln2_hi) + Decimal(1)
+    assert l1_ub <= Decimal(232), f"l1_ub={l1_ub}"
+    # 2 * B_avg <= 2 * 232 * 1.57 * 2^195 <= 729 * 2^195
+    assert Decimal(2) * Decimal(232) * Decimal("1.57") <= Decimal(729)
+    # Staircase constant on 2^259: stairConst(2^259) + 1 <= 117
+    sc_259_p1 = (Decimal(4) / pi_lo) * (Decimal(1) + Decimal(129) * ln2_hi) + pi_hi / Decimal(14) + Decimal(1)
+    assert sc_259_p1 <= Decimal(117), f"sc_259_p1={sc_259_p1}"
+    assert Decimal("1.42") ** 2 >= Decimal(2)
+    # Exact intermediate Lean bound (290T) proving both > 280T and > 2^48!
+    assert Decimal(290_000_000_000_000) * Decimal(117) * Decimal(729) * Decimal("1.42") < Decimal(31) * Decimal(1 << 60)
+    assert 280_000_000_000_000 < (1 << 48) < 290_000_000_000_000
     m28 = muroga_weight_bound(28)
-    assert m28 <= 170_000_000_000_000 < 280_000_000_000_000
-    assert (1 << 34) == 17_179_869_184
-    print(f"[OK] Section 1 (Upgrade A2): P-521 gen-avg MAJ > 2^48 ({1<<48:,}), "
-          f"M(28) = {m28:,} -> THR_s >= 29 (TC0 >= 30), signRank >= 2^34 ({1<<34:,})")
+    assert m28 <= 170_000_000_000_000 < 290_000_000_000_000
+    assert (28 ** 2) * (29 ** 29) < (170_000_000_000_000 ** 2) * (4 ** 28)
+
+    # Part 2: Unbalanced (343, 177) split -> total-extension signRank >= 2^34
+    assert (1 << (343 + 177)) <= P521_P
+    assert Decimal("1.0001") * Decimal("0.5001") * Decimal("0.5002") * Decimal(8) <= Decimal("2.01")
+    assert Decimal("2.01") <= Decimal("1.20") ** 4
+    assert Decimal(2) * Decimal(232) * Decimal("1.20") <= Decimal(70) * Decimal(8)
+    # Combined spectral denominator: (2 * 70 + 79) * 2^218 = 219 * 2^218, sqrt(2^520) = 2^260 = 2^42 * 2^218
+    assert 2 * 70 + 79 == 219
+    assert (1 << 34) * 219 < (1 << 42)
+    print(f"[OK] Section 1 (Upgrade A2): spectral inequalities verified -> "
+          f"Pop.1 MAJ > 290T > 2^48 ({1<<48:,}), M(28) = {m28:,} -> THR_s >= 29 (TC0 >= 30); "
+          f"Pop.2 signRank >= 2^34 ({1<<34:,}) via 2^34 * 219 < 2^42")
 
 
 def verify_upgrade_b9a() -> None:
@@ -142,7 +164,8 @@ def verify_upgrade_b9a() -> None:
     m33 = muroga_weight_bound(33)
     assert m33 == 416_548_593_784_318_743 > 86_600_000_000_000_000
 
-    # 10. Check optimality across nearby splits (a, 521 - a)
+    # 10. Floating-point heuristic comparison across the 13 nearby splits a in [390, 402]
+    # (confirming a = 396 maximizes the heuristic MAJ floor within this neighborhood)
     best_a, best_maj = None, 0.0
     sqrt_p = math.sqrt(P521_P)
     for a in range(390, 403):
@@ -157,9 +180,9 @@ def verify_upgrade_b9a() -> None:
         if maja > best_maj:
             best_maj = maja
             best_a = a
-    assert best_a == 396, f"Expected optimal split a=396, got {best_a}"
+    assert best_a == 396, f"Expected best nearby split a=396, got {best_a}"
 
-    print(f"[OK] Section 2 (Upgrade B9a): optimal split (396, 125) verified: "
+    print(f"[OK] Section 2 (Upgrade B9a): split (396, 125) verified (best among a in 390..402): "
           f"SR > 4.95e18 (> 2^62), UPP >= 63, MAJ/THR_W > 8.66e16 (> 2^56), "
           f"M(32) = {muroga_weight_bound(32):,} -> THR_s >= 33 (TC0 >= 34)")
 

@@ -1,15 +1,15 @@
 # Track 26 Proof Draft — 100% Unconditional Literal `NIST P-521` Circuit & Router Sweep (Upgrades A2, B9a, B9b)
 
-This document provides the complete mathematical proof blueprint corresponding 1-to-1 with [`RhoFloor/Frontier/Track26.lean`](file:///home/futurepaul/dev/bitcoinmath-wt-track26/rhofloor/RhoFloor/Frontier/Track26.lean).
+This document provides the complete mathematical proof blueprint corresponding 1-to-1 with [`RhoFloor/Frontier/Track26.lean`](../../../RhoFloor/Frontier/Track26.lean).
 
 ---
 
 ## Section 0: Canonical `NIST P-521` Parameters, Exact Order, & No-2-Torsion (`p521_cubic_ne_zero`)
 
 All three Track 26 upgrades operate directly on the canonical FIPS 186-4 / SEC 2 curve `NIST P-521` (`secp521r1`, $y^2 = x^3 - 3x + b$ over $\mathbb{F}_{2^{521}-1}$) defined in `BitcoinPQShrincsVsP521Floor`, with ZERO heavy Era-2 shard imports (43 transitive `RhoFloor` modules total, 0 Era-2 shards):
-- Field prime `p521_p = 2^521 - 1` (`BitcoinPQShrincsVsP521Floor.p521_p_prime`, kernel-verified Lucas–Lehmer),
-- Prime group order `p521_n` (`P521UnconditionalECPP.p521_n_prime`, kernel-verified 27-step Goldwasser–Kilian ECPP),
-- Exact base-point order `addOrderOf p521_G = p521_n` and cofactor-1 group cardinality `Fintype.card p521_affCurve.Point = p521_n` (`P521UnconditionalWeil.p521_addOrderOf_G`, `P521UnconditionalWeil.p521_fintype_card_eq_n`).
+- Field prime `p521_p = 2^521 - 1` (`BitcoinPQShrincsVsP521Floor.p521_p_prime`, kernel-verified Lucas–Lehmer; P-521 improvements by Ben Carman, PR #1),
+- Prime group order `p521_n` (`P521UnconditionalECPP.p521_n_prime`, Ben Carman's PR #2 kernel-verified 27-step Goldwasser–Kilian ECPP),
+- Exact base-point order `addOrderOf p521_G = p521_n` and cofactor-1 group cardinality `Fintype.card p521_affCurve.Point = p521_n` (`P521UnconditionalWeil.p521_addOrderOf_G`, `P521UnconditionalWeil.p521_fintype_card_eq_n`, Ben Carman's PR #4).
 
 Moreover, `Track2.swAffCurve p521_p (-3) p521_b` is definitionally identical (`rfl`) to `BitcoinPQShrincsVsP521Floor.p521_affCurve`, so `p521_G_sw : (Track2.swAffCurve p521_p (-3) p521_b).Point := p521_G` plugs directly into `Track2` and our short-Weierstrass generator-averaging engine with zero casts.
 
@@ -26,12 +26,12 @@ This exact no-2-torsion property simultaneously eliminates cubic-root error term
 To keep the module completely free of Era-2 shards, Section 1 self-containedly formalizes the short-Weierstrass cubic Bézout collision bound (`≤ 4` collinear pairs sharing a fixed non-zero point difference $D$, via degree-4 rational-function intersection) and the Schatten-4 generator-averaging spectral bound (using `Track22.oddParitySign_fourier_L1_le` for the sharp `L¹` Fourier norm of odd-parity `boolSign` on $\mathbb{Z}/n\mathbb{Z}$), wired directly onto literal `p521_G` using `p521_p_prime`, `p521_n_prime`, `p521_addOrderOf_G`, and `p521_fintype_card_eq_n`.
 
 **Theorem 1.1 (`p521_generator_avg_maj_thr_and_signRank_unconditional` & `p521_generator_avg_tc0_depth2_ge_30_unconditional`).**
-With ZERO unproved primality, order, cofactor, or Weil hypotheses:
+With ZERO unproved primality, order, cofactor, or Weil hypotheses, we obtain two separate `(p521_n - 1) / 2` (≥ 50%) generator-population bounds (note that their intersection is not bounded below by these separate cardinality statements):
 1. At least `(p521_n - 1) / 2` (≥ 50%) of all nonzero generator scalars `α ∈ (ZMod p521_n) \ {0}` simultaneously force:
    - `280,000,000,000,000 < s ∧ 2^48 < s` for every `Depth2MajCircuit 521 s` computing `swLsbAtGen` on `swValidSet 262 259` (ZERO Weil!),
    - `29 ≤ s` for every completely unrestricted `Depth2ThrCircuit 521 s`, and
    - `30 ≤ C.size` for every `TC0Circuit 521 2` (via `tc0Circuit_depth2_to_depth2Thr : ∃ D : Depth2ThrCircuit 521 (C.size - 1), ...`).
-2. At least `(p521_n - 1) / 2` of all nonzero `α` force `2^34 ≤ signRank (boolSignMatrix F)` for every total Boolean extension `F : Fin (2^343) → Fin (2^177) → Bool` agreeing on `swValidSet 343 177` (using `FixedGenWeilTransferFloor.weierstrass_chi_matrix_hasOpNormLe` and `p521_chiMat_eq_validIndicator`).
+2. Separately, at least `(p521_n - 1) / 2` of all nonzero `α` force `2^34 ≤ signRank (boolSignMatrix F)` for every total Boolean extension `F : Fin (2^343) → Fin (2^177) → Bool` agreeing on `swValidSet 343 177` (using `FixedGenWeilTransferFloor.weierstrass_chi_matrix_hasOpNormLe` and `p521_chiMat_eq_validIndicator`).
 
 ---
 
@@ -96,8 +96,9 @@ By Gram–Gershgorin (`hasOpNormLe_of_gram_offdiag_fin`, wrapping `FixedGenWeilT
      `Track22.stairConst_two_pow_sharp` gives $\mathrm{stairConst}(2^{125}) + 1 \le 57.22$, and $B_{125} \sqrt{2^{521}} < |V|$ directly certifies non-triviality (`partial_thrOfLTF_weightSum_lower_uncond`, derived from `FixedGenWeilTransferFloor.PrimeWeierstrassFixedGen.weighted_partial_thrOfLTF_weightSum_floor_uncond`). On $V = \mathrm{p521ValidBox396\_125}$ ($|V| = p \ge 1.99999 \cdot 2^{520}$) with $\sqrt{2^{521}} \le 1.41422 \cdot 2^{260}$:
      $$W \ge \frac{1.99999 \cdot 2^{62}}{57.22 \cdot 1.3153 \cdot 1.41422} > 86{,}600{,}000{,}000{,}000{,}000 > 2^{56} > 2^{55}.$$
   3. **Completely unrestricted `THR_s ∘ THR` (`Depth2ThrCircuit 521 s` & `TC0Circuit 521 2`):**
-     Hadamard–Muroga rounding (`depth2Thr_to_intTop_muroga`) certifies $W \le \mathrm{murogaWeightBound}(s)$. Kernel verification (`FixedGenWeilTransferFloor.murogaWeightBound_le_of_pow_lt` with $K = 2{,}645{,}575{,}419{,}004{,}730$) proves
-     $$\mathrm{murogaWeightBound}(32) = 84{,}658{,}413{,}408{,}151{,}360 \le 86{,}600{,}000{,}000{,}000{,}000 < \mathrm{murogaWeightBound}(s),$$
+     Hadamard–Muroga rounding (`depth2Thr_to_intTop_muroga`) certifies $W \le \mathrm{murogaWeightBound}(s)$. Kernel verification (`murogaWeightBound_32_le_86600T`, via `FixedGenWeilTransferFloor.murogaWeightBound_le_of_pow_lt` with $K = 2{,}645{,}575{,}419{,}004{,}730$) proves the sufficient upper bound
+     $$\mathrm{murogaWeightBound}(32) \le 86{,}600{,}000{,}000{,}000{,}000 < \mathrm{murogaWeightBound}(s)$$
+     (independently, `verify_track26.py` computes the exact integer value $\mathrm{murogaWeightBound}(32) = 84{,}658{,}413{,}408{,}151{,}360$),
      forcing **`33 ≤ s`** for every `Depth2ThrCircuit 521 s` and **`34 ≤ C.size`** for every `TC0Circuit 521 2`!
 
 ---
@@ -110,5 +111,5 @@ Because `p521_affCurve = Track2.swAffCurve p521_p (-3) p521_b` definitionally, w
 - `p521_n - 1 ≤ 6 * B * C.wire.totalDegree` (Möbius) and `p521_n - 1 ≤ 2 * B * deg A ≤ 3 * B * C.wire.totalDegree` (affine) for every exact `x`-only single-shared-polynomial-wire circuit with $\deg A \ge 1$ (**ZERO trace-exclusion assumption**!).
 
 Direct kernel verification (`norm_num [p521_n]`) of the integer inequalities:
-- $6 \cdot 2^{320} \cdot 2^{198} < p_{521,n} - 1$ and $3 \cdot 2^{320} \cdot 2^{199} < p_{521,n} - 1$ at $B = 2^{320}$ yields **$D > 2^{198}$ ($\mathrm{depth} \ge 199$)** for Möbius/rational banks and **$D > 2^{199}$ ($\mathrm{depth} \ge 200$)** for affine/polynomial banks.
-- $6 \cdot 2^{256} \cdot 2^{262} < p_{521,n} - 1$ and $3 \cdot 2^{256} \cdot 2^{263} < p_{521,n} - 1$ at $B = 2^{256}$ yields **$D > 2^{262}$ ($\mathrm{depth} \ge 263$)** for Möbius and **$D > 2^{263}$ ($\mathrm{depth} \ge 264$)** for affine.
+- $6 \cdot 2^{320} \cdot 2^{198} < p_{521,n} - 1$ and $3 \cdot 2^{320} \cdot 2^{199} < p_{521,n} - 1$ at $B = 2^{320}$ yields **$D > 2^{198}$** (hence $\mathrm{depth} \ge 199$ whenever $D \le 2^{\mathrm{depth}}$) for Möbius/rational banks and **$D > 2^{199}$** (hence $\mathrm{depth} \ge 200$ whenever $D \le 2^{\mathrm{depth}}$) for affine/polynomial banks.
+- $6 \cdot 2^{256} \cdot 2^{262} < p_{521,n} - 1$ and $3 \cdot 2^{256} \cdot 2^{263} < p_{521,n} - 1$ at $B = 2^{256}$ yields **$D > 2^{262}$** (hence $\mathrm{depth} \ge 263$ whenever $D \le 2^{\mathrm{depth}}$) for Möbius and **$D > 2^{263}$** (hence $\mathrm{depth} \ge 264$ whenever $D \le 2^{\mathrm{depth}}$) for affine.

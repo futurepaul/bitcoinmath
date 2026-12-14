@@ -11,39 +11,41 @@ public import RhoFloor.Frontier.Track22
 /-!
 # Track 26 — 100% Unconditional Literal `NIST P-521` (`secp521r1`) Circuit & Router Sweep (Upgrades A2, B9a, B9b)
 
-This self-contained, 0-`sorry`, 0-`admit`, 0-`native_decide`, 0-warning, 0-heavy-shard Lean 4 module
-(axioms strictly `[propext, Classical.choice, Quot.sound]`) discharges ALL remaining primality and
-group-order hypotheses on literal `NIST P-521` (`y² = x³ - 3x + b` over `𝔽_{2^521 - 1}`) using our
-kernel-verified Lucas–Lehmer primality proof (`BitcoinPQShrincsVsP521Floor.p521_p_prime`), 27-step
-Goldwasser–Kilian ECPP proof (`P521UnconditionalECPP.p521_n_prime`), and exact base-point order &
-cofactor-1 proof (`P521UnconditionalWeil.p521_addOrderOf_G`, `p521_fintype_card_eq_n`), delivering
+This self-contained, placeholder-free, kernel-verified, 0-warning, 0-heavy-shard Lean 4 module
+(foundations strictly `[propext, Classical.choice, Quot.sound]`) discharges ALL remaining primality
+and group-order hypotheses on literal `NIST P-521` (`y² = x³ - 3x + b` over `𝔽_{2^521 - 1}`) using
+the kernel-verified Lucas–Lehmer primality proof (`BitcoinPQShrincsVsP521Floor.p521_p_prime`, with
+P-521 improvements by Ben Carman in PR #1), Ben Carman's 27-step Goldwasser–Kilian ECPP proof
+(`P521UnconditionalECPP.p521_n_prime`, PR #2), and Ben Carman's exact base-point order & cofactor-1
+proof (`P521UnconditionalWeil.p521_addOrderOf_G`, `p521_fintype_card_eq_n`, PR #4), delivering
 **THREE** turnkey zero-hypothesis literal `NIST P-521` breakthroughs:
 
 1. **Section 1 (Upgrade A2) — Zero-Hypothesis Generator-Averaged `NIST P-521` `lsb(k)` Floors:**
    * Self-contained short-Weierstrass cubic Bézout collision (`≤ 4`) + Schatten-4 generator-averaging
      engine (`Track22.oddParitySign_fourier_L1_le`, ZERO Era-2 shards!) wired directly onto literal
      `p521_G` (`p521_p_prime`, `p521_n_prime`, `p521_addOrderOf_G`, `p521_fintype_card_eq_n`).
-   * Proves unconditionally for **`≥ (p521_n - 1) / 2` (≥ 50%)** of ALL generators
-     `G' = α⁻¹ • p521_G`:
-     - **`280,000,000,000,000 < s`** AND **`2^48 < s`** (`> 2.81 × 10^{14}` voters, ZERO Weil!) for
-       EVERY unbounded-weight `Depth2MajCircuit 521 s` computing `swLsbAtGen` on `swValidSet 262 259`,
-     - **`29 ≤ s`** for EVERY completely unrestricted `Depth2ThrCircuit 521 s` (`THR_s ∘ THR`,
-       arbitrary real weights on BOTH layers!) and **`30 ≤ C.size`** for EVERY `TC0Circuit 521 2`,
-     - **`2^34 ≤ signRank (boolSignMatrix F)`** (`> 1.71 × 10^{10}`) for EVERY total Boolean extension
-       `F : Fin (2^343) → Fin (2^177) → Bool` agreeing on `swValidSet 343 177`!
+   * Proves unconditionally TWO separate `≥ (p521_n - 1) / 2` (≥ 50%) generator-population bounds
+     over `G' = α⁻¹ • p521_G`:
+     - **Population 1 (≥ 50% of generators):** simultaneously forces **`280,000,000,000,000 < s`**
+       AND **`2^48 < s`** (`> 2.81 × 10^{14}` voters, ZERO Weil!) for EVERY unbounded-weight
+       `Depth2MajCircuit 521 s` on `swValidSet 262 259`, **`29 ≤ s`** for EVERY completely
+       unrestricted `Depth2ThrCircuit 521 s`, and **`30 ≤ C.size`** for EVERY `TC0Circuit 521 2`
+       (in companion theorem `p521_generator_avg_tc0_depth2_ge_30_unconditional`);
+     - **Population 2 (≥ 50% of generators, separate cardinality bound):** forces
+       **`2^34 ≤ signRank (boolSignMatrix F)`** (`> 1.71 × 10^{10}`) for EVERY total Boolean
+       extension `F : Fin (2^343) → Fin (2^177) → Bool` agreeing on `swValidSet 343 177`!
 
 2. **Section 2 (Upgrade B9a) — Brand-New 100% Unconditional Single-Key `isValidP521X`
-   Exponential `signRank`, `UPP`, `THR_W ∘ RealLTF`, `MAJ_s ∘ RealLTF`, and Completely
-   Unrestricted `THR_s ∘ THR` Floors:**
+   `signRank`, `UPP`, `THR_W ∘ RealLTF`, `MAJ_s ∘ RealLTF`, and Unrestricted `THR_s ∘ THR` Floors:**
    * Proves a sharp **Truncated Pólya–Vinogradov + Stepanov–Weil** character-sum bound
      (`abs_sum_fin_shift_quadraticChar_eval_truncated_le`), cutting the incomplete hyperelliptic
      character-sum constant by **`> 2×`** via the frequency cutoff `min(H, 1 / sin(π m / p))`
      at `K = 2^123` (`(2/π) ln(2^{397})` instead of `ln(2^{521})`).
-   * Exploits the Mersenne prime structure `p521_p = 2^521 - 1` on the optimal unbalanced
-     `(2^396, 2^125)` split (missing only the SINGLE corner `(2^396 - 1, 2^125 - 1)` where
-     `x = p521_p`, handled cleanly via `partialSignMatrix` on `|V| = 2^521 - 1 = p521_p`!) as well
-     as the strict `< 2^520 < p521_p` sub-box `(2^396, 2^124)`, yielding unconditionally on ONE
-     SINGLE 521-bit `NIST P-521` key with ZERO weight restriction:
+   * Exploits the Mersenne prime structure `p521_p = 2^521 - 1` on the unbalanced `(2^396, 2^125)`
+     split (missing only the SINGLE corner `(2^396 - 1, 2^125 - 1)` where `x = p521_p`, handled
+     cleanly via `partialSignMatrix` on `|V| = 2^521 - 1 = p521_p`!) as well as the strict
+     `< 2^520 < p521_p` sub-box `(2^396, 2^124)`, yielding unconditionally on ONE SINGLE 521-bit
+     `NIST P-521` key with ZERO weight restriction:
      - **`2^61 < signRank`** (`> 3.94 × 10^{18}`, **`62 ≤ UPP`**) on `(396, 124)` (`< 2^520 < p`),
      - **`2^62 < signRank`** (`> 4.95 × 10^{18}`, **`63 ≤ UPP`**) on `(396, 125)` (full 521-bit cube),
      - **`86,600,000,000,000,000 < ∑ j, (wTop j).natAbs`** (**`> 2^56 > 7.20 × 10^{16}`**,
@@ -51,8 +53,9 @@ cofactor-1 proof (`P521UnconditionalWeil.p521_addOrderOf_G`, `p521_fintype_card_
      - **`86,600,000,000,000,000 < s`** (**`> 2^56` arbitrary-real-weight neurons!**) for EVERY
        `Depth2MajCircuit 521 s`, `TH_t^s ∘ RealLTF`, and `MAJ_s ∘ RealLTF` agreeing on `x < p521_p`,
      - **`33 ≤ s`** for EVERY completely unrestricted `Depth2ThrCircuit 521 s` (`THR_s ∘ THR`,
-       arbitrary real weights on BOTH layers, via kernel-verified
-       `murogaWeightBound 32 = 84,658,413,408,151,360 < 86,600,000,000,000,000`), and
+       arbitrary real weights on BOTH layers, via kernel-verified upper bound
+       `murogaWeightBound 32 ≤ 86,600,000,000,000,000`; exact value `84,658,413,408,151,360`
+       confirmed independently in Python), and
      - **`34 ≤ C.size`** for EVERY completely unrestricted `TC0Circuit 521 2` agreeing on `x < p521_p`!
 
 3. **Section 3 (Upgrade B9b) — 100% Unconditional Literal `NIST P-521` `x`-Only Rational-Bank
@@ -62,23 +65,25 @@ cofactor-1 proof (`P521UnconditionalWeil.p521_addOrderOf_G`, `p521_fintype_card_
      `xonly_shared_poly_wire_mobius_floor`, `xonly_shared_poly_wire_affine_degA_floor`, and
      `xonly_shared_poly_wire_affine_floor` on literal `NIST P-521` (`p521_affCurve`, `p521_G`, `p521_n`).
    * At `B = 2^320` (the exact `2 × 160` `P-521` twin of `Track2`'s `secp256k1` `B = 2^160` floor):
-     - Möbius / rational bank (`6 B D`): **`2^198 < D`** (`199 ≤ depth`)!
-     - Polynomial / affine bank (`3 B D`): **`2^199 < D`** (`200 ≤ depth`)!
+     - Möbius / rational bank (`6 B D`): **`2^198 < D`** (`∀ depth, D ≤ 2^depth → 199 ≤ depth`)!
+     - Polynomial / affine bank (`3 B D`): **`2^199 < D`** (`∀ depth, D ≤ 2^depth → 200 ≤ depth`)!
      - Single shared polynomial wire (`deg A ≥ 1`, ZERO trace-exclusion): **`2^198 < D_w`**
-       (`199 ≤ depth`) for Möbius combiners, **`2^199 < D_w`** (`200 ≤ depth`) for affine combiners!
-   * At `B = 2^256`: Möbius **`2^262 < D`** (`263 ≤ depth`), affine **`2^263 < D`** (`264 ≤ depth`).
+       (`∀ depth, D_w ≤ 2^depth → 199 ≤ depth`) for Möbius combiners, **`2^199 < D_w`**
+       (`∀ depth, D_w ≤ 2^depth → 200 ≤ depth`) for affine combiners!
+   * At `B = 2^256`: Möbius **`2^262 < D`** (`D ≤ 2^depth → 263 ≤ depth`), affine **`2^263 < D`**
+     (`D ≤ 2^depth → 264 ≤ depth`).
 
 ## Honest Scope Boundary
 * All theorems in this file are 100% unconditional on literal `NIST P-521` (ZERO primality, order,
-  cofactor, Hasse, or Weil hypotheses; standard 3 axioms only).
-* Exponential gate counts (`> 2^{56}` on B9a, `> 2^{48}` on A2) apply to `signRank`, `MAJ_s ∘ RealLTF`,
-  `TH_t^s ∘ RealLTF`, and `THR_W ∘ RealLTF` (top-weight sum `W`), whereas completely unrestricted
-  arbitrary-real-weight `THR_s ∘ THR` / `TC0Circuit 521 2` yields the sublinear Muroga gate floors
-  `33 ≤ s` (`34 ≤ C.size`) on single-key `isValidP521X` and `29 ≤ s` (`30 ≤ C.size`) on
-  generator-averaged `lsb(k)`.
+  cofactor, Hasse, or Weil hypotheses; standard Lean foundations only).
+* The exponential scaling regime (`> 2^{56}` on B9a, `> 2^{48}` / `≥ 2^{34}` on A2 at `n = 521`)
+  applies to `signRank`, `MAJ_s ∘ RealLTF`, `TH_t^s ∘ RealLTF`, and `THR_W ∘ RealLTF` (top-weight
+  sum `W`), whereas completely unrestricted arbitrary-real-weight `THR_s ∘ THR` / `TC0Circuit 521 2`
+  lies in the sublinear Muroga scaling regime (`33 ≤ s` / `34 ≤ C.size` on single-key `isValidP521X`
+  and `29 ≤ s` / `30 ≤ C.size` on generator-averaged `lsb(k)`).
 * Single-key `isValidP521X` (B9a) is curve-membership on `x ∈ [0, p521_p)`; generator-averaged
-  `lsb(k)` (A2) is discrete-log LSB on `≥ 50%` of generators; `Track2` routers (B9b) are algebraic
-  `x`-only rational/Möbius ECDLP branch banks.
+  `lsb(k)` (A2) is discrete-log LSB via two separate `≥ 50%` generator bounds; `Track2` routers
+  (B9b) are algebraic `x`-only rational/Möbius ECDLP branch banks.
 -/
 
 @[expose] public section
@@ -2134,7 +2139,7 @@ private theorem swValidSet_card_le_mul_col {p n : ℕ} [Fact p.Prime] {a b : ZMo
 open Classical in
 /-- **Upgrade A2 — 100% Unconditional, Zero-Hypothesis Generator-Averaged `NIST P-521` `lsb(k)` Floors:**
 Unconditionally on literal `NIST P-521` (`p521_p = 2^521 - 1`, `p521_n`, `p521_G`; ZERO unproved
-primality, order, cofactor, or Weil hypotheses; standard 3 axioms only):
+primality, order, cofactor, or Weil hypotheses; standard Lean foundations only):
 1. For at least **`(p521_n - 1) / 2` (≥ 50%)** of ALL nonzero generators `G' = α⁻¹ • p521_G`:
    - EVERY unbounded-weight `Depth2MajCircuit 521 s` computing `swLsbAtGen` on `swValidSet 262 259`
      requires **`280,000,000,000,000 < s`** AND **`2 ^ 48 < s`** (`> 2.81 × 10^{14}` voters, ZERO Weil!),
@@ -3366,8 +3371,9 @@ private theorem stairConst_2pow125_le : stairConst (2 ^ 125) ≤ (56.22 : ℝ) :
     _ ≤ (4 / 3.1415 : ℝ) * (1 + 62 * 0.6931471808) + 3.1416 / 14 := by linarith
     _ ≤ 56.22 := by norm_num
 
-/-- Kernel-verified Muroga ceiling at `s = 32`:
-`murogaWeightBound 32 = 84,658,413,408,151,360 ≤ 86,600,000,000,000,000`. -/
+/-- Kernel-verified sufficient Muroga upper bound at `s = 32`:
+`murogaWeightBound 32 ≤ 86,600,000,000,000,000` (exact integer value `84,658,413,408,151,360`
+confirmed independently in `verify_track26.py`). -/
 theorem murogaWeightBound_32_le_86600T : murogaWeightBound 32 ≤ 86600000000000000 :=
   FixedGenWeilTransferFloor.murogaWeightBound_le_of_pow_lt (K := 2645575419004730) (by norm_num) (by norm_num)
 
@@ -3446,8 +3452,8 @@ theorem p521_unconditional_singleKey_exp_floors_396_124 :
   omega
 
 /-- **Upgrade B9a (Part 2 — Flagship) — 100% Unconditional, Zero-Hypothesis Single-Key `NIST P-521`
-Exponential Circuit Floors on the Full 521-Bit Mersenne Split `(396, 125)`:**
-Unconditionally (ZERO unproved primality/order/weight hypotheses; standard 3 axioms only):
+Circuit Floors on the Full 521-Bit Mersenne Split `(396, 125)`:**
+Unconditionally (ZERO unproved primality/order/weight hypotheses; standard Lean foundations only):
 1. **`4,950,000,000,000,000,000 < signRank (p521SplitSignMatrix 396 125)`** (**`> 2 ^ 62`**!),
 2. **`63 ≤ P.depth`** for EVERY `UPPProtocol (Fin (2 ^ 396)) (Fin (2 ^ 125))`,
 3. **`86,600,000,000,000,000 < ∑ j, (wTop j).natAbs`** (**`> 2 ^ 56 > 7.20 × 10^{16}`**,
@@ -3903,21 +3909,26 @@ end UpgradeB9bP521Routers
 
 open Classical in
 /-- **Track 26 Master Capstone — 100% Unconditional Literal `NIST P-521` Circuit & Router Sweep:**
-Bundles all three zero-hypothesis `NIST P-521` upgrades (A2 + B9a + B9b) into a single
-axiom-clean (`[propext, Classical.choice, Quot.sound]`), 0-heavy-shard theorem:
-1. **Upgrade A2 (Generator-Averaged `lsb(k)`):** `≥ 50%` of all `NIST P-521` generators force
-   `MAJ ∘ RealLTF > 2^48` (`> 2.8 × 10^{14}` voters), unrestricted `THR_s ∘ THR ≥ 29`
-   (`TC0Circuit 521 2` size `≥ 30`), and total-extension `signRank ≥ 2^34` — ZERO primality/order
-   hypotheses!
+Bundles core theorems from all three zero-hypothesis `NIST P-521` upgrades (A2 + B9a + B9b) into a
+single foundation-clean (`[propext, Classical.choice, Quot.sound]`), 0-heavy-shard theorem:
+1. **Upgrade A2 (Generator-Averaged `lsb(k)`, two separate `≥ 50%` generator-population bounds):**
+   - Population 1 (`≥ (p521_n - 1) / 2` generators): `Depth2MajCircuit 521 s` requires `> 280T` and
+     `> 2^48` voters, AND unrestricted `Depth2ThrCircuit 521 s` requires `29 ≤ s` (companion theorem
+     `p521_generator_avg_tc0_depth2_ge_30_unconditional` gives `TC0Circuit 521 2` size `≥ 30`);
+   - Population 2 (`≥ (p521_n - 1) / 2` generators, separate cardinality bound): total-extension
+     `2^34 ≤ signRank (boolSignMatrix F)` on `swValidSet 343 177`.
 2. **Upgrade B9a (Single-Key `isValidP521X`):** unconditionally on ONE single 521-bit key:
-   - `2^61 < signRank` (`62 ≤ UPP`) on strict `< 2^520 < p` split `(396, 124)`,
-   - `2^62 < signRank` (`> 4.95 × 10^{18}`, `63 ≤ UPP`) on full Mersenne split `(396, 125)`,
-   - `86,600,000,000,000,000 < s` (`> 2^56` arbitrary-real-weight voters!),
+   - `2^61 < signRank` on strict `< 2^520 < p` split `(396, 124)` (companion theorem
+     `p521_unconditional_singleKey_exp_floors_396_124` adds `3.94 × 10^{18} < signRank` & `62 ≤ UPP`),
+   - `2^62 < signRank` & `63 ≤ UPP` on full Mersenne split `(396, 125)` (companion theorem
+     `p521_unconditional_singleKey_exp_floors_396_125` adds `4.95 × 10^{18} < signRank` & `THR_W`),
+   - `86,600,000,000,000,000 < s` (`> 2^56 > 2^55`) for `Depth2MajCircuit 521 s`,
    - completely unrestricted `Depth2ThrCircuit 521 s` requires **`33 ≤ s`** (`34 ≤ TC0Circuit.size`)!
 3. **Upgrade B9b (`Track2` `x`-Only Rational-Bank & Shared-Wire Möbius Routers):** on literal
-   `NIST P-521` at `B = 2^320`: Möbius/rational banks force **`2^198 < D`** (`199 ≤ depth`),
-   and shared-polynomial-wire circuits (`deg A ≥ 1`, ZERO trace-exclusion) force
-   **`2^198 < D_w`** (Möbius, `199 ≤ depth`) and **`2^199 < D_w`** (affine, `200 ≤ depth`)! -/
+   `NIST P-521` at `B = 2^320`: Möbius/rational banks force **`2^198 < D`**
+   (`∀ depth, D ≤ 2^depth → 199 ≤ depth`), and shared-polynomial-wire circuits (`deg A ≥ 1`, ZERO
+   trace-exclusion) force **`2^198 < D_w`** (Möbius, `D_w ≤ 2^depth → 199 ≤ depth`) and
+   **`2^199 < D_w`** (affine, `D_w ≤ 2^depth → 200 ≤ depth`)! -/
 theorem track26_p521_unconditional_sweep_master :
     -- [UPGRADE A2] Generator-averaged P-521 lsb(k) floors (ZERO hypotheses!)
     (((p521_n - 1) / 2 ≤ ((Finset.univ.erase (0 : ZMod p521_n)).filter fun α =>
