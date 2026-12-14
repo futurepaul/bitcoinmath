@@ -21,17 +21,17 @@ Architecture (zero étale cohomology, zero unproved placeholders, zero custom po
   Galois-twist cancellation, power-sum root descent, and finite-field additive Hilbert 90.
 - **Section 2:** Universal Function-Field Product Formula (`IsDedekindDomain` + `Algebra.norm` +
   `s = 1/x` inversion), Galois-trace integral-closure base change (`𝒪_F · L = 𝒪_{F_L}`), and
-  Universal Function-Field Bombieri–Stepanov Point Bound (`≤ Q² + (2 g₀ + d + 1) Q`).
+  Universal Function-Field Bombieri–Stepanov Point Bound (`≤ Q² + (2 g₀ + 2 d + 3) Q`, `g₀ = d M₀ + 1`).
 - **Section 3:** Abstract Repartition Riemann–Roch Vanishing (`deg D > 2g - 2 → dim L(D) = deg D + 1 - g`),
   instantiated on smooth elliptic curves (`g = 1`, yielding the all-`m` exact Lang sequence) and
   smooth genus-4 2-shift curves `C_c : y₁² = H(x), y₂² = H(x + c)` (`g = 4`).
-- **Section 4:** Characteristic-`p` Tate residue change-of-variables formula (by universal
-  `ℤ`-polynomial lifting), exact `ℙ¹`-trace residue identity on `C_c`, Abel–Jacobi invariance
+- **Section 4:** Characteristic-`p` Tate residue change-of-variables formula (directly via
+  formal Laurent series over arbitrary fields), exact `ℙ¹`-trace residue identity on `C_c`, Abel–Jacobi invariance
   of `(Π₁(D), Π₂(D))`, complete Stage 1 `L`-polynomiality (`deg ≤ 14, 12, 6`), and closed-point
   Euler product / Newton identities.
 - **Section 5:** Exact double-Lang + Artin–Schreier double-count identity, Klein-four linear
   disjointness for odd `n` (`[F_X : F_c] = n²`), Artin–Schreier irreducibility (`[F_Y : K(x)] = 4 n² p`),
-  uniform-in-`k` pole bound via `𝔽̄_p`-isomorphism, recursive `K[[u]]` Hensel lifting of good
+  uniform-in-`k` pole bound via `𝔽̄_p`-isomorphism, recursive `T`-adic Frobenius contraction in `K[[T]]` for good
   `K`-points, and complete Stage 2 point upper bounds.
 - **Section 6:** Master unconditional `G4` assembly, cofactor-1 prime-order specialization, and
   concrete Bitcoin `Secp256k1.G` global-smoothness wiring (discharging `HasLangSheafGenus4Bound`

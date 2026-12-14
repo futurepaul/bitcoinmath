@@ -43,16 +43,17 @@ Together with Track 21's unconditional full `E1` theorem, this eliminates the la
    - Section 1 (L53–1156): Abstract Multi-Pole Bombieri–Stepanov engine (`multiPole_bombieri_point_bound`), Galois-twist cancellation, power-sum root descent (`bombieri_stepanov_langSheaf_master_assembly`), additive Hilbert 90.
    - Section 2 (L1157–4639): Universal Function-Field Product Formula (`product_formula_integral`), Galois-trace integral-closure base change (`poleSpace_baseChange_finrank_eq`), Universal Function-Field Bombieri Point Bound (`functionField_bombieri_point_bound`).
    - Sections 3A–3C (L4640–7962): Abstract Repartition Riemann–Roch Vanishing (`repartition_riemann_roch_vanishing`), Dedekind `CurveValData` instantiation, closed-point Euler product & Newton recurrence (`dedekind_euler_newton_rec`, `dedekind_proj2_euler_newton_rec`, `exists_roots_of_newton_rec`).
-2. **`Track24Stage1.lean` (Lines 7,963–19,580, ~11,618 lines — or split at L14,279 into `Track24Curves.lean` [L7,963–14,278, ~6,316 L] + `Track24Stage1.lean` [L14,279–19,580, ~5,302 L]):**
+2. **`Track24Curves.lean` (Lines 7,963–14,278, ~6,316 lines):**
    - Section 3C-2 (L7,963–11,883): Smooth elliptic curve `g = 1` RR & all-$m$ exact Lang sequence (`lang_exact_sequence_all_smooth_all_m`).
    - Section 3D (L11,884–14,278): Smooth genus-4 2-shift curve `TwoShiftRing`, `IsDedekindDomain`, `g = 4` RR (`twoShift_dedekind_and_rr`), exact infinite places $\infty_\pm$ (`twoShift_exact_infPlaces`).
+3. **`Track24Stage1.lean` (Lines 14,279–19,580, ~5,302 lines):**
    - Section 4 (L14,279–19,580): Characteristic-$p$ Tate matrix residue theorem (`tate_matrix_residue_theorem`), exact residue formula on $C_c$, Abel–Jacobi invariance of $(\Pi_1, \Pi_2)$, complete Stage 1 $L$-polynomiality (`twoShift_stage1_roots_all_cases`), closed-point bridge (`twoShift_pointCharSum_eq_triple_sum`).
-3. **`Track24Stage2Galois.lean` (Lines 19,581–28,088, ~8,508 lines):**
+4. **`Track24Stage2Galois.lean` (Lines 19,581–28,088, ~8,508 lines):**
    - Section 5A (L19,581–20,712): $|C_c(K)| \ge Q^2 - 135 Q$ (`twoShift_card_lower_bound`) & exact double-count identities (`twoShift_double_count_additive`, `twoShift_double_count_pure_lang`).
    - Section 5B (L20,713–26,214): Single-Lang Galois degree $n$ (`elliptic_finrank_lang_eq_card`), uniform primitive element `P_lang`, double-Lang field $F_X$ irreducibility & untwisting (`twoShift_doubleLang_untwisted_irred`, `twoShift_doubleLang_twisted_equiv_and_field`).
-   - Section 5C (L26,215–28,088): Laurent substitution, Artin–Schreier irreducibility & untwisting (`twoShift_doubleLang_AS_irred_and_untwist`), uniform pole clearing from $\overline{\mathbb{F}}_p$.
-4. **`Track24Stage2AndMain.lean` (Lines 28,089–34,031, ~5,943 lines):**
-   - Section 5D (L28,089–32,860): Uniform denominator clearing, duplication bad-tuple bound, recursive $K[[T]]$ Hensel lifts (`ps_elliptic_lang_lift`, `ps_artinSchreier_lift`), good-tuple injections (`twoShift_doubleLang_FX_card_le`, `twoShift_doubleLang_FY_card_le`), opaque tower wrappers, and complete Stage 2 upper bounds (`twoShift_doubleLang_pure_stage2_upper`, `twoShift_doubleLang_AS_stage2_upper`).
+   - Section 5C (L26,215–28,088): Laurent substitution, Artin–Schreier irreducibility & untwisting (`twoShift_doubleLang_AS_irred_and_untwist`), uniform pole clearing from $\overline{\mathbb{F}}_p$. *(Note: splitting at L28,088/L28,089 requires removing `private` from `twoShiftBaseChange_f_eq` at L27,637, or moving it across the boundary, because it is referenced at L32,081 and L32,217.)*
+5. **`Track24Stage2AndMain.lean` (Lines 28,089–34,031, ~5,943 lines):**
+   - Section 5D (L28,089–32,860): Uniform denominator clearing, duplication bad-tuple bound, recursive $T$-adic Frobenius contraction in $K[[T]]$ (`ps_elliptic_lang_lift`, `ps_artinSchreier_lift`), good-tuple injections (`twoShift_doubleLang_FX_card_le`, `twoShift_doubleLang_FY_card_le`), opaque tower wrappers, and complete Stage 2 upper bounds (`twoShift_doubleLang_pure_stage2_upper`, `twoShift_doubleLang_AS_stage2_upper`).
    - Section 6 (L32,861–34,031): Master all-$m$ & $m = 1$ `G4` theorems, prime-order specialization, concrete Bitcoin `secp256k1` global smoothness, cofactor-1, `HasLangSheafGenus4Bound`, and `HasCcCosYWeilBound (7 / 2)` discharges.
 
 Every resulting shard is strictly under 8,600 lines with clean acyclic imports.
@@ -61,18 +62,20 @@ Every resulting shard is strictly under 8,600 lines with clean acyclic imports.
 
 ## 4. Computational Verification Summary (`verify_track24.py`)
 
-Executed via `python3 -W error -B sketches/frontier_tracks/track24_unconditional_g4_weil/verify_track24.py` (**exit 0, 0 errors, 0 warnings**):
+Executed via `taskset -c 2 python3 -W error -B sketches/frontier_tracks/track24_unconditional_g4_weil/verify_track24.py` (**exit 0, 0 errors, 0 warnings, `~8.4s`**):
 
-1. **Test 1 (Exact `G4` bounds across 6 concrete smooth elliptic curves over $p \in \{5, 7, 11, 13, 19\}$):**
-   Tested all nonzero shifts $c$, all characters $(\chi_1, \chi_2)$, and all additive frequencies $(\xi, \eta_1, \eta_2)$ on $y^2 = x^3 + x + 1$ ($p=5, n=9$), $y^2 = x^3 + 3$ ($p=7, n=13$), $y^2 = x^3 + 5$ ($p=7, n=7$), and $y^2 = x^3 + 7$ ($p=11, n=12$; $p=13, n=7$; $p=19, n=12$, including non-cyclic $\mathbb{Z}/2 \times \mathbb{Z}/6$ and shared-root shifts) — zero violations of $14\sqrt{p} / 12\sqrt{p} / 6\sqrt{p} + 2$.
-2. **Test 2 (Exact Lang sequence & twisted double-count identity over $\mathbb{F}_{5^2}$):**
-   Verified exact Lang sequence surjectivity for $m = 1, 2, 3$ on $y^2 = x^3 + x + 1 / \mathbb{F}_5$ ($n = 9$), exact total double-count $\sum N(P_{01}, P_{02}, j) = 14{,}580 = 9^2 \cdot 5 \cdot 36 = n^2 p |C_c(\mathbb{F}_{25})|$, and exact twisted Fourier recovery of $S_2$.
-3. **Test 3 (Exact monomial RR dimensions & $\mathbb{P}^1$-trace residue identity on $C_c$):**
-   Verified $\dim L(3 D_\infty) = 4$ and $\dim L(m D_\infty) = 2m - 3$ for all $m \ge 4$ (confirming $g = 4$), and exact residue identity $\sum_{P \in U} v_P(g) f(P) = -\mathrm{Res}_{\infty_+}(f g'/g) - \mathrm{Res}_{\infty_-}(f g'/g)$ for $x - x_0$, $y_1 - y_0$, $y_2 - y_0$.
-4. **Test 4 (Exact pole orders $(m_+, m_-)$ at $\infty_\pm$):**
-   Verified that for every nonzero $(\xi, \eta_1, \eta_2)$ and every $c \neq 0$, $m_+, m_- \in \{1, 2, 3\}$ (coprime to $p \ge 5$) and $2g + m_+ + m_- = 8 + m_+ + m_- \le 14$ ($\le 12$ when $\eta_1 = \eta_2 = 0$).
-5. **Test 5 (Bitcoin `secp256k1` arithmetic checks):**
-   Verified $(-1323)^{(p-1)/3} \bmod p = \texttt{0x851695d49a83f8ef919bb86153cbcb16630fb68aed0a766a3ec693d68e6afa40} \neq 1$, odd primality of $n$, and cofactor-1 Hasse margin inequalities.
+1. **Test 1 (`G4` bounds across 6 concrete smooth elliptic curves over $p \in \{5, 7, 11, 13, 19\}$):**
+   Tested all nonzero shifts $c$ and **all** tuples $(\alpha, \beta, \xi, \eta_1, \eta_2)$ exhaustively for $p \le 7$ ($y^2 = x^3 + x + 1$ at $p=5, n=9$; $y^2 = x^3 + 3$ at $p=7, n=13$; $y^2 = x^3 + 5$ at $p=7, n=7$), and tested explicitly disclosed sampled grids on $y^2 = x^3 + 7$ at $p=11, n=12$, $p=13, n=7$, and noncyclic $p=19, n=12 \cong \mathbb{Z}/6 \times \mathbb{Z}/2$ (including 3 shared-root shifts) — zero violations of $14\sqrt{p} / 12\sqrt{p} / 6\sqrt{p} + 2$.
+2. **Test 1B (Non-vacuous $\mathbb{F}_{625}$ ($m=4$) `G4` check & exact $\mathbb{Q}[\zeta_9]$ Newton $c_7 = 0$ through $m=7$):**
+   On $E : y^2 = x^3 + x + 1 / \mathbb{F}_5$, $c = 1$: (a) at $m = 4$, $|C_1(\mathbb{F}_{625})| = 740 > 350 (14\cdot 25) > 300 (12\cdot 25) > 152 (6\cdot 25 + 2)$; all 242 tested tuples satisfy the sharp bounds while stripping the phase yields $740 > 350$ (negative control rejected); (b) using exact $\mathbb{Q}[\zeta_9]$ cyclotomic arithmetic (zero floats) for $m = 1, \dots, 7$, exact Newton recurrence gives $c_7 = 0$ for **80/80** nontrivial pure-Lang pairs WITH the projective $+2$ correction and $c_7 \neq 0$ for **80/80** pairs WITHOUT it.
+3. **Test 2 (Exact Lang sequence & integer fiber-by-fiber double-count over $\mathbb{F}_{5^2}$):**
+   Verified exact Lang sequence surjectivity for $m = 1, 2, 3$ on $y^2 = x^3 + x + 1 / \mathbb{F}_5$ ($n = 9$), exact total double-count $\sum N(P_{01}, P_{02}, j) = 14{,}580 = 9^2 \cdot 5 \cdot 36 = n^2 p |C_c(\mathbb{F}_{25})|$, exact 405-twist histogram `{0: 381, 405: 12, 810: 12}`, and exact integer fiber-by-fiber equality $N(P_{01}, P_{02}, j) = n^2 p \cdot \#\{\mathrm{Tr} = (P_{01}, P_{02}, j)\}$ across all 405 twists (zero floating-point tolerance).
+4. **Test 3 (Exact monomial RR dimensions & $\mathbb{P}^1$-trace residue identity on $C_c$):**
+   Verified reduced $D_\infty$ monomial counts for $0 \le m \le 14$ ($\dim L(3 D_\infty) = 4$, $\dim L(m D_\infty) = 2m - 3$ for $4 \le m \le 14$) and $x$-pullback counts for $3 \le M \le 14$ ($\dim L(M \cdot x^*(\infty)) = 4M - 3$), plus the exact residue identity $\sum_{P \in U} v_P(g) f(P) = -\mathrm{Res}_{\infty_+}(f g'/g) - \mathrm{Res}_{\infty_-}(f g'/g)$ on $p = 7, y^2 = x^3 + 3, c = 1$ for $x - x_0$, $y_1 - y_0$, $y_2 - y_0$.
+5. **Test 4 (Exact pole orders $(m_+, m_-)$ at $\infty_\pm$ over $p \in \{5, 7, 11\}$):**
+   Verified for all $p \in \{5, 7, 11\}$, all nonzero $(\xi, \eta_1, \eta_2)$, and all $c \neq 0$ that $m_+, m_- \in \{1, 2, 3\}$ and $2g + m_+ + m_- = 8 + m_+ + m_- \le 14$ ($= 12$ when $\eta_1 = \eta_2 = 0$).
+6. **Test 5 (Bitcoin `secp256k1` arithmetic checks):**
+   Verified $(-1323)^{(p-1)/3} \bmod p = \texttt{0x851695d49a83f8ef919bb86153cbcb16630fb68aed0a766a3ec693d68e6afa40} \neq 1$, oddness and 64-base Miller–Rabin strong probable-primality of both $p$ and $n$ (with composite negative control $n + 2$ rejected; kernel-verified primality is proved in `FixedGenWeilTransferFloor.lean`), and cofactor-1 Hasse margin inequalities.
 
 ---
 
