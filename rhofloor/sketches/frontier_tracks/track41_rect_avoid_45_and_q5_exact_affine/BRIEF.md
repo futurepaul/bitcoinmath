@@ -11,7 +11,7 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
 - [`Track41RectCore.lean`](../../../RhoFloor/Frontier/Track41RectCore.lean) (`2,355` lines; `32` public theorems/lemmas, `3` public defs, `12` private helpers) — universal affine `GL_m` & full-row-rank hitting (`codim < b`), codim-2 `(P⁻¹, P)` surjectivity on `GL_m(K)` (`m ≥ 3`), and square codim-2 surjectivity unless `rank(T) = m - 1`.
 - [`Track41Rect.lean`](../../../RhoFloor/Frontier/Track41Rect.lean) (`4,288` lines; `6` public theorems, `26` private helpers) — universal rectangular codim-`(b - m + 3)` surjectivity for ALL `4 ≤ m < b` over EVERY field `K`, closing `minAvoidCodim(4, b, K) = b` for ALL `b ≥ 5` (including `(4, 5) = 5`) and tightening `(5, 6)` and `(6, 7)` to `[5, 6]`.
 - [`Track41Hyperbolic.lean`](../../../RhoFloor/Frontier/Track41Hyperbolic.lean) (`2,867` lines; `13` public theorems, `1` public def, `26` private helpers) — universal all-odd-`b` (`k ≥ 2`), all-`𝔽_q` `W*` 4-case parity elimination, universal `𝔽₂` symplectic excess-slice identity & saturated-direction total isotropy, and the `Q_5` `n = 19` affine multiplicity ceiling `≤ 17`.
-- [`Track41.lean`](../../../RhoFloor/Frontier/Track41.lean) (`378` lines; `7` public theorems + re-exports all three submodules under `RhoFloor.Frontier.Track41`) — Front C non-vacuous `𝔽₄`-sound `Res(⊕)` lower-bound upgrades (`t`-block `Q_9` & `Q_11` seam covers, general `4 ≤ m < b` width/count/cover, exact `m = 4` / `(4, 5)` thresholds, and upgraded `(5, 6)` / `(6, 7)` bounds).
+- [`Track41.lean`](../../../RhoFloor/Frontier/Track41.lean) (`378` lines; `7` public theorems + re-exports all three submodules under `RhoFloor.Frontier.Track41`) — Front C non-vacuous `𝔽₄`-sound `Res(⊕)` lower-bound upgrades (`t`-block `Q_9` & `Q_11` seam covers, general `4 ≤ m < b` width/count/cover, exact `minAvoidCodim(4, b, F4) = b` / `(4, 5) = 5` with induced lower bounds, and upgraded `(5, 6)` / `(6, 7)` bounds).
 
 ---
 
@@ -22,8 +22,8 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
    - This universally lifts Track 37's `b - m + 2` surjectivity threshold by `+1` across every `4 ≤ m < b`, proving `minAvoidCodim(m, b, K) ≥ b - m + 4` unconditionally.
    - Core proof architecture (`Track41RectCore.lean` + `Track41Rect.lean`):
      - **Affine `GL_m` & Full-Row-Rank Hitting (`glm_hits_codim_lt_m`, `full_row_rank_of_codim_lt_b`, `affine_sheet_full_row_rank_lt_b`):** Any affine sheet in `K^{m × b}` of codimension `< b` contains a full-row-rank matrix (and for `m = b`, hits `GL_m(K)`), over EVERY field `K`.
-     - **Square Codim-2 Engine (`trace_inv_add_trace_codim2_surjective_glm`, `matmul_mm_codim2_surjective_of_isUnit`, `matmul_mm_codim2_surjective_unless_rank_m_sub_1`):** For `m ≥ 4`, codimension-2 linear constraints on `(X, Y) ∈ (K^{m × m})²` hit EVERY target `T ∈ K^{m × m}` EXCEPT possibly `rank(T) = m - 1` (and hit EVERY invertible `T` for all `m ≥ 3`!).
-     - **Rectangular Coupling & Rank-`(m - 1)` Recovery (`Track41Rect.lean`):** With `d = b - m ≥ 1` extra columns and `m ≥ 4`, decomposing by `(d_X, d_Y)` slice codimensions, rank on `d`-dimensional column subspaces `N ≤ K^b` (`rank ≥ d + 2`, `rank = d + 1` with explicit `rank(T) = m - 1` complement-column lifting into `GL_m`, and `rank ≤ d` rank-1 rigidity classification) closes EVERY target `T` (including `rank(T) = m - 1`!) without any field-size or characteristic assumption.
+     - **Square Codim-2 Engine (`trace_inv_add_trace_codim2_surjective_glm`, `matmul_mm_codim2_surjective_of_isUnit`, `matmul_mm_codim2_surjective_unless_rank_m_sub_1`):** For **ALL `m ≥ 3`**, codimension-2 linear constraints on `(X, Y) ∈ (K^{m × m})²` hit EVERY target `T ∈ K^{m × m}` EXCEPT possibly `rank(T) = m - 1` (including every invertible `T` and every `rank(T) ≤ m - 2`).
+     - **Rectangular Coupling & Rank-`(m - 1)` Recovery (`Track41Rect.lean`):** With `d = b - m ≥ 1` extra columns and `m ≥ 4`, first closing `rank(T) = m - 1` unconditionally via top-`r₀`/bottom-row reduction + Track 20 hitting subspaces (`H₁, H₂`), then closing left/right splits (`dim S_V ≤ d` or `dim S_U ≤ d`) via hitting-subspace quotient full-row-rank projection, and finally closing coupled cases (`dim S_U, dim S_V ≥ d + 1`) via 2-dim obstruction avoidance (`H₂`), finite-difference `d`-tuple perturbation (`alt_sum_det_shift_eq_zero`), residual independence, and pointwise rank-1 rigidity closes EVERY target `T` without any field-size or characteristic assumption.
 2. **Complete Exact `m = 4` Infinite Family & Closed `(4, 5)` Flagship (`[ADVANCE]` `matmul_m4_rect_exact_min_avoid_codim`, `matmul_45_exact_min_avoid_codim`):**
    - Setting `m = 4` gives `b - 4 + 4 = b`, matching `Track20.matmul_rect_zero_row_avoiding_witness` (codim `b`) with **ZERO gap**:
      $$\mathrm{minAvoidCodim}(4, b, K) \;=\; b \qquad \text{for EVERY } b \ge 5 \text{ and EVERY field } K.$$
@@ -46,7 +46,7 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
    - **Universal `𝔽₂` Linear Cover Upgrade (`[ADVANCE]` `ip_f2_odd_linear_cover_ge_2pow2k_add_half_add_2`):**
      - Proves unconditionally for **EVERY `k ≥ 2`** that every linear cover of `Q_{2k+1}⁻¹(0)` over `𝔽₂` satisfies
        $$\mathrm{cover}_{\mathrm{lin}}\bigl(Q_{2k+1}^{-1}(0), \mathbb{F}_2\bigr) \;\ge\; 2^{2k} + 2^{k-1} + 2,$$
-       strictly improving Track 31's `2^{2k} + 2^{k-1} + 1` for EVERY `k ≥ 2` (matching exact `20` at `k = 2` and yielding **`Q_7 ≥ 70`**, **`Q_9 ≥ 266`**, **`Q_11 ≥ 1042`** via `ip_f2_b7_linear_cover_ge_70`, `ip_f2_b9_linear_cover_ge_266`, `ip_f2_b11_linear_cover_ge_1042`).
+       strictly improving Track 31's general `k ≥ 2` quadratic inequality (`hyperbolic_odd_fq_linear_cover_ineq`, which gives `2^{2k} + 2^{k-1} + 1`) for EVERY `k ≥ 2` — matching Track 31's already-exact `k = 2` linear result (`ip_f2_b5_linear_cover_exact_20`, `20 = 2^4 + 2^1 + 2`) from the unified `W*` proof and yielding strictly new linear lower bounds for every `k ≥ 3` (**`Q_7 ≥ 70`**, **`Q_9 ≥ 266`**, **`Q_11 ≥ 1042`** via `ip_f2_b7_linear_cover_ge_70`, `ip_f2_b9_linear_cover_ge_266`, `ip_f2_b11_linear_cover_ge_1042`).
    - **Four New Concrete All-Affine `𝔽_q` (`q ≥ 3`) Upgrades (`[ADVANCE]`):**
      - **`𝔽₂₃ Q_5` (`hyperbolic_b5_f23_cover_ge_280209`):** `≥ 280209` (up from Track 31's `280208`)
      - **`𝔽₅ Q_7` (`hyperbolic_b7_f5_cover_ge_15706`):** `≥ 15706` (up from Track 31's `15705`)
@@ -56,7 +56,7 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
    - For **ALL `b ≥ 1`** and ANY dim-`b` affine cover `(I, z, W)` of `Q_b⁻¹(0)` over `𝔽₂`, every nonzero direction `v ∈ 𝔽₂^{2b}` defines the slice `E_v = { y ∈ Q_b⁻¹(0) | B(v, y) = Q_b(v) + 1 }` of size `2^{2b - 2}`, satisfying the exact identity:
      $$2^{b - 1} + c(v) \;\le\; |I| \quad\text{and}\quad \sum_{y \in E_v} \bigl(m(y) - 1\bigr) \;=\; \bigl(|I| - 2^{b - 1} - c(v)\bigr) \cdot 2^{b - 1},$$
      where `c(v) = |{ α ∈ I | v ∈ W α }|`.
-   - For **ALL `b ≥ 2, s ≥ 2`** and ANY dim-`b` affine cover of size `|I| = 2^{b - 1} + s` (note: both hypotheses `b ≥ 2` and `s ≥ 2` are sharp — at `b = 1, s = 1`, `C_1 = {(1, 0), (0, 1)}` has `B = 1`!), the saturated directions `C_s = { v ≠ 0 | c(v) = s }` span a **totally isotropic** subspace `V_s = span(C_s)` (`V_s ≤ hypPerp V_s`, hence `dim V_s ≤ b` and `|C_s| ≤ 2^b - 1`), and whenever `dim V_s = b`, EVERY overlap point `{ p | m(p) ≥ 2 }` lies inside a **single affine `b`-flat `p₀ + V_s`**!
+   - For **ALL `b ≥ 2, s ≥ 2`** and ANY dim-`b` affine cover of size `|I| = 2^{b - 1} + s` (note: `(b = 1, s = 1)` witnesses sharpness of the joint condition — `s = 1` fails at `b = 1`, where `C_1 = {(1, 0), (0, 1)}` has `B = 1` — whereas at `b = 1, s ≥ 2`, two distinct non-orthogonal saturated directions are already vacuously impossible since disjointness forces `2s ≤ 1 + s`), the saturated directions `C_s = { v ≠ 0 | c(v) = s }` span a **totally isotropic** subspace `V_s = span(C_s)` (`V_s ≤ hypPerp V_s`, hence `dim V_s ≤ b` and `|C_s| ≤ 2^b - 1`), and whenever `dim V_s = b`, EVERY overlap point `{ p | m(p) ≥ 2 }` lies inside a **single affine `b`-flat `p₀ + V_s`**!
 3. **Eliminating `m(p₀) = 18` for Hypothetical 19-Sheet Affine `Q_5` Covers Over `𝔽₂` (`[ADVANCE]` `ip_f2_b5_affine19_mult_le_17`):**
    - Proves unconditionally that in ANY 19-sheet affine cover `(I, z, W)` of `Q_5⁻¹(0)` over `𝔽₂`, **NO point can have multiplicity `≥ 18`**: every `p ∈ Q_5⁻¹(0)` satisfies `m(p) ≤ 17`.
    - Combined with Track 37's `ip_f2_b5_affine19_mult_window` (`≥ 6` on dim-5 sheets, to which every cover extends via `Track37.hyperbolic_f2_affine_sheet_extends_to_dim_b`), this strictly narrows the hypothetical 19-sheet affine multiplicity window from **`[6, 18]` to `[6, 17]`**.
@@ -67,17 +67,17 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
 ### 3. Front C — Upgraded Non-Vacuous `𝔽₄`-Sound `Res(⊕)` Lower Bounds
 
 1. **`[ADVANCE]` `res_xor_f4_tblock_q9_seam_cover_ge_65695` & `res_xor_f4_tblock_q11_seam_cover_ge_1049205`:**
-   - Upgrades Track 31's exponential `t`-block `Q_9` first-capture seam cover to **`≥ 65695 · 65537^{t - 1}`** (was `65694 · 65537^{t - 1}`) and `t`-block `Q_11` to **`≥ 1049205 · 1048577^{t - 1}`** (was `1049204 · 1048577^{t - 1}`), each paired directly with `Track31.exists_satisfiable_confined_tblock_seam_refutation` (`b = 9, n = 36t + 1` and `b = 11, n = 44t + 1`) certifying 100% kernel non-vacuity.
+   - Under **variety projection surjectivity** (`π(variety_{𝔽₄}(F)) ⊇ (Q_b⁻¹(0))^t`) and **first-capture confinement** (every first-capture seam step `u` of `pf` has `sheet_{𝔽₄}(pf.lines[u])` mapped by `π` into `(Q_b⁻¹(0))^t`), upgrades Track 31's exponential `t`-block `Q_9` first-capture seam cover to **`≥ 65695 · 65537^{t - 1}`** (was `65694 · 65537^{t - 1}`) and `t`-block `Q_11` to **`≥ 1049205 · 1048577^{t - 1}`** (was `1049204 · 1048577^{t - 1}`). Note that without first-capture confinement an unconfined refutation can have only one first-capture step; each theorem is paired directly with `Track31.exists_satisfiable_confined_tblock_seam_refutation` (`b = 9, n = 36t + 1` and `b = 11, n = 44t + 1`) certifying 100% kernel non-vacuity of all hypotheses (including Boolean unsatisfiability, variety projection surjectivity, and first-capture confinement).
 2. **`[ADVANCE]` `res_xor_f4_rect_matmul_m4_upgraded_width_and_count`:**
    - Upgrades Track 37's unconditional rectangular `𝔽₄`-sound `Res(⊕)` lower bounds by `+1` codimension across ALL `4 ≤ m < b`:
      - Every `𝔽₄`-sound input clause `C` with `(sheet F4 C).Nonempty` has codimension & literal width **`≥ b - m + 4`**;
      - Every `GhostRefutation` has **`≥ 2^{b - m + 4}`** input-clause line indices (from avoiding codimension alone);
      - Every `𝔽₄`-domain cover avoiding clause-dependent targets has **`≥ 4^{b - m + 4}`** sheets.
 3. **`[ADVANCE]` `res_xor_f4_matmul_m4_exact_threshold`, `res_xor_f4_matmul_45_exact_lb`, `res_xor_f4_matmul_56_upgraded_lb`, `res_xor_f4_matmul_67_upgraded_lb`:**
-   - Exact `m = 4` (`b ≥ 5`) threshold (`minAvoidCodim(4, b, F4) = b`, width `≥ b`, Boolean input lines `≥ 2^b`, `𝔽₄`-domain cover `≥ 4^b`);
-   - Concrete `(4, 5)` exact lower bounds **`5 / 32 / 1024`** (closing Track 37's `4 / 16 / 256`);
+   - Exact `minAvoidCodim(4, b, F4) = b` (`b ≥ 5`) paired with its induced lower bounds (width `≥ b`, Boolean input lines `≥ 2^b`, `𝔽₄`-domain cover `≥ 4^b`);
+   - Concrete `(4, 5)` induced lower bounds **`5 / 32 / 1024`** from the exact codimension threshold `minAvoidCodim(4, 5, F4) = 5` (upgrading Track 37's `4 / 16 / 256`);
    - Concrete `(5, 6)` and `(6, 7)` upgraded lower bounds **`5 / 32 / 1024`** (was `4 / 16 / 256`).
-   *(Lower bounds only — no matching upper-bound sheet covers or `Res(⊕)` refutations are claimed in Track 41.)*
+   *(Induced lower bounds only — `5 / 32 / 1024` are NOT claimed to be exact cover/refutation sizes; e.g., `Track31.lean:4569–4575` already yields `≥ 50` on the 10-bit cube, and no matching upper-bound sheet covers or `Res(⊕)` refutations are claimed in Track 41.)*
 
 ---
 
@@ -91,13 +91,13 @@ The Lean 4 formalization is split cleanly across **4 lightweight, zero-shard mod
 | `minAvoidCodim(5, 6, K)` (all `K`) | `∈ [4, 6]` (Track 37) | **`∈ [5, 6]`** (`Track41Rect`) | Tightened |
 | `minAvoidCodim(6, 7, K)` (all `K`) | `∈ [4, 6]` (Track 37) | **`∈ [5, 6]`** (`Track41Rect`) | Tightened |
 | Rect avoiding cover `|I|` (`4 ≤ m < b`, `𝔽_q`) | `≥ q^{b - m + 3}` (Track 37) | **`≥ q^{b - m + 4}`** (`Track41Rect`) | **×`q` upgrade** |
-| `cover_lin(Q_{2k+1}⁻¹(0), 𝔽₂)` (`k ≥ 2`) | `≥ 2^{2k} + 2^{k-1} + 1` (Track 31) | **`≥ 2^{2k} + 2^{k-1} + 2`** (`Track41Hyperbolic`) | **+1 all `k ≥ 2`** (`Q_7≥70`, `Q_9≥266`, `Q_11≥1042`) |
+| `cover_lin(Q_{2k+1}⁻¹(0), 𝔽₂)` (`k ≥ 2`) | `≥ 2^{2k} + 2^{k-1} + 1` general ineq (`Track31`); `= 20` exact at `k = 2` | **`≥ 2^{2k} + 2^{k-1} + 2`** (`Track41Hyperbolic`) | **+1 over general ineq** (matches `k=2` exact `20`; new `Q_7≥70`, `Q_9≥266`, `Q_11≥1042`) |
 | `cover_aff(Q_5⁻¹(0), 𝔽₂₃)` | `≥ 280208` (Track 31) | **`≥ 280209`** (`Track41Hyperbolic`) | +1 upgrade |
 | `cover_aff(Q_7⁻¹(0), 𝔽₅)` | `≥ 15705` (Track 31) | **`≥ 15706`** (`Track41Hyperbolic`) | +1 upgrade |
 | `cover_aff(Q_9⁻¹(0), 𝔽₄)` & `t`-block `Res(⊕)` | `≥ 65694` / `65694 · 65537^{t-1}` (Track 31) | **`≥ 65695` / `65695 · 65537^{t-1}`** | +1 + non-vacuous `Res(⊕)` |
 | `cover_aff(Q_11⁻¹(0), 𝔽₄)` & `t`-block `Res(⊕)` | `≥ 1049204` / `1049204 · 1048577^{t-1}` (Track 31) | **`≥ 1049205` / `1049205 · 1048577^{t-1}`** | +1 + non-vacuous `Res(⊕)` |
 | `Q_5⁻¹(0)` over `𝔽₂` `n = 19` mult window | `max_p m(p) ∈ [6, 18]` (Track 37) | **`max_p m(p) ∈ [6, 17]`** (`Track41Hyperbolic`) | `m = 18` eliminated; `[19, 20]` still open |
-| `(4, 5)` `𝔽₄`-sound `Res(⊕)` width / lines / cover | `4 / 16 / 256` (Track 37) | **`5 / 32 / 1024`** (`Track41`) | Exact codim threshold |
+| `(4, 5)` `𝔽₄`-sound `Res(⊕)` width / lines / cover | `4 / 16 / 256` (Track 37) | **`5 / 32 / 1024`** (`Track41`) | Induced by exact codim `5` (lower bounds only) |
 
 ---
 

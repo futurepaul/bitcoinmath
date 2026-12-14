@@ -83,13 +83,13 @@ cd rhofloor && \
 | `lemma` | `affine_sheet_full_row_rank_lt_b` | [L888](./Track41RectCore.lean#L888) | Submodule-form wrapper for `full_row_rank_of_codim_lt_b` |
 | `lemma` | `finrank_span_singleton_le1` | [L1008](./Track41RectCore.lean#L1008) | `finrank (span {v}) ≤ 1` |
 | `lemma` | `exists_mulVec_ne_zero` | [L1182](./Track41RectCore.lean#L1182) | Nonzero matrix has a nonzero matrix-vector product |
-| `lemma` | `rank_one_rigidity_pair` | [L1236](./Track41RectCore.lean#L1236) | Transvection-vanishing rigidity for matrix pairs (`m ≥ 3`) |
+| `lemma` | `rank_one_rigidity_pair` | [L1236](./Track41RectCore.lean#L1236) | Pointwise rank-1 rigidity: LI `A₀, A₁` with `{A₀ u, A₁ u}` LD for all `u` factor as `A_r = a w_rᵀ` (`a ≠ 0`, `w₀, w₁` LI) |
 | `theorem` | `trace_inv_add_trace_codim2_surjective_glm` | [L1515](./Track41RectCore.lean#L1515) | **`[ADVANCE]`** Codim-2 `(P, P⁻¹)` Frobenius surjectivity on `GL_m(K)` for ALL `m ≥ 3` and EVERY field `K` |
 | `lemma` | `matmul_mm_codim1_surjective` | [L1811](./Track41RectCore.lean#L1811) | Square codim-1 surjectivity (`m ≥ 3`, every field `K`) |
 | `theorem` | `matmul_mm_codim2_surjective_of_isUnit` | [L1836](./Track41RectCore.lean#L1836) | **`[ADVANCE]`** Square codim-2 surjectivity onto EVERY invertible target `T ∈ GL_m(K)` (`m ≥ 3`) |
 | `lemma` | `exists_diag_normal_form` | [L1876](./Track41RectCore.lean#L1876) | Gaussian equivalence `T = U · diag(I_r, 0) · Vᵀ` |
 | `lemma` | `exists_dual_orth_block` | [L1993](./Track41RectCore.lean#L1993) | Dual orthogonal nullspace block solver (`m - r ≥ 2`) |
-| `lemma` | `matmul_mm_codim2_surjective_unless_rank_m_sub_1` | [L2057](./Track41RectCore.lean#L2057) | **`[ADVANCE]`** Square codim-2 surjectivity (`m ≥ 4`) onto EVERY target with `rank(T) ≠ m - 1` |
+| `lemma` | `matmul_mm_codim2_surjective_unless_rank_m_sub_1` | [L2057](./Track41RectCore.lean#L2057) | **`[ADVANCE]`** Square codim-2 surjectivity (**`m ≥ 3`**) onto EVERY target with `rank(T) ≠ m - 1` |
 
 ---
 
@@ -113,7 +113,7 @@ cd rhofloor && \
 | `[INFRA]` | `def geomSum` | [L335](./Track41Hyperbolic.lean#L335) | Division-free geometric sum `∑_{i < r} q^i` |
 | `[ADVANCE]` | `hyperbolic_odd_fq_wstar_universal_ineq` | [L633](./Track41Hyperbolic.lean#L633) | **Universal All-Odd-`b` (`k ≥ 2`), All-`𝔽_q` Linear `W*` 4-Case Parity Elimination:** rules out any deduplicated maximal linear cover satisfying the 5 division-free `W*` certificate inequalities. |
 | `[ADVANCE]` | `hyperbolic_odd_fq_affine_wstar_universal_ineq` | [L837](./Track41Hyperbolic.lean#L837) | **All-Affine `𝔽_q` (`q ≥ 3`) Wrapper** for `hyperbolic_odd_fq_wstar_universal_ineq`. |
-| `[ADVANCE]` | `ip_f2_odd_linear_cover_ge_2pow2k_add_half_add_2` | [L957](./Track41Hyperbolic.lean#L957) | **Universal `𝔽₂` Odd-`b` Linear Upgrade (`k ≥ 2`):** `2^{2k} + 2^{k-1} + 2 ≤ I.card` (beats Track 31 for EVERY `k ≥ 2`). |
+| `[ADVANCE]` | `ip_f2_odd_linear_cover_ge_2pow2k_add_half_add_2` | [L957](./Track41Hyperbolic.lean#L957) | **Universal `𝔽₂` Odd-`b` Linear Upgrade (`k ≥ 2`):** `2^{2k} + 2^{k-1} + 2 ≤ I.card` (beats Track 31's general `k ≥ 2` inequality for all `k ≥ 2`; matches Track 31's already-exact `k = 2` value `20`; new records for all `k ≥ 3`). |
 | `[ADVANCE]` | `ip_f2_b7_linear_cover_ge_70` | [L1042](./Track41Hyperbolic.lean#L1042) | Concrete `𝔽₂` linear upgrade at `Q_7⁻¹(0)`: `≥ 70` (was `69`). |
 | `[ADVANCE]` | `ip_f2_b9_linear_cover_ge_266` | [L1050](./Track41Hyperbolic.lean#L1050) | Concrete `𝔽₂` linear upgrade at `Q_9⁻¹(0)`: `≥ 266` (was `265`). |
 | `[ADVANCE]` | `ip_f2_b11_linear_cover_ge_1042` | [L1058](./Track41Hyperbolic.lean#L1058) | Concrete `𝔽₂` linear upgrade at `Q_11⁻¹(0)`: `≥ 1042` (was `1041`). |
@@ -131,11 +131,11 @@ cd rhofloor && \
 
 | Tag | Lean Theorem Name | Line | What It Proves |
 |---|---|---|---|
-| `[ADVANCE]` | `res_xor_f4_tblock_q9_seam_cover_ge_65695` | [L82](./Track41.lean#L82) | Non-vacuous `t`-block `Q_9` `𝔽₄`-sound `Res(⊕)` first-capture seam cover **`≥ 65695 · 65537^{t-1}`** + kernel non-vacuity witness (`n = 36t + 1`). |
-| `[ADVANCE]` | `res_xor_f4_tblock_q11_seam_cover_ge_1049205` | [L137](./Track41.lean#L137) | Non-vacuous `t`-block `Q_11` `𝔽₄`-sound `Res(⊕)` first-capture seam cover **`≥ 1049205 · 1048577^{t-1}`** + kernel non-vacuity witness (`n = 44t + 1`). |
+| `[ADVANCE]` | `res_xor_f4_tblock_q9_seam_cover_ge_65695` | [L82](./Track41.lean#L82) | Under variety projection surjectivity & first-capture confinement, `t`-block `Q_9` `𝔽₄`-sound `Res(⊕)` seam cover **`≥ 65695 · 65537^{t-1}`** + kernel non-vacuity witness (`n = 36t + 1`). |
+| `[ADVANCE]` | `res_xor_f4_tblock_q11_seam_cover_ge_1049205` | [L137](./Track41.lean#L137) | Under variety projection surjectivity & first-capture confinement, `t`-block `Q_11` `𝔽₄`-sound `Res(⊕)` seam cover **`≥ 1049205 · 1048577^{t-1}`** + kernel non-vacuity witness (`n = 44t + 1`). |
 | `[ADVANCE]` | `res_xor_f4_rect_matmul_m4_upgraded_width_and_count` | [L195](./Track41.lean#L195) | General `4 ≤ m < b` `𝔽₄`-sound `Res(⊕)` lower bounds: width & codim `≥ b - m + 4`, Boolean input lines `≥ 2^{b-m+4}`, `𝔽₄` avoiding cover `≥ 4^{b-m+4}`. |
-| `[ADVANCE]` | `res_xor_f4_matmul_m4_exact_threshold` | [L303](./Track41.lean#L303) | Exact `m = 4` (`b ≥ 5`) threshold paired with `minAvoidCodim(4, b, F4) = b` witness (`b / 2^b / 4^b`). |
-| `[ADVANCE]` | `res_xor_f4_matmul_45_exact_lb` | [L328](./Track41.lean#L328) | Concrete `(4, 5)` exact lower bounds **`5 / 32 / 1024`** (closing Track 37's `4 / 16 / 256`). |
+| `[ADVANCE]` | `res_xor_f4_matmul_m4_exact_threshold` | [L303](./Track41.lean#L303) | Exact `minAvoidCodim(4, b, F4) = b` (`b ≥ 5`) witness paired with induced `b / 2^b / 4^b` lower bounds (lower bounds only). |
+| `[ADVANCE]` | `res_xor_f4_matmul_45_exact_lb` | [L328](./Track41.lean#L328) | Concrete `(4, 5)` induced lower bounds **`5 / 32 / 1024`** from exact `minAvoidCodim(4, 5, F4) = 5` (upgrading Track 37's `4 / 16 / 256`; lower bounds only). |
 | `[ADVANCE]` | `res_xor_f4_matmul_56_upgraded_lb` | [L345](./Track41.lean#L345) | Concrete `(5, 6)` upgraded lower bounds **`5 / 32 / 1024`** (was `4 / 16 / 256`). |
 | `[ADVANCE]` | `res_xor_f4_matmul_67_upgraded_lb` | [L362](./Track41.lean#L362) | Concrete `(6, 7)` upgraded lower bounds **`5 / 32 / 1024`** (was `4 / 16 / 256`). |
 
@@ -257,9 +257,9 @@ Output (exit code `0`):
 [PASS] Lean hygiene audit: 4 files (9888 lines), 58 public thm/lem, zero Era-2 shards.
 [PASS] Zero forbidden file-URI strings across all 8 Track 41 deliverables.
 [PASS] Front A GL_3(F2) codim-2 (P, P^-1) surjectivity verified across 83 cases (|GL_3(F2)|=168).
-[PASS] Front A (4,5) codim-4 surjectivity (incl. rank-3 & rank-4 targets) & codim-5 witness verified.
+[PASS] Front A (4,5) codim-4 surjectivity (rank-3 & rank-4 targets), (4,5) codim-5 witness, & (6,7) codim-6 witness (omits diag(I_4,0_2), hits I_6) verified.
 [PASS] Front B universal W* 4-case elimination verified (F2 k=2..15 + F23 Q5, F5 Q7, F4 Q9, F4 Q11).
-[PASS] Front B F2 symplectic excess-slice, isotropy (sharp at b=1,s=1), linear-meets-affine, & Q5 m<=17 verified.
+[PASS] Front B F2 symplectic engine verified: all 60 (b=2) & 1008 (b=3) polar-one pairs, b=2 & b=3 (s=2) covers, (b=1,s=1) joint sharpness, & Q5 m<=17 arithmetic proof checks.
 [PASS] Front C F4 Res(xor) seam & rectangular constants verified.
 ALL TRACK 41 CHECKS PASSED.
 ```

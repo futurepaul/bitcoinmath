@@ -38,8 +38,8 @@ only).
   - `hyperbolic_odd_fq_wstar_universal_ineq` & `hyperbolic_odd_fq_affine_wstar_universal_ineq`:
     universal all-odd-`b` (`k ≥ 2`), all-`𝔽_q` `W*` 4-case parity elimination.
   - `ip_f2_odd_linear_cover_ge_2pow2k_add_half_add_2`: for ALL `k ≥ 2`, linear covers of
-    `Q_{2k+1}⁻¹(0)` over `𝔽₂` satisfy `2^{2k} + 2^{k-1} + 2 ≤ I.card` (strictly upgrading Track 31
-    for EVERY `k ≥ 2`, including `Q_7 ≥ 70`, `Q_9 ≥ 266`, `Q_11 ≥ 1042`).
+    `Q_{2k+1}⁻¹(0)` over `𝔽₂` satisfy `2^{2k} + 2^{k-1} + 2 ≤ I.card` (upgrading Track 31's
+    general `k ≥ 2` inequality for all `k ≥ 2`, matching `k = 2` exact `20`, lifting `Q_7 ≥ 70`, `Q_9 ≥ 266`, `Q_11 ≥ 1042`).
   - Concrete all-affine `𝔽_q` (`q ≥ 3`) upgrades: `𝔽₂₃ Q_5 ≥ 280209`, `𝔽₅ Q_7 ≥ 15706`,
     `𝔽₄ Q_9 ≥ 65695`, `𝔽₄ Q_11 ≥ 1049205`.
   - `f2_odd_cover_excess_slice_eq`: universal `𝔽₂` symplectic excess-slice identity (all `b ≥ 1`).
@@ -53,8 +53,8 @@ only).
     with a kernel non-vacuity witness.
   - `res_xor_f4_rect_matmul_m4_upgraded_width_and_count` (`4 ≤ m < b`: width `≥ b - m + 4`,
     Boolean input lines `≥ 2^{b - m + 4}`, `𝔽₄` sheet cover `≥ 4^{b - m + 4}`).
-  - `res_xor_f4_matmul_m4_exact_threshold` (exact `m = 4, b ≥ 5` thresholds),
-    `res_xor_f4_matmul_45_exact_lb` (exact `5 / 32 / 1024`),
+  - `res_xor_f4_matmul_m4_exact_threshold` (exact `minAvoidCodim(4, b, F4) = b` + induced `b / 2^b / 4^b` bounds),
+    `res_xor_f4_matmul_45_exact_lb` (induced `5 / 32 / 1024` lower bounds from exact `minAvoidCodim(4, 5, F4) = 5`),
     `res_xor_f4_matmul_56_upgraded_lb` (`5 / 32 / 1024`), and
     `res_xor_f4_matmul_67_upgraded_lb` (`5 / 32 / 1024`).
 -/
@@ -298,8 +298,8 @@ theorem res_xor_f4_rect_matmul_m4_upgraded_width_and_count {m b : ℕ}
     exact hlb.trans (Finset.card_le_card (Finset.filter_subset _ I))
 
 open Classical in
-/-- **`[FRONT C.4]` Exact `m = 4` (`b ≥ 5`) `𝔽₄`-Sound `Res(⊕)` Threshold (`minAvoidCodim(4, b, F4) = b`,
-Width `≥ b`, Boolean Input Lines `≥ 2^b`, `𝔽₄`-Domain Cover `≥ 4^b`):** -/
+/-- **`[FRONT C.4]` Exact `minAvoidCodim(4, b, F4) = b` (`b ≥ 5`) & Induced `𝔽₄`-Sound `Res(⊕)` Bounds
+(Width `≥ b`, Boolean Input Lines `≥ 2^b`, `𝔽₄`-Domain Cover `≥ 4^b`; lower bounds only):** -/
 theorem res_xor_f4_matmul_m4_exact_threshold {b : ℕ} (hb : 5 ≤ b) :
     (∃ (z₀ : Matrix (Fin 4) (Fin b) F4 × Matrix (Fin 4) (Fin b) F4)
        (W : Submodule F4 (Matrix (Fin 4) (Fin b) F4 × Matrix (Fin 4) (Fin b) F4))
@@ -323,8 +323,8 @@ theorem res_xor_f4_matmul_m4_exact_threshold {b : ℕ} (hb : 5 ≤ b) :
   exact ⟨h1, h2.1, h2.2⟩
 
 open Classical in
-/-- **`[FRONT C.5]` Concrete `(4, 5)` Exact `𝔽₄`-Sound `Res(⊕)` Lower Bounds
-(`5 / 32 / 1024`, Closing Open Problem #6 Flagship `(4, 5)`):** -/
+/-- **`[FRONT C.5]` Concrete `(4, 5)` Induced `𝔽₄`-Sound `Res(⊕)` Lower Bounds
+(`5 / 32 / 1024`, induced by exact `minAvoidCodim(4, 5, F4) = 5`; lower bounds only):** -/
 theorem res_xor_f4_matmul_45_exact_lb :
     (∀ (Clauses : Set (List (LinLit 40))),
       KSoundEncoding F4 {rectMatmulUnsatPoly (m := 4) (b := 5) (by omega)} Clauses →

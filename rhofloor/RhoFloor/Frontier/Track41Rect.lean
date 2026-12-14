@@ -4227,8 +4227,8 @@ theorem matmul_67_min_avoid_codim_bracket_5_6 {K : Type*} [Field K] :
 
 /-- **Finite-Field Avoiding-Cover Lower Bound (`4 ≤ m < b`):**
 every avoiding affine cover of `M_{m×b}(K) × M_{m×b}(K)` has size `≥ |K|^{b - m + 4}`
-(strictly upgrading Track 37's `|K|^{b - m + 3}` across all `4 ≤ m < b`, and matching the exact `|K|^b`
-zero-row upper bound for ALL `m = 4, b ≥ 5`)! -/
+(strictly upgrading Track 37's `|K|^{b - m + 3}` across all `4 ≤ m < b`, and yielding the induced `|K|^b`
+cover lower bound at `m = 4, b ≥ 5` from exact `minAvoidCodim(4, b, K) = b`; lower bound only). -/
 theorem matmul_rect_sheet_cover_lb_m4 {K : Type*} [Field K] [Fintype K] {m b : ℕ}
     (hm : 4 ≤ m) (hmb : m < b)
     {ι : Type*} (I : Finset ι)
