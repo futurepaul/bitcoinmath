@@ -26,7 +26,7 @@ A packet p is a single linear functional on the B coordinates of every i. It has
 
 ### Counting
 
-`Code.hops` constructs the linear map of a masked input to its active packets and uses injectivity to obtain |I| B ≤ number of active packets at every depth. An active packet has time in [j,j+s], a nonempty frontier and a nonzero masked functional. `Code.Separate s` means
+Assume `1 ≤ j ≤ d`, exact demand distances `(len : ∀ i, G.dist i (G.dst i) = d)`, the stopping condition `(stop : T ≤ d + s)`, and the girth disjunction `(hg : (s ≤ 1 ∧ 2*d ≤ g) ∨ 2*d + s < g)`. Under these hypotheses, `Code.hops` constructs the linear map of a masked input to its active packets and uses injectivity to obtain `|I| B ≤` the number of active packets at each depth `1 ≤ j ≤ d`. An active packet has time in [j,j+s], a nonempty frontier and a nonzero masked functional. `Code.Separate s` means
 
 ```lean
 ∀ p j k, C.active s j p → C.active s k p → j % 2 = k % 2
@@ -115,7 +115,7 @@ Write Σ = I(B,C | A)+I(A,B | C), and Ing = I(A,B | C)+I(A,B | D)+I(C,D)−I(A,B
 
 `Matus.Vamos h R U` has exactly these rows. Singletons A,B,C are ≥ 2R. Pairs AB, BC, AD, BD are ≤ 3 and AC ≤ U. CD, ABC, ABD are ≥ 4R. `Matus.vamos_rows` bounds Ing by U+12−16R, I(A,C | B) by 6−6R, and Σ by 2U+6−12R. `Matus.vamos_dual` substitutes these into one inequality `(m : 0 ≤ value h s)`. `Matus.symmetric_upper` sets U = 3 and `Matus.asymmetric_upper` sets U = 6R−3. The resulting bounds are (6s²+21s+6)/(6s²+22s+6) and (9s+6)/(10s+6). `Matus.ingleton_limits` gives 15/16 and 9/10 under nonnegative Ing.
 
-For s ≥ 1, `Matus.attains_v1` and `Matus.attains_v3` produce four-variable polymatroids with equality in all pair and singleton rows and every singleton ordering of that single Mₛ. `Matus.ray_poly` and `Matus.ray_orders` check three integral endpoints. `Matus.mix_poly` interpolates them, and `Matus.order_minimum` shows the reference order is weakest in value by combining three comparisons with nonnegative coefficients. `Matus.tight_test` evaluates the reference expression. These are relaxation witnesses, with no entropic realization asserted. `Matus.v1_sharp`, `Matus.v3_decreasing`, `Matus.v1_limit` and `Matus.v3_limit` establish the unique positive-integer minimum 33/34 for V1, strict decrease for V3 and respective limits 1 and 9/10.
+For s ≥ 1, `Matus.attains_v1` and `Matus.attains_v3` produce four-variable polymatroids in which the pair and singleton rows are tight, the reference ordering attains equality (`value h s = 0`), and every singleton ordering satisfies `0 ≤ Mₛ`. `Matus.ray_poly` and `Matus.ray_orders` check three integral endpoints. `Matus.mix_poly` interpolates them, and `Matus.order_minimum` shows the reference order is weakest in value by combining three comparisons with nonnegative coefficients. `Matus.tight_test` evaluates the reference expression. These are relaxation witnesses, with no entropic realization asserted. `Matus.v1_sharp`, `Matus.v3_decreasing`, `Matus.v1_limit` and `Matus.v3_limit` establish the unique positive-integer minimum 33/34 for V1, strict decrease for V3 and respective limits 1 and 9/10.
 
 ## 7. Bidirectional cuts and Shannon certificates (9A-1A/B/D)
 
