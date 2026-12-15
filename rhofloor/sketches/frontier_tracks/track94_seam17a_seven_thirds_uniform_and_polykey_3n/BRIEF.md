@@ -1,0 +1,781 @@
+# Track 94 · Seam 17A
+
+## What the certificate covers
+
+The [umbrella](../../../RhoFloor/Frontier/Track94.lean) groups the finite statements
+in `RhoFloor.Track94.track94_master_capstone`. Each conjunct has its component theorem
+as its proof. The model is Track 67's binary cube, affine closure, AND programs, and
+clean reversible circuits with restored scratch. The price of a circuit is its Toffoli count.
+
+The [Stage 1 report](../../blueprints/seam_17a_blind_perm_3n/SEAM_REPORT.md) and
+[probe](../../blueprints/seam_17a_blind_perm_3n/probe_seam17a.py) are frozen at
+`7ee040929b07abe4031213a3c082638d8aff7aba`. This package also treats the referee's
+prefix tradeoff and global charts. See [proof draft](PROOF_DRAFT.md) for the passage
+from finite inequalities to the asymptotic claims and [verification record](TRACK94_LEAN_STATUS.md)
+for the reproducible checks.
+
+| Result on paper | What the Lean theorems establish |
+|---|---|
+| Uniform even permutation, clean cost at least $(7/3-o(1))N$ | Constant flats through a prescribed input, interpolation and return-edge propagation, parity repair, the actual clean-circuit bound, dual restriction, chart tests, unequal-mean moments, adaptive suffix accounting, grade and floor arithmetic |
+| Interpolation ceilings | A triangular family with one shared zero needs an extra dimension. The tilted binomial sum gives $2+\log_2(3/2)$. The identity-cancelling relaxation gives $3-2\rho_0$, with $0.2270921952\le\rho_0\le0.2270921953$. |
+| Fixed-grade obstruction | A finite union bound over all block orders represented by prefix sets, joint binomial volume, the limiting budget implication, the $7/3$ linear program, and $\alpha>0.0011415$ for $p=.7$, $\rho=.3$ |
+| Referee's global sampler | Graph recovery, equal chart volumes, group sizes, pairwise independence and second-moment hitting for actual random affine maps, independent trials and $3N-2r-4$ accounting |
+| Random-key even involutions | Quadratic seed extension, tuple kernel and inverse composition, mixing and adaptive transfer, parity correction and bias, matching recurrences, Fourier and program union bounds, and both clean prices on one key under the stated distributional bounds |
+
+The stages have different proof obligations. In particular, `chain_clean` takes
+the ordered-list and flat-hitting certificates as inputs. `involution_prices` takes
+the two extreme-mask probabilities, crossing moment bounds and a small-bias law.
+It derives the cubic bias and agreement bounds for `key_rates`. The proof draft supplies the
+probabilistic constructions, the asymptotic parameter choices and the algorithmic
+cost analysis. There is no kernel theorem here quantifying over polynomial-time
+machines or generating the tables and random keys at every sufficiently large width.
+The explicit hypotheses below delimit each checked step.
+
+## Reading the results
+
+* Take the input budget $j=N-r-2$. If a nonconstant common signal is impossible,
+  the clean price is at least $N+j+k$. This uses the historical space of the
+  actual circuit. It imposes no condition $j+k\le N$.
+* Uniform charts pay close to half the codimension, with a small charge per
+  retained block. A uniform future erases changes along the span of its images.
+  Only a strict increase in suffix dimension is chargeable.
+* The global chart sampler uses a single prefix of length $N-b$ and polynomial
+  advice. The ceiling $2.54581560956\ldots$ concerns the interpolation certificate.
+  A parity test over an entire matching has different constraints.
+* The cubic key uses $k_0=N-2\lceil\log_2N\rceil-6$ and yields
+  $3N-2\lceil\log_2N\rceil-11$. The larger key uses
+  $A=b_N(s)+b_N(N)+1$ and $k=N-1-\lceil\log_2(32A)\rceil$.
+  It also gives $s+2N-1-\lceil\log_2(32A)\rceil$ and multiplicative complexity
+  above $s$. The evaluation exponent and key size may depend on the choice of $s$.
+  Deterministic selection of a good key remains open.
+
+## Four referee clarifications
+
+1. The difference-cost inequality from the paired sample argument is invoked only
+   for $|T|=n\le M$, including subsets produced by thinning.
+2. If both chart count errors are bounded by $6\varepsilon\mu_0$ with
+   $6\varepsilon<1$, then
+   $|C_Z/C_V-p_Z|\le 12\varepsilon/(1-6\varepsilon)$.
+3. In the obstruction, choose the grading tables **before** the adversarial flat.
+   The block order may depend on that flat. All little-oh bounds are uniform.
+4. Failure of the superlinear separation alone is $2^{-\Omega(A)}$.
+   The simultaneous cubic and superlinear guarantee has failure $2^{-\Omega(N^2)}$.
+
+## Independent checks
+
+The [verifier](verify_track94.py) enumerates evaluation columns on the two small
+cubes, propagates a nonlinear adaptive law, computes the Walsh spectrum of the
+four-bit field construction, checks small affine maps and repeats the entropy
+brackets with fractions. These are finite tests of ingredients. They do not
+constitute practical instantiations at the asymptotic rates.
+The verifier also checks source and signature digests, mutation controls and
+the inventory of both Lean and Python declarations. The [audit](Audit.lean)
+uses the actual kernel graph for the Lean dependency checks.
+
+## Exact component signatures
+
+The SHA-256 digest of the following Lean stdout, including the last newline, is
+`9156779664071c69899885313fd09742c7f9ad599141c47a0ebc8662386f1aa1`.
+
+```lean
+@RhoFloor.Track94.interpolation_ceiling : ∀ {n r : ℕ},
+  r ≤ n → (1 / 2) ^ r * ∑ i ∈ Finset.range (r + 1), ↑(n.choose i) ≤ (3 / 2) ^ n
+@RhoFloor.Track94.log_ceiling : ∀ {n r k : ℕ},
+  r ≤ n →
+    2 ^ (k + 1) ≤ ∑ i ∈ Finset.range (r + 1), ↑(n.choose i) →
+      2 * ↑n + ↑k - ↑r - 2 ≤ (2 + Real.log (3 / 2) / Real.log 2) * ↑n - 3 ∧
+        2 + Real.log (3 / 2) / Real.log 2 < 2.584962501
+@RhoFloor.Track94.fixed_grading : ∀ {p r : ℝ},
+  0 < p →
+    0 ≤ r →
+      p + r ≤ 1 → (r < p / 2 → p * Real.log 2 ≤ RhoFloor.Track94.splitEntropy p r 0) → p / 2 ≤ r ∧ 2 + p - r ≤ 7 / 3
+@RhoFloor.Track94.prefix_tradeoff : ∀ {p r a : ℝ},
+  (∀ (ε : ℝ),
+      0 < ε →
+        ∃ u v w,
+          p * Real.log 2 ≤ u + v + w ∧
+            u ≤ (1 - p) * Real.binEntropy (a / (1 - p)) + ε ∧ v ≤ p * Real.binEntropy ((r - a) / p) + ε ∧ w ≤ ε) →
+    p * Real.log 2 ≤ RhoFloor.Track94.splitEntropy p r a
+@RhoFloor.Track94.kernel_count : ∀ {u h D t : ℕ},
+  u ≤ h → h ≤ D → t * 2 ^ (u * (u - 1)) ≤ 2 ^ (u * h) → t * 2 ^ (u * (u - 1)) ≤ 2 ^ (D * u) ∧ t ≤ 2 ^ (u * (h - u) + u)
+@RhoFloor.Track94.flat_union : ∀ {Ω I K W : Type} [inst : Fintype Ω] [inst_1 : Fintype I] [inst_2 : Fintype K]
+  (deficient : Finset Ω) (rankLoss : I → K → Finset Ω) (words : I → Finset W) (member : W → Finset Ω) {a b c : ℕ},
+  (∀ (i : I) (j : K), (rankLoss i j).card ≤ a) →
+    (∀ (i : I), (words i).card ≤ b) →
+      (∀ (i : I), ∀ x ∈ words i, (member x).card ≤ c) →
+        deficient.card + Fintype.card I * (Fintype.card K * a + b * c) < Fintype.card Ω →
+          ∃ z ∉ deficient, ∀ (i : I), (∀ (j : K), z ∉ rankLoss i j) ∧ ∀ x ∈ words i, z ∉ member x
+@RhoFloor.Track94.parity_split : ∀ {α : Type} [inst : Fintype α] [inst_1 : DecidableEq α] (xs : List α) (a b : α),
+  a ≠ b →
+    ∃ F,
+      Equiv.Perm.sign F = 1 ∧
+        (∀ (x : α), x ≠ a → x ≠ b → F x = xs.formPerm x) ∧ (F = xs.formPerm ∨ F a = xs.formPerm b ∧ F b = xs.formPerm a)
+@RhoFloor.Track94.edge_test : ∀ {n r k : ℕ} {F : Equiv.Perm (RhoFloor.Track67.Cube n)}
+  {X H : Finset (RhoFloor.Track67.Cube n)} (g : RhoFloor.Track67.Cube n → ℕ),
+  (∀ x ∉ X, x ∉ H → F x = x) →
+    (∀ x ∈ X,
+        ∃ a ∈ RhoFloor.Track67.inputs n ^ r, a x = 1 ∧ (∀ y ∈ H, a y = 0) ∧ ∀ y ∈ X, y ≠ x → g y ≤ g x → a y = 0) →
+      r + k + 1 < n →
+        ∀ f ∈ RhoFloor.Track67.inputs n ^ (k + 1),
+          (∀ a ∈ RhoFloor.Track67.inputs n ^ r, (RhoFloor.Track67.moment a) (f ∘ ⇑F) = 0) → ∀ x ∈ X, f (F x) = f x
+@RhoFloor.Track94.chain_clean : ∀ {n r k : ℕ} (rows : List (RhoFloor.Track67.Cube n))
+  (H X S : Finset (RhoFloor.Track67.Cube n)) (a b y₀ : RhoFloor.Track67.Cube n),
+  a ≠ b →
+    a ∈ H →
+      b ∈ H →
+        Disjoint X H →
+          (∀ x ∈ rows, x ∈ X ∨ x ∈ H) →
+            ∀ (rank g : RhoFloor.Track67.Cube n → ℕ),
+              (∀ x ∈ X \ S, rows.formPerm x = y₀ ∨ rows.formPerm x ∈ X \ S ∧ rank (rows.formPerm x) < rank x) →
+                (∀ y ∈ H, y ≠ y₀ → ∃ x ∈ S, x ∈ X ∧ rows.formPerm x = y) →
+                  (∀ (x : RhoFloor.Track67.Cube n), RhoFloor.Track94.Hits H k x) →
+                    (∀ x ∈ S, RhoFloor.Track94.Hits (X \ S) k x) →
+                      (∀ x ∈ X,
+                          ∃ t ∈ RhoFloor.Track67.inputs n ^ r,
+                            t x = 1 ∧ (∀ y ∈ H, t y = 0) ∧ ∀ y ∈ X, y ≠ x → g y ≤ g x → t y = 0) →
+                        r + k + 1 < n →
+                          ∃ F,
+                            Equiv.Perm.sign F = 1 ∧
+                              2 * n + k - r - 2 ≤ RhoFloor.Track67.Tclean F ∧ ∀ x ∈ X, F x = rows.formPerm x
+@RhoFloor.Track94.product_grade : ∀ {n : ℕ} {I : Type} (s : Finset I)
+  (a : I → RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)) (g : I → ℕ),
+  (∀ (i : I), a i ∈ RhoFloor.Track67.inputs n ^ g i) → ∏ i ∈ s, a i ∈ RhoFloor.Track67.inputs n ^ ∑ i ∈ s, g i
+@RhoFloor.Track94.affine_substitution : ∀ {n m d : ℕ} (u : RhoFloor.Track67.Cube n → RhoFloor.Track67.Cube m),
+  (∀ (i : Fin m), (fun x => u x i) ∈ RhoFloor.Track67.inputs n) →
+    ∀ {a : RhoFloor.Track67.Word (RhoFloor.Track67.Cube m)},
+      a ∈ RhoFloor.Track67.inputs m ^ d → a ∘ u ∈ RhoFloor.Track67.inputs n ^ d
+@RhoFloor.Track94.chart_test : ∀ {n m w d : ℕ} {I : Type} (label : RhoFloor.Track67.Cube n → I)
+  (u : RhoFloor.Track67.Cube n → RhoFloor.Track67.Cube m),
+  (∀ (i : Fin m), (fun x => u x i) ∈ RhoFloor.Track67.inputs n) →
+    ∀ (x : RhoFloor.Track67.Cube n) (S : Set (RhoFloor.Track67.Cube n)),
+      (∀ y ∈ S, label y = label x → (RhoFloor.Track94.onesAt (u y)).card ≤ w ∧ (u x = u y → x = y)) →
+        ∀ mask ∈ RhoFloor.Track67.inputs n ^ d,
+          (∀ (y : RhoFloor.Track67.Cube n), mask y = if label y = label x then 1 else 0) →
+            ∃ f ∈ RhoFloor.Track67.inputs n ^ (w + d), ∀ y ∈ S, f y = if x = y then 1 else 0
+@RhoFloor.Track94.local_grades : ∀ {n d : ℕ} (T : Finset (RhoFloor.Track67.Cube n)) (g : RhoFloor.Track67.Cube n → ℕ),
+  Submodule.span RhoFloor.Track67.B (Set.range fun i => RhoFloor.Track94.column d ↑i) = ⊤ →
+    (∀ x ∈ T, g x = n) →
+      (∀ (x : RhoFloor.Track67.Cube n),
+          g x < d →
+            ∃ a ∈ RhoFloor.Track67.inputs n ^ g x,
+              ∀ (y : RhoFloor.Track67.Cube n), g y ≤ g x → a y = if x = y then 1 else 0) →
+        ∀ (x : RhoFloor.Track67.Cube n),
+          ∃ a ∈ RhoFloor.Track67.inputs n ^ g x,
+            ∀ (y : RhoFloor.Track67.Cube n), g y ≤ g x → a y = if x = y then 1 else 0
+@RhoFloor.Track94.tensor_delta : ∀ {n : ℕ} {I : Type} [inst : Fintype I] {V : Type}
+  (blocks : RhoFloor.Track67.Cube n → I → V),
+  Function.Injective blocks →
+    ∀ (x : RhoFloor.Track67.Cube n) (g : I → V → ℕ) (a : I → RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+      (∀ (i : I), a i ∈ RhoFloor.Track67.inputs n ^ g i (blocks x i)) →
+        (∀ (i : I), a i x = 1) →
+          (∀ (i : I) (y : RhoFloor.Track67.Cube n),
+              blocks x i ≠ blocks y i → g i (blocks y i) ≤ g i (blocks x i) → a i y = 0) →
+            have G := fun z => ∑ i, g i (blocks z i);
+            ∏ i, a i ∈ RhoFloor.Track67.inputs n ^ G x ∧
+              (∏ i, a i) x = 1 ∧ ∀ (y : RhoFloor.Track67.Cube n), y ≠ x → G y ≤ G x → (∏ i, a i) y = 0
+@RhoFloor.Track94.first_one : ∀ {n d : ℕ} {I : Type} [inst : Fintype I] (c : I → RhoFloor.Track67.Cube n → ℕ)
+  (x : RhoFloor.Track67.Cube n) (a : I → RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  (∀ (i : I), a i ∈ RhoFloor.Track67.inputs n ^ d) →
+    (∀ (i : I), a i x = 1) →
+      (∀ (i : I) (y : RhoFloor.Track67.Cube n), c i y < c i x → a i y = 0) →
+        ∏ i, a i ∈ RhoFloor.Track67.inputs n ^ (Fintype.card I * d) ∧
+          (∏ i, a i) x = 1 ∧ ∀ (y : RhoFloor.Track67.Cube n), ∑ i, c i y < ∑ i, c i x → (∏ i, a i) y = 0
+RhoFloor.Track94.rm_dimension : ∀ (n d : ℕ),
+  RhoFloor.Track67.dim (RhoFloor.Track67.inputs n ^ d) ≤ ∑ i ∈ Finset.range (d + 1), n.choose i
+@RhoFloor.Track94.triangular_dimension : ∀ {n d : ℕ} (S : Finset (RhoFloor.Track67.Cube n))
+  (y : RhoFloor.Track67.Cube n) (g : RhoFloor.Track67.Cube n → ℕ),
+  (∀ x ∈ S, ∃ t ∈ RhoFloor.Track67.inputs n ^ d, t x = 1 ∧ t y = 0 ∧ ∀ z ∈ S, z ≠ x → g z ≤ g x → t z = 0) →
+    S.card + 1 ≤ ∑ i ∈ Finset.range (d + 1), n.choose i
+@RhoFloor.Track94.chain_volume : ∀ {n d : ℕ} (X H : Finset (RhoFloor.Track67.Cube n)) (g : RhoFloor.Track67.Cube n → ℕ)
+  {k : ℕ},
+  2 ^ (k + 1) ≤ H.card →
+    H.card ≤ X.card + 1 →
+      (∀ x ∈ X,
+          ∃ t ∈ RhoFloor.Track67.inputs n ^ d, t x = 1 ∧ (∀ y ∈ H, t y = 0) ∧ ∀ z ∈ X, z ≠ x → g z ≤ g x → t z = 0) →
+        2 ^ (k + 1) ≤ ∑ i ∈ Finset.range (d + 1), n.choose i
+@RhoFloor.Track94.support_eq : ∀ {n : ℕ} (x y : RhoFloor.Track67.Cube n),
+  RhoFloor.Track94.onesAt x = RhoFloor.Track94.onesAt y ↔ x = y
+@RhoFloor.Track94.interval_delta : ∀ {n : ℕ} (I K : Finset (Fin n)), ∑ x ∈ Finset.Icc I K, 1 = if I = K then 1 else 0
+@RhoFloor.Track94.mon_eval : ∀ {n : ℕ} (J : Finset (Fin n)) (x : RhoFloor.Track67.Cube n),
+  RhoFloor.Track67.mon (RhoFloor.Track67.coords id) J x = if J ⊆ RhoFloor.Track94.onesAt x then 1 else 0
+@RhoFloor.Track94.ball_delta : ∀ {n : ℕ} (x : RhoFloor.Track67.Cube n) (w : ℕ),
+  ∃ a ∈ RhoFloor.Track67.inputs n ^ w,
+    ∀ (y : RhoFloor.Track67.Cube n), (RhoFloor.Track94.onesAt y).card ≤ w → a y = if x = y then 1 else 0
+@RhoFloor.Track94.face_check : ∀ {n d : ℕ} (J : RhoFloor.Track94.High n d),
+  (fun x => RhoFloor.Track94.column d x J) ∈ RhoFloor.Track67.inputs n ^ (n - (↑J).card)
+@RhoFloor.Track94.dual_criterion : ∀ {n d : ℕ} (f : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  f ∈ RhoFloor.Track67.inputs n ^ d ↔ ∑ x, f x • RhoFloor.Track94.column d x = 0
+@RhoFloor.Track94.rm_surjective : ∀ {n d : ℕ} (T : Finset (RhoFloor.Track67.Cube n)),
+  Submodule.span RhoFloor.Track67.B (Set.range fun i => RhoFloor.Track94.column d ↑i) = ⊤ →
+    ∀ (f : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)), ∃ g ∈ RhoFloor.Track67.inputs n ^ d, ∀ x ∉ T, g x = f x
+RhoFloor.Track94.entropy_crossing : Real.binEntropy 0.2270921952 < (1 - 0.2270921952) * Real.log 2 ∧
+  (1 - 0.2270921953) * Real.log 2 < Real.binEntropy 0.2270921953
+RhoFloor.Track94.crossing_exists : ∃ r ∈ Set.Icc 0.2270921952 0.2270921953, Real.binEntropy r = (1 - r) * Real.log 2
+@RhoFloor.Track94.entropy_tangent : ∀ {x a : ℝ},
+  0 ≤ x → x ≤ 1 → 0 < a → a < 1 → Real.binEntropy x ≤ -x * Real.log a - (1 - x) * Real.log (1 - a)
+@RhoFloor.Track94.identity_ceiling : ∀ {x p r : ℝ},
+  0 ≤ x →
+    x ≤ 1 →
+      0 < r →
+        r ≤ 1 / 3 →
+          Real.binEntropy r = (1 - r) * Real.log 2 →
+            p * Real.log 2 ≤ Real.binEntropy x → p + x ≤ 1 → 2 + p - x ≤ 3 - 2 * r
+@RhoFloor.Track94.prefix_witness : ∀ {a : ℝ},
+  0 ≤ a → 0.7 * Real.log 2 ≤ RhoFloor.Track94.splitEntropy 0.7 0.3 a → 11415e-7 < a
+RhoFloor.Track94.toy_steps : (List.range 15).all RhoFloor.Track94.toyStep = true
+RhoFloor.Track94.toy_charges : List.filter RhoFloor.Track94.changed (List.range 15) = [10, 12, 14] ∧
+  List.filter (fun i => decide (RhoFloor.Track94.steps[i + 1]!.2 < RhoFloor.Track94.steps[i]!.2)) (List.range 15) =
+    [10, 12, 14]
+@RhoFloor.Track94.three_shears : ∀ {L R : Type} [inst : AddCommGroup L] [inst_1 : AddCommGroup R] (f h : R → L)
+  (g : L → R) (x y a b : L × R),
+  a = (x.1 + f x.2, x.2) →
+    b = (a.1, a.2 + g a.1) → ((RhoFloor.Track94.triple f h g) x = y ↔ g a.1 = y.2 - x.2 ∧ h y.2 = y.1 - a.1)
+@RhoFloor.Track94.shear_kernel : ∀ {Ω : Type} [inst : Fintype Ω] (law right left : Ω → ℚ) (good : Finset Ω) {ξ l r : ℚ},
+  (∀ (i : Ω), 0 ≤ law i ∧ 0 ≤ right i ∧ 0 ≤ left i) →
+    1 - ξ ≤ ∑ i ∈ good, law i →
+      (∀ i ∈ good, right i = r) →
+        (∀ i ∈ good, left i = l) → 0 ≤ r → 0 ≤ l → (1 - ξ) * (r * l) ≤ ∑ i, law i * (right i * left i)
+@RhoFloor.Track94.inverse_kernel : ∀ {Ω : Type} [inst : Fintype Ω] (K : Ω → Ω → ℚ) (x y : Ω) (good : Finset Ω)
+  {ξ u : ℚ},
+  0 ≤ u →
+    ξ ≤ 1 →
+      (∀ (i j : Ω), 0 ≤ K i j) →
+        (∀ (i z : Ω), z ∈ good → (1 - ξ) * u ≤ K i z) → 1 - ξ ≤ ↑good.card * u → (1 - ξ) ^ 3 * u ≤ ∑ z, K x z * K y z
+@RhoFloor.Track94.half_remainder : ∀ {Ω : Type} [inst : Fintype Ω] (M : Ω → Ω → ℚ) (u : ℚ),
+  ∑ _i, u = 1 →
+    (∀ (i : Ω), ∑ j, M i j = 1) →
+      (∀ (j : Ω), ∑ i, M i j = 1) →
+        (∀ (i j : Ω), u / 2 ≤ M i j) →
+          ∃ D,
+            (∀ (i j : Ω), 0 ≤ D i j ∧ M i j = (u + D i j) / 2) ∧ (∀ (i : Ω), ∑ j, D i j = 1) ∧ ∀ (j : Ω), ∑ i, D i j = 1
+@RhoFloor.Track94.repeated_mixing : ∀ {Ω : Type} [inst : Fintype Ω] (M D : Ω → Ω → ℚ) (v : Ω → ℚ) (u : ℚ),
+  (∀ (i : Ω), ∑ j, M i j = 1) →
+    (∀ (j : Ω), ∑ i, D i j = 1) →
+      (∀ (i j : Ω), M i j = (u + D i j) / 2) →
+        ∀ (t : ℕ) (x : Ω),
+          RhoFloor.Track94.evolve M v t x =
+            (1 - (1 / 2) ^ t) * (u * ∑ i, v i) + (1 / 2) ^ t * RhoFloor.Track94.evolve D v t x
+@RhoFloor.Track94.adaptive_transfer : ∀ {Ω : Type} [inst : Fintype Ω] (key ref bad : Ω → ℚ) (δ : ℚ),
+  ∑ i, key i = 1 →
+    ∑ i, ref i = 1 →
+      (∀ (i : Ω), 0 ≤ ref i) →
+        0 ≤ δ →
+          (∀ (i : Ω), 0 ≤ bad i ∧ bad i ≤ 1) →
+            (∀ (i : Ω), (1 - δ) * ref i ≤ key i) → ∑ i, key i * bad i ≤ ∑ i, ref i * bad i + δ
+@RhoFloor.Track94.chance_union : ∀ {Ω I : Type} [inst : Fintype Ω] (law : Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ law x) →
+    ∀ (s : Finset I) (E : I → Ω → Prop) (bad : Ω → Prop),
+      (∀ (x : Ω), bad x → ∃ i ∈ s, E i x) →
+        ∀ {δ : ℚ}, (∀ i ∈ s, RhoFloor.Track94.chance law (E i) ≤ δ) → RhoFloor.Track94.chance law bad ≤ ↑s.card * δ
+@RhoFloor.Track94.fourier_average : ∀ {Ω C : Type} [inst : Fintype Ω] [inst_1 : Fintype C] [inst_2 : AddCommGroup C]
+  (law : Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ law x) →
+    ∑ x, law x = 1 →
+      ∀ (test : Ω → C → RhoFloor.Track67.B) (bad : Ω → Prop),
+        (∀ (x : Ω) (a b : C), test x (a + b) = test x a + test x b) →
+          (∀ (x : Ω), bad x → ∀ (a : C), test x a = 0) →
+            ∀ {δ : ℚ},
+              0 ≤ δ →
+                (∀ (a : C), a ≠ 0 → ∑ x, law x * RhoFloor.Track94.paritySign (test x a) ≤ δ) →
+                  RhoFloor.Track94.chance law bad ≤ 1 / ↑(Fintype.card C) + δ
+@RhoFloor.Track94.conditional_bias : ∀ {Ω : Type} [inst : Fintype Ω] (law err : Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ law x) →
+    ∑ x, law x = 1 →
+      ∀ (empty full : Ω → Prop) {δ a b : ℚ},
+        RhoFloor.Track94.chance law empty ≤ a →
+          RhoFloor.Track94.chance law full ≤ b →
+            (∀ (x : Ω), |err x| ≤ 1) →
+              (∀ (x : Ω), ¬empty x → ¬full x → |err x| ≤ δ) → 0 ≤ δ → |∑ x, law x * err x| ≤ a + b + δ
+@RhoFloor.Track94.cheap_flat : ∀ {n k : ℕ} (x : RhoFloor.Track67.Cube n)
+  {f : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)},
+  RhoFloor.Track67.Cheap (RhoFloor.Track67.inputs n) k f →
+    f ∈ RhoFloor.Track67.inputs n ^ (k + 1) ∧
+      ∃ K, n ≤ Module.finrank RhoFloor.Track67.B ↥K + k + 1 ∧ ∀ v ∈ K, f (x + v) = f x
+@RhoFloor.Track94.graph_recovery : ∀ {m b : ℕ} (f : RhoFloor.Track67.Cube m → RhoFloor.Track67.Cube b)
+  (x : RhoFloor.Track67.Cube m × RhoFloor.Track67.Cube b), x.2 = ((RhoFloor.Track94.labelGraph f) x).2 + f x.1
+@RhoFloor.Track94.graph_rank : ∀ {m b : ℕ} {J : Type} [inst : Fintype J]
+  (f : RhoFloor.Track67.Cube m → RhoFloor.Track67.Cube b)
+  (A : RhoFloor.Track67.Cube b → Equiv.Perm (RhoFloor.Track67.Cube m)) (labels : J ↪ RhoFloor.Track67.Cube b)
+  (ball : Finset (RhoFloor.Track67.Cube m)),
+  (Finset.image (fun t => (Equiv.symm (RhoFloor.Track94.labelGraph f)) ((Equiv.symm (A (labels t.1))) ↑t.2, labels t.1))
+        Finset.univ).card =
+    Fintype.card J * ball.card
+@RhoFloor.Track94.chart_population : ∀ {b q t H S M w N r d : ℕ},
+  S = 2 * q * t →
+    H = q * t → N = M + b → r = w + b * d → S = 2 * H ∧ 2 ^ (r + 1) * 2 ^ (N - w) ≥ 2 * 2 ^ b * 2 ^ M * 2 ^ (b * d)
+@RhoFloor.Track94.chart_miss : ∀ {I Ω : Type} [inst : Fintype I] [inst_1 : Fintype Ω] (law : Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ law x) →
+    ∀ (X : Ω → I → ℚ) (p : I → ℚ) (miss : Finset Ω),
+      (∀ x ∈ miss, ∀ (i : I), X x i = 0) →
+        (∀ (i j : I), ∑ x, law x * ((X x i - p i) * (X x j - p j)) ≤ if i = j then p i else 0) →
+          0 < ∑ i, p i → ∑ x ∈ miss, law x ≤ 1 / ∑ i, p i
+@RhoFloor.Track94.independent_charts : ∀ {q N : ℕ} {miss good bad : ℚ},
+  1 / 4 ≤ good →
+    miss ≤ 1 / 20 → 16 * N ^ 2 ≤ q → bad ≤ (1 - (good - miss)) ^ q → good - miss ≤ 1 → bad ≤ (1 / 2) ^ (5 * N ^ 2)
+@RhoFloor.Track94.global_rate : ∀ {N r w b d k T e c ρ : ℚ},
+  r = w + b * d →
+    k = N - r - 2 →
+      2 * N + k - r - 2 ≤ T → w ≤ ρ * N + e → b * d ≤ c → 3 * N - 2 * r - 4 ≤ T ∧ (3 - 2 * ρ) * N - 2 * (e + c) - 4 ≤ T
+@RhoFloor.Track94.affine_pairs : ∀ {m : ℕ}
+  [inst : Fintype (RhoFloor.Track67.Cube m →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube m)]
+  (x y : RhoFloor.Track67.Cube m),
+  x ≠ y →
+    ∀ (f g : RhoFloor.Track67.Cube m → ℚ),
+      (∑ z, f (z.1 x + z.2) * g (z.1 y + z.2)) /
+          ↑(Fintype.card
+              ((RhoFloor.Track67.Cube m →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube m) × RhoFloor.Track67.Cube m)) =
+        (∑ v, f v) / ↑(Fintype.card (RhoFloor.Track67.Cube m)) *
+          ((∑ v, g v) / ↑(Fintype.card (RhoFloor.Track67.Cube m)))
+@RhoFloor.Track94.affine_hit : ∀ {m : ℕ} {I : Type} [inst : Fintype I]
+  [inst_1 : Fintype (RhoFloor.Track67.Cube m →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube m)]
+  (u : I → RhoFloor.Track67.Cube m),
+  Function.Injective u →
+    ∀ (ball : Finset (RhoFloor.Track67.Cube m)),
+      0 < Fintype.card I →
+        ball.Nonempty →
+          let D := (RhoFloor.Track67.Cube m →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube m) × RhoFloor.Track67.Cube m;
+          have miss := {z | ∀ (i : I), z.1 (u i) + z.2 ∉ ball};
+          ↑miss.card / ↑(Fintype.card D) ≤
+            1 / (↑(Fintype.card I) * (↑ball.card / ↑(Fintype.card (RhoFloor.Track67.Cube m))))
+@RhoFloor.Track94.weighted_error : ∀ {P : Type} [inst : Fintype P] (p f : P → ℚ),
+  (∀ (i : P), 0 ≤ p i) → ∑ i, p i = 1 → ∀ {ε : ℚ}, (∀ (i : P), |f i| ≤ ε) → |∑ i, p i * f i| ≤ ε
+@RhoFloor.Track94.invisible : ∀ {P V : Type} [inst : Fintype P] [inst_1 : Fintype V] {L : ℕ} [inst_2 : AddCommGroup V]
+  [inst_3 : Module RhoFloor.Track67.B V] (W : Submodule RhoFloor.Track67.B (RhoFloor.Track67.Cube L))
+  (A : V →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube L) (c : P → RhoFloor.Track67.Cube L) (p : P → ℚ) (δ : P → V → ℚ)
+  (test : RhoFloor.Track67.Cube L → ℚ),
+  (∀ (x : P), ∑ v, δ x v = 0) → A.range ≤ W → RhoFloor.Track94.shiftError W A c p δ test = 0
+@RhoFloor.Track94.adaptive_step : ∀ {P V : Type} [inst : Fintype P] [inst_1 : Fintype V] {L : ℕ}
+  [inst_2 : AddCommGroup V] [inst_3 : Module RhoFloor.Track67.B V]
+  (W : Submodule RhoFloor.Track67.B (RhoFloor.Track67.Cube L)) (A : V →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube L)
+  (c : P → RhoFloor.Track67.Cube L) (p : P → ℚ) (δ : P → V → ℚ) (test : RhoFloor.Track67.Cube L → ℚ),
+  (∀ (i : P), 0 ≤ p i) →
+    ∑ i, p i = 1 →
+      (∀ (x : P), ∑ v, δ x v = 0) →
+        ∀ {ε : ℚ},
+          0 ≤ ε →
+            (∀ (x : P) (w : ↥W), |∑ v, δ x v * test (c x + A v + ↑w)| ≤ ε) →
+              |RhoFloor.Track94.shiftError W A c p δ test| + ↑(Module.finrank RhoFloor.Track67.B ↥W) * ε ≤
+                ↑(Module.finrank RhoFloor.Track67.B ↥(W ⊔ A.range)) * ε
+@RhoFloor.Track94.suffix_hybrid : ∀ {P V : Type} [inst : Fintype P] [inst_1 : Fintype V] {L : ℕ}
+  [inst_2 : AddCommGroup V] [inst_3 : Module RhoFloor.Track67.B V] (m : ℕ)
+  (W : ℕ → Submodule RhoFloor.Track67.B (RhoFloor.Track67.Cube L))
+  (A : ℕ → V →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube L) (c : ℕ → P → RhoFloor.Track67.Cube L) (p : ℕ → P → ℚ)
+  (δ : ℕ → P → V → ℚ) (test : RhoFloor.Track67.Cube L → ℚ) (H : ℕ → ℚ),
+  (∀ i < m, W i = W (i + 1) ⊔ (A i).range) →
+    (∀ i < m, H (i + 1) - H i = RhoFloor.Track94.shiftError (W (i + 1)) (A i) (c i) (p i) (δ i) test) →
+      (∀ (i : ℕ) (x : P), 0 ≤ p i x) →
+        (∀ (i : ℕ), ∑ x, p i x = 1) →
+          (∀ (i : ℕ) (x : P), ∑ v, δ i x v = 0) →
+            ∀ {ε : ℚ},
+              0 ≤ ε →
+                (∀ i < m, ∀ (x : P) (w : ↥(W (i + 1))), |∑ v, δ i x v * test (c i x + (A i) v + ↑w)| ≤ ε) →
+                  |H m - H 0| ≤ ↑L * ε
+@RhoFloor.Track94.switched_moment : ∀ {I : Type} [inst : Fintype I] {n : ℕ}
+  (Q : Option I × Bool ≃ RhoFloor.Track67.Cube n) (b : RhoFloor.Track67.Word I)
+  (f h : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  (RhoFloor.Track67.moment f) (h ∘ ⇑(RhoFloor.Track94.switched Q b)) =
+    (RhoFloor.Track67.moment f) h + ∑ i, RhoFloor.Track94.active Q f h i * RhoFloor.Track94.completed b i
+@RhoFloor.Track94.field_masks : ∀ {K : Type} [inst : Field K] [inst_1 : Fintype K]
+  [inst_2 : Algebra RhoFloor.Track67.B K] {t : ℕ} (lin : K →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.B),
+  (∃ x, lin x = 1) →
+    RhoFloor.Track94.MaskLaw (fun x => 1 / ↑(Fintype.card K) ^ 2) (fun z i => lin (z.2 * z.1 ^ ↑i))
+      (↑(t + 1 - 2) / ↑(Fintype.card K))
+@RhoFloor.Track94.matching_bias : ∀ {I Ω Y : Type} [inst : Fintype I] [inst_1 : Fintype Ω] [inst_2 : Fintype Y] {n : ℕ}
+  (p : Ω → ℚ) (q : Y → ℚ) (Q : Ω → Option I × Bool ≃ RhoFloor.Track67.Cube n) (b : Y → RhoFloor.Track67.Word I)
+  (f h : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  (∀ (x : Ω), 0 ≤ p x) →
+    ∑ x, p x = 1 →
+      (∀ (y : Y), 0 ≤ q y) →
+        ∑ y, q y = 1 →
+          ∀ {δ ε : ℚ},
+            0 ≤ δ →
+              RhoFloor.Track94.MaskLaw q b δ →
+                (RhoFloor.Track94.chance p fun x => RhoFloor.Track94.active (Q x) f h = 0) ≤ ε →
+                  (RhoFloor.Track94.chance p fun x => RhoFloor.Track94.active (Q x) f h = 1) ≤ ε →
+                    |∑ z,
+                          p z.1 * q z.2 *
+                            RhoFloor.Track94.paritySign
+                              ((RhoFloor.Track67.moment f) (h ∘ ⇑(RhoFloor.Track94.switched (Q z.1) (b z.2))))| ≤
+                      ε + ε + δ
+@RhoFloor.Track94.crossing_law : ∀ {I Y : Type} [inst : Fintype I] [inst_1 : Fintype Y] {n : ℕ} (q : Y → ℚ)
+  (Q : Option I × Bool ≃ RhoFloor.Track67.Cube n) (b : Y → RhoFloor.Track67.Word I)
+  (h g : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  (∀ (y : Y), 0 ≤ q y) →
+    ∑ y, q y = 1 →
+      ∀ {δ : ℚ},
+        0 ≤ δ →
+          RhoFloor.Track94.MaskLaw q b δ →
+            ∀ (S : Finset (Option I)),
+              S ≠ Finset.univ →
+                (∀ i ∈ S, h (Q (i, false)) ≠ h (Q (i, true))) →
+                  (RhoFloor.Track94.chance q fun y => h ∘ ⇑(RhoFloor.Track94.switched Q (b y)) = g) ≤ 1 / 2 ^ S.card + δ
+@RhoFloor.Track94.matching_agreement : ∀ {I Ω Y : Type} [inst : Fintype I] [inst_1 : Fintype Ω] [inst_2 : Fintype Y]
+  {n : ℕ} (p : Ω → ℚ) (q : Y → ℚ) (Q : Ω → Option I × Bool ≃ RhoFloor.Track67.Cube n) (b : Y → RhoFloor.Track67.Word I)
+  (h g : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n)),
+  (∀ (x : Ω), 0 ≤ p x) →
+    ∑ x, p x = 1 →
+      (∀ (y : Y), 0 ≤ q y) →
+        ∑ y, q y = 1 →
+          ∀ {δ ε : ℚ},
+            0 ≤ δ →
+              RhoFloor.Track94.MaskLaw q b δ →
+                ∀ (S : Ω → Finset (Option I)),
+                  (∀ (x : Ω), S x ≠ Finset.univ) →
+                    (∀ (x : Ω), ∀ i ∈ S x, h ((Q x) (i, false)) ≠ h ((Q x) (i, true))) →
+                      ∑ x, p x * (1 / 2 ^ (S x).card) ≤ ε →
+                        (RhoFloor.Track94.chance (fun z => p z.1 * q z.2) fun z =>
+                            h ∘ ⇑(RhoFloor.Track94.switched (Q z.1) (b z.2)) = g) ≤
+                          ε + δ
+@RhoFloor.Track94.involution_prices : ∀ {I Ω Y : Type} [inst : Fintype I] [inst_1 : Fintype Ω] [inst_2 : Fintype Y]
+  {n : ℕ} [DecidableEq I] {A s : ℕ} (p : Ω → ℚ) (q : Y → ℚ) (Q : Ω → Option I × Bool ≃ RhoFloor.Track67.Cube n)
+  (b : Y → RhoFloor.Track67.Word I),
+  (∀ (x : Ω), 0 ≤ p x) →
+    ∑ x, p x = 1 →
+      (∀ (y : Y), 0 ≤ q y) →
+        ∑ y, q y = 1 →
+          10 ≤ n →
+            4 * n ^ 2 ≤ n.choose 3 →
+              0 < A →
+                4 * n ^ 2 ≤ 10 * A →
+                  2 * Nat.clog 2 n + 6 ≤ n →
+                    1 + Nat.clog 2 (32 * A) ≤ n →
+                      RhoFloor.Track72.bits n 1 (n - 1 - Nat.clog 2 (32 * A)) + RhoFloor.Track72.bits n 1 s ≤ A →
+                        RhoFloor.Track94.MaskLaw q b ((1 / 2) ^ (10 * A)) →
+                          (∀ h ∈ RhoFloor.Track87.pool n (n - (2 * Nat.clog 2 n + 6)),
+                              ∀ (a : RhoFloor.Track87.Coeffs n),
+                                a ≠ 0 →
+                                  ∀ (t : RhoFloor.Track67.B),
+                                    (RhoFloor.Track94.chance p fun x =>
+                                        RhoFloor.Track94.active (Q x) (RhoFloor.Track87.cubicWord a) h = fun x => t) ≤
+                                      (1 / 2) ^ (4 * n ^ 2) + (1 / 2) ^ (10 * A)) →
+                            (∀ h ∈ RhoFloor.Track87.pool n (n - 1 - Nat.clog 2 (32 * A)),
+                                ∃ S,
+                                  (∀ (x : Ω), S x ≠ Finset.univ) ∧
+                                    (∀ (x : Ω), ∀ i ∈ S x, h ((Q x) (i, false)) ≠ h ((Q x) (i, true))) ∧
+                                      ∑ x, p x * (1 / 2 ^ (S x).card) ≤ (4 / 5) ^ (32 * A) + (1 / 2) ^ (10 * A)) →
+                              ∃ x y,
+                                have P := RhoFloor.Track94.switched (Q x) (b y);
+                                Equiv.Perm.sign P = 1 ∧
+                                  Function.Involutive ⇑P ∧
+                                    3 * n - 2 * Nat.clog 2 n - 11 ≤ RhoFloor.Track67.Tclean P ∧
+                                      s + 2 * n - 1 - Nat.clog 2 (32 * A) ≤ RhoFloor.Track67.Tclean P ∧
+                                        s < RhoFloor.Track67.MC ⇑P
+@RhoFloor.Track94.cubic_expansion : ∀ {n : ℕ} (f : RhoFloor.Track67.Word (RhoFloor.Track67.Cube n))
+  (a : RhoFloor.Track87.Coeffs n),
+  RhoFloor.Track94.cubics f a = (RhoFloor.Track67.moment (RhoFloor.Track87.cubicWord a)) f
+@RhoFloor.Track94.cubic_failure : ∀ {n k : ℕ} {Ω : Type} [inst : Fintype Ω] (law : Ω → ℚ)
+  (P : Ω → Equiv.Perm (RhoFloor.Track67.Cube n)),
+  (∀ (i : Ω), 0 ≤ law i) →
+    ∑ i, law i = 1 →
+      ∀ {δ : ℚ},
+        0 ≤ δ →
+          (∀ h ∈ RhoFloor.Track87.pool n k,
+              ∀ (a : RhoFloor.Track87.Coeffs n),
+                a ≠ 0 →
+                  ∑ i,
+                      law i *
+                        RhoFloor.Track94.paritySign
+                          ((RhoFloor.Track67.moment (RhoFloor.Track87.cubicWord a)) (h ∘ ⇑(P i))) ≤
+                    δ) →
+            (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Layout.Detects (P i) 3 k) ≤
+              2 ^ RhoFloor.Track72.bits n 1 k * (1 / 2 ^ n.choose 3 + δ)
+@RhoFloor.Track94.program_failure : ∀ {n s k : ℕ} {Ω : Type} [inst : Fintype Ω] (law : Ω → ℚ)
+  (P : Ω → Equiv.Perm (RhoFloor.Track67.Cube n)),
+  (∀ (i : Ω), 0 ≤ law i) →
+    ∀ {δ : ℚ},
+      0 ≤ δ →
+        (∀ h ∈ RhoFloor.Track87.pool n k,
+            ∀ g ∈ RhoFloor.Track87.pool n s, (RhoFloor.Track94.chance law fun i => h ∘ ⇑(P i) = g) ≤ δ) →
+          (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Separated (P i) s k) ≤
+            2 ^ (RhoFloor.Track72.bits n 1 k + RhoFloor.Track72.bits n 1 s) * δ
+@RhoFloor.Track94.combined_clean : ∀ {n s : ℕ} (F : Equiv.Perm (RhoFloor.Track67.Cube n)) (A : ℕ),
+  2 * Nat.clog 2 n + 6 ≤ n →
+    1 + Nat.clog 2 (32 * A) ≤ n →
+      RhoFloor.Track67.Layout.Detects F 3 (n - (2 * Nat.clog 2 n + 6)) →
+        RhoFloor.Track67.Separated F s (n - 1 - Nat.clog 2 (32 * A)) →
+          3 * n - 2 * Nat.clog 2 n - 11 ≤ RhoFloor.Track67.Tclean F ∧
+            s + 2 * n - 1 - Nat.clog 2 (32 * A) ≤ RhoFloor.Track67.Tclean F ∧ s < RhoFloor.Track67.MC ⇑F
+@RhoFloor.Track94.same_key : ∀ {n s k : ℕ} {Ω : Type} [inst : Fintype Ω] {j : ℕ} (law : Ω → ℚ)
+  (P : Ω → Equiv.Perm (RhoFloor.Track67.Cube n)),
+  (∀ (i : Ω), 0 ≤ law i) →
+    ∑ i, law i = 1 →
+      ∀ {δ ε : ℚ},
+        (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Layout.Detects (P i) 3 k) ≤ δ →
+          (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Separated (P i) s j) ≤ ε →
+            δ + ε < 1 → ∃ i, RhoFloor.Track67.Layout.Detects (P i) 3 k ∧ RhoFloor.Track67.Separated (P i) s j
+RhoFloor.Track94.checked_log : ∀ (x : ℚ) (e k : ℕ) (lo hi : ℚ),
+  RhoFloor.Track94.checkLog x e k lo hi → ↑lo ≤ Real.log ↑x + ↑e * Real.log 2 ∧ Real.log ↑x + ↑e * Real.log 2 ≤ ↑hi
+RhoFloor.Track94.log_two_bounds : 0.69314718055 ≤ Real.log 2 ∧ Real.log 2 ≤ 0.69314718057
+RhoFloor.Track94.eliminate_last : ∀ (m : ℕ) (s : Finset ℕ) (last : Bool),
+  s ⊆ Finset.range (m - 1) →
+    (last = false → s.Nonempty) →
+      (last = true → s ≠ Finset.range (m - 1)) →
+        ∃ t,
+          t.Nonempty ∧
+            t ⊆ Finset.range (m - 1) ∧
+              ∀ (b : ℕ → RhoFloor.Track67.B), RhoFloor.Track94.selectedParity m s last b = ∑ i ∈ t, b i
+@RhoFloor.Track94.all_proper_masks : ∀ {K : Type} [inst : Field K] [inst_1 : Fintype K]
+  [inst_2 : Algebra RhoFloor.Track67.B K] (lin : K →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.B),
+  (∃ x, lin x = 1) →
+    ∀ (m : ℕ) (s : Finset ℕ) (last : Bool),
+      s ⊆ Finset.range (m - 1) →
+        (last = false → s.Nonempty) →
+          (last = true → s ≠ Finset.range (m - 1)) →
+            |(∑ z,
+                    ∑ v,
+                      RhoFloor.Track94.paritySign (RhoFloor.Track94.selectedParity m s last fun i => lin (v * z ^ i))) /
+                  ↑(Fintype.card K) ^ 2| ≤
+              ↑(m - 2) / ↑(Fintype.card K)
+RhoFloor.Track94.crossing_forces : ∀ (u v c t : RhoFloor.Track67.B), u ≠ v → u + t * (u + v) = c → t = c + u
+@RhoFloor.Track94.prescriptions : ∀ {I Ω : Type} [inst : Fintype I] [inst_1 : Fintype Ω] (p : Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ p x) →
+    ∑ x, p x = 1 →
+      ∀ (b : Ω → RhoFloor.Track67.Word I) (desired : RhoFloor.Track67.Word I) {δ : ℚ},
+        0 ≤ δ →
+          (∀ (a : RhoFloor.Track67.Word I), a ≠ 0 → |∑ x, p x * RhoFloor.Track94.paritySign (∑ i, a i * b x i)| ≤ δ) →
+            (RhoFloor.Track94.chance p fun x => b x = desired) ≤ 1 / 2 ^ Fintype.card I + δ
+RhoFloor.Track94.recurrence_constants : 0.89 / 0.9 + 1e-3 / 0.9 ^ 2 = 401 / 405 ∧
+  0.996 / 0.998 + 1e-4 / 0.998 ^ 2 = 248527 / 249001 ∧ (1 - 0.49 / 2) / 0.8 + 1e-3 / 0.8 ^ 2 = 121 / 128
+RhoFloor.Track94.matching_induction : ∀ (U : ℕ → ℚ) {x y r : ℚ},
+  U 0 ≤ 1 →
+    U 1 ≤ r →
+      (∀ (n : ℕ), U (n + 2) ≤ x * U (n + 1) + y * U n) →
+        0 ≤ x → 0 ≤ y → 0 ≤ r → x * r + y ≤ r ^ 2 → ∀ (n : ℕ), U n ≤ r ^ n
+RhoFloor.Track94.crossing_pairs : ∀ (U : ℕ → ℚ) (A : ℕ),
+  U 0 ≤ 1 →
+    U 1 ≤ 1 - 0.49 / 2 →
+      (∀ (n : ℕ), U (n + 2) ≤ (1 - 0.49 / 2) * U (n + 1) + 1e-3 * U n) →
+        U (32 * A) ≤ (4 / 5) ^ (32 * A) ∧ U (32 * A) ≤ (1 / 2) ^ (10 * A)
+RhoFloor.Track94.cubic_match : ∀ (U V : ℕ → ℚ) (n : ℕ),
+  U 0 ≤ 1 →
+    U 1 ≤ 0.89 →
+      (∀ (i : ℕ), U (i + 2) ≤ 0.89 * U (i + 1) + 1e-3 * U i) →
+        V 0 ≤ 1 →
+          V 1 ≤ 0.996 →
+            (∀ (i : ℕ), V (i + 2) ≤ 0.996 * V (i + 1) + 1e-4 * V i) →
+              U (32 * n ^ 2) ≤ (1 / 2) ^ (4 * n ^ 2) ∧ V (2048 * n ^ 2) ≤ (1 / 2) ^ (4 * n ^ 2)
+@RhoFloor.Track94.opposite_cells : ∀ {a b c d t : ℚ},
+  2 * t ≤ a + b → 2 * t ≤ c + d → 2 * t ≤ a + c → 2 * t ≤ b + d → t ≤ a ∧ t ≤ d ∨ t ≤ b ∧ t ≤ c
+@RhoFloor.Track94.long_failure : ∀ {A : ℕ},
+  2 ^ A * ((4 / 5) ^ (32 * A) + 2 * (1 / 2) ^ (10 * A)) ≤ 3 * (1 / 2) ^ (9 * A)
+@RhoFloor.Track94.bernoulli_power : ∀ {p : ℚ}, 0 ≤ p → p ≤ 1 → ∀ {d : ℕ}, 2 ≤ d → |RhoFloor.Track94.bm p d| ≤ p
+@RhoFloor.Track94.centered_moment : ∀ {I Ω : Type} [inst : Fintype I] [inst_1 : Fintype Ω] {m : ℕ} (p : I → ℚ),
+  (∀ (i : I), 0 ≤ p i) →
+    (∀ (i : I), p i ≤ 1) →
+      0 < m →
+        ∀ (law : Ω → ℚ) (X : Ω → I → ℚ),
+          (∀ (f : Fin m → I),
+              ∑ x, law x * ∏ j, (X x (f j) - p (f j)) =
+                ∏ i ∈ Finset.image f Finset.univ, RhoFloor.Track94.bm (p i) {j | f j = i}.card) →
+            ∑ x, law x * (∑ i, X x i - ∑ i, p i) ^ m ≤ ↑m ^ m * max 1 ((∑ i, p i) ^ (m / 2))
+@RhoFloor.Track94.even_matching : ∀ {I X : Type} [inst : Fintype I] [inst_1 : Fintype X] [inst_2 : DecidableEq X]
+  [DecidableEq I] (Q : Option I × Bool ≃ X) (p : I → RhoFloor.Track67.B),
+  have b := fun i => i.elim (∑ j, p j) p;
+  have P := Q.permCongr (Equiv.prodCongrRight fun i => RhoFloor.Track94.slot (b i));
+  Equiv.Perm.sign P = 1 ∧ Function.Involutive ⇑P
+RhoFloor.Track94.active_pair : ∀ (a b u v t : RhoFloor.Track67.B),
+  a * (u + t * (u + v)) + b * (v + t * (u + v)) = a * u + b * v + t * ((a + b) * (u + v))
+RhoFloor.Track94.parity_add : ∀ (a b : RhoFloor.Track67.B),
+  RhoFloor.Track94.paritySign (a + b) = RhoFloor.Track94.paritySign a * RhoFloor.Track94.paritySign b
+@RhoFloor.Track94.cancel_seed : ∀ {K : Type} [inst : Field K] [inst_1 : Fintype K]
+  [inst_2 : Algebra RhoFloor.Track67.B K] (lin : K →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.B),
+  (∃ x, lin x = 1) → ∀ {a : K}, a ≠ 0 → ∑ v, RhoFloor.Track94.paritySign (lin (v * a)) = 0
+@RhoFloor.Track94.orientation_bias : ∀ {K : Type} [inst : Field K] [inst_1 : Fintype K]
+  [inst_2 : Algebra RhoFloor.Track67.B K] (lin : K →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.B),
+  (∃ x, lin x = 1) →
+    ∀ (s : Finset ℕ),
+      s.Nonempty →
+        ∀ {m : ℕ},
+          (∀ i ∈ s, i ≤ m - 2) →
+            have p := ∑ i ∈ s, Polynomial.X ^ i;
+            |(∑ z, ∑ v, RhoFloor.Track94.paritySign (lin (v * Polynomial.eval z p))) / ↑(Fintype.card K) ^ 2| ≤
+              ↑(m - 2) / ↑(Fintype.card K)
+@RhoFloor.Track94.bias_width : ∀ {m n b : ℕ}, m ≤ 2 ^ n → ↑(m - 2) / 2 ^ (n + b + 1) < 1 / 2 ^ b
+@RhoFloor.Track94.cubic_loss : ∀ {n k : ℕ},
+  10 ≤ n →
+    k ≤ n →
+      4 * n ^ 2 ≤ n.choose 3 →
+        ∀ {b : ℕ},
+          4 * n ^ 2 ≤ b →
+            2 ^ RhoFloor.Track72.bits n 1 k * (1 / 2 ^ n.choose 3 + (2 * (1 / 2) ^ (4 * n ^ 2) + 3 * (1 / 2) ^ b)) ≤
+              6 * (1 / 2) ^ (n ^ 2 / 2)
+@RhoFloor.Track94.key_rates : ∀ {Ω : Type} [inst : Fintype Ω] {n s k j A : ℕ} (law : Ω → ℚ)
+  (P : Ω → Equiv.Perm (RhoFloor.Track67.Cube n)),
+  (∀ (i : Ω), 0 ≤ law i) →
+    ∑ i, law i = 1 →
+      10 ≤ n →
+        k ≤ n →
+          4 * n ^ 2 ≤ n.choose 3 →
+            RhoFloor.Track72.bits n 1 j + RhoFloor.Track72.bits n 1 s ≤ A →
+              4 * n ^ 2 ≤ 10 * A →
+                (∀ h ∈ RhoFloor.Track87.pool n k,
+                    ∀ (a : RhoFloor.Track87.Coeffs n),
+                      a ≠ 0 →
+                        ∑ i,
+                            law i *
+                              RhoFloor.Track94.paritySign
+                                ((RhoFloor.Track67.moment (RhoFloor.Track87.cubicWord a)) (h ∘ ⇑(P i))) ≤
+                          2 * (1 / 2) ^ (4 * n ^ 2) + 3 * (1 / 2) ^ (10 * A)) →
+                  (∀ h ∈ RhoFloor.Track87.pool n j,
+                      ∀ g ∈ RhoFloor.Track87.pool n s,
+                        (RhoFloor.Track94.chance law fun i => h ∘ ⇑(P i) = g) ≤
+                          (4 / 5) ^ (32 * A) + 2 * (1 / 2) ^ (10 * A)) →
+                    (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Layout.Detects (P i) 3 k) ≤
+                        6 * (1 / 2) ^ (n ^ 2 / 2) ∧
+                      (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Separated (P i) s j) ≤
+                        3 * (1 / 2) ^ (9 * A)
+@RhoFloor.Track94.key_conclusion : ∀ {Ω : Type} [inst : Fintype Ω] {n s A : ℕ} (law : Ω → ℚ)
+  (P : Ω → Equiv.Perm (RhoFloor.Track67.Cube n)),
+  (∀ (i : Ω), 0 ≤ law i) →
+    ∑ i, law i = 1 →
+      2 * Nat.clog 2 n + 6 ≤ n →
+        1 + Nat.clog 2 (32 * A) ≤ n →
+          0 < A →
+            (RhoFloor.Track94.chance law fun i =>
+                  ¬RhoFloor.Track67.Layout.Detects (P i) 3 (n - (2 * Nat.clog 2 n + 6))) ≤
+                6 * (1 / 2) ^ (n ^ 2 / 2) →
+              (RhoFloor.Track94.chance law fun i => ¬RhoFloor.Track67.Separated (P i) s (n - 1 - Nat.clog 2 (32 * A))) ≤
+                  3 * (1 / 2) ^ (9 * A) →
+                ∃ i,
+                  3 * n - 2 * Nat.clog 2 n - 11 ≤ RhoFloor.Track67.Tclean (P i) ∧
+                    s + 2 * n - 1 - Nat.clog 2 (32 * A) ≤ RhoFloor.Track67.Tclean (P i) ∧ s < RhoFloor.Track67.MC ⇑(P i)
+@RhoFloor.Track94.rank_deficit : ∀ {n b : ℕ} (col : RhoFloor.Track67.Cube n → RhoFloor.Track67.Cube b)
+  (basis : Fin b → RhoFloor.Track67.Cube n),
+  (∀ (z : RhoFloor.Track67.Cube n), LinearIndependent RhoFloor.Track67.B fun i => col (z + basis i)) →
+    ∀ (P : Submodule RhoFloor.Track67.B (RhoFloor.Track67.Cube b)),
+      0 < b →
+        have I := ↑b - ↑(Module.finrank RhoFloor.Track67.B ↥P);
+        (∑ z, (I - if col z ∉ P then 1 else 0)) / ↑(Fintype.card (RhoFloor.Track67.Cube n)) ≤ (1 - 1 / ↑b) * I
+@RhoFloor.Track94.coupon_iteration : ∀ {b : ℕ} (E : ℕ → ℚ),
+  0 < b → E 0 = ↑b → (∀ (t : ℕ), E (t + 1) ≤ (1 - 1 / ↑b) * E t) → ∀ (t : ℕ), E t ≤ (1 - 1 / ↑b) ^ t * ↑b
+@RhoFloor.Track94.normalization : ∀ {ε μ p Z V : ℚ},
+  6 * ε < 1 → 0 < μ → 0 ≤ p → p ≤ 1 → |Z - μ * p| ≤ 6 * ε * μ → |V - μ| ≤ 6 * ε * μ → |Z / V - p| ≤ 12 * ε / (1 - 6 * ε)
+@RhoFloor.Track94.thin_marginals : ∀ {D : ℕ → ℕ} (f a : ℕ), (∀ i < f, D i ≤ D (i + 1) + a) → D 0 ≤ D f + f * a
+@RhoFloor.Track94.grade_budget : ∀ {G e n L D a m f k p δ N : ℚ},
+  n = f + m →
+    G ≤ e + f * L / 2 + (m * L - D) / 2 + 3 * a * m + m →
+      n * L - k - 1 - f * a ≤ D →
+        k ≤ p * N →
+          a * n ≤ δ * N →
+            0 ≤ f * a → e + m + 1 / 2 < 2 * δ * N → G ≤ e + (n * L - D) / 2 + 3 * a * m + m ∧ G < (p / 2 + 5 * δ) * N
+@RhoFloor.Track94.uniform_rate : ∀ {p δ N k r T : ℚ},
+  p = 2 / 3 - 12 * δ →
+    p * N - 1 ≤ k → r ≤ N / 3 → 2 * N + k - r - 2 ≤ T → p / 2 + 5 * δ = 1 / 3 - δ ∧ (7 / 3 - 12 * δ) * N - 3 ≤ T
+@RhoFloor.Track94.sample_cost : ∀ {M n r m : ℕ} (cost : ℕ → ℚ),
+  n ≤ M → (∀ j ≤ M, cost j ≤ ↑r * ↑m) → m + r ≤ n → 4 * cost n ≤ ↑n ^ 2
+RhoFloor.Track94.crossing_value : 0 < RhoFloor.Track94.optimum ∧
+  RhoFloor.Track94.optimum < 1 / 2 ∧
+    (1 / 2 + 7 * RhoFloor.Track94.optimum / 20) * (3 - 4 * RhoFloor.Track94.optimum) =
+        2 * (1 - RhoFloor.Track94.optimum) ^ 2 ∧
+      1 / 2 + 7 * RhoFloor.Track94.optimum / 20 < 0.575563
+@RhoFloor.Track94.simplex_optimum : ∀ {a σ E : ℝ},
+  a ≤ 1 / 2 →
+    2 * E ≤ 1 + a - σ →
+      6 * E ≤ 3 + 7 * σ →
+        E * (3 - 4 * a) ≤ 2 * (1 - a) ^ 2 → E ≤ 1 / 2 + 7 * RhoFloor.Track94.optimum / 20 ∧ E < 0.575563
+@RhoFloor.Track94.paired_rate : ∀ {s b p : ℝ},
+  s ∈ Set.Icc 0 2⁻¹ →
+    b ∈ Set.Icc 0 2⁻¹ →
+      p * Real.log 2 ≤ Real.binEntropy s →
+        p * Real.log 2 ≤ s * Real.log 2 + (1 - 2 * s) * Real.binEntropy b →
+          p + s + 2 * (1 - 2 * s) * b * (1 - b) ≤ 1 → 1 + 2 * p < 2.266437
+@RhoFloor.Track94.tower_irreducible : ∀ {K : Type} [inst : Field K] [CharP K 2] [Finite K]
+  [inst_3 : Algebra RhoFloor.Track67.B K] (a : K),
+  (Algebra.trace RhoFloor.Track67.B K) a = 1 → Irreducible (Polynomial.X ^ 2 + Polynomial.X + Polynomial.C a)
+@RhoFloor.Track94.relative_seed : ∀ {K : Type} [inst : Field K] [CharP K 2] (a : K),
+  let f := Polynomial.X ^ 2 + Polynomial.X + Polynomial.C a;
+  (Algebra.trace K (AdjoinRoot f)) (a • AdjoinRoot.root f) = a
+RhoFloor.Track94.tower_width : ∀ (l : ℕ),
+  ∃ a,
+    (∀ (x : GaloisField 2 (2 ^ l)), x ^ 2 + x ≠ a) ∧
+      Nonempty (GaloisField 2 (2 ^ l) ≃ₗ[RhoFloor.Track67.B] RhoFloor.Track67.Cube (2 ^ l))
+@RhoFloor.Track94.combine_assoc : ∀ {R : Type} [inst : CommSemiring R] (p q r : R × R),
+  RhoFloor.Track94.combine (RhoFloor.Track94.combine p q) r = RhoFloor.Track94.combine p (RhoFloor.Track94.combine q r)
+@RhoFloor.Track94.power_and_sum : ∀ {R : Type} [inst : CommSemiring R] (z : R) (m n : ℕ),
+  RhoFloor.Track94.combine (z ^ m, ∑ i ∈ Finset.range m, z ^ i) (z ^ n, ∑ i ∈ Finset.range n, z ^ i) =
+    (z ^ (m + n), ∑ i ∈ Finset.range (m + n), z ^ i)
+@RhoFloor.Track94.shear_success : ∀ {I L R A G H : Type} [inst : Fintype A] [inst_1 : Fintype G] [inst_2 : Fintype H]
+  [inst_3 : AddCommGroup L] [inst_4 : AddCommGroup R] (x z : I → L × R),
+  (Function.Injective fun i => (z i).2) →
+    ∀ (f : A → R → L) (g : G → L → R) (h : H → R → L) (p : A → ℚ) (q : G → ℚ) (r : H → ℚ),
+      (∀ (a : A), 0 ≤ p a) →
+        (∀ (b : G), 0 ≤ q b) →
+          (∀ (c : H), 0 ≤ r c) →
+            ∀ {ξ l t : ℚ},
+              0 ≤ l →
+                0 ≤ t →
+                  RhoFloor.Track94.tupleLaw g q I t →
+                    RhoFloor.Track94.tupleLaw h r I l →
+                      (1 - ξ ≤ RhoFloor.Track94.chance p fun a => Function.Injective fun i => (x i).1 + f a (x i).2) →
+                        (1 - ξ) * (t * l) ≤
+                          ∑ a,
+                            p a *
+                              ∑ b,
+                                q b *
+                                  RhoFloor.Track94.chance r fun c =>
+                                    ∀ (i : I), (RhoFloor.Track94.triple (f a) (h c) (g b)) (x i) = z i
+@RhoFloor.Track94.first_round : ∀ {I L R A : Type} [inst : Fintype A] [inst_1 : AddCommGroup L] (x : I → L × R)
+  (pairs : Finset (I × I)),
+  (∀ (i j : I), i ≠ j → (i, j) ∈ pairs ∨ (j, i) ∈ pairs) →
+    ∀ (f : A → R → L) (p : A → ℚ),
+      (∀ (a : A), 0 ≤ p a) →
+        ∑ a, p a = 1 →
+          ∀ {d : ℚ},
+            (∀ ij ∈ pairs,
+                (RhoFloor.Track94.chance p fun a => (x ij.1).1 + f a (x ij.1).2 = (x ij.2).1 + f a (x ij.2).2) ≤ d) →
+              1 - ↑pairs.card * d ≤ RhoFloor.Track94.chance p fun a => Function.Injective fun i => (x i).1 + f a (x i).2
+@RhoFloor.Track94.simultaneous_escape : ∀ {Ω I : Type} [inst : Fintype Ω] [inst_1 : Fintype I] (p : Ω → ℚ)
+  (bad : Fin 3 → I → Ω → ℚ),
+  (∀ (x : Ω), 0 ≤ p x) →
+    ∑ x, p x = 1 →
+      (∀ (j : Fin 3) (i : I) (x : Ω), 0 ≤ bad j i x) →
+        ∀ {η ε L : ℚ},
+          0 < L →
+            0 < Fintype.card I →
+              (∀ (j : Fin 3) (i : I), ∑ x, p x * bad j i x ≤ η + L * ε) →
+                3 * (η + L * ε) < 1 / L → ∃ x, 0 < p x ∧ ∀ (j : Fin 3), ∑ i, bad j i x ≤ ↑(Fintype.card I) / L
+@RhoFloor.Track94.grade_sum : ∀ {I : Type} [inst : Fintype I] (grade cod flag : I → ℚ) {D a L : ℚ},
+  (∀ (i : I), grade i ≤ cod i / 2 + 3 * a + L * flag i) →
+    ∑ i, cod i = ↑(Fintype.card I) * L - D →
+      L * ∑ i, flag i ≤ ↑(Fintype.card I) →
+        ∑ i, grade i ≤ (↑(Fintype.card I) * L - D) / 2 + 3 * a * ↑(Fintype.card I) + ↑(Fintype.card I)
+@RhoFloor.Track94.actual_uniform_bound : ∀ {n : ℕ} (F : Equiv.Perm (RhoFloor.Track67.Cube n)) (δ : ℚ),
+  2 * n + ⌊(2 / 3 - 12 * δ) * ↑n⌋₊ - n / 3 - 2 ≤ RhoFloor.Track67.Tclean F →
+    (7 / 3 - 12 * δ) * ↑n - 3 ≤ ↑(RhoFloor.Track67.Tclean F)
+@RhoFloor.Track94.center_escape : ∀ {C G τ N p δ a m n L t D k e f : ℚ},
+  n = f + m →
+    G ≤ e + f * L / 2 + (m * L - D) / 2 + 3 * a * m + m →
+      n * L - k - 1 - f * a ≤ D →
+        k ≤ p * N →
+          a * n ≤ δ * N →
+            0 ≤ f * a →
+              e + m + 1 / 2 < 2 * δ * N →
+                (n - m / L) * (L - t) ≤ C →
+                  τ * N < (n - m / L) * (L - t) → p = 2 / 3 - 12 * δ → τ * N < C ∧ G < (1 / 3 - δ) * N
+@RhoFloor.Track94.split_volume : ∀ {x y : ℝ} {n m : ℕ},
+  0 < x →
+    x ≤ y →
+      y ≤ 1 / 2 →
+        ∀ S ⊆ Finset.range (n + 1) ×ˢ Finset.range (m + 1),
+          (∀ z ∈ S, ↑z.1 ≤ ↑n * x ∧ ↑z.1 + ↑z.2 ≤ ↑n * x + ↑m * y) →
+            ∑ z ∈ S, ↑(n.choose z.1) * ↑(m.choose z.2) ≤ Real.exp (↑n * Real.binEntropy x + ↑m * Real.binEntropy y)
+RhoFloor.Track94.grade2_certificate : RhoFloor.Track94.checkRows 2 704807936 RhoFloor.Track94.rows2 = true
+RhoFloor.Track94.grade3_certificate : RhoFloor.Track94.checkRows 3 4294901480 RhoFloor.Track94.rows3 = true
+RhoFloor.Track94.grade5_certificate : RhoFloor.Track94.checkRows 5 4294967295 RhoFloor.Track94.rows5 = true
+RhoFloor.Track94.grade_counts : RhoFloor.Track94.rows2.length = 6 ∧
+  RhoFloor.Track94.rows2.length + RhoFloor.Track94.rows3.length = 26 ∧
+    RhoFloor.Track94.rows2.length + RhoFloor.Track94.rows3.length + RhoFloor.Track94.rows5.length = 32 ∧
+      RhoFloor.Track94.rows2.length ^ 2 = 36 ∧
+        RhoFloor.Track94.rows2.length ^ 2 + 2 * RhoFloor.Track94.rows2.length * RhoFloor.Track94.rows3.length = 276 ∧
+          (RhoFloor.Track94.rows2.length + RhoFloor.Track94.rows3.length) ^ 2 = 676
+@RhoFloor.Track94.sixteen_bias : ∀ {K : Type} [inst : Field K] [inst_1 : Fintype K]
+  [inst_2 : Algebra RhoFloor.Track67.B K],
+  Fintype.card K = 16 →
+    ∀ (lin : K →ₗ[RhoFloor.Track67.B] RhoFloor.Track67.B),
+      (∃ x, lin x = 1) →
+        ∀ (s : Finset ℕ),
+          s.Nonempty →
+            (∀ i ∈ s, i ≤ 6) →
+              have p := ∑ i ∈ s, Polynomial.X ^ i;
+              |(∑ z, ∑ v, RhoFloor.Track94.paritySign (lin (v * Polynomial.eval z p))) / 16 ^ 2| ≤ 3 / 8
+```
