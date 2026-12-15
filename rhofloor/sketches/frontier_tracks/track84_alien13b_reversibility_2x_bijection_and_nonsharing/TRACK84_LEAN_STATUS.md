@@ -222,6 +222,6 @@ odd chi and scan inverse n=3,5,7,9,11, all 1024 inverse chi5 pairs
 clean four-control X all 32 inputs, both scratch bits restored and midpoint parity
 universal truth tables all specifications n=2..5, independent rank and recovery
 exterior counterexample 3 nonzero symbols, 1023 first masks each, both obstructions
-PASS 131 negative controls by category, 3 positive source fixtures
+PASS 137 negative controls by category, 3 positive source fixtures
 PASS Track 84 finite verification
 ```

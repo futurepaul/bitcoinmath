@@ -849,30 +849,45 @@ def python_inventory(text):
                    ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     comp_types = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     locals_map, globals_map, nonlocals_map = {}, {}, {}
+    type_scopes = {}
     func_bindings = {}
     all_funcs = []
 
-    def add_target(node, target_set):
-        if isinstance(node, ast.Name):
-            target_set.add(node.id)
-        elif isinstance(node, (ast.Tuple, ast.List, ast.Starred)):
-            for child in ast.iter_child_nodes(node):
-                add_target(child, target_set)
+    def type_param_scope(node):
+        params = getattr(node, "type_params", ())
+        if not params:
+            return None
+        key = ("type_params", id(node))
+        if key not in type_scopes:
+            type_scopes[key] = key
+            locals_map[key] = {tp.name for tp in params}
+            globals_map[key] = set()
+            nonlocals_map[key] = set()
+        return key
+
+    def walk_type_params(node, walk_fn):
+        for tp in getattr(node, "type_params", ()):
+            for attr in ("bound", "default_value"):
+                val = getattr(tp, attr, None)
+                if val is not None:
+                    walk_fn(val)
 
     def collect_scope(scope, stack):
         loc, glob, nonloc = set(), set(), set()
         locals_map[scope], globals_map[scope], nonlocals_map[scope] = loc, glob, nonloc
 
-        def record_bind(name):
-            loc.add(name)
-
         def walk_decls(node, is_root=False):
             if not is_root and isinstance(node, scope_types):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    record_bind(node.name)
+                    loc.add(node.name)
                     all_funcs.append(node)
                     func_bindings[(scope, node.name)] = node
-                    for item in (*node.decorator_list, *node.args.defaults,
+                    for item in node.decorator_list:
+                        walk_decls(item)
+                    tp = type_param_scope(node)
+                    inner_stack = stack + [scope] + ([tp] if tp else [])
+                    walk_type_params(node, walk_decls)
+                    for item in (*node.args.defaults,
                                  *(d for d in node.args.kw_defaults if d is not None)):
                         walk_decls(item)
                     if node.returns is not None:
@@ -881,13 +896,34 @@ def python_inventory(text):
                                 *(a for a in (node.args.vararg, node.args.kwarg) if a is not None)):
                         if arg.annotation is not None:
                             walk_decls(arg.annotation)
-                elif isinstance(node, ast.ClassDef):
-                    record_bind(node.name)
-                    for item in (*node.decorator_list, *node.bases, *node.keywords):
+                    collect_scope(node, inner_stack)
+                    return
+                if isinstance(node, ast.Lambda):
+                    for item in (*node.args.defaults,
+                                 *(d for d in node.args.kw_defaults if d is not None)):
                         walk_decls(item)
-                elif isinstance(node, comp_types):
+                    collect_scope(node, stack + [scope])
+                    return
+                if isinstance(node, ast.ClassDef):
+                    loc.add(node.name)
+                    for item in node.decorator_list:
+                        walk_decls(item)
+                    tp = type_param_scope(node)
+                    inner_stack = stack + [scope] + ([tp] if tp else [])
+                    walk_type_params(node, walk_decls)
+                    for item in (*node.bases, *node.keywords):
+                        walk_decls(item)
+                    collect_scope(node, inner_stack)
+                    return
+                if isinstance(node, comp_types):
                     walk_decls(node.generators[0].iter)
-                collect_scope(node, stack + [scope])
+                    collect_scope(node, stack + [scope])
+                    return
+            if isinstance(node, ast.TypeAlias):
+                loc.add(node.name.id)
+                type_param_scope(node)
+                walk_type_params(node, walk_decls)
+                walk_decls(node.value)
                 return
             if isinstance(node, ast.Global):
                 glob.update(node.names)
@@ -906,21 +942,30 @@ def python_inventory(text):
                 walk_decls(node.value)
                 return
             if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
-                record_bind(node.id)
+                loc.add(node.id)
             elif isinstance(node, (ast.Import, ast.ImportFrom)):
                 for alias in node.names:
-                    record_bind(alias.asname or alias.name.split(".")[0])
+                    loc.add(alias.asname or alias.name.split(".")[0])
             elif isinstance(node, ast.ExceptHandler) and node.name:
-                record_bind(node.name)
+                loc.add(node.name)
+            elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
+                loc.add(node.name)
+            elif isinstance(node, ast.MatchMapping) and node.rest:
+                loc.add(node.rest)
+            if is_root and isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for stmt in scope.body:
+                    walk_decls(stmt)
+                return
+            if is_root and isinstance(scope, ast.Lambda):
+                walk_decls(scope.body)
+                return
+            if is_root and isinstance(scope, ast.ClassDef):
+                for stmt in scope.body:
+                    walk_decls(stmt)
+                return
             for child in ast.iter_child_nodes(node):
-                if is_root and isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                    if child in scope.decorator_list or child is scope.returns:
-                        continue
-                if is_root and isinstance(scope, ast.ClassDef):
-                    if child in scope.decorator_list or child in scope.bases or child in scope.keywords:
-                        continue
                 if is_root and isinstance(scope, comp_types) and child is scope.generators[0]:
-                    add_target(child.target, loc)
+                    walk_decls(child.target)
                     for cond in child.ifs:
                         walk_decls(cond)
                     continue
@@ -929,7 +974,7 @@ def python_inventory(text):
         if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
             for arg in (*scope.args.posonlyargs, *scope.args.args, *scope.args.kwonlyargs,
                         *(a for a in (scope.args.vararg, scope.args.kwarg) if a is not None)):
-                record_bind(arg.arg)
+                loc.add(arg.arg)
         walk_decls(scope, True)
         loc.difference_update(glob)
         loc.difference_update(nonloc)
@@ -959,17 +1004,22 @@ def python_inventory(text):
 
     def walk_loads(node, stack, owner):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            for item in (*node.decorator_list, *node.args.defaults,
-                         *(d for d in node.args.kw_defaults if d is not None)):
+            for item in node.decorator_list:
                 walk_loads(item, stack, owner)
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            for item in (*node.args.defaults,
+                         *(d for d in node.args.kw_defaults if d is not None)):
+                walk_loads(item, tp_stack, owner)
             if node.returns is not None:
-                walk_loads(node.returns, stack, owner)
+                walk_loads(node.returns, tp_stack, owner)
             for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
                         *(a for a in (node.args.vararg, node.args.kwarg) if a is not None)):
                 if arg.annotation is not None:
-                    walk_loads(arg.annotation, stack, owner)
+                    walk_loads(arg.annotation, tp_stack, owner)
             for stmt in node.body:
-                walk_loads(stmt, stack + [node], node)
+                walk_loads(stmt, tp_stack + [node], node)
             return
         if isinstance(node, ast.Lambda):
             for item in (*node.args.defaults,
@@ -978,10 +1028,21 @@ def python_inventory(text):
             walk_loads(node.body, stack + [node], owner)
             return
         if isinstance(node, ast.ClassDef):
-            for item in (*node.decorator_list, *node.bases, *node.keywords):
+            for item in node.decorator_list:
                 walk_loads(item, stack, owner)
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            for item in (*node.bases, *node.keywords):
+                walk_loads(item, tp_stack, owner)
             for stmt in node.body:
-                walk_loads(stmt, stack + [node], owner)
+                walk_loads(stmt, tp_stack + [node], owner)
+            return
+        if isinstance(node, ast.TypeAlias):
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            walk_loads(node.value, tp_stack, owner)
             return
         if isinstance(node, comp_types):
             walk_loads(node.generators[0].iter, stack, owner)
@@ -1166,15 +1227,20 @@ def control_tests(files, audit, frozen, own):
         "\ndef node(): return 1\n",
         "\ndef fault(): return 1\n",
         "\ndef dead_a(): return dead_b()\ndef dead_b(): return dead_a()\n",
-        "\ndef comp_shadow(): return 1\n",
     ):
-        src_mut = own + snippet
-        if "comp_shadow" in snippet:
-            src_mut = src_mut.replace(
-                "\ndef main():\n",
-                "\ndef main():\n    _ = [comp_shadow for comp_shadow in (1, 2)]\n",
-                1,
-            )
+        reject("python unused", python_inventory, own + snippet)
+    for body in (
+        "    _ = [ghost_s for ghost_s in (1, 2)]\n",
+        "    match 1:\n        case ghost_s:\n            _ = ghost_s\n",
+        "    match [1]:\n        case [*ghost_s]:\n            _ = ghost_s\n",
+        "    match {'a': 1}:\n        case {**ghost_s}:\n            _ = ghost_s\n",
+        "    _ = (lambda a=(ghost_s := 1): a), ghost_s\n",
+        "    _ = [1 for _ in (1,) if (ghost_s := 1)], ghost_s\n",
+        "    def _tp[ghost_s]():\n        return ghost_s\n    _ = _tp()\n",
+    ):
+        src_mut = (own + "\ndef ghost_s(): return 1\n").replace(
+            "\ndef main():\n", "\ndef main():\n" + body, 1
+        )
         reject("python unused", python_inventory, src_mut)
     for tag, routine in (("cycle", cyclic_checks), ("breaker", breaker_checks),
                          ("dispatch", mds_checks), ("sl2", sl2_checks), ("gf16", inverse_checks),
