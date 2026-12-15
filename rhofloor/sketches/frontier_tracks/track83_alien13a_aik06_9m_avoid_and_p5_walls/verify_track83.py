@@ -245,29 +245,180 @@ def scopes(caller):
     return paths + [qualify(scope, op) for op in caller.opens for scope in paths]
 
 
+def balanced_angle(text, start):
+    depth, pos = 0, start
+    while pos < len(text):
+        ch = text[pos]
+        if ch == "⟨":
+            depth += 1
+        elif ch == "⟩":
+            depth -= 1
+            if depth == 0:
+                return text[start+1:pos], pos + 1
+        pos += 1
+    return text[start+1:], len(text)
+
+
+def bracket_depth(prefix):
+    depth = 0
+    for ch in prefix:
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            depth = max(0, depth - 1)
+    return depth
+
+
+def scope_end_for_inline(body, pos):
+    # If an inline fun/∀/∃ binder appears inside parentheses, its scope closes with that paren.
+    depth, end = 0, pos
+    while end < len(body):
+        ch = body[end]
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            if depth == 0:
+                return end
+            depth -= 1
+        elif ch == "\n" and depth == 0:
+            # Stay scoped to the line/expression if inside a nested `have` or `let` line.
+            if re.match(r"^[ \t]*(?:have|let|·)\b", body[end+1:]):
+                return end
+        end += 1
+    return len(body)
+
+
+def signature_end(text, start=0):
+    depth, pos = 0, start
+    while pos < len(text):
+        ch = text[pos]
+        if ch in "({[⦃":
+            depth += 1
+        elif ch in ")}]⦄":
+            depth = max(0, depth - 1)
+        elif ch in (":", "←") and depth == 0:
+            return pos
+        pos += 1
+    return start
+
+
 @cache
-def binders(body):
-    """Local terms cannot serve as evidence of a free constant reference."""
-    names, typed = set(), {}
-    for m in re.finditer(rf"[\(\{{⦃\[]\s*({ID}(?:\s+{ID})*)\s*:(?!=)\s*({NAME})?", body):
+def binders(variables, body):
+    """Local terms and position-scoped receiver types cannot serve as free references."""
+    combined = variables + body
+    vlen = len(variables)
+    names, events = set(), []
+
+    def record_binding(pos, ident, ty=None, end=None):
+        c = canonical(ident)
+        if c and c != "_" and c != "rfl":
+            names.add(c)
+            events.append((pos, len(combined) if end is None else end, c, ty))
+
+    def scan_untyped_header(text, base, start):
+        sig_stop = signature_end(text, start)
+        if sig_stop <= start:
+            return
+        head = text[start:sig_stop]
+        for g in re.finditer(rf"[\(\{{⦃]\s*({ID}(?:\s+{ID})*)\s*[\)\}}⦄]", head):
+            for b in re.findall(ID, g[1]):
+                record_binding(base + start + g.start(), b, None)
+        # Bare parameters before ':=' like `let f x y := ...`
+        if text[sig_stop:sig_stop+2] == ":=":
+            bare = re.sub(r"[\(\{⦃\[][^()\{\}⦃⦄\[\]]*[\)\}⦄\]]", " ", head)
+            for b in re.findall(ID, bare):
+                record_binding(base + start, b, None)
+
+    # 1. Typed binders: (a b : T), {a b : T}, ⦃a b : T⦄, [a : T]
+    for m in re.finditer(rf"[\(\{{⦃\[]\s*({ID}(?:\s+{ID})*)\s*:(?!=)\s*({NAME})?", combined):
+        ty = canonical(m[2]) if m[2] else None
+        before = combined[:m.start()].rstrip()
+        inline = bool(re.search(r"(?:\bfun\b|[∀∃])\s*$", before))
+        end = scope_end_for_inline(combined, m.end()) if inline else len(combined)
         for b in re.findall(ID, m[1]):
-            names.add(canonical(b))
-            if m[2]:
-                typed[canonical(b)] = canonical(m[2])
-    for pat in (rf"(?:∑|∏|⨆|⨅)\s*({ID})",
-                r"(?:^|\n)\s*\|\s*([^=\n]*?)\s*=>",
-                rf"\b(?:have|let|suffices|set|obtain|intro|rintro|generalize)\s+({ID})",
-                r"(?:∀|∃!?|\bfun\b|\bintro\b|\brintro\b|\bobtain\b|\brcases\b[^\n]*?\bwith\b)"
-                r"\s*([^:=→\n,∈⦃\(\{]+)", r"⟨([^⟩\n:=]+)⟩\s*:=",
-                rf"\b(?:let|have)\s+(?:rec\s+)?({ID})"):
-        for m in re.finditer(pat, body):
-            names.update(canonical(x) for x in re.findall(ID, m[1]))
-    for m in re.finditer(rf"\b(?:let|have)\s+({ID})\s*:\s*({NAME})", body):
-        typed[canonical(m[1])] = canonical(m[2])
-    for m in re.finditer(r"\bfun\s+(.*?)\s*=>", body):
-        header = re.sub(r"\([^()]*\)", " ", m[1])
-        names.update(canonical(x) for x in re.findall(ID, header.split(":")[0]))
-    return names, typed
+            record_binding(m.start(), b, ty, end)
+
+    # 2. Inferred-type untyped binders in declaration, have, and let headers (any order!)
+    scan_untyped_header(body, vlen, 0)
+    for m in re.finditer(rf"\b(?:have|let)\s+(?:rec\s+)?{ID}\b", body):
+        scan_untyped_header(body, vlen, m.end())
+
+    # 3. let / have explicit type annotations: let x : T := ...
+    for m in re.finditer(rf"\b(?:let|have)\s+(?:rec\s+)?({ID})\s*:(?!=)\s*({NAME})", combined):
+        record_binding(m.start(), m[1], canonical(m[2]))
+
+    # 4. Parenthesized / tuple / angle / bare lambda headers: fun ... =>
+    for m in re.finditer(r"\bfun\b(.*?)=>", combined):
+        header, pos = m[1], m.start()
+        end = scope_end_for_inline(combined, m.end())
+        def _strip_group(gm):
+            lhs = gm[1].split(":", 1)[0]
+            rhs = gm[1].split(":", 1)[1] if ":" in gm[1] else ""
+            ty_m = re.match(rf"\s*({NAME})", rhs)
+            ty = canonical(ty_m[1]) if ty_m else None
+            for b in re.findall(ID, lhs):
+                record_binding(pos+gm.start(), b, ty, end)
+            return " "
+        rest = re.sub(r"[\(\{⦃]([^()\{\}⦃⦄]*)[\)\}⦄]", _strip_group, header)
+        rest = re.sub(r"⟨([^⟩]*)⟩", lambda gm: (
+            [record_binding(pos+gm.start(), b, None, end) for b in re.findall(ID, gm[1])], " ")[1], rest)
+        for b in re.findall(ID, rest.split(":", 1)[0]):
+            record_binding(pos, b, None, end)
+
+    # 5. Inline and multiline match patterns: | pat =>
+    for m in re.finditer(r"\|([^|⇒=\n]*?)=>", combined):
+        for b in re.findall(ID, m[1]):
+            record_binding(m.start(), b, None)
+
+    # 6. Tactic and expression binders: by_cases, by_contra!, cases h :, if h :,
+    #    generalize e = x, case tag vars =>, choose ... using, ext vars, next vars =>,
+    #    have/let/suffices/set/obtain/intro/rintro/rcases/for, ∑/∏/⨆/⨅, ∀/∃
+    for pat in (
+        rf"(?:∑|∏|⨆|⨅)\s*({ID})",
+        rf"\b(?:have|let|suffices|set|by_cases|by_contra!?|for)\s+(?:rec\s+)?({ID})",
+        rf"\b(?:cases|if)\s+({ID})\s*:(?!=)",
+        rf"\bgeneralize\b[^\n;]*?=\s*({ID})",
+        rf"\bcase\s+(?:_|\.?{NAME})((?:[ \t]+{ID})+)[ \t]*=>",
+        rf"\bchoose\s+([^\n]+?)\s+using\b",
+        rf"\bext\s+({ID}(?:[ \t]+{ID})*)",
+        rf"\bnext\s+({ID}(?:[ \t]+{ID})*)\s*=>",
+        rf"(?:\blet\b)\s*\(([^):\n]+)\)\s*:=",
+        r"(?:∀|∃!?)\s*([^:=→\n,∈⦃\(\{]+)",
+        r"\b(?:intro|rintro)\b([^\n;:=]*)",
+        r"\bobtain\b([^\n;]*?)(?::=|$)",
+        rf"(?m)^[ \t]+{ID}((?:[ \t]+{ID})+)[ \t]*:=",
+    ):
+        for m in re.finditer(pat, combined):
+            chunk = m[1]
+            chunk = re.sub(r":[^,\)\]⟩;]*", " ", chunk)
+            for b in re.findall(ID, chunk):
+                record_binding(m.start(), b, None)
+    for m in re.finditer(r"\brcases\b(?:(?!\bwith\b)[\s\S]){0,300}\bwith\s+([^\n;]+)", combined):
+        for b in re.findall(ID, m[1]):
+            record_binding(m.start(), b, None)
+
+    # 7. Nested angle-bracket destructuring: obtain/rintro/let/fun/∀/∃ ⟨⟨a,b⟩,c⟩
+    for m in re.finditer(r"(?:\bobtain\b|\brintro\b|\blet\b|\bfun\b|[∀∃])\s*", combined):
+        if m.end() < len(combined) and combined[m.end()] == "⟨":
+            inner, _ = balanced_angle(combined, m.end())
+            for b in re.findall(ID, inner):
+                record_binding(m.start(), b, None)
+    for m in re.finditer(r"⟨([^⟩\n:=]+)⟩\s*:=", combined):
+        for b in re.findall(ID, m[1]):
+            record_binding(m.start(), b, None)
+
+    events.sort(key=lambda e: e[0])
+    return names, tuple(events)
+
+
+def receiver_type(events, var, pos):
+    active = None
+    for start, end, name, ty in events:
+        if start >= pos:
+            break
+        if name == var and pos < end:
+            active = ty
+    return active
 
 
 def usage(items, closure):
@@ -280,7 +431,8 @@ def usage(items, closure):
     last = {d.full.rsplit(".", 1)[-1] for d in items if d.kind in DEFS}
     used = set()
     for caller in items:
-        bound, typed = binders(caller.variables+caller.body)
+        vlen = len(caller.variables)
+        bound, events = binders(caller.variables, caller.body)
         paths = scopes(caller)
 
         def resolve(name):
@@ -299,19 +451,31 @@ def usage(items, closure):
             if token.rsplit(".", 1)[-1] not in last:
                 continue
             first, dot, tail = token.partition(".")
+            prefix = caller.body[:m.start()]
+            trimmed = prefix.rstrip()
             assignment = re.match(r"\s*:=", caller.body[m.end():])
-            in_type = (caller.kind in PROOFS and ":=" not in caller.body[:m.start()]
-                       and not caller.body[:m.start()].rstrip().endswith(("(", "{", ",")))
+            # In a record update `{ s with field := val }` or named arg `(arg := val)`,
+            # the label is inside brackets or preceded by `with`/`(`/`,`/`{`.
+            in_type = (caller.kind in PROOFS and ":=" not in prefix
+                       and bracket_depth(prefix) == 0
+                       and not trimmed.endswith(("(", "{", ","))
+                       and not re.search(r"\bwith$", trimmed))
+            # Ignore `where`-block field method headers like `  toFun x := ...`.
+            line_start = prefix.rfind("\n") + 1
+            if (re.match(r"^[ \t]+$", prefix[line_start:])
+                    and re.match(rf"(?:[ \t]+{ID})+[ \t]*:=", caller.body[m.end():])):
+                continue
             if caller.kind in TYPES and re.match(r"\s*:", caller.body[m.end():]):
                 continue
-            if caller.kind in TYPES and caller.body[:m.start()].rstrip().endswith("|"):
+            if caller.kind in TYPES and trimmed.endswith("|"):
                 continue
             if not first or (assignment and not in_type):
                 continue
             if first in bound:
-                if not dot or first not in typed or "." in tail:
+                rty = receiver_type(events, first, vlen + m.start())
+                if not dot or not rty or "." in tail:
                     continue
-                owner = resolve(typed[first])
+                owner = resolve(rty)
                 if not owner or owner.kind not in TYPES:
                     continue
                 name = owner.full+"."+tail
@@ -837,6 +1001,28 @@ def controls(sources, audit, data):
         "  let h := fun localLambda => localLambda\n  trivial")
     add("unused", "def localQuant := 0\nprivate theorem client : ∀ localQuant : Nat, "
         "localQuant = localQuant := by intros; rfl")
+    # Regression controls for by_cases, inferred-type binders, parenthesized lambdas,
+    # inline match patterns, record updates, and shadowed typed receivers.
+    change("unused", "Track83Forest", sources["Track83Forest"].replace(
+        "def linearSpin", "private def edge : Nat := 17\n\ndef linearSpin", 1))
+    change("unused", "Track83Bins", sources["Track83Bins"].replace(
+        "private theorem", "private def e0 : Nat := 17\n\nprivate theorem", 1))
+    add("unused", "private def inferredB : Nat := 1\nprivate lemma c1 (inferredB) : "
+        "inferredB = inferredB := rfl")
+    add("unused", "private def inferredB2 : Nat := 1\nprivate lemma c1b (x : Nat) (inferredB2) : "
+        "inferredB2 = inferredB2 := rfl")
+    add("unused", "private def parenLam : Nat := 1\nprivate lemma c2 : "
+        "(fun (parenLam) => parenLam) 0 = 0 := rfl")
+    add("unused", "private def inlinePat : Nat := 1\nprivate lemma c3 (n : Nat) : "
+        "(match n with | 0 => 0 | inlinePat => inlinePat) = n := by cases n <;> rfl")
+    add("unused", "structure Rec where\n  fld : Nat\nprivate def fld : Nat := 1\n"
+        "private lemma c4 (r : Rec) : ({ r with fld := 2 }).fld = 2 := rfl")
+    add("unused", "structure DemoS where\n  val : Nat\ndef DemoS.m (x : DemoS) := x.val\n"
+        "private lemma c5 (x : DemoS) : True := by\n  let x : Nat := 0\n  have _ := x.m\n  trivial")
+    add("unused", "structure DemoS2 where\n  val : Nat\ndef DemoS2.m (x : DemoS2) := x.val\n"
+        "private lemma c6 (x : Nat) : True := by\n  have _ := x.m\n  have _ (x : DemoS2) := x\n  trivial")
+    add("unused", "structure DemoS3 where\n  val : Nat\ndef DemoS3.m (x : DemoS3) := x.val\n"
+        "private lemma c7 (x : Nat) : True := by\n  have _ := (fun (x : DemoS3) => x)\n  have _ := x.m\n  trivial")
     for private, other in (("private ", "Track83Avoid"), ("", "Track83IK02")):
         other_src = sources[other]+"\nprivate lemma client : cross = 0 := rfl\n"
         for before in (True, False):

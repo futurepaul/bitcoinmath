@@ -73,8 +73,10 @@ executable implementation is asserted.
   to two distinct wires. This covers unsigned two-wire tails with arbitrary
   repeats and signed three-wire tails on distinct coordinates.
   `repeated_pair_fails` exhibits a five-output, four-input violation of the
-  proposed unrestricted Forest+Tag witness. The existence of some other
-  biased subset in the unrestricted class is left open.
+  proposed unrestricted Forest+Tag witness. While nonuniformity at $N>m$
+  always implies a nonzero Walsh coefficient by Fourier inversion, whether a
+  **uniform lower bound of $1/4$** holds for some nonempty subset in the
+  unrestricted repeated-wire class is left open.
 * The finite obstruction checks include the exact triangle and square
   images, alternating cancellation, merge and monotonicity criteria and
   the positive-rank floor under strict domination.
