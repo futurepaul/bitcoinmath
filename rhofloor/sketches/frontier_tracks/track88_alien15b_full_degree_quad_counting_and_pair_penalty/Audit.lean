@@ -374,3 +374,39 @@ def main : IO Unit := do
       imports := imports.push ({ module := mod, importAll := true } : Lean.Import)
   let env ← Lean.importModules (imports.qsort fun a b => Name.lt a.module b.module) {} (trustLevel := 0) (level := .private)
   let _ ← audit.toIO { fileName := "Audit.lean", fileMap := default } { env := env }
+
+run_cmd do
+  let env := (← getEnv).setExporting false
+  let locals := env.checked.get.constants.map₂
+  let mut todo := #[`main]
+  let mut seen : Std.HashSet Name := {}
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    let some ci := locals.find? n | continue
+    seen := seen.insert n
+    for dep in ci.getUsedConstantsAsSet do
+      todo := todo.push dep
+  let mut count := 0
+  let mut reached := 0
+  let mut explicitDefs := 0
+  for (n, ci) in locals do
+    if let .defnInfo _ := ci then
+      if (Lean.declRangeExt.find? env n).isSome then explicitDefs := explicitDefs + 1
+      if seen.contains n then reached := reached + 1
+      else throwError "Unreachable audit definition {n}"
+      count := count + 1
+  -- Lean gives run_cmd the keyword as its reference. Recover the whole command.
+  let source := (← getFileMap).source
+  let some start := (← getRef).getPos? | throwError "Missing command position"
+  let input := Parser.mkInputContext source (← getFileName)
+  let ctx : Parser.ParserModuleContext := { env, options := ← getOptions }
+  let (cmd, _, msgs) := Parser.parseCommand input ctx { pos := start } {}
+  if msgs.hasErrors then throwError "Cannot parse final audit command"
+  withRef cmd do
+    let some tail := (← getRef).getTailPos? | throwError "Missing command end"
+    let rest := Parser.whitespace.run input ctx (Parser.getTokenTable env) ((Parser.mkParserState source).setPos tail)
+    unless rest.allErrors.isEmpty && input.atEnd rest.pos do
+      throwError "Trailing code after final audit command"
+    IO.println s!"PASS main reaches {reached}/{count} audit definitions ({explicitDefs} source)"

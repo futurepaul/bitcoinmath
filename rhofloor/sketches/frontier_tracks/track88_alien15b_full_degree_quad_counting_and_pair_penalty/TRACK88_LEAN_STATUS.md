@@ -5,10 +5,12 @@ The base is `1cf30b052c7e329f43a594b2dbb6539cb89d324a` on
 changes are additions. The frozen blueprint, proof text and probe were
 checked against their original SHA-256 digests.
 
-The 31-module target built with Lean 4.36.0. Individual strict elaborations
-of all 31 modules and the standalone audit produced no diagnostics. Both
-kernel checks and the Python 3.14 verifier returned zero with empty program
-stderr. The wrapper's unit notifications are separate from program output.
+The 31-module target built with Lean 4.36.0 and passed strict elaboration
+before review. The Stage 2B changes from
+`d66bf8d9a98d89522a13d4d198c543ca8ef0abcd` leave all library files,
+[BRIEF.md](BRIEF.md) and [PROOF_DRAFT.md](PROOF_DRAFT.md) unchanged.
+Strict audit elaboration, both kernel runs and the Python 3.14 verifier each
+exited 0 with empty stderr. Their stdout is recorded below.
 
 ## Inventory
 
@@ -55,20 +57,38 @@ names include all 56 source definitions and all nine abbreviations.
 | Track88Width | 81 | 0 | 0 | 9 | 9 | 10 | 19 |
 | **Total** | 3235 | 56 | 9 | 166 | 315 | 118 | 433 |
 
-The separate [audit](Audit.lean) has 376 lines.
-The [verifier](verify_track88.py) has 1373 lines.
-Its Lean source inventory is specific to the declaration forms in this package.
-It blanks comments, strings and character literals while preserving offsets,
-checks scoped references and the exact conjunction, then checks seals for the
-sources, audit and printed signatures. Kernel dependency reachability is the
-independent check on elaborated definitions. The Python inventory computes
-lexical reachability from module execution. The finite replays use only the
-standard library and do not execute the original probe.
+## Audit and verifier coverage
+
+The [audit](Audit.lean) has 412 lines and SHA-256
+`28edfa3989c79e0fe5cbb3bda39e79d20b914cb0e98d5fefbbf076f710644604`.
+The final command follows the kernel dependencies of `main` through all local
+constants. All four source definitions and ten generated definitions are
+reachable. Lean supplies the command keyword as the initial reference.
+The check reparses the command, then consumes only whitespace and comments
+from the full syntax tail to the end of the file.
+
+The [verifier](verify_track88.py) has 1468 lines. It checks audit source
+reachability from `main` independently, excluding the final command as a
+source of references. It checks the guard and the end of the file before
+comparing digests. The scoped Lean scan covers this package's declaration
+forms and multiline binder headers. Python's symbol tables identify function
+locals. The AST walk resolves reads in statement order and follows direct
+calls, including aliases. This is a static inventory. It does not model
+arbitrary runtime dispatch or select branches using runtime data.
+The finite replays use only the standard library and leave the probe unexecuted.
+
+In scratch copies, strict Lean, Lean with `--run` and the verifier with an
+updated audit digest each rejected a trailing `private def dead : Nat := 23`,
+`def trailingDead := 1` and `#eval 1`. Moving the unused private definition
+before the guard failed reachability in all three runs. Nested comments at
+EOF passed all three. Independent source probes rejected 17 Python mutations
+and 22 multiline binder mutations in each of the library and audit contexts.
+Five Python and 22 Lean positive probes passed.
 
 ## Reproduction
 
 Run this Bash block in the specified worktree. The log directory is ignored
-by Git. Redirection takes place inside each scope so the three stdout files
+by Git. Redirection takes place inside each scope so the four stdout files
 can be compared byte for byte. The signature listing in [BRIEF.md](BRIEF.md)
 and the per-module blocks in [PROOF_DRAFT.md](PROOF_DRAFT.md) contain the same
 sequence. The closed `small_correction` statement uses a plain `#check` because
@@ -92,15 +112,14 @@ capture() {
   test ! -s ".lake/t88/$stem.err"
 }
 mods=()
-for src in RhoFloor/Frontier/Track88*.lean "$p/Audit.lean"; do
+for src in RhoFloor/Frontier/Track88*.lean; do
   echo "$src"
   capture check "$src"
   test ! -s .lake/t88/check.out
-  if [[ "$src" == RhoFloor/* ]]; then
-    name=${src%.lean}
-    mods+=("${name//\//.}")
-  fi
+  name=${src%.lean}
+  mods+=("${name//\//.}")
 done
+capture strict "$p/Audit.lean"
 capture audit --run "$p/Audit.lean"
 capture axioms --run scripts/Axioms.lean "${mods[@]}"
 {
@@ -117,9 +136,16 @@ sha256sum sketches/blueprints/alien_hunter_15b/{ALIEN_HUNT_15B.md,STRUCTURED_TSE
 git diff --check 1cf30b052c7e329f43a594b2dbb6539cb89d324a
 ```
 
-## `Audit.lean` stdout
+## Strict `Audit.lean` elaboration stdout
 
 ```text
+PASS main reaches 14/14 audit definitions (4 source)
+```
+
+## `Audit.lean` with `--run` stdout
+
+```text
+PASS main reaches 14/14 audit definitions (4 source)
 RhoFloor.Frontier.Track88Degree 12 public 8 private 20 total
 RhoFloor.Frontier.Track88Rank 15 public 5 private 20 total
 RhoFloor.Frontier.Track88Local 7 public 5 private 12 total
@@ -203,8 +229,8 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS 3 frozen hashes, 31 modules, source and audit seals
 PASS source inventory {'abbrev': 9, 'def': 56, 'theorem': 166}
-PASS 165 exact capstone leaves, 66 reachable Python functions
-PASS 151 category-checked negative controls {'audit': 11, 'audit drift': 1, 'coverage': 14, 'frozen': 3, 'imports': 2, 'inventory': 2, 'length': 1, 'python': 26, 'source drift': 1, 'syntax': 6, 'token': 10, 'umbrella': 1, 'unused': 72, 'uri': 1}
+PASS 165 exact capstone leaves, 69 reachable Python functions
+PASS 246 category-checked negative controls {'audit': 22, 'audit drift': 1, 'coverage': 14, 'frozen': 3, 'imports': 2, 'inventory': 2, 'length': 1, 'python': 48, 'source drift': 1, 'syntax': 6, 'token': 10, 'umbrella': 1, 'unused': 134, 'uri': 1}
 PASS 120 quadratic pivots, F256 joins, 102 bits, projected OR 3577, split 524799, triangle 198
 PASS 75-bit correction, 512 toy coefficients, 350 masks, MOD3/MOD4, majority ranks and density
 PASS 15 helper sweeps, flats, tax, encoding, MQ graphs, 276 Boolean tops, projections, 16 penalties
