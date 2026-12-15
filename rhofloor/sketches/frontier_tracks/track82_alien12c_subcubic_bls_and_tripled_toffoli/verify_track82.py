@@ -20,10 +20,12 @@ BANNED = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by"
           "extern", "maxHeartbeats", "maxRecDepth", "linter.")
 URI = "file:" + "//"
 CAP = "track82_master_capstone"
-NAME = r"[\w'.₀-₉]+"
+IDENT = r"(?:«[^»\n]+»|[\w'₀-₉]+)"
+NAME = IDENT + r"(?:\." + IDENT + r")*"
 DECL = re.compile(
-    r"(?m)^[ \t]*(?:@\[[^\]]*\]\s*)?(?:(private|public|protected)\s+)?"
-    r"(?:noncomputable\s+)?(theorem|lemma|def|abbrev|structure|inductive|namespace|end)\s+("
+    r"(?m)^[ \t]*(?:@\[[^\]]*\]\s*)*"
+    r"((?:(?:private|public|protected|noncomputable|partial|meta)\s+)*)"
+    r"(theorem|lemma|def|abbrev|structure|inductive|namespace|end)\s+("
     + NAME + ")"
 )
 
@@ -76,18 +78,23 @@ def strip(text):
 def declarations(text):
     scope = []
     hits = list(DECL.finditer(text))
+    thm_hits = 0
     for index, match in enumerate(hits):
-        visibility, kind, name = match.groups()
+        mods, kind, name = match.groups()
         if kind == "namespace":
             scope.append(name)
         elif kind == "end":
             require(scope and scope.pop() == name, "namespace imbalance")
         else:
+            if kind in {"theorem", "lemma"}:
+                thm_hits += 1
             require(scope and scope[0] == "RhoFloor.Track82", "declaration outside Track82")
             full = ".".join(scope[1:] + [name])
             stop = hits[index + 1].start() if index + 1 < len(hits) else len(text)
-            yield full, kind, visibility == "private", text[match.end():stop]
+            yield full, kind, "private" in mods.split(), text[match.end():stop]
     require(not scope, "open scope")
+    require(thm_hits == len(re.findall(r"\b(?:theorem|lemma)\b", text)),
+            "unrecognized theorem or lemma declaration")
 
 
 def capstone(body, names):
@@ -158,14 +165,26 @@ def sources(files):
                 else:
                     names.append(full)
             if kind in {"def", "abbrev"}:
-                defs.append((full, len(bodies)))
-            bodies.append(set(re.findall(r"[\w'₀-₉]+", part)))
+                defs.append((full, hidden, name, len(bodies)))
+            tokens = set(re.findall(r"(?<![.\w'₀-₉])" + IDENT, part))
+            qualified = set(re.findall(r"\b" + NAME, part))
+            bodies.append((name, tokens, qualified))
     require(len(names) == len(set(names)) > 0, "duplicate or empty theorem set")
     capstone(body, names)
-    for name, own in defs:
-        token = name.split(".")[-1]
-        require(any(i != own and token in uses for i, uses in enumerate(bodies)),
-                "unused definition " + name)
+    for full, hidden, src_file, own in defs:
+        token = full.split(".")[-1]
+        is_method = "." in full
+        def referenced(other_file, tokens, qualified):
+            if hidden and other_file != src_file:
+                return False
+            if token in tokens or full in qualified:
+                return True
+            if is_method and any(q.endswith("." + token) for q in qualified):
+                return True
+            return any(q.endswith("." + full) for q in qualified)
+        require(any(i != own and referenced(f, toks, quals)
+                    for i, (f, toks, quals) in enumerate(bodies)),
+                "unused definition " + full)
     return len(names), private, len(defs)
 
 
@@ -278,8 +297,16 @@ def mutations(files, stage):
     change("Track82.lean", "@affine_four⟩", "@affine_plotkin⟩")
     change("Track82.lean", "@affine_plotkin,", "(@affine_plotkin),")
     close = "end RhoFloor.Track82"
-    for line in ("lemma absent : True := by trivial", "theorem absent : True := by trivial",
-                 "private def orphan := 23", "def lonely := 0 -- lonely", "abbrev vacantAlias := B"):
+    for line in ("lemma absent : True := by trivial",
+                 "theorem absent : True := by trivial",
+                 "public protected lemma omittedL : True := by trivial",
+                 "@[simp] public protected theorem omittedT (x : ℕ) :\n    x + 0 = x := Nat.add_zero x",
+                 "lemma «omitted» : True := by trivial",
+                 "unknown_mod lemma badSyntax : True := by trivial",
+                 "private def orphan := 23",
+                 "private def scratch := 23",
+                 "def lonely := 0 -- lonely",
+                 "abbrev vacantAlias := B"):
         change("Track82Batch.lean", close, line + "\n" + close)
     for key in stage:
         tests.append(lambda key=key: hashes({**stage, key: stage[key] + b"\n"}))
@@ -305,7 +332,7 @@ def main():
     pub, priv, defs = sources(files)
     print(f"PASS {modules} modules plus Audit, LOC < 1500, raw bans and local URL checks")
     print(f"PASS {pub} public component theorems/lemmas + capstone, {priv} private")
-    print(f"PASS {defs} definitions/abbreviations, 0 unused")
+    print(f"PASS {defs} definitions/abbreviations, 0 unused (file-scoped lexical heuristic; Audit.lean certifies kernel reachability)")
     product_check(files["Track82Five.lean"])
     arithmetic()
     print("PASS 1024 five-bit products, cost and code parameters, ranks, ceilings, replay")

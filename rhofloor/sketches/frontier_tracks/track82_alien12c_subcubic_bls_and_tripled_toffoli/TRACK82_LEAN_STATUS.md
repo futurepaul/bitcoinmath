@@ -83,7 +83,7 @@ The audit discovers files on disk, imports each with `importAll` and private-lev
 
 Public `thmInfo` entries with `Lean.declRangeExt` source ranges are collected independently of the capstone. Proof projections are identified by Lean's projection metadata. The audit classifies range-free generated theorem names explicitly and fails closed on unknown helpers. It recursively separates conjunctions by their `And.intro` proofs, checks both set inclusions, rejects duplicate witnesses, compares each leaf type using `Meta.isDefEq` and requires a direct reference to the very same theorem constant. Conjunction-valued theorem leaves are kept intact.
 
-The Python program requires only the standard library and Linux CPU affinity. It scans raw strings for the requested exclusions, removes nested comments and strings for the declaration scan, checks type and proof tree structure and labels, checks usage, and recomputes the Stage 1 SHA-256 digests. Its numerical checks use integer arithmetic, truth tables and binary elimination. The 25 in-memory negative controls cover all ten forbidden substrings, excessive length, local URLs, missing imports, altered types and proofs, missing theorem and lemma entries, unused declarations, changed Stage 1 bytes and a damaged multiplier. These tests leave the worktree untouched.
+The Python program requires only the standard library and Linux CPU affinity. It scans raw strings for the requested exclusions, removes nested comments and strings for the declaration scan (supporting stacked attributes, multi-modifier combinations, guillemet-quoted identifiers, and failing closed on unrecognized `theorem`/`lemma` syntax), checks type and proof tree structure and labels, runs a file-scoped lexical cross-reference heuristic for definitions (complementing `Audit.lean`'s exact kernel reachability proof), and recomputes the Stage 1 SHA-256 digests. Its numerical checks use integer arithmetic, truth tables and binary elimination. The 30 in-memory negative controls cover all ten forbidden substrings, excessive length, local URLs, missing imports, altered types and proofs, missing theorem and lemma entries (including combined modifiers, quoted identifiers, and unrecognized declaration syntax), unused declarations (including a private name colliding with a field projection in another module), changed Stage 1 bytes and a damaged multiplier. These tests leave the worktree untouched.
 
 ## Stand-alone audit output
 
@@ -187,7 +187,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 PASS CPU 1, three Stage 1 SHA-256 digests
 PASS 39 modules plus Audit, LOC < 1500, raw bans and local URL checks
 PASS 264 public component theorems/lemmas + capstone, 29 private
-PASS 123 definitions/abbreviations, 0 unused
+PASS 123 definitions/abbreviations, 0 unused (file-scoped lexical heuristic; Audit.lean certifies kernel reachability)
 PASS 1024 five-bit products, cost and code parameters, ranks, ceilings, replay
-PASS rejected 25/25 negative controls
+PASS rejected 30/30 negative controls
 ```

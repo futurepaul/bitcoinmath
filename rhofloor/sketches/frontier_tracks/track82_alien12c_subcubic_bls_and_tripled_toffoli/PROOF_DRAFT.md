@@ -12,7 +12,7 @@ For \(d\) distinct points \(z_i\), write \(L_i\) for their Lagrange basis polyno
 \]
 The same \(2d\) bracketed products work for every \(U\). This is the transposition step proved in `transpose`.
 
-For \(M=2^n,\ n\ge1\), form \(A=\prod_i(1-a_iX)\). `Prepared` records the product together with the ability to descend from any subsequent available functional. It provides the functional applied to the product with one factor omitted at each leaf. The two-leaf case uses one product upward and two downward. At a node of width \(2d\), the unit-constant interpolation uses \(2d\) products upward. The two transposed multiplications use \(4d\) downward. Thus
+For \(M=2^n,\ n\ge1\), the recursive tree construction forms \(A=\prod_i(1-a_iX)\). The predicate `Prepared` requires a polynomial of degree at most \(d\) with constant term one, divisible by each individual factor \(1-a_iX\), together with the ability to descend from any subsequent available functional to read out the functional on the corresponding quotient at each leaf. The constructed witness uses the full product \(A\), so each leaf quotient is the product with one factor omitted. The two-leaf case uses one product upward and two downward. At a node of width \(2d\), the unit-constant interpolation uses \(2d\) products upward. The two transposed multiplications use \(4d\) downward. Thus
 \[
  U_n=(2n-1)2^{n-1},\qquad V_n=(2n-1)2^n .
 \]
