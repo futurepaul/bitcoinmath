@@ -110,7 +110,7 @@ K3,3 all pairs mean=7/5 min cut=1/2 flow upper=3/7
 Vamos Shannon R=1 min ZY=-1 min Ingleton=-1
 Vamos ZY R=33/34 min ZY=0 min Ingleton=-9/17
 Vamos Ingleton R=15/16 min ZY=9/8 min Ingleton=0
-TFNP 256 encoder/decoder pairs, every padded collision and preimage oracle
+TFNP 256 encoder/decoder pairs, every padded collision and all 112 valid preimage oracles
 AGL and clauses 16 inputs, 22 zero moments, both PTF margins and norms
 Clows n=0 total=1 covers=1 seeded noncovers=0 det=1 perm=1
 Clows n=1 total=1 covers=1 seeded noncovers=0 det=1 perm=1

@@ -183,17 +183,20 @@ def vamos(mutation):
 
 
 def finite_search():
+    oracles = 0
     for enc in product(range(4), repeat=2):
-        oracle = [enc.index(y) if y in enc else 0 for y in range(4)]
-        check(all((y not in enc) == (enc[oracle[y]] != y) for y in range(4)), "preimages")
         for dec in product(range(2), repeat=4):
+            if all(y not in enc or enc[dec[y]] == y for y in range(4)):
+                oracles += 1
+                check(all((y not in enc) == (enc[dec[y]] != y) for y in range(4)), "preimages")
             pad = [x + 1 for x in dec]
             collisions = [(i, j) for i, j in combinations(range(4), 2) if pad[i] == pad[j]]
             check(collisions and 0 not in pad, "PPP padding")
             for i, j in collisions:
                 y = i if enc[dec[i]] != i else j
                 check(enc[dec[y]] != y, "collision reduction")
-    print("TFNP 256 encoder/decoder pairs, every padded collision and preimage oracle")
+    check(oracles == 112, "valid preimage oracle count")
+    print(f"TFNP 256 encoder/decoder pairs, every padded collision and all {oracles} valid preimage oracles")
 
 
 def core(mutation):

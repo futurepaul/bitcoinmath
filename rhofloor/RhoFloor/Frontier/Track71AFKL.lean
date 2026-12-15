@@ -23,7 +23,7 @@ structure BitProtocol [DecidableEq V] (G : UGraph V) (D : Fin n → V × V) wher
     (fun w => if G.adj w v ∧ time w < time v then bit x w else false)
   recover : ∀ x i, bit x (D i).2 = x i
 
-/-- Only the one-bit, unit-capacity consequence of the conjecture is needed. -/
+/-- One-bit, unit-capacity consequence of Li–Li (intended domain `0 < α`; `α = 0` is vacuous). -/
 def UndirNetCodingHyp (α : ℚ) :=
   ∀ {V : Type} [Fintype V] [DecidableEq V] {n : ℕ} (G : UGraph V) (D : Fin n → V × V),
     BitProtocol G D → Nonempty (MCFlow G D (1 / α))
