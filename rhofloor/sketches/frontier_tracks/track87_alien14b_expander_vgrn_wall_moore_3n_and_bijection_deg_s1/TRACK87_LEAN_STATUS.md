@@ -10,7 +10,7 @@ Lake used the provided package cache and local copies of prior build artifacts f
 
 ## Reproduction
 
-Run from the `rhofloor` directory using Bash. The declaration-checker glob expands to the repository script. The wrapper's scope and invocation identifiers appear on standard error and are excluded from the captured standard output.
+Run from the `rhofloor` directory using Bash. The declaration-checker glob expands to the repository script. The wrapper prints its scope and invocation identifiers on standard error. Capturing the child processes separately gave exit code zero and empty standard error for strict audit elaboration, the standalone audit, the declaration checker and the Python replay.
 
 ```bash
 set -euo pipefail
@@ -24,6 +24,7 @@ export LEAN_PATH="$(run_track87_lean lake env printenv LEAN_PATH)"
 for file in RhoFloor/Frontier/Track87*.lean; do
   run_track87_lean lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false "$file"
 done
+run_track87_lean lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$t/Audit.lean"
 run_track87_lean lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run "$t/Audit.lean"
 run_track87_lean lake env lean --run scripts/A[x]ioms.lean RhoFloor/Frontier/Track87*.lean
 taskset -c 0 python3 -W error -B "$t/verify_track87.py"
@@ -97,7 +98,17 @@ The 904 module entries represent 902 distinct kernel names (357 public and 545 p
 
 The audit imports all discovered modules at private visibility and trust level zero. It classifies source theorems using declaration ranges, separates generated projections and helpers, and checks the proof constants against the conjunction tree. Following kernel types and values from the capstone reaches all 67 source definitions in the library. A separate check in the elaborator environment reaches all 8 audit definitions from `main`. The dependency check starts at every compiled constant.
 
-The independent Python replay used Python 3.14.10. It checks the frozen hashes and hygiene, follows Python function references with lexical scopes and ordered rebinding, and parses the supported Lean source forms. It checks visibility, binder scopes and the exact balanced statement and proof trees. Positive controls exercise live references and negative controls check the rejection category. The reference checks are static and do not predict runtime branches. A digest binds the library and audit texts to the checked versions. The Lean audit is authoritative for elaborated constants.
+The final `run_cmd` reparses itself from the keyword position with Lean's command parser. The parser consumes trailing whitespace and ordinary comments, including nested block comments. The audit requires the resulting position to be at EOF before reporting reachability. In standalone scratch copies, each of `def trailingDead := 1`, `private def dead := 23` and `#eval 1` after the command produced `Trailing code after final audit command` and exit code 1, both with and without `--run`. Blank lines, a line comment and block comments passed in both modes with unchanged output.
+
+The independent Python replay used Python 3.14.10. It checks the frozen hashes and hygiene and parses the supported Lean source forms. The Python inventory follows ordered name and class member bindings through aliases, unpacking, lists and default arguments. A function reference counts as a use. Calls propagate writes to shared bindings. Opaque calls conservatively invalidate bindings that captured functions can change. The inventory rejects dynamic namespace access and mutation primitives outside the supported subset. Appending either the overwritten `C.dead` method or the aliased global reset example to a scratch copy produced exit code 1 with only `dead` reported unused.
+
+The Lean source replay checks visibility, binder scopes and the exact balanced statement and proof trees. Positive controls exercise live references and negative controls check the rejection category. The reference checks are static and do not predict runtime branches. The combined SHA-256 seal for the library and audit texts is `43422ed1bcd282f537fbf23409433b21476f7c9e5b6aa48822afed2795f13e03`. The Lean audit is authoritative for elaborated constants.
+
+## Strict Audit.lean elaboration standard output
+
+```text
+PASS 8/8 source definitions reachable from main
+```
 
 ## Standalone Audit.lean standard output
 
@@ -186,8 +197,8 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ```text
 PASS 3 frozen hashes, hygiene, 31 Lean files, 281 named declarations, 133 public components, 67 live definitions
-PASS 47 Python functions, 0 unused Python functions, 0 unused Lean definitions
-PASS 241 negative controls with 21 checked failure categories
+PASS 49 Python functions, 0 unused Python functions, 0 unused Lean definitions
+PASS 281 negative controls with 22 checked failure categories
 PASS Heawood 21 edges, 28 distance-three demands, 16384 cuts, minimum 1/3
 PASS 336 symmetries, 146 orbits, 6074 regenerated rows, 14 tight dual rows, optimum 9/32
 PASS W=63/8, singleton=33/16, edge=25/8, two-edge star=67/16

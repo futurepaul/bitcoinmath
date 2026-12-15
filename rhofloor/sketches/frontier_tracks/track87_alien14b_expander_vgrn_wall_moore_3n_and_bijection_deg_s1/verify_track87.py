@@ -16,7 +16,7 @@ ROOT = HERE.parents[2]
 FRONT = ROOT / 'RhoFloor/Frontier'
 BASE = 'RhoFloor.Track87'
 MASTER = 'track87_master_capstone'
-SOURCE_SHA = 'a930e89c359bbce437cb4d71756dbf3098367f54fe8ecd601ed03869347f36c2'
+SOURCE_SHA = '43422ed1bcd282f537fbf23409433b21476f7c9e5b6aa48822afed2795f13e03'
 HASHES = {
     'ALIEN_HUNT_14B.md': 'f75fa6981511a3a0ef99f8e79e14bd7e3a7c52a244d437988be5b4ce353af637',
     'EXPANDER_TWOEND_PROOFS_14B.md': '9f3e60b9f95d398d9c36653a99ebc7e072f075b9a5aec5b4d131ec7336de3f3b',
@@ -54,12 +54,15 @@ def python_inventory(text):
     comps = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     aliases = (ast.TypeAlias,) if hasattr(ast, 'TypeAlias') else ()
     local, glob, outer, events = {}, {}, {}, {tree: []}
+    dynamic = {'getattr', 'setattr', 'delattr', 'globals', 'locals', 'vars', 'exec', 'eval',
+               '__dict__', '__globals__', '__builtins__', '__setattr__', '__delattr__'}
+    callees, literal_getters = set(), set()
 
     def frame(key, names=()):
         local[key], glob[key], outer[key] = set(names), set(), set()
         return key
 
-    def visit(node, stack, owner):
+    def visit(node, stack, owner, source=None, path=()):
         scope = stack[-1]
 
         def walk(child, context=stack, caller=owner):
@@ -68,10 +71,27 @@ def python_inventory(text):
 
         def store(name, value=None, context=stack):
             local[context[-1]].add(name)
-            events[owner].append((context, name, 'store', value))
+            events[owner].append((context, name, 'store', (value, path)))
+
+        if isinstance(node, (ast.List, ast.Tuple)):
+            if isinstance(node.ctx, ast.Store):
+                for i, target in enumerate(node.elts):
+                    visit(target, stack, owner, source, path + (i,))
+            else:
+                for elt in node.elts:
+                    walk(elt)
+                if isinstance(node, ast.List) and isinstance(node.ctx, ast.Load):
+                    events[owner].append((stack, node, 'list', node))
+            return
+        if isinstance(node, ast.Subscript):
+            walk(node.value)
+            walk(node.slice)
+            events[owner].append((stack, node, 'index', node))
+            return
 
         if isinstance(node, (*defs, ast.Lambda, ast.ClassDef, *aliases)):
             for deco in getattr(node, 'decorator_list', ()):
+                callees.add(deco)
                 walk(deco)
             header = stack
             if params := getattr(node, 'type_params', ()):
@@ -88,6 +108,8 @@ def python_inventory(text):
                     walk(item, header)
                 for stmt in node.body:
                     walk(stmt, inner)
+                for deco in reversed(node.decorator_list):
+                    events[owner].append((stack, None, 'call', deco))
                 store(node.name, node)
                 return
             args = node.args
@@ -101,6 +123,8 @@ def python_inventory(text):
             if isinstance(node, ast.Lambda):
                 walk(node.body, inner)
             else:
+                for deco in reversed(node.decorator_list):
+                    events[owner].append((stack, None, 'call', deco))
                 store(node.name, node)
                 events[node] = []
                 for stmt in node.body:
@@ -124,45 +148,59 @@ def python_inventory(text):
             dest = stack
             while isinstance(dest[-1], comps):
                 dest = dest[:-1]
-            store(node.target.id, context=dest)
+            store(node.target.id, node.value, dest)
         elif isinstance(node, ast.Assign):
             walk(node.value)
             for target in node.targets:
-                walk(target)
+                visit(target, stack, owner, node.value)
         elif isinstance(node, ast.AnnAssign):
             walk(node.value)
-            if node.value or not isinstance(node.target, ast.Name):
-                walk(node.target)
-            else:
+            if node.value:
+                visit(node.target, stack, owner, node.value)
+            elif isinstance(node.target, ast.Name):
                 local[scope].add(node.target.id)
+            else:
+                walk(node.target.value)
             walk(node.annotation)
         elif isinstance(node, ast.AugAssign):
             if isinstance(node.target, ast.Name):
-                events[owner].append((stack, node.target.id, 'load', None))
-            walk(node.value)
-            walk(node.target)
+                events[owner].append((stack, node.target.id, 'load', node.target))
+            if isinstance(node.target, ast.Attribute):
+                walk(node.target.value)
+                walk(node.value)
+                events[owner].append((stack, node.target, 'write', (None, ())))
+            else:
+                walk(node.value)
+                walk(node.target)
         elif isinstance(node, (ast.For, ast.AsyncFor)):
             walk(node.iter)
             walk(node.target)
             for stmt in (*node.body, *node.orelse):
                 walk(stmt)
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
-            # Resolve the callee before any assignments in its arguments.
-            events[owner].append((stack, node.func.id, 'callee', node))
+        elif isinstance(node, ast.Call):
+            # Snapshot the callee before its arguments, apply effects afterwards.
+            if isinstance(node.func, ast.Name) and node.func.id == 'getattr' and len(node.args) > 1:
+                attr = node.args[1]
+                check(isinstance(attr, ast.Constant) and attr.value not in dynamic, 'python dynamic', 'getattr')
+                literal_getters.add(node.func)
+            callees.add(node.func)
+            walk(node.func)
             for arg in (*node.args, *node.keywords):
                 walk(arg)
-            events[owner].append((stack, node.func.id, 'call', node))
+            events[owner].append((stack, node, 'call', node.func))
         elif isinstance(node, ast.Name):
+            check(node.id not in dynamic or node in literal_getters, 'python dynamic', node.id)
             if isinstance(node.ctx, ast.Load):
-                events[owner].append((stack, node.id, 'load', None))
+                events[owner].append((stack, node.id, 'load', node))
             else:
-                store(node.id)
+                store(node.id, source)
         elif isinstance(node, ast.Global):
             glob[scope].update(node.names)
         elif isinstance(node, ast.Nonlocal):
             outer[scope].update(node.names)
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for alias in node.names:
+                check(alias.name not in dynamic, 'python dynamic', alias.name)
                 store(alias.asname or alias.name.split('.')[0])
         elif isinstance(node, ast.ExceptHandler):
             walk(node.type)
@@ -172,11 +210,13 @@ def python_inventory(text):
                 walk(stmt)
             if node.name:
                 store(node.name)
-        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+        elif isinstance(node, ast.Attribute):
+            check(node.attr not in dynamic, 'python dynamic', node.attr)
             walk(node.value)
-            obj = node.value.func if isinstance(node.value, ast.Call) else node.value
-            if isinstance(obj, ast.Name):
-                events[owner].append((stack, obj.id, 'member', node.attr))
+            if isinstance(node.ctx, ast.Load):
+                events[owner].append((stack, node.attr, 'member', node))
+            else:
+                events[owner].append((stack, node, 'write', (source, path)))
         else:
             for child in ast.iter_child_nodes(node):
                 walk(child)
@@ -197,34 +237,118 @@ def python_inventory(text):
         return tree
 
     visit(tree, (frame(tree),), tree)
-    reached, active = set(), set()
+    reached, active, exposed = set(), set(), set()
+
+    def item(state, seq, i):
+        if isinstance(seq, ast.List):
+            seq = state.get((seq, None))
+        if isinstance(seq, tuple) and isinstance(i, int) and -len(seq) <= i < len(seq):
+            return seq[i]
+        return None
 
     def replay(owner, state):
         reached.add(owner)
         active.add(owner)
-        calls = {}
-        for stack, name, op, value in events[owner]:
-            key = resolve(stack, name, state, op == 'store'), name
-            if op == 'store':
-                state[key] = value
+        values = {}
+
+        def value(expr):
+            if isinstance(expr, (*defs, ast.ClassDef)):
+                return expr
+            if isinstance(expr, ast.Tuple):
+                return tuple(value(x) for x in expr.elts)
+            if isinstance(expr, ast.NamedExpr):
+                return value(expr.value)
+            return values.get(expr)
+
+        for stack, name, op, expr in events[owner]:
+            if op == 'list':
+                # Keep a shared identity for aliases, with contents local to this replay.
+                state[expr, None] = tuple(value(x) for x in expr.elts)
+                values[expr] = expr
                 continue
-            target = state.get(key)
-            if op == 'callee':
-                calls[value] = target
+            if op == 'index':
+                seq = value(expr.value)
+                if isinstance(expr.ctx, ast.Load):
+                    if isinstance(expr.slice, ast.Constant):
+                        values[expr] = item(state, seq, expr.slice.value)
+                elif isinstance(seq, ast.List):
+                    state[seq, None] = None
+                continue
+            if op in ('store', 'write'):
+                source, path = expr
+                binding = value(source)
+                for i in path:
+                    binding = item(state, binding, i)
+                if op == 'write':
+                    obj = value(name.value)
+                    # Unknown receivers may alias any class with this member.
+                    classes = [obj] if isinstance(obj, ast.ClassDef) else [
+                        c for c, attr in state if isinstance(c, ast.ClassDef) and attr == name.attr]
+                    for cls in classes:
+                        cell = (cls, name.attr)
+                        exposed.add(cell)
+                        state[cell] = binding if cls is obj else None
+                    continue
+                key = resolve(stack, name, state, True), name
+                if name in glob[stack[-1]] or name in outer[stack[-1]]:
+                    exposed.add(key)
+                state[key] = binding
+                if isinstance(source, defs):
+                    args = source.args
+                    params = args.posonlyargs + args.args
+                    for arg, default in zip(reversed(params), reversed(args.defaults)):
+                        state[source, arg.arg] = value(default)
+                    for arg, default in zip(args.kwonlyargs, args.kw_defaults):
+                        state[source, arg.arg] = value(default)
                 continue
             if op == 'call':
-                target = calls.pop(value)
-            elif op == 'member':
-                target = state.get((target, value))
+                target = value(expr)
+                if target not in events:
+                    # An opaque call may invoke any captured writer, even via a
+                    # container, callback or closure whose identity was lost.
+                    for cell in exposed:
+                        if cell in state:
+                            state[cell] = None
+                    # Opaque code may also reorder a list through another alias.
+                    if name is not None:
+                        actuals = [*name.args, *(kw.value for kw in name.keywords)]
+                        if isinstance(expr, ast.Attribute):
+                            actuals.append(expr.value)
+                        for actual in actuals:
+                            if isinstance(seq := value(actual), ast.List):
+                                state[seq, None] = None
+                    if isinstance(target, ast.ClassDef):
+                        values[name] = target
+                    continue
+            else:
+                scope = value(expr.value) if op == 'member' else resolve(stack, name, state, False)
+                if op == 'member' and not isinstance(scope, ast.ClassDef):
+                    continue
+                target = state.get((scope, name))
+                values[expr] = target
+                if expr in callees:
+                    continue
             if target not in events or target in active:
                 continue
-            # Read free names at each use. Only an explicit call can write
-            # back to global or nonlocal bindings in the caller's scope.
+            # Passing a function as a value counts as a static reference. Only
+            # calls commit its writes. Defaults were captured at definition time.
             child = state.copy()
+            params = target.args.posonlyargs + target.args.args
+            if isinstance(expr, ast.Attribute) and params:
+                receiver = value(expr.value)
+                if isinstance(receiver, ast.ClassDef) and params[0].arg in ('self', 'cls'):
+                    child[target, params[0].arg] = receiver
+                    params = params[1:]
+            if op == 'call' and name is not None:
+                for arg, actual in zip(params, name.args):
+                    child[target, arg.arg] = value(actual)
+                for kw in name.keywords:
+                    if kw.arg:
+                        child[target, kw.arg] = value(kw.value)
             replay(target, child)
             if op == 'call':
                 for cell, binding in child.items():
-                    if cell[0] in stack:
+                    if cell[0] in stack or cell in exposed or isinstance(cell[0], (ast.ClassDef, ast.List)):
                         state[cell] = binding
         active.remove(owner)
 
@@ -651,6 +775,7 @@ def inventory(files, audit=None, cap=True):
                          'Meta.isDefEq ty wanted', 'pf.isConstOf n', 'getProjectionFnInfo?',
                          'declRangeExt.find?', 'dependencies env roots', 'usedDefinitions env names cap 67',
                          'usedDefinitions env (Std.HashSet.ofList locals) `main 8', 'distinct kernel names',
+                         'Parser.parseCommand', 'input.atEnd tail.pos', 'Trailing code after final audit command',
                          'isGeneratedHelper', BASE + '.' + MASTER]:
                 check(mark in audit, 'audit roster', mark)
     used = set()
@@ -667,6 +792,46 @@ def inventory(files, audit=None, cap=True):
 
 def python_controls(reject):
     dead = 'def dead(): pass\n'
+    method = 'class C:\n    def dead(self): pass\n'
+    for body in [
+        'C.dead = 1\n_ = C.dead', 'del C.dead\n_ = C.dead', 'C.dead += 1\n_ = C.dead',
+        'D = C\nD.dead = 1\n_ = D.dead', 'D = C\ndel D.dead\n_ = C.dead',
+        '    dead = 1\n_ = C.dead', '    def dead(self): pass\n_ = C.dead',
+        'D, _ = C, 0\nD.dead: int = 1\n_ = C.dead', '[C][0].dead = 1\n_ = C.dead',
+        'def reset(): C.dead = 1\nr = reset\nr()\n_ = C.dead',
+        'def reset(cls): del cls.dead\nreset(C)\n_ = C.dead',
+        'class D: pass\nr = [D, C]\nr.reverse()\nr[0].dead = 1\n_ = C.dead',
+    ]:
+        reject('python unused', python_inventory, method + body)
+    reset = dead + 'def reset():\n    global dead\n    dead = 0\n'
+    for call in [
+        'r = reset\nr()', 'r, _ = reset, 1\nr()', 'r = [reset]\nr[0]()', '[reset][0]()',
+        'r = reset\ns = r\nr = 0\ns()', 'def run(fn=reset): fn()\nrun()',
+        'def run(*, fn=reset): fn()\nrun()', 'def run(fn): fn()\nrun(reset)',
+        'r = {"f": reset}\nr["f"]()', 'opaque(reset)', 'r = reset\nopaque()',
+        'def pure(): pass\nr = [pure]\ns = r\ns[0] = reset\nr[0]()',
+        'class C:\n    r = reset\nC.r()', 'r = reset\ndef run(): r()\nrun()',
+    ]:
+        reject('python unused', python_inventory, reset + call + '\n_ = dead')
+    reject('python unused', python_inventory, reset + '_ = dead')
+    reject('python unused', python_inventory, reset.replace('dead = 0', 'del dead') + 'r = reset\nr()\n_ = dead')
+    for call in ['r = reset; r()', 'r, = [reset]; r()', 'opaque(reset)']:
+        reject('python unused', python_inventory, 'def f():\n def dead(): pass\n def reset():\n  nonlocal dead\n'
+               '  dead = 0\n ' + call + '\n return dead\nf()')
+    reject('python unused', python_inventory, 'def invoke(fn): fn()\ndef outer():\n def dead(): pass\n'
+           ' def reset():\n  nonlocal dead\n  del dead\n invoke(reset)\n return dead\nouter()')
+    for expr in ['setattr(C, "dead", 1)', 'delattr(C, "dead")', 's = setattr; s(C, "dead", 1)',
+                 'import builtins; g = getattr; g(builtins, "setattr")(C, "dead", 0)',
+                 'globals()["C"] = 1', 'locals().clear()', 'exec("C.dead = 1")', 'eval("0")']:
+        reject('python dynamic', python_inventory, method + expr + '\n_ = C.dead')
+    python_inventory(reset + 'r = reset\n_ = dead')
+    python_inventory(reset + 'r = reset\ndef pure(): pass\npure()\n_ = dead')
+    python_inventory('class C:\n def live(self): return 1\n_ = C.live')
+    python_inventory('class C:\n def live(self): return 1\nD = C\nD().live()')
+    python_inventory('class C:\n def live(self): return self.helper()\n def helper(self): return 1\nC().live()')
+    python_inventory('def f(): return g()\ndef g(): return f()\nf()')
+    for call in ['r, _ = install, 0; r()', 'r = [install]; r[0]()', 'def run(fn=install): fn()\nrun()']:
+        python_inventory('def install():\n global live\n def live(): pass\n' + call + '\nlive()')
     for body in [
         '[dead for dead in (0,)]', '{dead for dead in (0,)}', '{dead: dead for dead in (0,)}',
         '(dead for dead in (0,))', '[dead for x in () for dead in () if dead]',
@@ -965,7 +1130,7 @@ def controls(files, audit):
     reject('unused', sample, 'def dead := 1\nprivate theorem t : True := trivial', imp + start + 'open Other\n' + 'theorem h : True := by exact Other.dead')
     sample(structure + method + 'theorem f (x : Box) : True := by\n  have h := (fun (x : Nat) => x) 1\n  exact x.dead')
     sample(src + 'def f (x : Nat) := { x with y := dead }\ntheorem t : f x = x := rfl')
-    check(sum(rejected.values()) >= 236, 'controls')
+    check(sum(rejected.values()) >= 276, 'controls')
     print(f'PASS {sum(rejected.values())} negative controls with {len(rejected)} checked failure categories')
 
 

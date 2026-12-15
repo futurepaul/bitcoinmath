@@ -173,5 +173,12 @@ def main : IO Unit := do
 -- The elaborator still has this file's local declarations and source ranges here.
 run_cmd do
   let env ← getEnv
+  -- getRef spans only the run_cmd keyword. Reparse this one command so Lean
+  -- consumes its trailing whitespace and nested comments, then require EOF.
+  let some pos := (← getRef).getPos? | throwError "Missing audit command range"
+  let input := Parser.mkInputContext (← getFileMap).source (← getFileName) (normalizeLineEndings := false)
+  let (_, tail, msgs) := Parser.parseCommand input { env, options := ← getOptions } { pos } {}
+  unless !msgs.hasErrors && input.atEnd tail.pos do
+    throwError "Trailing code after final audit command"
   let locals := env.checked.get.constants.map₂.toList.map Prod.fst
   usedDefinitions env (Std.HashSet.ofList locals) `main 8
