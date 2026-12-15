@@ -68,29 +68,36 @@ private def leaves (expected : Std.HashSet Name) : MetaM Unit := do
   unless seen.size == expected.size do throwError "Coverage mismatch"
   IO.println s!"PASS direct proof constants and isDefEq {seen.size}/{expected.size}"
 
-private def usedDefinitions (env : Environment) (roots : Array Name) : MetaM Unit := do
-  let pool := Std.HashSet.ofArray roots
-  let mut todo := #[cap]
+/-- Follow kernel types and bodies, including generated intermediates and private proofs.
+Imported constants outside the pool cannot depend on declarations in these modules. -/
+private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root : Name) :
+    IO Unit := do
+  let consts := env.checked.get.constants
+  let mut todo := #[root]
   let mut seen : Std.HashSet Name := {}
   while !todo.isEmpty do
     let n := todo.back!
     todo := todo.pop
     if seen.contains n || !pool.contains n then continue
     seen := seen.insert n
-    let ci ← getConstInfo n
+    let some ci := consts.find? n | throw (IO.userError s!"Missing constant {n}")
     todo := todo ++ ci.type.getUsedConstants
     if let some v := ci.value? true then todo := todo ++ v.getUsedConstants
   let mut count := 0
-  for n in roots do
-    let .defnInfo _ ← getConstInfo n | continue
+  for n in pool do
+    let some (.defnInfo _) := consts.find? n | continue
     if (env.getProjectionFnInfo? n).isSome || (declRangeExt.find? env n).isNone then continue
-    unless seen.contains n do throwError "Unreachable definition {n}"
+    unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
     count := count + 1
-  IO.println s!"PASS {count} ranged definitions reachable from the capstone"
+  unless count > 0 do throw (IO.userError s!"No ranged definitions for {root}")
+  IO.println s!"PASS {count} ranged definitions reachable from {root}"
 
 private def audit (mods : Array Name) : MetaM Unit := do
   let env := (← getEnv).setExporting false
   let mut roots : Array Name := #[]
+  let mut distinctNames : Std.HashSet Name := {}
+  let mut repeats : Std.HashMap Name Nat := {}
+  let consts := env.checked.get.constants
   let mut expected : Std.HashSet Name := {}
   let mut hidden := 0
   let mut helpers := 0
@@ -108,7 +115,14 @@ private def audit (mods : Array Name) : MetaM Unit := do
     let mut hiddenInfo := 0
     for i in [:data.constNames.size] do
       let n := data.constNames[i]!
-      let .thmInfo _ := data.constants[i]! | continue
+      let ci := data.constants[i]!
+      let some canonical := consts.find? n | throwError "Missing kernel name {n}"
+      unless ci.type == canonical.type && ci.value? true == canonical.value? true do
+        throwError "Conflicting kernel declaration {n}"
+      if distinctNames.contains n then
+        repeats := repeats.insert n (repeats.getD n 1 + 1)
+      distinctNames := distinctNames.insert n
+      let .thmInfo _ := ci | continue
       let source := (Lean.declRangeExt.find? env n).isSome
       if isPrivateName n then
         hiddenInfo := hiddenInfo + 1
@@ -133,14 +147,18 @@ private def audit (mods : Array Name) : MetaM Unit := do
     hiddenThms := hiddenThms + priv
     helpers := helpers + gen
     IO.println s!"{m} {total-num} {num} {total} {pub} {priv} {pub+gen} {hiddenInfo}"
-  unless capSeen && expected.size > 0 do throwError "Missing capstone or components"
+  unless capSeen && expected.size == 107 do throwError "Unexpected component count"
+  for n in #[`RhoFloor.Track86.covers6, `RhoFloor.Track86.and5_pin] do
+    unless expected.contains n do throwError "Missing five-tail component {n}"
   for m in env.header.moduleNames do
     if m.toString.startsWith umbrella.toString && !mods.contains m then
       throwError "Imported module outside inventory {m}"
-  IO.println s!"PASS {mods.size} modules {roots.size} declarations {roots.size-hidden} public {hidden} private"
+  IO.println s!"PASS {mods.size} modules {roots.size} entries {roots.size-hidden} public {hidden} private, {distinctNames.size} distinct kernel names"
+  for n in repeats.keysArray.qsort Name.lt do
+    IO.println s!"Repeated {n} ×{repeats.getD n 0} with identical types and bodies"
   IO.println s!"PASS {expected.size} source components + 1 capstone, {hiddenThms} private source theorems, {helpers} public helpers"
   leaves expected
-  usedDefinitions env roots
+  usedDefinitions env distinctNames cap
   dependencies env roots
 
 def main : IO Unit := do
@@ -153,3 +171,9 @@ def main : IO Unit := do
   let imports := mods.map fun m => ({ module := m, importAll := true } : Lean.Import)
   let env ← Lean.importModules imports {} (trustLevel := 0) (level := .private)
   let _ ← (audit mods).toIO { fileName := "Audit.lean", fileMap := default } { env := env }
+
+-- Check the standalone program in the elaborator environment before --run imports the library.
+run_cmd do
+  let env ← getEnv
+  let locals := env.checked.get.constants.map₂.toList.map Prod.fst
+  usedDefinitions env (Std.HashSet.ofList locals) `main

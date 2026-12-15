@@ -94,6 +94,15 @@ theorem and4_pin (G : Cube I → J → Bool) (hg : ∀ i, Pinned 4 (fun x => G x
     (fun i => ⟨_,_,covers5,by have hh := pinned_signal (by decide : 1 ≤ 4) (hg i); norm_num at hh; exact hh⟩)
   exact ⟨y,fun x h => hy x (congrFun h)⟩
 
+theorem and5_pin (G : Cube I → J → Bool) (hg : ∀ i, Pinned 5 (fun x => G x i))
+    (hn : 18*(Fintype.card I+1) ≤ Fintype.card J) : Avoid G := by
+  have ht : (18:ℚ)*(Fintype.card I+1) ≤ Fintype.card J := by exact_mod_cast hn
+  obtain ⟨y,hy⟩ := signals liftSign lift_norm (fun x i b => G x i = b) rate6
+    (by norm_num [rate6]) (by norm_num [rate6])
+    (by norm_num [rate6]; linarith only [ht,Nat.cast_nonneg (α := ℚ) (Fintype.card I)])
+    (fun i => ⟨_,_,covers6,by have hh := pinned_signal (by decide : 1 ≤ 5) (hg i); norm_num at hh; exact hh⟩)
+  exact ⟨y,fun x h => hy x (congrFun h)⟩
+
 theorem aik06 (G : Cube I → J → Bool)
     (hg : ∀ i, UAC (fun x => G x i) ∨ Pinned 2 (fun x => G x i) ∨ Pinned 3 (fun x => G x i))
     (hn : 9*Fintype.card I+8 ≤ Fintype.card J) : Avoid G := by

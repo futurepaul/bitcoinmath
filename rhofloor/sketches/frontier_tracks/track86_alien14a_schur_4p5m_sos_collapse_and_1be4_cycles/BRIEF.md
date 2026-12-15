@@ -1,6 +1,6 @@
 # Track 86 · Schur signing, local moments and cycle packings
 
-Import `RhoFloor.Frontier.Track86`. The public theorem `RhoFloor.Track86.track86_master_capstone` is the conjunction of 105 component types. Its proof consists of those constants in the same order. This brief uses $m$ input bits, $N$ output bits and $z_i=(-1)^{x_i}$. `Avoid G` means that some output is missed by every input.
+Import `RhoFloor.Frontier.Track86`. The public theorem `RhoFloor.Track86.track86_master_capstone` is the conjunction of 107 component types. Its proof consists of those constants in the same order. This brief uses $m$ input bits, $N$ output bits and $z_i=(-1)^{x_i}$. `Avoid G` means that some output is missed by every input.
 
 ## What the bounds cover
 
@@ -11,6 +11,7 @@ For any finite rational matrix dimension and $S\succ0$, `polarized` converts $B\
 | `pure03fc` | Signed pin XOR AND of two signed literals | $2N\ge9(m+1)$ |
 | `pure01fe` | Any mixture of two or three tails | $N\ge8(m+1)$ |
 | `and4_pin` | Four tails | $N\ge12(m+1)$ |
+| `and5_pin` | Five tails ($\mathrm{AND}_5\oplus x_6$) | $N\ge18(m+1)$ |
 | `all_nc03` | Track 66 `NC03`, arbitrary ternary truth tables over the two-element field | $2N\ge15m+7$ |
 | `aik06` | Two or three tails or Track 73 `UAC` | $N\ge9m+8$ |
 | `kernel_avoid` | Two tails on the fibre $Lx=L0$ | $2N_Q\ge9(m_{\rm eff}+1)$ |
@@ -203,6 +204,8 @@ spin_xor : ∀ (u v : Bool), RhoFloor.Track73.sign (u ^^ v) = RhoFloor.Track73.s
     8 * (Fintype.card I + 1) ≤ Fintype.card J → RhoFloor.Track73.Avoid G
 @and4_pin : ∀ {I J : Type} [inst : Fintype I] [inst_1 : Fintype J] (G : RhoFloor.Track73.Cube I → J → Bool),
   (∀ (i : J), Pinned 4 fun x => G x i) → 12 * (Fintype.card I + 1) ≤ Fintype.card J → RhoFloor.Track73.Avoid G
+@and5_pin : ∀ {I J : Type} [inst : Fintype I] [inst_1 : Fintype J] (G : RhoFloor.Track73.Cube I → J → Bool),
+  (∀ (i : J), Pinned 5 fun x => G x i) → 18 * (Fintype.card I + 1) ≤ Fintype.card J → RhoFloor.Track73.Avoid G
 @aik06 : ∀ {I J : Type} [inst : Fintype I] [inst_1 : Fintype J] (G : RhoFloor.Track73.Cube I → J → Bool),
   (∀ (i : J), (RhoFloor.Track73.UAC fun x => G x i) ∨ (Pinned 2 fun x => G x i) ∨ Pinned 3 fun x => G x i) →
     9 * Fintype.card I + 8 ≤ Fintype.card J → RhoFloor.Track73.Avoid G
@@ -276,6 +279,7 @@ covers3 : Covers rate3 (9 / 5) 3
 covers4 : Covers rate4 (127 / 50) 5
 covers_mix : Covers rate4 (9 / 5) 3
 covers5 : Covers rate5 (81 / 25) 7
+covers6 : Covers rate6 (39 / 10) 9
 @budget3 : ∀ {m n : ℕ}, 9 * (m + 1) ≤ 2 * n → rate3.m * (↑(m + 1) / rate3.u) < ↑n * rate3.h
 @sweep_bound : ∀ {ι J : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] [inst_2 : DecidableEq J]
   (B E : J → RhoFloor.Track73.Mat ι) (w : Rate) (P : ℚ) (fee : J → ℚ),

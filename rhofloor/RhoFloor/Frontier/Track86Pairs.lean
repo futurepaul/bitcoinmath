@@ -84,6 +84,7 @@ theorem signals [Fintype J] (z : X → Vec ι) (hz : ∀ x, z x ⬝ᵥ z x = Fin
 def rate3 : Rate := ⟨13/50,27/50,231/500⟩
 def rate4 : Rate := ⟨1/4,21/20,107/200⟩
 def rate5 : Rate := ⟨231/1000,77/50,1389/2500⟩
+def rate6 : Rate := ⟨19/100,19/10,29/50⟩
 
 private theorem from_cubic (w : Rate) (a T r s : ℚ) (h : 0 < a ∧ 0 < w.u ∧ 1 < T ∧
     Cubic w (energyAt a 1) 1 r ∧ Cubic w (energyAt a T) T s) : Covers w a T :=
@@ -100,6 +101,9 @@ theorem covers_mix : Covers rate4 (9/5) 3 :=
 
 theorem covers5 : Covers rate5 (81/25) 7 :=
   from_cubic _ _ _ (433/2000) (1413/2000) (by norm_num [Cubic,energyAt,mesh,rate5])
+
+theorem covers6 : Covers rate6 (39/10) 9 :=
+  from_cubic _ _ _ (9/50) (18/25) (by norm_num [Cubic,energyAt,mesh,rate6])
 
 theorem budget3 {m n : ℕ} (hn : 9*(m+1) ≤ 2*n) :
     rate3.m * (((m+1:ℕ):ℚ)/rate3.u) < n*rate3.h := by

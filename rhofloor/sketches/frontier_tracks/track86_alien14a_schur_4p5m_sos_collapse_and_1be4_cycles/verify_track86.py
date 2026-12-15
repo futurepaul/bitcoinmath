@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Independent rational replays and a conservative source audit. No prover subprocess."""
 import ast
-from collections import Counter
+from collections import Counter, namedtuple
 from fractions import Fraction as F
 from hashlib import sha256
 from itertools import combinations, product
@@ -51,8 +51,11 @@ def provenance(data):
     check({name: sha256(src).hexdigest() for name, src in data.items()} == HASHES, "Stage 1 hash")
 
 
+CHAR = re.compile(r"'(?:[^'\\\n]|\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|[^xuU\n]))'")
+
+
 def clean(text):
-    # Blank line comments, arbitrarily nested Lean block comments, and escaped strings.
+    # Preserve offsets and newlines while masking comments, strings and characters.
     out = list(text)
     pos = depth = 0
     quoted = False
@@ -61,6 +64,7 @@ def clean(text):
         size = 1
         if quoted:
             if text[pos] == "\\":
+                check(pos+1 < len(text), "unfinished escape")
                 size = 2
             elif text[pos] == '"':
                 quoted = False
@@ -77,6 +81,10 @@ def clean(text):
                 continue
             if pair == "--":
                 size = len(text[pos:].split("\n", 1)[0])
+            elif text[pos] == "'" and (not pos or not (text[pos-1].isalnum() or text[pos-1] in "_'!?»")):
+                literal = CHAR.match(text, pos)
+                check(literal, "malformed character literal")
+                size = len(literal[0])
             elif text[pos] == '"':
                 quoted = True
             else:
@@ -88,25 +96,6 @@ def clean(text):
         pos += size
     check(not depth and not quoted, "comment or string nesting")
     return "".join(out)
-
-
-def angle_groups(text, trigger_re):
-    out = []
-    for match in re.finditer(trigger_re, text):
-        pos = match.end()
-        if pos < len(text) and text[pos] == "⟨":
-            depth = 0
-            start = pos + 1
-            while pos < len(text):
-                if text[pos] == "⟨":
-                    depth += 1
-                elif text[pos] == "⟩":
-                    depth -= 1
-                    if depth == 0:
-                        out.append(text[start:pos])
-                        break
-                pos += 1
-    return out
 
 
 GROUP = IDENT + r"(?:\s+" + IDENT + r")*"
@@ -138,100 +127,145 @@ def flatten(name):
     return re.sub(r"«([\w'₀-₉]+)»", r"\1", name)
 
 
+OPEN, CLOSE = "({[⦃⟨", ")}]⦄⟩"
+
+
 def head_end(text):
     depth = 0
-    for m in re.finditer(r"«[^»]*»|:=|[\(\{\[⦃\)\}\]⦄:|]|\bwhere\b", text):
+    for m in re.finditer(r"«[^»]*»|:=|[\(\{\[⦃⟨\)\}\]⦄⟩:←|]|\bwhere\b", text):
         t = m[0]
-        if t in "([{⦃":
+        if t in OPEN:
             depth += 1
-        elif t in ")]}⦄":
+        elif t in CLOSE:
             depth -= 1
         elif depth == 0 and not t.startswith("«"):
             return m.start()
     return len(text)
 
 
-def enclosing(text, pos):
-    stack = []
-    for m in re.finditer(r"«[^»]*»|[(){}\[\]⟨⟩]", text[:pos]):
-        if m[0] in "({[⟨":
-            stack.append(m.start())
-        elif not m[0].startswith("«") and stack:
-            stack.pop()
-    return stack
+def subblock_end(text, pos, strict_less=False):
+    """Bound a tactic or expression by its brackets, separators and indentation."""
+    line = text[text.rfind("\n", 0, pos)+1:pos]
+    indent = len(line) - len(line.lstrip())
+    depth = 0
+    for i in range(pos, len(text)):
+        c = text[i]
+        if c in OPEN:
+            depth += 1
+        elif c in CLOSE:
+            if not depth:
+                return i
+            depth -= 1
+        elif not depth:
+            if not strict_less and (c == ";" or text.startswith(" in ", i)):
+                return i
+            if c == "\n":
+                j = i + 1
+                while j < len(text) and text[j] in " \t":
+                    j += 1
+                if j < len(text) and text[j] != "\n":
+                    following = j-i-1
+                    if following < indent or (following == indent and not strict_less):
+                        return i
+    return len(text)
 
 
-def receiver_type(text, pos, var, prior):
-    # Only accept positive evidence which dominates this particular occurrence.
-    # The closest shadow wins. Unknown type, projections or closed scopes fail shut.
-    before = text[:pos]
-    stack = enclosing(text, pos)
-    found = [(-1, prior.get(var))]
-    header = head_end(text)
-    for m in TYPED.finditer(before):
-        if var not in re.findall(IDENT, m[1]):
-            continue
-        prefix = before[:m.start()]
-        if m.start() >= header:
-            if not re.search(r"(?:\bfun\b|[∀∃])[^,=;\n]*$", prefix):
-                continue
-            if any(p not in stack for p in enclosing(text, m.start())):
-                continue
-            if not re.search(r"=>|,", before[m.end():]):
-                continue
-            # Reject type ascriptions in a previous expression or tactic line.
-            if re.search(r";|\n\s*(?:exact|have|let|show|·)\b", before[m.end():]):
-                continue
-        found.append((m.start(), m[2]))
-    for m in re.finditer(r"\b(?:have|let(?:\s+mut)?|by_cases|intro|rintro|obtain|fun)\s+\(?\s*"
-                         + re.escape(var) + r"(?![\w'])\s*(?::(?![=])\s*(" + NAME + r"))?", before):
-        if any(p not in stack for p in enclosing(text, m.start())):
-            continue
-        ty = m[1]
-        if ty and m[0].startswith(("let", "have")):
-            rest = before[m.end():]
-            if ":=" not in rest or not re.search(r"\n|;|\bin\b", rest.split(":=", 1)[1]):
-                ty = None
-            line = before[before.rfind("\n", 0, m.start()) + 1:m.start()]
-            if any(s.strip() and len(s) - len(s.lstrip()) < len(line) for s in rest.split("\n")[1:]):
-                ty = None
-        elif ty and ("\n" in before[m.end():] or ";" in before[m.end():]):
-            ty = None
-        found.append((m.start(), ty))
-    return max(found, key=lambda rec: rec[0])[1]
+def binders(body, prior):
+    """Each binding has a start, a scope end and an optional known receiver type."""
+    events = [(-1, len(body), var, ty) for var, ty in prior.items()]
+    sites = set()
 
+    def record(pos, name, ty, end, start=None):
+        if name != "_" and name not in KEYWORDS:
+            sites.add(pos)
+            events.append((pos if start is None else start, end, name, ty))
 
-def local_binders(part, prior, kind):
-    body = re.split(r"(?m)^[ \t]*(?:variable|omit|section|end|namespace)\b", part)[0]
-    bound = set(prior)
-    head = body[:head_end(body)]
-    for m in TYPED.finditer(body):
-        bound.update(re.findall(IDENT, m[1]))
-    # Both explicit and inferred parameters, including nested pattern binders.
-    for grp in [head, *re.findall(r"\bfun\s+([^=;]+)=>", body),
-                *re.findall(r"\b(?:let|have)\s+([^:←\n]*)\s*(?::=|←)", body)]:
-        bare = re.sub(r"[(\{⦃\[][^)]*?:[^)}⦄\]]*[)}⦄\]]", " ", grp)
-        bound.update(re.findall(IDENT, bare))
-    for grp in angle_groups(body, r"(?:\bfun\b|[∀∃]|\bobtain\b|\brintro\b|\blet\b)\s*"):
-        bound.update(re.findall(IDENT, grp))
-    for pat in [
-        r"[∀∃∑∏]\s*(" + GROUP + r")\s*(?:,|:|∈|≤|≥|<|>)",
-        r"\b(?:let(?:\s+mut)?|have|for|by_cases|obtain|rename_i)\s+(" + IDENT + r")",
-        r"\b(?:intro|rintro|next|funext|ext)\s+(" + IDENT + r"(?:[ \t]+" + IDENT + r")*)",
+    def pattern(lo, hi, end, start=None):
+        # Recurse into tuples, existential patterns and grouped parameters. Type
+        # annotations apply to the current group only, never to its components.
+        i = lo
+        while i < hi:
+            if body[i] in OPEN:
+                j, depth = i+1, 1
+                while j < hi and depth:
+                    depth += (body[j] in OPEN) - (body[j] in CLOSE)
+                    j += 1
+                pattern(i+1, j-1, end, start)
+                i = j
+            elif body[i] == ":":
+                break
+            elif match := re.compile(GROUP).match(body, i, hi):
+                typ = re.match(r"\s*:(?!=)\s*(" + NAME + ")", body[match.end():hi])
+                for name in re.finditer(IDENT, match[0]):
+                    record(i + name.start(), name[0], typ[1] if typ else None, end, start)
+                i = match.end()
+            else:
+                i += 1
+
+    pattern(0, head_end(body), len(body))
+    for m in re.finditer(r"\b(let|have|obtain|suffices)\s+(?:(?:rec|mut)\s+)?", body):
+        lo = m.end()
+        end = subblock_end(body, m.start(), True)
+        rhs = subblock_end(body, m.start())
+        hi = lo + head_end(body[lo:rhs])
+        first = re.compile(IDENT).match(body, lo, hi)
+        if first and first[0] != "some" and m[1] != "obtain":
+            ty = re.match(r"\s*:(?!=)\s*(" + NAME + ")", body[first.end():rhs])
+            record(lo, first[0], ty[1] if ty else None, end, rhs)
+            pattern(first.end(), hi, rhs)
+        else:
+            pattern(lo, hi, end, rhs)
+
+    for m in re.finditer(r"(?:\bfun\b|λ)\s*", body):
+        # Equality inside a typed binder does not terminate the lambda header.
+        end = subblock_end(body, m.start())
+        depth = 0
+        for j in range(m.end(), end):
+            depth += (body[j] in OPEN) - (body[j] in CLOSE)
+            if not depth and body.startswith("=>", j):
+                pattern(m.end(), j, end)
+                break
+
+    for m in re.finditer(r"\b(?:r?cases)\b(?:(?!\bwith\b|;|\n\s*\n).)*?\bwith\s+"
+                         r"([^\n;]*(?:\n[ \t]*\|[^\n;]*)*)", body, re.S):
+        if "=>" not in m[1]:
+            pattern(m.start(1), m.end(1), subblock_end(body, m.start(), True))
+    for m in re.finditer(r"\|([^|=\n]+)=>|\bcase\s+\.?" + NAME + r"([^=\n]*)=>", body):
+        group = 1 if m[1] else 2
+        end = subblock_end(body, m.start())
+        branch = re.search(r"\|[^|=\n]+=>", body[m.end():end])
+        pattern(m.start(group), m.end(group), m.end()+branch.start() if branch else end)
+    for pat in (
+        r"\b(?:intro|intros|rintro|rename_i|funext|ext|next)\s+([^\n;:=<]*)",
+        r"\b(?:by_cases|by_contra!?|set|for)\s+(" + IDENT + ")",
         r"\b(?:cases|if|match|induction)\s+(" + IDENT + r")\s*:(?!=)",
         r"\bchoose\s+(" + GROUP + r")\s+using\b",
-        r"\brcases\b[^\n]*?\bwith\s+([^\n;]+)",
-        r"\|([^=|\n]+)=>",
-        r"\b(?:let|have)\s+" + IDENT + r"\s+\((" + GROUP + r")\)",
-    ]:
-        for grp in re.findall(pat, body):
-            bound.update(re.findall(IDENT, grp))
-    if kind == "structure":
-        body = re.sub(r"(?m)^[ \t]+(?:" + IDENT + r"[ \t]+)*" + IDENT + r"[ \t]*:", " :", body)
-    body = re.sub(r"(?m)([({,]|\bwith\b|^[ \t]+)\s*" + IDENT + r"(?=\s*:=)", r"\1 ", body)
-    body = re.sub(r"\bwith\s+(" + IDENT + r"(?:\s*,\s*" + IDENT + r")*)\s*(?=})", "", body)
-    body = re.sub(r"\bs!|[+↓]" + IDENT, " ", body)
-    return body, bound
+        r"\bgeneralize\b[^\n;]*?=\s*(" + IDENT + ")",
+        r"[∀∃∑∏]\s*(" + GROUP + r")\s*(?:,|:|∈|≤|≥|<|>)",
+    ):
+        for m in re.finditer(pat, body):
+            pattern(m.start(1), m.end(1), subblock_end(body, m.start(), m[0][0] not in "∀∃∑∏"))
+    for m in re.finditer(r"[∀∃]!?\s*(?=[({⦃⟨])", body):
+        end = subblock_end(body, m.start())
+        depth = 0
+        for j in range(m.end(), end):
+            depth += (body[j] in OPEN) - (body[j] in CLOSE)
+            if not depth and body[j] == ",":
+                pattern(m.end(), j, end)
+                break
+    events.sort(key=lambda event: event[0])
+    return events, sites
+
+
+def receiver_type(events, var, pos):
+    # None is a real shadow with unknown type. False means no binding at all.
+    active = False
+    for start, end, name, ty in events:
+        if start > pos:
+            break
+        if name == var and pos < end:
+            active = ty
+    return active
 
 
 def parse(files):
@@ -254,8 +288,10 @@ def parse(files):
             if cmd == "end":
                 check(prefix and space == prefix.pop(), "namespace imbalance")
                 continue
-            check(file == AUDIT or (prefix and prefix[0] == PRE), "unexpected namespace")
-            ns = ".".join(prefix[1:])
+            ns = ".".join(prefix)
+            if file != AUDIT:
+                check(ns == PRE or ns.startswith(PRE + "."), "unexpected namespace")
+                ns = ns[len(PRE):].lstrip(".")
             full = (ns + "." if ns else "") + name
             part = text[m.end():hits[i+1].start() if i+1 < len(hits) else len(text)]
             prior = {}
@@ -263,7 +299,7 @@ def parse(files):
                 for v in TYPED.finditer(line):
                     prior.update(dict.fromkeys(re.findall(IDENT, v[1]), v[2]))
             if kind == "structure":
-                fields[full] = set(re.findall(r"(?m)^[ \t]+(" + IDENT + r")\s*:", part))
+                fields[len(entries)] = set(re.findall(r"(?m)^[ \t]+(" + IDENT + r")\s*:", part))
             entries.append((file, ns, full, "private" in mods.split(), kind, part, prior))
         check(prefix in ([], [PRE]), "namespace imbalance")
     visible = {}
@@ -279,50 +315,79 @@ def parse(files):
     return entries, fields, visible
 
 
+Binding = namedtuple("Binding", "index name kind signature")
+
+
+def references(ns, kind, part, prior, available, fields):
+    body = re.split(r"(?m)^[ \t]*(?:variable|omit|section|end|namespace|run_cmd)\b", part)[0]
+    events, sites = binders(body, prior)
+    parts = ns.split(".") if ns else []
+    prefixes = [".".join(parts[:i]) + "." for i in range(len(parts), 0, -1)] + [""]
+
+    def resolve(name):
+        for prefix in ("_root_." + PRE + ".", PRE + ".", "Track86."):
+            if name.startswith(prefix):
+                return available.get(name[len(prefix):])
+        for prefix in prefixes:
+            if prefix + name in available:
+                return available[prefix + name]
+        return None
+
+    for m in re.finditer(r"(?<![.\w'₀-₉])" + NAME, body):
+        pos = m.start()
+        left, right = body[:pos].rstrip(), body[m.end():]
+        if pos in sites or left.endswith(("`", "+↓")) or re.match(r"\s*(?::=|←)", right):
+            continue
+        if kind == "structure" and re.match(r"\s*:(?!=)", right):
+            continue
+        if re.search(r"\bwith\s*(?:" + IDENT + r"\s*,\s*)*$", left) and re.match(r"\s*[,}]", right):
+            continue
+        root, dot, method = m[0].partition(".")
+        ty = receiver_type(events, root, pos)
+        if ty is not False:
+            if ty and dot and "." not in method and receiver_type(events, ty, pos) is False:
+                owner = resolve(ty)
+                if owner and owner.index in fields and method not in fields[owner.index]:
+                    target = available.get(owner.name + "." + method)
+                    if target and owner.name in target.signature:
+                        yield target.index
+            continue
+        if root in KEYWORDS or root == "univ":
+            continue
+        value = resolve(root)
+        if dot and value and value.kind in ("def", "abbrev"):
+            yield value.index
+        elif target := resolve(m[0]):
+            yield target.index
+
+
 def check_defs(entries, fields, visible):
-    bodies, defs = [], []
-    values = {"univ"}
+    # Resolve once per occurrence. Same-file declarations shadow imports and a
+    # namespace is searched before its parents. Preserve identity across files.
+    public, previous, edges, defs = {}, {}, {}, {}
+    roots, bindings = [], []
     for i, (file, ns, name, hidden, kind, part, prior) in enumerate(entries):
-        if kind in ("def", "abbrev"):
-            values.add(name.split(".")[-1])
-            if file != AUDIT or name != "main":
-                sig = {m[2] for m in TYPED.finditer(part[:head_end(part)])}
-                defs.append((i, file, name, hidden, sig))
-        body, bound = local_binders(part, prior, kind)
-        single, qualified = set(), {}
-        for m in re.finditer(r"(?<![.\w'₀-₉])" + NAME, body):
-            if "." in m[0]:
-                qualified.setdefault(m[0], []).append(m.start())
-                base = m[0].split(".")[0]
-                if base not in bound and base not in KEYWORDS:
-                    single.add(base)
-            elif m[0] not in bound and m[0] not in KEYWORDS:
-                single.add(m[0])
-        bodies.append((file, ns, single, qualified, bound, body, prior))
-    public = {name for _, _, name, hidden, _ in defs if not hidden}
-    unused = []
-    for idx, file, full, hidden, sig in defs:
-        owner, _, token = full.rpartition(".")
-        method = owner in fields and token not in fields[owner] and owner in sig
-        for j, (client, ns, single, qualified, bound, body, prior) in enumerate(bodies):
-            if client == file:
-                if j <= idx:
-                    continue
-            elif hidden or file not in visible[client]:
-                continue
-            if token in single and (not owner or ns == owner or ns.startswith(owner + ".")):
-                break
-            if hidden and full in public:
-                continue
-            if any(q in {full, PRE + "." + full, "Track86." + full}
-                   and q.split(".")[0] not in (bound | values) for q in qualified):
-                break
-            if method and any(q.count(".") == 1 and q.endswith("." + token)
-                              and receiver_type(body, pos, q.split(".")[0], prior) == owner
-                              for q, locs in qualified.items() for pos in locs):
-                break
-        else:
-            unused.append(full)
+        sig = {m[2] for m in TYPED.finditer(part[:head_end(part)])}
+        info = Binding(i, name, kind, sig)
+        bindings.append(info)
+        if not hidden:
+            public.setdefault(file, {})[name] = info
+        if kind in ("def", "abbrev") and (file, name) != (AUDIT, "main"):
+            defs[i] = name
+        elif file != AUDIT or name == "main":
+            roots.append(i)
+    for i, (file, ns, name, hidden, kind, part, prior) in enumerate(entries):
+        available = {n: v for mod in sorted(visible[file]) for n, v in public.get(mod, {}).items()}
+        available.update(previous.setdefault(file, {}))
+        edges[i] = set(references(ns, kind, part, prior, available, fields))
+        previous[file][name] = bindings[i]
+    reached = set()
+    while roots:
+        node = roots.pop()
+        if node not in reached:
+            reached.add(node)
+            roots.extend(edges[node])
+    unused = [name for i, name in defs.items() if i not in reached]
     check(not unused, f"unused declarations {unused}")
     return len(defs)
 
@@ -346,23 +411,188 @@ def inventory(files):
     audit = clean(files[AUDIT])
     for marker in ["declRangeExt.find?", "Meta.isDefEq", "pf.isConstOf", "getProjectionFnInfo?",
                    "getUsedConstants", "importAll := true", "level := .private", "trustLevel := 0",
-                   "todo.pop", "isPrivateName", "readDir", "usedDefinitions env roots",
+                   "todo.pop", "isPrivateName", "readDir", "usedDefinitions env distinctNames",
+                   "usedDefinitions env (Std.HashSet.ofList locals)", "env.checked.get.constants",
+                   "distinctNames.insert n", "declRangeExt.find? env n", "seen.contains n",
                    "dependencies env roots", "isGeneratedHelper", "leaves expected"]:
         check(marker in audit, "audit missing " + marker)
     return len(names), check_defs(entries, fields, visible)
 
 
-def python_usage(source):
+def python_inventory(source):
+    """Collect bindings and loads together, then resolve after each entire scope is known."""
     tree = ast.parse(source)
-    funcs = {n.name for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    reachable, todo = set(), [n for n in tree.body if not isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    functions = (ast.FunctionDef, ast.AsyncFunctionDef)
+    comps = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    local, glob, nonlocal_names = {}, {}, {}
+    declarations, loads = [], []
+
+    def scope(key, names=()):
+        local[key], glob[key], nonlocal_names[key] = set(names), set(), set()
+        return key
+
+    def visit(node, stack, owner):
+        current = stack[-1]
+        bound = local[current]
+
+        def walk(child, context=stack, caller=owner):
+            if child is not None:
+                visit(child, context, caller)
+
+        if isinstance(node, (*functions, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
+            if isinstance(node, functions):
+                declarations.append((stack, node))
+            if isinstance(node, ast.TypeAlias):
+                bound.add(node.name.id)
+            elif not isinstance(node, ast.Lambda):
+                bound.add(node.name)
+                for item in node.decorator_list:
+                    walk(item)
+            # PEP 695 names cover bounds, defaults, annotations and body, excluding decorators.
+            outer = stack
+            if params := getattr(node, "type_params", ()):
+                outer += (scope(("type", node), (p.name for p in params)),)
+                for param in params:
+                    walk(param.bound if isinstance(param, ast.TypeVar) else None, outer)
+                    walk(param.default_value, outer)
+            if isinstance(node, ast.TypeAlias):
+                walk(node.value, outer)
+                return
+            inner = outer + (scope(node),)
+            if isinstance(node, ast.ClassDef):
+                for item in (*node.bases, *node.keywords):
+                    walk(item, outer)
+            else:
+                args = node.args
+                for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg):
+                    if arg is not None:
+                        local[node].add(arg.arg)
+                        walk(arg.annotation, outer)
+                for item in (*args.defaults, *args.kw_defaults):
+                    walk(item, outer)
+                walk(getattr(node, "returns", None), outer)
+            if isinstance(node, ast.Lambda):
+                walk(node.body, inner)
+            else:
+                for stmt in node.body:
+                    walk(stmt, inner, node if isinstance(node, functions) else owner)
+            return
+        if isinstance(node, comps):
+            inner = stack + (scope(node),)
+            for i, gen in enumerate(node.generators):
+                walk(gen.iter, inner if i else stack)
+                walk(gen.target, inner)
+                for cond in gen.ifs:
+                    walk(cond, inner)
+            if isinstance(node, ast.DictComp):
+                walk(node.key, inner)
+                walk(node.value, inner)
+            else:
+                walk(node.elt, inner)
+            return
+        if isinstance(node, ast.NamedExpr):
+            dest = next(s for s in reversed(stack) if not isinstance(s, comps))
+            local[dest].add(node.target.id)
+            walk(node.value)
+            return
+        if isinstance(node, ast.Name):
+            if isinstance(node.ctx, ast.Load):
+                loads.append((owner, stack, node.id))
+            else:
+                bound.add(node.id)
+        elif isinstance(node, ast.Global):
+            glob[current].update(node.names)
+        elif isinstance(node, ast.Nonlocal):
+            nonlocal_names[current].update(node.names)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            bound.update(a.asname or a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name:
+            bound.add(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            bound.add(node.rest)
+        for child in ast.iter_child_nodes(node):
+            walk(child)
+
+    def resolve(stack, name):
+        for s in reversed(stack):
+            if isinstance(s, ast.ClassDef) and s is not stack[-1] and not isinstance(stack[-1], tuple):
+                continue
+            if name in glob[s]:
+                return tree
+            if name in local[s] and name not in nonlocal_names[s]:
+                return s
+        return None
+
+    visit(tree, (scope(tree),), tree)
+    bindings = {(resolve(stack, fn.name), fn.name): fn for stack, fn in declarations}
+    edges = {tree: set(), **{fn: set() for _, fn in declarations}}
+    for owner, stack, name in loads:
+        if target := bindings.get((resolve(stack, name), name)):
+            edges[owner].add(target)
+    reached, todo = set(), [tree]
     while todo:
-        block = todo.pop()
-        for ref in ast.walk(block):
-            if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Load) and ref.id in funcs - reachable:
-                reachable.add(ref.id)
-                todo.extend(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == ref.id)
-    check(reachable == funcs, f"unused Python function {funcs-reachable}")
+        node = todo.pop()
+        if node not in reached:
+            reached.add(node)
+            todo.extend(edges[node])
+    unused = [fn.name for _, fn in declarations if fn not in reached]
+    check(not unused, f"unused Python function {unused}")
+
+
+def python_controls(cases):
+    source = Path(__file__).read_text()
+    injected = source.replace("def check(", "def message(): return 0\n\ndef check(", 1)
+    cases.append((python_inventory, (injected,), "unused Python function ['message']"))
+    dead = "def dead(): return 0\n"
+    for body in [
+        "def f(dead): return dead\nf(1)",
+        "def f():\n    dead = 1\n    return dead\nf()",
+        "def f(): return [dead for dead in (1,)]\nf()",
+        "async def f(dead): return dead\nf(1)",
+        "def f():\n    import sys as dead\n    return dead\nf()",
+        "def f():\n    try: pass\n    except Exception as dead: return dead\nf()",
+        "def f():\n    async def g(x=(dead := 1)): return x\n    return g(), dead\nf()",
+        "def f(): return [(dead := i) for i in (1,)], dead\nf()",
+        "def f():\n    match 1:\n        case dead: return dead\nf()",
+        "def f():\n    match []:\n        case [*dead]: return dead\nf()",
+        "def f():\n    match {}:\n        case {**dead}: return dead\nf()",
+        "def f(): return (lambda dead: dead)(1)\nf()",
+        "def f():\n    g = lambda x=(dead := 1): x\n    return dead\nf()",
+        "def f():\n    def g(x=(dead := 1)): return x\n    return g(), dead\nf()",
+        "type A[dead] = list[dead]",
+        "def f[dead](x: dead): return dead\nf(1)",
+        "def f():\n    type dead = int\n    return dead\nf()",
+        "def f():\n    dead = 1\n    def g():\n        nonlocal dead\n        return dead\n    return g()\nf()",
+    ]:
+        cases.append((python_inventory, (dead + body,), "unused Python function ['dead']"))
+    for source in [
+        "def f(): return g()\ndef g(): return f()",
+        "def f():\n    def inner(): return 1\n    return 0\nf()",
+        "def f():\n    def inner(): return 1\n    return inner()\n"
+        "def g():\n    def inner(): return 2\n    return 0\nf(); g()",
+    ]:
+        cases.append((python_inventory, (source,), "unused Python function"))
+    for source in [
+        "import asyncio\ndef dead(x=1): return x\n@dead\nasync def f(x=dead()): return x\nasyncio.run(f())",
+        "def helper(): return 1\nasync def f(): return helper()\nf()",
+        "def deco(fn): return fn\n@deco\ndef f(): return 0\nf()",
+        dead + "def f(*, dead=dead()): return dead\nf()",
+        dead + "async def f(*, dead=dead()): return dead\nf()",
+        dead + "def f(dead=dead()): return dead\nf()",
+        dead + "def f(*dead: dead): return dead\nf()",
+        dead + "def f(**dead: dead): return dead\nf()",
+        dead + "def f():\n    def g(): return dead()\n    return g()\nf()",
+        dead + "def f(dead: dead): return dead\nf(0)",
+        dead + "def f() -> dead: return 0\nf()",
+        dead + "f = lambda dead=dead(): dead\nf()",
+        dead + "[dead for dead in (dead(),)]",
+        dead + "def f():\n    global dead\n    return dead()\nf()",
+        "def f():\n    def g(): return 1\n    def h():\n        nonlocal g\n        return g()\n    return h()\nf()",
+        dead + "type A[T: dead] = list[T]",
+        dead + "type A[T = dead] = list[T]",
+        dead + "type A = dead",
+    ]:
+        python_inventory(source)
 
 
 def controls(files, data):
@@ -382,6 +612,17 @@ def controls(files, data):
     for word in FORBIDDEN:
         tests.append((a, "-- " + word.upper(), "banned"))
     tests += [(a, "-- " + URI, "URL"), (a, "\n"*1500, "LOC")]
+    quote = "example : Char := '\"'\n"
+    for kind in ("lemma", "theorem"):
+        tests.append((a, quote + f"@[simp] public protected {kind} missing : 1 = 1 := rfl\n" + quote,
+                      "public proof coverage"))
+    chars = r"""'c' '"' '\'' '\\' '\x22' '\u0022' '\U00000022'"""
+    for literal in chars.split():
+        check(clean(literal) == " "*len(literal), "character masking")
+    primes = "private def x' := 1\nprivate theorem good (k' : Nat) : x' + k' = 1 + k' := rfl"
+    check(clean(primes) == primes, "identifier primes")
+    inventory({**fixture, a: fixture[a] + "\n".join("example : Char := " + c for c in chars.split()) +
+               "\n" + primes})
     for header in ["lemma missed", "public protected theorem\n lost", "@[simp [f [g [h]]]]\n"
                    "@[simp]\npublic\nprotected\nlemma\n «has spaces»", "theorem «def theorem»"]:
         tests.append((a, header + " : True := trivial", "public proof coverage"))
@@ -391,6 +632,18 @@ def controls(files, data):
         tests.append((a, k + " «dead» : Nat := dead", "unused declarations ['dead']"))
     decl = "private def dead := 0\n"
     for body in [
+        "(h : True ∧ True) : True := by\n  have ⟨dead, _⟩ : True ∧ True := h\n  exact dead",
+        "(h : True ∧ True) : True := by\n  rcases h\n    with ⟨dead, _⟩\n  exact dead",
+        "(n : Nat) : True := by\n  induction n\n  case zero => trivial\n  case succ dead ih =>\n"
+        "    have : dead = dead := rfl\n    exact ih",
+        ": True := (fun (_ : 1 = 1) dead => dead) rfl trivial",
+        "(h : Nat × Nat) : h.1 = h.1 := by\n  let (dead, _) : Nat × Nat := h\n  exact Eq.refl dead",
+        "(h : (True ∧ True) ∧ True) : True := by\n  obtain ⟨⟨dead, _⟩, _⟩ := h\n  exact dead",
+        ": True := (fun ((dead, _), _) => dead) ((trivial, 0), 0)",
+        ": True ∧ True → True := by\n  rintro ⟨dead, _⟩\n  exact dead",
+        ": ∀ (x : Nat) (dead : Nat), dead = dead := by intros; rfl",
+        "(h : True ∨ True) : True := by\n  rcases h with _ | dead\n  · trivial\n  · exact dead",
+        "(n : Nat) : True := by\n  induction n with\n  | zero => trivial\n  | succ k dead => exact dead",
         "(dead : Nat) : Nat := dead", "(dead) := dead", "dead := dead",
         ": Nat := by\n  let dead := 0\n  exact dead",
         ": Nat := by\n  have dead : Nat := 0\n  exact dead",
@@ -434,13 +687,44 @@ def controls(files, data):
     for body in ["(v : Box) := v.dead", ":= (fun (v : Box) => v.dead) h",
                  ":= by\n  let v : Box := h\n  exact v.dead", ":= Box.dead h"]:
         inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
+    other = "structure Other where\n  dead : True\n"
+    for shadow in ["rcases h with ⟨x, _⟩", "rcases h\n    with ⟨x, _⟩", "obtain ⟨x, _⟩ := h",
+                   "cases h with\n  | mk x _ =>", "let (x, _) : Other × Nat := h", "have ⟨x, _⟩ := h",
+                   "let x := h.1", "have x := h.1"]:
+        use = "private theorem fake (x : Box) (h : Other × Nat) : True := by\n  " + shadow
+        use += (" " if shadow.endswith("=>") else "\n  ") + "exact x.dead"
+        tests.append((a, method + other + use, "unused declarations ['Box.dead']"))
+    tests += [
+        (a, decl + "namespace Inner\ndef dead := 1\nprivate theorem t : dead = 1 := rfl\nend Inner",
+         "unused declarations ['dead']"),
+        (a, method + "namespace Inner\nstructure Box where\n  dead : True\n"
+         "private theorem t (x : Box) : True := x.dead\nend Inner", "unused declarations ['Box.dead']"),
+        (AUDIT, "\nprivate def dead := 0\n", "unused declarations ['dead']"),
+    ]
+    for body in ["(v : Box) := ((fun (v : Other) => v.dead) t, v.dead)",
+                 "(v : Box) := by\n  have h := by\n    rcases p with ⟨v,_⟩\n    exact v.other\n  exact v.dead",
+                 "(v : Box) := by\n  let v := v.dead\n  exact v"]:
+        inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
+    for body in ["(fun dead => dead) dead", "let dead := dead; dead",
+                 "by\n  let _ ← dead\n  pure ()", "by\n  have h := by\n    intro dead\n    exact dead\n  exact dead"]:
+        inventory({**fixture, a: fixture[a] + decl + "private theorem good := " + body})
     cases = [(inventory, ({**fixture, file: fixture[file] + snippet},), category)
              for file, snippet, category in tests]
+    inline = re.sub(r"private def cap := [^\n]*\n", "", fixture[AUDIT])
+    inline = re.sub(r"\bcap\b", "\x60RhoFloor.Track86.track86_master_capstone", inline)
+    inventory({**fixture, AUDIT: inline})
+    cases.append((inventory, ({**fixture, AUDIT: inline.replace("def main", decl + "def main")},),
+                  "unused declarations ['dead']"))
+    local = {**fixture, a: fixture[a] + "def dead := 1\n",
+             b: imports + "A\n" + fixture[b] + decl + "private theorem use : dead = 0 := rfl"}
+    cases.append((inventory, (local,), "unused declarations ['dead']"))
     for old, new, why in [("@ok,", "@ok2,", "public proof coverage"), ("@ok)", "@ok2)", "public proof coverage"),
                           ("@ok,", "(by exact @ok),", "public proof coverage"),
                           ("public import", "import", "import coverage")]:
         cases.append((inventory, ({**fixture, MASTER: fixture[MASTER].replace(old, new)},), why))
-    for marker in ["isDefEq", "declRangeExt.find?", "getProjectionFnInfo?", "trustLevel := 0", "pf.isConstOf"]:
+    for marker in ["isDefEq", "declRangeExt.find?", "getProjectionFnInfo?", "trustLevel := 0", "pf.isConstOf",
+                   "usedDefinitions env distinctNames", "usedDefinitions env (Std.HashSet.ofList locals)",
+                   "distinctNames.insert n", "env.checked.get.constants"]:
         cases.append((inventory, ({**fixture, AUDIT: fixture[AUDIT].replace(marker, "missing")},), "audit missing"))
     for hidden, link in [(False, False), (True, True), (False, True)]:
         test = {**fixture, a: fixture[a] + (decl if hidden else decl.removeprefix("private ")),
@@ -450,10 +734,11 @@ def controls(files, data):
         else:
             inventory(test)
     cases.append((inventory, ({**fixture, a: imports + "A\n" + fixture[a]},), "import DAG"))
-    cases.append((python_usage, ("def f(): return g()\ndef g(): return f()",), "unused Python function"))
+    python_controls(cases)
     for key in HASHES:
         cases.append((provenance, ({**data, key: data[key] + b"!"},), "Stage 1 hash"))
     for key, old, new, why in [
+        ("Pairs", "9/50) (18/25", "9/50) (1/25", "cubic residual"),
         ("Pairs", "99/200", "1/200", "cubic residual"),
         ("Shared", "191/1000", "1191/1000", "cubic residual"),
         ("Offsets", "0,1,2,4,7", "1,1,2,4,7", "dual annihilation"),
@@ -508,12 +793,14 @@ def envelopes(files):
     rates = {i: tuple(map(F, raw.split(","))) for i, raw in re.findall(r"def rate(\d) : Rate := ⟨([^⟩]+)⟩", p)}
     specs = re.findall(r": Covers rate(\d) \(([\d/]+)\) (\d) :=\s*from_cubic _ _ _ "
                        r"\(([\d/]+)\) \(([\d/]+)\)", p)
-    check([(i, t) for i, _, t, _, _ in specs] == [("3", "3"), ("4", "5"), ("4", "3"), ("5", "7")],
+    check([(i, t) for i, _, t, _, _ in specs] == [("3", "3"), ("4", "5"), ("4", "3"), ("5", "7"), ("6", "9")],
           "pair coverage")
     for i, aa, top, low, high in specs:
         a = F(aa)
         u, m, h = rates[i]
-        check(min(a, u, h) > 0 and m < {"3": F(9, 2), "4": 8, "5": 12}[i]*u*h, "pair budget")
+        check(min(a, u, h) > 0 and m < {"3": F(9, 2), "4": 8, "5": 12, "6": 18}[i]*u*h, "pair budget")
+        if i == "6":
+            check(m/(u*h) == F(500, 29), "five-tail ratio")
         for t, r in ((1, F(low)), (int(top), F(high))):
             cubic(a/2 + t*t/(2*a), t, u, m, h, r)
     s = files["Track86Shared.lean"]
@@ -911,15 +1198,16 @@ def main():
     files = {p.name: p.read_text() for p in [*FRONT.glob("Track86*.lean"), HERE/AUDIT]}
     for path in HERE.iterdir():
         if path.suffix in {".lean", ".py", ".md"}:
+            check(len(path.read_text().splitlines()) < 1500, "LOC " + path.name)
             check(URI not in path.read_text().lower(), "URL " + path.name)
-    python_usage(Path(__file__).read_text())
+    python_inventory(Path(__file__).read_text())
     n, d = inventory(files)
-    check((len(files), n, d) == (26, 105, 99), "inventory totals")
+    check((len(files), n, d) == (26, 107, 100), "inventory totals")
     print(f"PASS CPU 3, hashes 3/3, {len(files)-1} modules plus Audit, raw bans 0, unused Python functions 0")
     print(f"PASS {n} public components plus capstone, {d} non-entry definitions and abbreviations, unused 0")
     print(f"PASS {controls(files, data)} category-checked negative controls")
     schur(envelopes(files))
-    print("PASS 14 endpoint cubics with and without mesh, Schur ranks 2/4/6, 3 exact signed passes")
+    print("PASS 16 endpoint cubics with and without mesh, Schur ranks 2/4/6, 3 exact signed passes")
     goldreich()
     for n, r in [(1, 3), (3, 3), (4, 3), (3, 4), (3, 5), (7, 3)]:
         uv(n, r)

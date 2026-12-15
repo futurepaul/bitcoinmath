@@ -76,7 +76,7 @@ theorem rounded {P q : ℚ} (hq : 0 ≤ q) (hp : q ≤ P) :
   apply mul_le_mul _ ht h hn
   exact sub_le_sub_left ha _
 
-/-- The affine bound charges a positive price h for each processed block. -/
+/-- Uniform certificates use positive prices. Individual cycle fees can be negative. -/
 structure Rate where
   u : ℚ
   m : ℚ

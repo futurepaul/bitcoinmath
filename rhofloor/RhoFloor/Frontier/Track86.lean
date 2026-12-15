@@ -68,6 +68,7 @@ theorem track86_master_capstone :
     (type_of% @pure03fc) ∧
     (type_of% @pure01fe) ∧
     (type_of% @and4_pin) ∧
+    (type_of% @and5_pin) ∧
     (type_of% @aik06) ∧
     (type_of% @Gold.goldreich_pd) ∧
     (type_of% @ldl_pd) ∧
@@ -95,6 +96,7 @@ theorem track86_master_capstone :
     (type_of% @covers4) ∧
     (type_of% @covers_mix) ∧
     (type_of% @covers5) ∧
+    (type_of% @covers6) ∧
     (type_of% @budget3) ∧
     (type_of% @sweep_bound) ∧
     (type_of% @aggregate_pass) ∧
@@ -173,6 +175,7 @@ theorem track86_master_capstone :
    @pure03fc,
    @pure01fe,
    @and4_pin,
+   @and5_pin,
    @aik06,
    @Gold.goldreich_pd,
    @ldl_pd,
@@ -200,6 +203,7 @@ theorem track86_master_capstone :
    @covers4,
    @covers_mix,
    @covers5,
+   @covers6,
    @budget3,
    @sweep_bound,
    @aggregate_pass,
