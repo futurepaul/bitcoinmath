@@ -27,6 +27,15 @@ private def dependencies (env : Environment) (roots : Array Name) : IO Unit := d
       base := base.push n
   IO.println s!"Closure {seen.size} constants, assumptions {base.qsort Name.lt}"
 
+private def isGeneratedHelper (n : Name) : Bool :=
+  match n with
+  | .str _ s =>
+    s.startsWith "eq_" || s.startsWith "_proof_" || s.startsWith "_simp_" ||
+    s == "sizeOf_spec" || s == "ofNat_ctorIdx" || s == "brecOn" ||
+    s == "injEq" || s.startsWith "noConfusion" || s == "casesOn" ||
+    s == "below" || s == "ibelow" || s == "recOn"
+  | _ => false
+
 private def audit : MetaM Unit := do
   let env := (← getEnv).setExporting false
   let expected : Array Name := #[
@@ -235,6 +244,9 @@ private def audit : MetaM Unit := do
     `RhoFloor.Track80.maj_graded,
     `RhoFloor.Track80.maj_exact]
   let mut names := #[]
+  let mut sourceCompThms := #[]
+  let mut umbrellaSourceThms := #[]
+  let mut genHelpers := #[]
   let mut hidden : Nat := 0
   let mut count : Nat := 0
   for m in env.header.moduleNames do
@@ -243,6 +255,19 @@ private def audit : MetaM Unit := do
     let dt := env.header.moduleData[idx.toNat]!
     unless dt.constNames.size == dt.constants.size && !dt.constNames.isEmpty do
       throwError "Incomplete module {m}"
+    for i in [:dt.constNames.size] do
+      let n := dt.constNames[i]!
+      let ci := dt.constants[i]!
+      if !isPrivateName n && ci.isTheorem then
+        if (Lean.declRangeExt.find? env n).isSome then
+          if m == `RhoFloor.Frontier.Track80 then
+            umbrellaSourceThms := umbrellaSourceThms.push n
+          else
+            sourceCompThms := sourceCompThms.push n
+        else
+          unless isGeneratedHelper n do
+            throwError "Unclassified range-less public theorem {n}"
+          genHelpers := genHelpers.push n
     let priv := (dt.constNames.filter isPrivateName).size
     let total := dt.constNames.size
     names := names ++ dt.constNames
@@ -250,10 +275,28 @@ private def audit : MetaM Unit := do
     hidden := hidden+priv
     IO.println s!"{m} {total-priv} public {priv} private {total} total"
   unless count == 25 do throwError "Module count mismatch"
+  let capstoneName := `RhoFloor.Track80.track80_master_capstone
+  unless umbrellaSourceThms == #[capstoneName] do
+    throwError "Unexpected umbrella public source theorems {umbrellaSourceThms}"
+  let mut expectedSet : Std.HashSet Name := {}
+  for n in expected do
+    if expectedSet.contains n then throwError "Duplicate roster entry {n}"
+    expectedSet := expectedSet.insert n
+  let mut sourceSet : Std.HashSet Name := {}
+  for n in sourceCompThms do
+    sourceSet := sourceSet.insert n
+    unless expectedSet.contains n do
+      throwError "Uncovered public source theorem {n}"
+  for n in expected do
+    unless sourceSet.contains n do
+      throwError "Roster entry missing from public source theorems {n}"
+  unless sourceCompThms.size == expected.size do
+    throwError "Source theorem count mismatch"
   IO.println s!"PASS {count} modules {names.size} declarations {names.size-hidden} public {hidden} private"
+  IO.println s!"PASS completeness {sourceCompThms.size} component source theorems + {umbrellaSourceThms.size} capstone = {sourceCompThms.size + umbrellaSourceThms.size}, {genHelpers.size} generated helpers"
   dependencies env names
   do
-    let cap ← getConstInfo `RhoFloor.Track80.track80_master_capstone
+    let cap ← getConstInfo capstoneName
     let some body := cap.value? true | throwError "Missing proof body"
     let mut ty := cap.type
     let mut pf := body

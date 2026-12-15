@@ -4,7 +4,7 @@ The local worktree is on `explore/alien-hunter-5b-nonlinear-waist-ainfty` at bas
 
 ## Inventory
 
-Lines include comments and blank lines. Theorem counts use source declarations. Kernel counts use the private module data, including generated instances, recursors and helper declarations. The standalone [Audit.lean](Audit.lean) driver (285 lines, no source theorems) is separate from the library. The 204 public component theorems appear exactly once in the umbrella, including the attributed `Counting.mem_words` and the six point-mass theorems. Its own theorem brings the public source total to 205.
+Lines include comments and blank lines. Theorem counts use source declarations. Kernel counts use the private module data, including generated instances, recursors and helper declarations. The standalone [Audit.lean](Audit.lean) driver (328 lines, no source theorems) is separate from the library. The 204 public component theorems appear exactly once in the umbrella, including the attributed `Counting.mem_words` and the six point-mass theorems. Its own theorem brings the public source total to 205, verified complete against Lean's declaration-range table alongside 85 separately classified compiler-generated helpers.
 
 | Module | Lines | Public theorems | Private theorems | Public declarations | Private declarations | All declarations |
 |---|---:|---:|---:|---:|---:|---:|
@@ -37,7 +37,7 @@ Lines include comments and blank lines. Theorem counts use source declarations. 
 
 ## Reproduction
 
-Run from `rhofloor` on Linux. Each Lake command gets its own scope. The first audit loads every matching module dynamically with full private bodies at trust level zero. It checks the transitive dependency closure of the union of all declaration roots, failing on a missing constant or unapproved assumption. Lean also walks the compiled conjunction and proof in parallel, comparing each complete proposition with `isDefEq` and each proof with the expected named theorem. The repository audit provides a second, per-declaration pass. The verifier independently reconstructs the component roster from source.
+Run from `rhofloor` on Linux. Each Lake command gets its own scope. The first audit loads every matching module dynamically with full private bodies at trust level zero. It verifies roster completeness directly against Lean's public source `thmInfo` declarations (using declaration ranges and an explicit classifier for compiler-generated helpers), checks the transitive dependency closure of the union of all declaration roots, failing on a missing constant or unapproved assumption, and walks the compiled conjunction and proof in parallel, comparing each complete proposition with `isDefEq` and each proof with the expected named theorem. The repository audit provides a second, per-declaration pass. The verifier independently reconstructs the component roster from source across both `theorem` and `lemma` declarations.
 
 ```bash
 set -e
@@ -63,6 +63,7 @@ The build and both audits exited zero. All 25 library modules and the standalone
 ```text
 Build completed successfully (4793 jobs).
 PASS 25 modules 688 declarations 454 public 234 private
+PASS completeness 204 component source theorems + 1 capstone = 205, 85 generated helpers
 Closure 23690 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS isDefEq and proof constants 204/204
 TOTAL: 25 modules, 688 declarations checked, bad=0, banned_token_hits=0
@@ -74,7 +75,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 The [stdlib verifier](verify_track80.py) uses binary elimination on restricted monomials, reduced row echelon projections, sparse signed Koszul chains, breadth-first distances and rational arithmetic. The two rank-one enumerations each include 41,664 genuine rank-one tests and 64 linear choices including zero. Complements induce the same partition. The two linear projection counts for six inputs exclude all rank-two or all rank-one projections as appropriate. The seven-bit rank-one interval is an auxiliary finite check.
 
 ```text
-source 25 modules, 204 conjuncts, 3 hashes, 29 functions, 0 unused
+source 25 modules, 204 conjuncts, 3 hashes, 30 functions, 0 unused
 linear n=6 waist=3, excluded 651, witness [17, 10, 4]
 linear n=6 waist=2, excluded 63, witness [53, 46]
 linear n=7 waist=5, excluded 11811, witness [1, 2, 4, 8, 16]
@@ -88,10 +89,10 @@ flat cover n=3 discrepancies=8/16, all point-mass cosets
 flat cover n=4 discrepancies=16/2048, all point-mass cosets
 Walsh all odd tables and whole-cube parity all affine cosets n=2,3,4
 Cayley exact weights and both sharp uniform normalizations r=1..4
-PASS 10 mutations rejected, 0 failures
+PASS 13 mutations rejected, 0 failures
 ```
 
-The negative controls reject an unmatched theorem declaration, two false linear waists, a perturbed quadratic, a reversed rational primitive, a missing cube corner, a chord, restoration of the uncovered origin to the flat-plane union, the one-bit parity extension and the wrong curvature normalization. Each must fail at the expected assertion. The AST check requires a load of every top-level Python function. The raw case-insensitive source scan covers the audit driver as well as all library modules. It found zero banned substrings. The local-URL scan covers the full track directory and all new library sources.
+The negative controls reject unmatched `theorem` and `lemma` declarations, omitted attributed protected and plain `lemma` declarations, two false linear waists, a perturbed quadratic, a reversed rational primitive, a missing cube corner, a chord, restoration of the uncovered origin to the flat-plane union, the one-bit parity extension and the wrong curvature normalization. Each must fail at the expected assertion. The AST check requires a load of every top-level Python function. The raw case-insensitive source scan covers the audit driver as well as all library modules. It found zero banned substrings. The local-URL scan covers the full track directory and all new library sources.
 
 ## Protected input hashes
 

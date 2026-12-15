@@ -39,19 +39,25 @@ def component_theorems(src):
     code = re.sub(r'/-[\s\S]*?-/|--[^\n]*|"(?:\\.|[^"\\])*"', ' ', src)
     # Components may switch between fully qualified Track 80 namespaces.
     blocks = re.split(r"(?m)^[ \t]*namespace\s+(RhoFloor\.Track80(?:\.\w+)*)\s+", code)
-    theorem = re.compile(
-        r"(?m)^[ \t]*(?:@\[[^\]]*\]\s*)*(?:(private|protected|public)\s+)?"
-        r"theorem\s+([\w.']+)")
+    decl = re.compile(
+        r"(?m)^[ \t]*(?:@\[[^\]]*\]\s*)*"
+        r"((?:(?:private|protected|public|noncomputable)\s+)*)"
+        r"(?:theorem|lemma)\s+([\w.']+)")
     names = []
     matched = 0
     for namespace, block in zip(blocks[1::2], blocks[2::2], strict=True):
         ns = namespace.removeprefix("RhoFloor.Track80")
-        for visibility, name in theorem.findall(block):
+        for mods, name in decl.findall(block):
             matched += 1
-            if visibility != "private":
+            if "private" not in mods.split():
                 names.append((ns + "." + name).lstrip("."))
-    check(matched == len(re.findall(r"\btheorem\b", code)), "unmatched theorem")
+    check(matched == len(re.findall(r"\b(?:theorem|lemma)\b", code)), "unmatched theorem")
     return names
+
+
+def check_rosters(names, listed, proofs, audit):
+    check(len(names) == len(set(names)) and names == listed == proofs, "coverage")
+    check(audit == names + ["track80_master_capstone"], "audit roster")
 
 
 def inventory():
@@ -62,10 +68,18 @@ def inventory():
         @[simp] private theorem hidden
         private
         theorem hiddenToo
-        /-- theorem in documentation -/
-        theorem third"""
-    check(component_theorems(sample) == ["Test.first", "Test.second", "Test.third"], "scanner")
+        /-- theorem and lemma in documentation -/
+        theorem third
+        @[simp] protected lemma scannerMutation
+        lemma plainMutation
+        private lemma hiddenLemma"""
+    check(
+        component_theorems(sample)
+        == ["Test.first", "Test.second", "Test.third", "Test.scannerMutation", "Test.plainMutation"],
+        "scanner",
+    )
     reject(lambda: component_theorems(sample + "\nunknown theorem fourth"), "unmatched theorem")
+    reject(lambda: component_theorems(sample + "\nunknown lemma fifth"), "unmatched theorem")
     for name, digest in DIGESTS.items():
         check(hashlib.sha256((BLUE / name).read_bytes()).hexdigest() == digest, name)
     paths = sorted(FRONT.glob("Track80*.lean"))
@@ -82,8 +96,37 @@ def inventory():
     listed = re.findall(r"\(type_of% @([^)]+)\)", cap)
     proofs = re.findall(r"@([\w.]+)", cap.split(" :=\n", 1)[1])
     audit = re.findall(r"`RhoFloor\.Track80\.([\w.]+)", (HERE / "Audit.lean").read_text())
-    check(len(names) == len(set(names)) and names == listed == proofs, "coverage")
-    check(audit == names + ["track80_master_capstone"], "audit roster")
+    check_rosters(names, listed, proofs, audit)
+    counting_src = (FRONT / "Track80Counting.lean").read_text()
+    counting_orig = component_theorems(counting_src)
+    mutated_attr = component_theorems(
+        counting_src.replace(
+            "end RhoFloor.Track80.Counting",
+            "@[simp] protected lemma scannerMutation (a : Nat) : a + 0 = a := Nat.add_zero a\n"
+            "end RhoFloor.Track80.Counting",
+        )
+    )
+    check(mutated_attr == counting_orig + ["Counting.scannerMutation"], "scanner attr lemma")
+    reject(
+        lambda: check_rosters(
+            [n for n in names if n not in counting_orig] + mutated_attr, listed, proofs, audit
+        ),
+        "coverage",
+    )
+    mutated_plain = component_theorems(
+        counting_src.replace(
+            "end RhoFloor.Track80.Counting",
+            "lemma plainMutation (a : Nat) : a + 0 = a := Nat.add_zero a\n"
+            "end RhoFloor.Track80.Counting",
+        )
+    )
+    check(mutated_plain == counting_orig + ["Counting.plainMutation"], "scanner plain lemma")
+    reject(
+        lambda: check_rosters(
+            [n for n in names if n not in counting_orig] + mutated_plain, listed, proofs, audit
+        ),
+        "coverage",
+    )
     for path in [*paths, *HERE.iterdir()]:
         if path.is_file():
             check("file:" + "//" not in path.read_text(), path.name)
@@ -445,7 +488,7 @@ def main():
     geometry()
     autopsies()
     chains()
-    check(len(REJECTED) == 10, "negative control count")
+    check(len(REJECTED) == 13, "negative control count")
     print(f"PASS {len(REJECTED)} mutations rejected, 0 failures")
 
 
