@@ -141,7 +141,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 PASS CPU 0, hashes 2/2, 19 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 138 public components plus capstone, 103 non-entry definitions and abbreviations, unused 0
 PASS signatures 138 public, 29 private, expanded capstone, 6/6 SHA-256 blocks
-PASS 236 category-checked negative controls
+PASS 240 category-checked negative controls
 PASS B2 all 172, 363 XOR + 180 AND <= 71N, failure 0x15
 PASS B3 all 988, 459 XOR + 198 AND <= 89N, failure 0x55
 PASS N=9 spatial identity and radius all 262144 words

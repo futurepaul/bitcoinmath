@@ -553,11 +553,19 @@ def python_inventory(source):
     def captured(fn, state):
         return {k: v for k, v in state.items() if k[0] in stacks[fn] or isinstance(k[0], ast.ClassDef)}
 
+    def bind_self(fn, context, recv):
+        if recv is not None and isinstance(fn, functions) and not fn.decorator_list:
+            pos = (*fn.args.posonlyargs, *fn.args.args)
+            if pos:
+                context[fn, pos[0].arg] = frozenset([recv])
+
     def schedule(values, state):
-        for fn in values:
-            if fn is None or isinstance(fn, ast.ClassDef):
+        for item in values:
+            fn, recv = (item[1], item[2]) if isinstance(item, tuple) and item[0] == "bound" else (item, None)
+            if fn is None or isinstance(fn, (ast.ClassDef, tuple)):
                 continue
             context = captured(fn, state)
+            bind_self(fn, context, recv)
             key = fn, frozenset(context.items())
             if key not in seen:
                 seen.add(key)
@@ -577,11 +585,13 @@ def python_inventory(source):
         # Summarize ordinary calls in their actual lexical context. A global's
         # old value dies only if absent from every explicit and implicit return.
         paths = []
-        for fn in callee:
+        for item in callee:
+            fn, recv = (item[1], item[2]) if isinstance(item, tuple) and item[0] == "bound" else (item, None)
             if (not isinstance(fn, ast.FunctionDef) or not glob[fn] or fn.decorator_list
                     or fn in generators or fn in returning):
                 return
             context = captured(fn, state)
+            bind_self(fn, context, recv)
             returning[fn] = []
             if block(fn.body, context):
                 returning[fn].append(context)
@@ -672,7 +682,8 @@ def python_inventory(source):
             return empty if paths else None
 
         def read(values):
-            reached.update(values)
+            for item in values:
+                reached.add(item[1] if isinstance(item, tuple) and item[0] == "bound" else item)
             if not alias:
                 schedule(values, state)
             return values
@@ -687,14 +698,38 @@ def python_inventory(source):
         elif isinstance(node, ast.Attribute):
             if isinstance(node.ctx, ast.Load):
                 owners = step(node.value, state)
-                return read(empty.union(*(state.get((cls, node.attr), empty) for cls in owners
-                                          if isinstance(cls, ast.ClassDef))))
+                found = set()
+                for owner in owners:
+                    cls = owner[1] if isinstance(owner, tuple) and owner[0] == "inst" else owner
+                    if isinstance(cls, ast.ClassDef):
+                        for item in state.get((cls, node.attr), empty):
+                            found.add(("bound", item, owner) if isinstance(owner, tuple) and isinstance(item, functions) else item)
+                return read(frozenset(found))
             store(node)
         elif isinstance(node, ast.Call):
             callee = step(node.func, state, alias=True)
             block([*node.args, *node.keywords], state)
             schedule(callee, state)  # arguments may update a captured cell
             global_effects(callee, state)
+            instances = []
+            for item in callee:
+                if isinstance(item, ast.ClassDef):
+                    inst = ("inst", item)
+                    instances.append(inst)
+                    for ctor in ("__new__", "__init__"):
+                        fns = state.get((item, ctor), empty)
+                        reached.update(fns)
+                        bound = frozenset(("bound", f, inst) if ctor == "__init__" and isinstance(f, functions) else f for f in fns)
+                        schedule(bound, state)
+                        global_effects(bound, state)
+                elif isinstance(item, tuple) and item[0] == "inst":
+                    fns = state.get((item[1], "__call__"), empty)
+                    reached.update(fns)
+                    bound = frozenset(("bound", f, item) if isinstance(f, functions) else f for f in fns)
+                    schedule(bound, state)
+                    global_effects(bound, state)
+            if instances:
+                return frozenset(instances)
         elif (isinstance(node, ast.Subscript) and isinstance(node.value, (ast.Tuple, ast.List))
               and isinstance(node.slice, ast.Constant) and isinstance(node.slice.value, int)
               and not any(isinstance(x, ast.Starred) for x in node.value.elts)):
@@ -730,7 +765,10 @@ def python_inventory(source):
                 reached.update(state.get(slot(node.target.id), empty))
             elif isinstance(node.target, ast.Attribute):
                 owners = step(node.target.value, state)
-                reached.update(*(state.get((c, node.target.attr), empty) for c in owners if isinstance(c, ast.ClassDef)))
+                for owner in owners:
+                    cls = owner[1] if isinstance(owner, tuple) and owner[0] == "inst" else owner
+                    if isinstance(cls, ast.ClassDef):
+                        reached.update(state.get((cls, node.target.attr), empty))
             step(node.value, state)
             store(node.target)
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -926,6 +964,10 @@ def python_controls(cases):
         "class C:\n    def dead(): pass\n    def dead(): pass\nC.dead()",
         "class C:\n    def dead(): pass\n    dead = 1\n    dead",
         "class C:\n    def dead(self): pass\nC.dead = 1\n_ = C.dead",
+        "class C:\n    def dead(self): pass\nC.dead = 1\nC().dead()",
+        "class C:\n    def dead(self): pass\nobj = C()\nC.dead = 1\nobj.dead()",
+        "class C:\n    def dead(self): pass\nC()",
+        "def dead(): pass\nclass C:\n    def reset(self):\n        global dead\n        dead = 0\nC().reset()\ndead",
         "class C:\n    def dead(self): pass\nD = C\nD.dead = 1\n_ = C.dead",
         "class C:\n    def dead(self): pass\ndel C.dead\n_ = C.dead",
         "class C:\n    def dead(self): pass\nC.dead, x = 1, 2\n_ = C.dead",
@@ -963,6 +1005,12 @@ def python_controls(cases):
         dead + "def reset():\n    global dead\n    dead = 0\n    yield 1\nreset()\ndead()",
         dead + "def reset():\n    global dead\n    dead = 0\nr = reset\nif flag: r = other\nr()\ndead()",
         "class C:\n    def f(self): pass\nD, = (C,)\nD.f()",
+        "class C:\n    def live(self): return 9\nC().live()",
+        "class C:\n    def live(self): return 9\nobj = C()\nobj.live()",
+        "class C:\n    def helper(self): return 1\n    def run(self): return self.helper()\nC().run()",
+        "class C:\n    def __init__(self): self.helper()\n    def helper(self): return 1\nC()",
+        "class C:\n    def live(self): return 9\nobj = C()\nobj.live = 1\n_ = C.live",
+        "class C:\n    def __call__(self): return 9\nC()()",
         dead + "match x:\n    case 0: dead = 1\ndead()", dead + "with dead() as dead: pass",
         dead + "if flag:\n    def dead(): pass\ndead()", dead + "(dead := dead())",
         "import asyncio\ndef dead(x=1): return x\n@dead\nasync def f(x=dead()): return x\nasyncio.run(f())",
