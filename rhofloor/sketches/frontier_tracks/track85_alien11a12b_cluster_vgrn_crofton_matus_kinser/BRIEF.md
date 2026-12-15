@@ -4,13 +4,13 @@ Import `RhoFloor.Frontier.Track85`. The conjunction `RhoFloor.Track85.track85_ma
 
 ## Non-causal linear codes
 
-For a Track 76 `Ports.LinearND` over any field, the cluster views are the images of *all* consistent states on incident edge slots. A partition may have any finite set of labels. Keeping every crossing slot gives
+For a Track 76 `Ports.LinearND` over any field with finite edge-slot type `E` and finite message-index type `I`, the cluster views are the images of *all* consistent states on incident edge slots. A partition may have any finite set of cluster labels `K`. Keeping every crossing slot gives
 
 \[
 \sum_k \dim U_k \le \dim\operatorname{im}(\mathrm{pack}) + |E_{\rm cut}|.
 \]
 
-Here `pack` records all retained views jointly. The sum of crossing bundle ranks also works when each bundle joins a fixed pair of clusters. For a binary partition there is equality with the joint crossing rank. With all slots retained, the joint rank is bounded by the rank of the edge and source trace, or by the dimension of the full state kernel when finite. Local state dimensions need no bounds. There is no decoding schedule, uniqueness assumption, or identification of joint rank with demand rank.
+Here `pack` records all retained views jointly. Over any finite bundle-index type `J`, the sum of crossing bundle ranks also works when each bundle joins a fixed pair of clusters. For a binary partition there is equality with the joint crossing rank. With all slots retained (still for finite `E`, `I`, and `K`), the joint rank is bounded by the rank of the edge and source trace, or by the dimension of the full state kernel when finite. The vertex type `V` and local state modules need no finiteness or dimension bounds. There is no decoding schedule, uniqueness assumption, or identification of joint rank with demand rank.
 
 For the following literal boards each edge has `M` slots and each listed demand has `B` independent symbols. Lean proves the integer inequalities for all natural `B,M` and the rate bounds for `M > 0`. Each cut value below is a proved minimum over **all** two-colorings, with a witness separating positive demand.
 

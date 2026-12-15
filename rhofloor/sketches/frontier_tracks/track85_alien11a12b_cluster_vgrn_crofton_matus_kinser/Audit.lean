@@ -163,6 +163,8 @@ private def audit : MetaM Unit := do
     `RhoFloor.Track85.Window.ceiling,
     `RhoFloor.Track85.Window.tensor]
   let mut names := #[]
+  let mut distinctNames : Std.HashSet Name := {}
+  let mut sourceDefs := #[]
   let mut sourceCompThms := #[]
   let mut umbrellaSourceThms := #[]
   let mut genHelpers := #[]
@@ -177,6 +179,11 @@ private def audit : MetaM Unit := do
     for i in [:dt.constNames.size] do
       let n := dt.constNames[i]!
       let ci := dt.constants[i]!
+      distinctNames := distinctNames.insert n
+      if (Lean.declRangeExt.find? env n).isSome then
+        match ci with
+        | .defnInfo _ => sourceDefs := sourceDefs.push n
+        | _ => pure ()
       if !isPrivateName n && ci.isTheorem then
         if (env.getProjectionFnInfo? n).isSome then
           genHelpers := genHelpers.push n
@@ -213,8 +220,32 @@ private def audit : MetaM Unit := do
       throwError "Roster entry missing from public source theorems {n}"
   unless sourceCompThms.size == expected.size do
     throwError "Source theorem count mismatch"
-  IO.println s!"PASS {count} modules {names.size} declarations {names.size-hidden} public {hidden} private"
+  -- Kernel-authoritative reachability of every public and private source def/abbrev from capstone.
+  let consts := env.checked.get.constants
+  let mut reachTodo := #[capstoneName]
+  let mut reached : Std.HashSet Name := {}
+  while !reachTodo.isEmpty do
+    let n := reachTodo.back!
+    reachTodo := reachTodo.pop
+    if reached.contains n then continue
+    reached := reached.insert n
+    let some ci := consts.find? n | continue
+    reachTodo := reachTodo ++ ci.type.getUsedConstants
+    match ci with
+    | .defnInfo v => reachTodo := reachTodo ++ v.value.getUsedConstants
+    | .thmInfo v => reachTodo := reachTodo ++ v.value.getUsedConstants
+    | .opaqueInfo v => reachTodo := reachTodo ++ v.value.getUsedConstants
+    | .inductInfo v => reachTodo := reachTodo ++ v.ctors.toArray
+    | _ => pure ()
+  let mut deadDefs := #[]
+  for n in sourceDefs do
+    unless reached.contains n do
+      deadDefs := deadDefs.push n
+  unless deadDefs.isEmpty do
+    throwError "Unreached source definitions {deadDefs}"
+  IO.println s!"PASS {count} modules {names.size} module entries ({distinctNames.size} distinct kernel names) {names.size-hidden} public {hidden} private"
   IO.println s!"PASS completeness {sourceCompThms.size} component source theorems + {umbrellaSourceThms.size} capstone = {sourceCompThms.size + umbrellaSourceThms.size}, {genHelpers.size} generated helpers"
+  IO.println s!"PASS kernel reachability {sourceDefs.size}/{sourceDefs.size} source definitions reached from capstone"
   dependencies env names
   do
     let cap ← getConstInfo capstoneName

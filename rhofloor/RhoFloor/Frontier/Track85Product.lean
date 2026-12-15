@@ -59,7 +59,7 @@ theorem recover (x : MatrixBits n) (i j : Fin n) :
     exact sum_congr rfl fun a ha => by simp [mem_erase.mp ha |>.1,encode]
   simp [decode,received,e,encode]
 
-/-- A directed path is either a side edge or the three-edge path via
+/-- Every directed path from an input to an output is either a side edge or the three-edge path via
 the neck. Its mass is recorded by the first two fields. -/
 structure Directed (n : ℕ) (r : ℚ) where
   direct : Fin n → Fin n → ℚ

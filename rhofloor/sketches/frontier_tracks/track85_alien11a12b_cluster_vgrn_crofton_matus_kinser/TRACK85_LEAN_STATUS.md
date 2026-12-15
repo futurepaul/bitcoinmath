@@ -1,10 +1,10 @@
 # Track 85 Lean status
 
-The target `RhoFloor.Frontier.Track85` built successfully. All 30 Track 85 modules also passed individual elaboration with warnings promoted to errors. The standalone audit and repository checker passed on all 986 declarations. All 117 public component theorems appear in the capstone with their original types and direct proof constants. The dependency traversal covers the types and bodies of public and private roots, inductive blocks, constructors and recursor rules.
+The target `RhoFloor.Frontier.Track85` built successfully. All 30 Track 85 modules also passed individual elaboration with warnings promoted to errors. The standalone audit and repository checker passed on all 986 module declaration entries (984 distinct kernel names, since `Cuts.blocks.eq_1` and `Cuts.leaves.eq_1` each occur in both `Track85Incidence` and `Track85Duads` with identical kernel types and proof bodies). All 117 public component theorems appear in the capstone with their original types and direct proof constants, and all 161 kernel-registered source definitions (including the 146 named `def`/`abbrev` items, 3 instances, and structure projections with source ranges) are transitively reached from the capstone. The dependency traversal covers the types and bodies of public and private roots, inductive blocks, constructors and recursor rules.
 
 ## Source inventory
 
-LOC counts physical lines, including blank lines and comments. The source columns distinguish named declarations from the three anonymous instances. The last two columns count module constants from private-level Lean imports, including generated helpers. The umbrella's single public theorem is the capstone.
+LOC counts physical lines, including blank lines and comments. The source columns distinguish named declarations from the three anonymous instances. The last two columns count per-module constant entries from private-level Lean imports, including generated helpers (986 module entries totaling 984 distinct kernel names). The umbrella's single public theorem is the capstone.
 
 | Module | LOC | Public proofs | Private proofs | Public defs | Private defs | Abbrevs | Structures | Inductives | Instances | Public constants | Private constants |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -40,7 +40,7 @@ LOC counts physical lines, including blank lines and comments. The source column
 | Track85Window | 90 | 4 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 5 | 12 |
 | **Total** | 3493 | 118 | 79 | 109 | 16 | 21 | 5 | 1 | 3 | 530 | 456 |
 
-`Audit.lean` is a standalone executable with four definitions. It is outside the library inventory. `verify_track85.py` reads source without invoking Lean. Its 349 named declarations comprise the theorem, definition, abbreviation, structure and inductive columns. The verifier checks source order, import visibility, local bindings and typed method calls on the syntax used in this track. It rejects unmatched proof and definition keywords. It is a source check supplemented by the private-level Lean inventory. Kernel elaboration and proof constants are checked by Lean.
+`Audit.lean` is a standalone executable with four definitions. It is outside the library inventory and serves as the authoritative kernel reachability check for all source definitions (161/161 reached from the capstone). `verify_track85.py` reads source without invoking Lean. Its 349 named declarations comprise the theorem, definition, abbreviation, structure and inductive columns. The verifier checks Python lexical-scope reachability by declaration identity, Lean character literals, source order, import visibility, position-scoped local bindings, recursive patterns, and sub-block typed method calls. It rejects unmatched proof and definition keywords. Kernel elaboration, reachability, and proof constants are checked by Lean.
 
 ## Reproduction
 
@@ -116,8 +116,9 @@ RhoFloor.Frontier.Track85Kinser 25 public 3 private 28 total
 RhoFloor.Frontier.Track85Markov 10 public 3 private 13 total
 RhoFloor.Frontier.Track85Meet 7 public 1 private 8 total
 RhoFloor.Frontier.Track85 1 public 0 private 1 total
-PASS 30 modules 986 declarations 530 public 456 private
+PASS 30 modules 986 module entries (984 distinct kernel names) 530 public 456 private
 PASS completeness 117 component source theorems + 1 capstone = 118, 178 generated helpers
+PASS kernel reachability 161/161 source definitions reached from capstone
 Closure 54519 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS isDefEq and proof constants 117/117
 ```
@@ -163,7 +164,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ```text
 PASS 3 frozen hashes, hygiene, 30 Lean files, 349 named declarations, 117 public components, 146 live definitions
-PASS 96 negative controls with 17 checked failure categories
+PASS 112 negative controls with 17 checked failure categories
 PASS Heawood 9/32 < cut 1/3 (128 rank rows, comparison 9/28)
 PASS Plane 34/171 < cut 16/69 (9 rank rows, comparison 1795/9018)
 PASS Tutte 11/89 < cut 1/8 (8 rank rows, comparison 81/652)

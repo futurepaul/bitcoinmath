@@ -42,18 +42,240 @@ def hygiene(name, txt):
 
 
 def python_inventory(text):
+    """Verify every Python function identity is lexically reachable from module top-level."""
     tree = ast.parse(text)
-    funcs = {n.name: n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
-    stack, used = [tree], set()
-    while stack:
-        node = stack.pop()
+    scope_types = (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda, ast.ClassDef,
+                   ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    comp_types = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    locals_map, globals_map, nonlocals_map = {}, {}, {}
+    type_scopes = {}
+    func_bindings = {}
+    all_funcs = []
+
+    def type_param_scope(node):
+        params = getattr(node, 'type_params', ())
+        if not params:
+            return None
+        key = ('type_params', id(node))
+        if key not in type_scopes:
+            type_scopes[key] = key
+            locals_map[key] = {tp.name for tp in params}
+            globals_map[key] = set()
+            nonlocals_map[key] = set()
+        return key
+
+    def walk_type_params(node, walk_fn):
+        for tp in getattr(node, 'type_params', ()):
+            for attr in ('bound', 'default_value'):
+                val = getattr(tp, attr, None)
+                if val is not None:
+                    walk_fn(val)
+
+    def collect_scope(scope, stack):
+        loc, glob, nonloc = set(), set(), set()
+        locals_map[scope], globals_map[scope], nonlocals_map[scope] = loc, glob, nonloc
+
+        def walk_decls(node, is_root=False):
+            if not is_root and isinstance(node, scope_types):
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    loc.add(node.name)
+                    all_funcs.append(node)
+                    func_bindings[(scope, node.name)] = node
+                    for item in node.decorator_list:
+                        walk_decls(item)
+                    tp = type_param_scope(node)
+                    inner_stack = stack + [scope] + ([tp] if tp else [])
+                    walk_type_params(node, walk_decls)
+                    for item in (*node.args.defaults,
+                                 *(d for d in node.args.kw_defaults if d is not None)):
+                        walk_decls(item)
+                    if node.returns is not None:
+                        walk_decls(node.returns)
+                    for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
+                                *(a for a in (node.args.vararg, node.args.kwarg) if a is not None)):
+                        if arg.annotation is not None:
+                            walk_decls(arg.annotation)
+                    collect_scope(node, inner_stack)
+                    return
+                if isinstance(node, ast.Lambda):
+                    for item in (*node.args.defaults,
+                                 *(d for d in node.args.kw_defaults if d is not None)):
+                        walk_decls(item)
+                    collect_scope(node, stack + [scope])
+                    return
+                if isinstance(node, ast.ClassDef):
+                    loc.add(node.name)
+                    for item in node.decorator_list:
+                        walk_decls(item)
+                    tp = type_param_scope(node)
+                    inner_stack = stack + [scope] + ([tp] if tp else [])
+                    walk_type_params(node, walk_decls)
+                    for item in (*node.bases, *node.keywords):
+                        walk_decls(item)
+                    collect_scope(node, inner_stack)
+                    return
+                if isinstance(node, comp_types):
+                    walk_decls(node.generators[0].iter)
+                    collect_scope(node, stack + [scope])
+                    return
+            if isinstance(node, ast.TypeAlias):
+                loc.add(node.name.id)
+                type_param_scope(node)
+                walk_type_params(node, walk_decls)
+                walk_decls(node.value)
+                return
+            if isinstance(node, ast.Global):
+                glob.update(node.names)
+                return
+            if isinstance(node, ast.Nonlocal):
+                nonloc.update(node.names)
+                return
+            if isinstance(node, ast.NamedExpr):
+                enclosing = scope
+                if isinstance(scope, comp_types):
+                    for s in reversed(stack):
+                        if not isinstance(s, comp_types):
+                            enclosing = s
+                            break
+                locals_map[enclosing].add(node.target.id)
+                walk_decls(node.value)
+                return
+            if isinstance(node, ast.Name) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                loc.add(node.id)
+            elif isinstance(node, (ast.Import, ast.ImportFrom)):
+                for alias in node.names:
+                    loc.add(alias.asname or alias.name.split('.')[0])
+            elif isinstance(node, ast.ExceptHandler) and node.name:
+                loc.add(node.name)
+            elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
+                loc.add(node.name)
+            elif isinstance(node, ast.MatchMapping) and node.rest:
+                loc.add(node.rest)
+            if is_root and isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                for stmt in scope.body:
+                    walk_decls(stmt)
+                return
+            if is_root and isinstance(scope, ast.Lambda):
+                walk_decls(scope.body)
+                return
+            if is_root and isinstance(scope, ast.ClassDef):
+                for stmt in scope.body:
+                    walk_decls(stmt)
+                return
+            for child in ast.iter_child_nodes(node):
+                if is_root and isinstance(scope, comp_types) and child is scope.generators[0]:
+                    walk_decls(child.target)
+                    for cond in child.ifs:
+                        walk_decls(cond)
+                    continue
+                walk_decls(child)
+
+        if isinstance(scope, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            for arg in (*scope.args.posonlyargs, *scope.args.args, *scope.args.kwonlyargs,
+                        *(a for a in (scope.args.vararg, scope.args.kwarg) if a is not None)):
+                loc.add(arg.arg)
+        walk_decls(scope, True)
+        loc.difference_update(glob)
+        loc.difference_update(nonloc)
+
+    collect_scope(tree, [])
+    edges = {tree: set(), **{f: set() for f in all_funcs}}
+
+    def resolve_name(name, stack):
+        cur = stack[-1]
+        if name in globals_map[cur]:
+            return tree
+        if name in nonlocals_map[cur]:
+            for s in reversed(stack[1:-1]):
+                if not isinstance(s, ast.ClassDef) and name in locals_map[s]:
+                    return s
+            return None
+        if name in locals_map[cur]:
+            return cur
+        for s in reversed(stack[:-1]):
+            if isinstance(s, ast.ClassDef):
+                continue
+            if name in locals_map[s]:
+                return s
+        return None
+
+    def walk_loads(node, stack, owner):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            continue
-        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load) and node.id in funcs and node.id not in used:
-            used.add(node.id)
-            stack.extend(funcs[node.id].body)
-        stack.extend(ast.iter_child_nodes(node))
-    check(not funcs.keys() - used, 'python unused', sorted(funcs.keys() - used))
+            for item in node.decorator_list:
+                walk_loads(item, stack, owner)
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            for item in (*node.args.defaults,
+                         *(d for d in node.args.kw_defaults if d is not None)):
+                walk_loads(item, tp_stack, owner)
+            if node.returns is not None:
+                walk_loads(node.returns, tp_stack, owner)
+            for arg in (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs,
+                        *(a for a in (node.args.vararg, node.args.kwarg) if a is not None)):
+                if arg.annotation is not None:
+                    walk_loads(arg.annotation, tp_stack, owner)
+            for stmt in node.body:
+                walk_loads(stmt, tp_stack + [node], node)
+            return
+        if isinstance(node, ast.Lambda):
+            for item in (*node.args.defaults,
+                         *(d for d in node.args.kw_defaults if d is not None)):
+                walk_loads(item, stack, owner)
+            walk_loads(node.body, stack + [node], owner)
+            return
+        if isinstance(node, ast.ClassDef):
+            for item in node.decorator_list:
+                walk_loads(item, stack, owner)
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            for item in (*node.bases, *node.keywords):
+                walk_loads(item, tp_stack, owner)
+            for stmt in node.body:
+                walk_loads(stmt, tp_stack + [node], owner)
+            return
+        if isinstance(node, ast.TypeAlias):
+            tp = type_param_scope(node)
+            tp_stack = stack + ([tp] if tp else [])
+            walk_type_params(node, lambda n: walk_loads(n, tp_stack, owner))
+            walk_loads(node.value, tp_stack, owner)
+            return
+        if isinstance(node, comp_types):
+            walk_loads(node.generators[0].iter, stack, owner)
+            inner_stack = stack + [node]
+            for cond in node.generators[0].ifs:
+                walk_loads(cond, inner_stack, owner)
+            for gen in node.generators[1:]:
+                walk_loads(gen.iter, inner_stack, owner)
+                for cond in gen.ifs:
+                    walk_loads(cond, inner_stack, owner)
+            if isinstance(node, ast.DictComp):
+                walk_loads(node.key, inner_stack, owner)
+                walk_loads(node.value, inner_stack, owner)
+            else:
+                walk_loads(node.elt, inner_stack, owner)
+            return
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            target_scope = resolve_name(node.id, stack)
+            callee = func_bindings.get((target_scope, node.id))
+            if callee is not None and callee is not owner:
+                edges[owner].add(callee)
+            return
+        for child in ast.iter_child_nodes(node):
+            walk_loads(child, stack, owner)
+
+    for stmt in tree.body:
+        walk_loads(stmt, [tree], tree)
+    reached, todo = set(), [tree]
+    while todo:
+        cur = todo.pop()
+        for nxt in edges[cur]:
+            if nxt not in reached:
+                reached.add(nxt)
+                todo.append(nxt)
+    unused_fns = [fn.name for fn in all_funcs if fn not in reached]
+    check(not unused_fns, 'python unused', sorted(unused_fns))
 
 
 def blank(s):
@@ -61,7 +283,7 @@ def blank(s):
 
 
 def clean(t):
-    """Keep positions. Remove nested comments, strings and balanced attributes."""
+    """Keep positions. Remove nested comments, char literals, strings and balanced attributes."""
     out = []
     i = 0
     while i < len(t):
@@ -83,6 +305,27 @@ def clean(t):
                     i += 2
                 else:
                     i += 1
+        elif t[i] == "'" and (i == 0 or not (t[i-1].isalnum() or t[i-1] in "_'!?»")):
+            k = i + 1
+            if k < len(t) and t[k] == '\\':
+                k += 1
+                check(k < len(t), 'char')
+                if t[k] == 'x':
+                    k += 3
+                elif t[k] == 'u':
+                    k += 5
+                elif t[k] == 'U':
+                    k += 9
+                else:
+                    k += 1
+                check(k < len(t) and t[k] == "'", 'char')
+                i = k + 1
+            elif k + 1 < len(t) and t[k] not in ('\n', "'") and t[k+1] == "'":
+                i = k + 2
+            else:
+                out.append(t[i])
+                i += 1
+                continue
         elif t[i] == '"':
             i += 1
             while i < len(t) and t[i] != '"':
@@ -212,37 +455,218 @@ def contexts(ns):
     return ['.'.join(parts[:i]) for i in range(len(parts), -1, -1)]
 
 
-def bindings(tokens):
-    """Local identifiers and explicit receiver types. Unknown types shadow too."""
-    bound = {}
-    for i, word in enumerate(tokens):
-        if word in ('(', '{', '[', '⦃', '∀', '∃', 'fun', 'λ', 'let', 'have', 'suffices',
-                    'obtain', 'intro', 'intros', 'rintro', 'rename_i', 'variable', 'if',
-                    '∑', '∏', '∫', 'choose', 'with', '|'):
+def balanced_group(text, start, open_ch, close_ch):
+    depth, pos = 0, start
+    while pos < len(text):
+        ch = text[pos]
+        if ch == open_ch:
+            depth += 1
+        elif ch == close_ch:
+            depth -= 1
+            if depth == 0:
+                return text[start+1:pos], pos + 1
+        pos += 1
+    return text[start+1:], len(text)
+
+
+def bracket_depth(prefix):
+    depth = 0
+    for ch in prefix:
+        if ch in '({[⦃':
+            depth += 1
+        elif ch in ')}]⦄':
+            depth = max(0, depth - 1)
+    return depth
+
+
+def line_indent(text, pos):
+    ls = text.rfind('\n', 0, pos) + 1
+    i = ls
+    while i < len(text) and text[i] in ' \t':
+        i += 1
+    return i - ls
+
+
+def subblock_end(text, pos, strict_less=False):
+    ind = line_indent(text, pos)
+    ls = text.rfind('\n', 0, pos) + 1
+    prefix_depth = bracket_depth(text[ls:pos])
+    depth, i = 0, pos
+    while i < len(text):
+        ch = text[i]
+        if ch in '({[⦃':
+            depth += 1
+        elif ch in ')}]⦄':
+            if depth == 0 and prefix_depth > 0:
+                return i
+            depth = max(0, depth - 1)
+        elif ch == ';' and depth == 0 and not strict_less:
+            return i
+        elif ch == '\n' and depth == 0:
             j = i + 1
-            names = []
-            while j < len(tokens) and re.fullmatch(ATOM, tokens[j]) and tokens[j] not in {
-                    'by', 'exact', 'apply', 'show', 'from', 'in', 'at', 'then', 'do', 'using',
-                    'intro', 'simp', 'rw', 'have', 'let', 'refine', 'obtain', 'with', 'where'}:
-                names.append(tokens[j])
+            while j < len(text) and text[j] in ' \t':
                 j += 1
-            stop = tokens[j] if j < len(tokens) else ''
-            if word in ('(', '{', '[', '⦃') and stop != ':':
-                continue
-            if word == 'if' and stop != ':':
-                continue
-            if word in ('with', '|') and stop not in ('=>', '|', '⟩', ',', '←'):
-                continue
-            typ = tokens[j+1] if stop == ':' and j+1 < len(tokens) else ''
-            for a in names:
-                bound[a] = typ
-        if word == '⟨' and i and tokens[i-1] in ('obtain', 'rintro', 'with', 'intro', 'fun', 'let', 'λ', '|'):
-            for a in tokens[i+1:]:
-                if a in ('⟩', '←', ':=', ':'):
-                    break
-                if re.fullmatch(ATOM, a):
-                    bound[a] = ''
-    return bound
+            if j < len(text) and text[j] != '\n':
+                next_ind = j - (i + 1)
+                if (next_ind < ind) if strict_less else (next_ind <= ind):
+                    return i
+        i += 1
+    return len(text)
+
+
+def signature_end(text, start=0):
+    depth, pos = 0, start
+    while pos < len(text):
+        ch = text[pos]
+        if ch in '({[⦃':
+            depth += 1
+        elif ch in ')}]⦄':
+            depth = max(0, depth - 1)
+        elif ch in (':', '←') and depth == 0:
+            return pos
+        pos += 1
+    return start
+
+
+def binders(variables, body):
+    """Position-scoped local identifiers, recursive patterns, and receiver types."""
+    combined = variables + '\n' + body
+    vlen = len(variables) + 1
+    decl_sig_end = vlen + signature_end(body, 0)
+    names, events = set(), []
+    skip_kw = {'by', 'exact', 'apply', 'show', 'from', 'in', 'at', 'then', 'do', 'using',
+               'intro', 'intros', 'simp', 'rw', 'have', 'let', 'refine', 'obtain', 'with',
+               'where', 'rfl', 'if', 'else', 'match', 'fun', 'case', 'rcases', 'rintro', 'induction'}
+
+    def record(pos, ident, ty=None, end=None):
+        c = canon(ident)
+        if c and c != '_' and c not in skip_kw:
+            names.add(c)
+            events.append((pos, len(combined) if end is None else end, c, ty))
+
+    def scan_untyped_header(text, base, start, end=None):
+        sig_stop = signature_end(text, start)
+        if sig_stop <= start:
+            return
+        head = text[start:sig_stop]
+        for g in re.finditer(rf'[\(\{{⦃]\s*({ATOM}(?:\s+{ATOM})*)\s*[\)\}}⦄]', head):
+            for b in re.findall(ATOM, g[1]):
+                record(base + start + g.start(), b, None, end)
+        if text[sig_stop:sig_stop+2] == ':=':
+            bare = re.sub(r'[\(\{⦃\[][^()\{\}⦃⦄\[\]]*[\)\}⦄\]]', ' ', head)
+            for b in re.findall(ATOM, bare):
+                record(base + start, b, None, end)
+
+    # 1. Typed binders `(a b : T)` / `{a : T}` / `[a : T]`, scoped to local sub-block after decl header.
+    for m in re.finditer(rf'[\(\{{⦃\[]\s*({ATOM}(?:\s+{ATOM})*)\s*:(?!=)\s*({NAME})?', combined):
+        ty = canon(m[2]) if m[2] else None
+        end = len(combined) if m.start() < decl_sig_end else subblock_end(combined, m.start())
+        for b in re.findall(ATOM, m[1]):
+            record(m.start(), b, ty, end)
+
+    # 2. Untyped declaration, have, and let header binders.
+    scan_untyped_header(body, vlen, 0)
+    for m in re.finditer(rf'\b(?:have|let)\s+(?:rec\s+)?{ATOM}\b', body):
+        scan_untyped_header(body, vlen, m.end(), subblock_end(combined, vlen + m.start()))
+
+    # 3. Scoped `let`/`have` explicit type annotations.
+    for m in re.finditer(rf'\b(?:let|have)\s+(?:rec\s+)?({ATOM})\s*:(?!=)\s*({NAME})?', combined):
+        end = subblock_end(combined, m.start(), strict_less=True)
+        record(m.start(), m[1], canon(m[2]) if m[2] else None, end)
+
+    # 4. Lambda headers (`fun ... =>`, `λ ... =>`) with nested tuple/angle/typed patterns.
+    for m in re.finditer(r'(?:\bfun\b|λ)(.*?)=>', combined, re.S):
+        if '\n\n' in m[1]:
+            continue
+        header, pos = m[1], m.start()
+        end = subblock_end(combined, pos)
+        idx = 0
+        while idx < len(header):
+            ch = header[idx]
+            if ch in '({⦃':
+                close = ')' if ch == '(' else ('}' if ch == '{' else '⦄')
+                inner, nxt = balanced_group(header, idx, ch, close)
+                if ':' in inner:
+                    lhs, rhs = inner.split(':', 1)
+                    ty_m = re.match(rf'\s*({NAME})', rhs)
+                    ty = canon(ty_m[1]) if ty_m else None
+                    for b in re.findall(ATOM, lhs):
+                        record(pos + idx, b, ty, end)
+                else:
+                    for b in re.findall(ATOM, inner):
+                        record(pos + idx, b, None, end)
+                idx = nxt
+            elif ch == '⟨':
+                inner, nxt = balanced_group(header, idx, '⟨', '⟩')
+                for b in re.findall(ATOM, inner):
+                    record(pos + idx, b, None, end)
+                idx = nxt
+            else:
+                am = re.match(ATOM, header[idx:])
+                if am:
+                    if header[idx + am.end():].lstrip().startswith(':'):
+                        break
+                    record(pos + idx, am.group(), None, end)
+                    idx += am.end()
+                else:
+                    idx += 1
+
+    # 5. Match / induction / cases branch patterns `| pat =>`.
+    for m in re.finditer(r'\|([^|⇒=\n]*?)=>', combined):
+        for b in re.findall(ATOM, m[1]):
+            record(m.start(), b, None)
+
+    # 6. Tactic and expression binders (including nested `rcases ... with`, `case`, `induction`, destructuring).
+    for pat in (
+        rf'(?:∑|∏|∫|⨆|⨅)\s*({ATOM})',
+        rf'\b(?:have|let|suffices|set|by_cases|by_contra!?|for)\s+(?:rec\s+)?({ATOM})',
+        rf'\b(?:cases|if)\s+({ATOM})\s*:(?!=)',
+        rf'\bgeneralize\b[^\n;]*?=\s*({ATOM})',
+        rf'\bcase\s+(?:_|\.?{NAME})((?:[ \t]+{ATOM})+)[ \t]*=>',
+        rf'\bchoose\s+([^\n]+?)\s+using\b',
+        rf'\bext\s+({ATOM}(?:[ \t]+{ATOM})*)',
+        rf'\bnext\s+({ATOM}(?:[ \t]+{ATOM})*)\s*=>',
+        r'(?:∀|∃!?)\s*([^:=→\n,∈⦃\(\{]+)',
+        r'\b(?:intro|intros|rintro|rename_i)\b([^\n;:=]*)',
+        r'\bobtain\b([^\n;]*?)(?::=|$)',
+        rf'(?m)^[ \t]+{ATOM}((?:[ \t]+{ATOM})+)[ \t]*:=',
+    ):
+        for m in re.finditer(pat, combined):
+            chunk = re.sub(r':[^,\)\]⟩;]*', ' ', m[1])
+            for b in re.findall(ATOM, chunk):
+                record(m.start(), b, None)
+    for m in re.finditer(
+        r'\brcases\b(?:(?!\bwith\b)[\s\S]){0,300}\bwith\s+([^\n;]*(?:\n[ \t]*\|[^\n;]*)*)',
+        combined,
+    ):
+        for b in re.findall(ATOM, m[1]):
+            record(m.start(), b, None)
+
+    # 7. Recursive nested `⟨...⟩` and `(...)` destructuring for `obtain`/`rintro`/`let`/`have`/`fun`/`∀`/`∃`.
+    for m in re.finditer(r'(?:\bobtain\b|\brintro\b|\blet\b|\bhave\b|\bfun\b|[∀∃])\s*', combined):
+        if m.end() < len(combined) and combined[m.end()] in '⟨(':
+            open_ch = combined[m.end()]
+            close_ch = '⟩' if open_ch == '⟨' else ')'
+            inner, after = balanced_group(combined, m.end(), open_ch, close_ch)
+            if open_ch == '⟨' or re.match(r'\s*:=', combined[after:]):
+                for b in re.findall(ATOM, inner):
+                    record(m.start(), b, None)
+    for m in re.finditer(r'⟨([^⟩\n:=]+)⟩\s*:=', combined):
+        for b in re.findall(ATOM, m[1]):
+            record(m.start(), b, None)
+
+    events.sort(key=lambda e: e[0])
+    return frozenset(names), tuple(events), vlen
+
+
+def receiver_type(events, var, pos):
+    active = None
+    for start, end, name, ty in events:
+        if start >= pos:
+            break
+        if name == var and pos < end:
+            active = ty
+    return active
 
 
 def methods(decls):
@@ -255,32 +679,48 @@ def methods(decls):
 
 
 def references(d, visible, fields):
-    tokens = [canon(m.group()) for m in TOK.finditer(d.variables + '\n' + d.body)]
-    bound = bindings(tokens)
+    bound, events, vlen = binders(d.variables, d.body)
     ctx = contexts(d.ns)
     opens = [qualify(c, op) for op in d.opened for c in ctx]
 
     def resolve(w):
+        if w.startswith('_root_.'):
+            full = w[7:]
+            return full if full in visible else None
         for c in ctx + opens:
             full = qualify(c, w)
             if full in visible and not (visible[full].protected and '.' not in w):
                 return full
         return None
 
-    for i, w in enumerate(tokens):
-        if not re.fullmatch(NAME, w):
+    for m in re.finditer(NAME, d.body):
+        w = canon(m.group())
+        left = d.body[:m.start()]
+        right = d.body[m.end():]
+        trimmed = left.rstrip()
+        if left.endswith('.') or trimmed.endswith('`'):
             continue
-        nxt = tokens[i+1] if i+1 < len(tokens) else ''
-        if nxt in (':=', ':', '←') or (i and tokens[i-1] in ('.', '\x60')):
+        if re.match(r'\s*(?::=|←)', right):
+            continue
+        if re.match(r'\s*:(?!=)', right) and (
+                d.kind in {'structure', 'class', 'inductive'}
+                or trimmed.endswith(('(', '{', '[', '⦃', ','))
+                or re.search(r'\b(?:let|have|if|cases)\s*$', trimmed)):
+            continue
+        if re.search(r'(?:\blet|\bhave|\bintro|\bintros|\bobtain|\bfun|\brename_i)\s*$', left):
+            continue
+        if re.search(r'(?:^|\n)\s*(?:\||case\b)[^=\n]*$', left) and '=>' in right.split('\n')[0]:
             continue
         root, dot, method = w.partition('.')
         if root in bound:
-            if dot and '.' not in method and bound[root]:
-                owner = None if bound[root] in bound else resolve(bound[root])
-                if owner in fields and method not in fields[owner]:
-                    target = qualify(owner, method)
-                    if target in visible:
-                        yield target
+            if dot and '.' not in method and method not in bound:
+                rty = receiver_type(events, root, vlen + m.start())
+                if rty and rty not in bound:
+                    owner = resolve(rty)
+                    if owner in fields and method not in fields[owner]:
+                        target = qualify(owner, method)
+                        if target in visible:
+                            yield target
             continue
         if dot and root != '_root_' and (value := resolve(root)) and visible[value].kind in DEFS:
             yield value
@@ -308,6 +748,8 @@ def inventory(files, audit=None, cap=True):
         if audit is not None:
             roster = re.findall(rf'\x60({NAME})', audit.split('let expected : Array Name := #[')[1].split(']')[0])
             check(roster == actual, 'audit roster')
+            for marker in ('deadDefs.isEmpty', 'reached.contains n', 'sourceDefs.push n'):
+                check(marker in clean(audit), 'audit roster', marker)
     used = set()
     fields = methods(ds)
     for d in ds:
@@ -356,9 +798,23 @@ def controls(files, audit):
     for k in BANNED:
         reject('token', hygiene, 'Test.lean', '-- ' + k.upper())
     reject('python unused', python_inventory, 'def dead(): return dead()')
+    reject('python unused', python_inventory, 'def n(): pass\ndef main():\n    n = 1\n    return n\nmain()')
+    reject('python unused', python_inventory, 'def dead(): pass\ndef f(dead): return dead\nf(1)')
+    reject('python unused', python_inventory, 'def dead(): pass\ndef main():\n    return [dead for dead in (1,)]\nmain()')
+    reject('python unused', python_inventory, 'def dead(): pass\ndef main():\n    match 1:\n        case dead: return dead\nmain()')
+    reject('python unused', python_inventory, 'def dead(): pass\ndef main():\n    f = lambda dead: dead\n    return f(1)\nmain()')
+    reject('python unused', python_inventory, 'def dead(): pass\ndef main():\n    f = lambda a=(dead := 1): a\n    return dead\nmain()')
+    reject('python unused', python_inventory, 'def f():\n    def inner(): return 1\n    return inner()\ndef g():\n    def inner(): return 2\n    return 0\nf(); g()')
+    python_inventory('def deco(fn): return fn\n@deco\ndef f(): return 1\nf()')
+    python_inventory('def helper(): return 1\ndef f(cb=helper): return cb()\nf()')
     reject('url', hygiene, 'a.md', 'fiLE:' + '//x')
     reject('length', hygiene, 'a.lean', '\n' * 1500)
     reject('python unused', python_inventory, 'def dead(): pass')
+    for k in ('lemma', 'theorem'):
+        reject('coverage', inventory, dict(files, Track85And=files['Track85And'] +
+               f"\nnamespace {BASE}.Gap\nexample : Char := '\"'\n"
+               f"@[simp] public protected {k} extra : Nat.succ 0 = 1 := rfl\n"
+               f"example : Char := '\"'\nend {BASE}.Gap\n"))
     for txt, kind in [('/-', 'comment'), ('@[a [b]', 'attribute'), ('«foo', 'quote'), ('"', 'string')]:
         reject(kind, sample, txt)
     mm = files['Track85']
@@ -426,7 +882,17 @@ def controls(files, audit):
     reject('unused', sample, structure + method + 'theorem t (x : Box) : True := by exact (x.dead := 1)')
     reject('unused', sample, structure + method + 'theorem t (x : Box) : True := by exact Box.other')
     reject('unused', sample, src + 'theorem t : True := by let ⟨dead,x⟩ := pair\n  exact dead')
+    reject('unused', sample, src + 'theorem t (p : True ∧ True) : True := by\n  have ⟨dead, _⟩ := p\n  exact dead')
+    reject('unused', sample, src + 'theorem t (h : (True ∧ True) ∨ True) : True := by\n  rcases h with ⟨_, _⟩ | dead\n  · trivial\n  · exact dead')
+    reject('unused', sample, src + 'theorem t (n : Nat) : n = n := by\n  induction n with\n  | zero => rfl\n  | succ k dead => exact congrArg Nat.succ dead')
+    reject('unused', sample, src + 'theorem t : True := by exact (fun ((dead, _), _) => dead) ((1, 2), 3)')
     reject('unused', sample, src + 'theorem t : True := by exact (fun ⟨dead,x⟩ => dead) pair')
+    reject('unused', sample, structure + 'protected def Box.succ (x : Box) := x.val\n'
+           'private theorem t (x : Nat) : x.succ = (fun (x : Box) => x.val) ⟨x+1⟩ := rfl')
+    reject('unused', sample, structure + 'protected def Box.succ (x : Box) := x.val\n'
+           'private theorem t (x : Nat) : (fun (x : Box) => x.val) ⟨x+1⟩ = x.succ := rfl')
+    reject('unused', sample, structure + method + 'namespace Inner\nstructure Box where\n  val : Nat\n'
+           'theorem t (x : Box) : x.dead = 0 := rfl\nend Inner')
     reject('unused', sample, src + 'theorem t : True := by exact (foo := dead := 0)')
     reject('unused', sample, 'private ' + prefix.replace('public', '') + 'abbrev\n «unseen» := 1')
     sample(structure + method, imp + start + call)
