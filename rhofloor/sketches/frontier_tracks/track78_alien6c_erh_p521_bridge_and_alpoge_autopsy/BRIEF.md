@@ -2,7 +2,7 @@
 
 **Under Alpöge’s ERH statement alone, Mathlib’s class number of the P-521 imaginary quadratic field exceeds 2²⁵⁴.** The proof uses the actual Frobenius discriminant. It needs no assumed numerical class-number estimate or tower constant.
 
-Import `RhoFloor.Frontier.Track78` and open `RhoFloor.Frontier.Track78` and `NumberField`. The literal discriminant is in `RhoFloor.BitcoinPQShrincsVsP521Floor`. The main declarations have these signatures.
+Import `RhoFloor.Frontier.Track78` and open `RhoFloor.Frontier.Track78`, `NumberField`, `Real`, and `RhoFloor.BitcoinPQShrincsVsP521Floor`. The main declarations have these signatures.
 
 ```lean
 theorem p521_class_gt_254 (erh : ExtendedRiemannHypothesis.Statement) :
@@ -40,9 +40,9 @@ The older `XedniLiftingAndERHRigidity.p521_erh_unconditional_crater_gt_2_pow_254
 
 ## Complexity and calibration
 
-- **Approximate rank.** `modZ_rank` gives 2k ≤ rankℚ(A) · (h + ⌊log₂ k⌋ + 5) for binary rank k > 0, integer offsets, entry bound 2ʰ and error at most 1/(16k).
+- **Approximate rank.** `modZ_rank` gives 2k ≤ rankℚ(A) · (h + ⌊log₂ k⌋ + 5) for a square binary matrix B of binary rank k > 0, rational matrix A with entry bound |Aᵢⱼ| ≤ 2ʰ (h natural), integer matrix Z, and entrywise approximation error |Bᵢⱼ/2 − Aᵢⱼ − Zᵢⱼ| ≤ 1/(16k).
 - **Crossing tensor.** `crossing_ranks` gives ranks $2^{2N}, 2^{2N}, 1$ for cuts 01|23, 03|12, 02|13 over every field of type `Type`. The Boolean function has degree 2N and exact unrestricted multiplicative complexity 2N − 1 for N ≥ 1. The depth-two description uses unbounded conjunction. The gate count charges binary ANDs.
 - **Sum-product.** `subfield_obstruction` and `no_uniform_exponent` rule out any uniform exponent above one with a positive prefactor on these extension fields, even with a size threshold.
-- **Constants.** `abc_vacuous` compares 2¹⁰⁴⁴ with the 36th power of the specified tower at radical one. `prime_gap_calibration` takes the placement ratio as input. The worst scale ratio is 1849/14, attained at B = 129. This gives the denominator 133 in the scale calculation. No prime distribution or circuit transfer theorem is assumed as a conclusion of this calculation.
+- **Constants.** `abc_vacuous` compares 2¹⁰⁴⁴ with the 36th power of the specified tower at radical one. For `B ≥ 128`, the worst scale ratio is 1849/14, attained at B = 129, giving the denominator 133 in the scale calculation; `prime_gap_calibration` additionally assumes `N > 0` and `q/N ≥ 1 − 1/100000` as inputs. No prime distribution or circuit transfer theorem is assumed as a conclusion of this calculation.
 
 [Proof and exact signatures](PROOF_DRAFT.md) · [Build, audit and independent verification](TRACK78_LEAN_STATUS.md)

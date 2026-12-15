@@ -196,10 +196,12 @@ def subfield(p, corrupt=False):
         require(len(su) <= p and pu == units, "unit saturation")
 
 
-def tower(index):
+def tower(index, arg=None):
     # log2(log2(tower 3 x)) = 2**x. Compare before constructing the tower.
-    x = 30*index
-    require(2**x > 1044 and index == 5 and Q(1, index+1) == Q(1, 6), "tower height")
+    x = 12 * index + 90 if arg is None else arg
+    require(index == 5 and Q(1, index + 1) == Q(1, 6), "tower index")
+    require(2**x > 1044, "tower height")
+    require(x == 150, "tower argument")
 
 
 def calibration(denominator=133, gap=Q(1, 100000)):
@@ -269,13 +271,15 @@ def main():
         subfield(p)
     reject("subfield closure", lambda: subfield(3, corrupt=True))
     tower(5)
-    reject("tower height", lambda: tower(0))
+    reject("tower index", lambda: tower(0))
+    reject("tower argument", lambda: tower(5, arg=145))
+    reject("tower height", lambda: tower(5, arg=10))
     calibration()
     reject("gap budget", lambda: calibration(gap=Q(1, 10)))
     reject("scale denominator", lambda: calibration(132))
     print("42 subfield folds, tower log comparison, 3969 scale checks and quadratic envelope")
-    require(len(REJECTED) == 12, "mutation count")
-    print(f"PASS {len(REJECTED)}/12 mutations rejected")
+    require(len(REJECTED) == 14, "mutation count")
+    print(f"PASS {len(REJECTED)}/14 mutations rejected")
 
 
 if __name__ == "__main__":

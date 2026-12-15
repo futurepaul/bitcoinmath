@@ -130,10 +130,10 @@ odd determinants and rational rank witnesses 48/48
 crossing 4368 truth rows, 3 ANF degrees and MC counts, 18 ranks
 D bits 523, H+tail 3.939112855, conditional L floor 0.019465476
 42 subfield folds, tower log comparison, 3969 scale checks and quadratic envelope
-PASS 12/12 mutations rejected
+PASS 14/14 mutations rejected
 ```
 
-The twelve negative controls alter function reachability, determinant parity, entry precision, gate count, one truth-table value, the P-521 group order, the Taylor cutoff, the target exponent, subfield membership, the tower parameter, the gap budget and the proposed denominator. Each must raise its own expected failure.
+The fourteen negative controls alter function reachability, determinant parity, entry precision, gate count, one truth-table value, the P-521 group order, the Taylor cutoff, the target exponent, subfield membership, the tower index, the specialized tower argument (at fixed index 5), the tower height threshold (at fixed index 5), the gap budget and the proposed denominator. Each must raise its own expected failure.
 
 ### Stage 1 provenance and hygiene
 

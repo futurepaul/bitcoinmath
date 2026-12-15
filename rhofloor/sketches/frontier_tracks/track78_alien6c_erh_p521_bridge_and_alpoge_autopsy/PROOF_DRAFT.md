@@ -294,7 +294,7 @@ theorem exact_mc (hN : 1 ≤ N) :
       ∀ x, C.eval x 0 = crossingBits N x} (2*N - 1)
 ```
 
-## 10. Theorem 5.3 · Track78Calibration
+## 10. Calibration and Non-Transfer (Stage 1 §§4.1–4.3) · Track78Calibration
 
 **Tower.** The recursive definition follows `AbcInequalityRationals.lean`. The comparison follows by monotonicity from 1044 < 2¹⁵⁰. This checks the magnitude of the specified n = 5, ε = 1/6 constant even with radical one. It proves no ABC inequality.
 
