@@ -50,7 +50,7 @@ Let $n=|J|$ for a finite ordered index set, $M_k=\binom nk$, $N=2^n$. The binary
 | Total $\mathrm{MCSP}_{n,1}$ on $N$ input bits | $n\ge3$ | $N-2n-1$ | $N-2n-2$ | $N+6M_2-n-8$ |
 | $\widehat{\mathrm{Gr}}(3,n)$ | $n\ge4$ | between $M_3-3(n-3)-1$ and $M_3-n$ | $M_3-3(n-3)-2$ | $9M_3+(3n^2-n-28)/2$ |
 
-The cubic selector uses at most 39 gates at $n=4$, within the advertised 44. All 16 inputs there are accepted. The cone describes **attainable cubic coefficients with arbitrary lower terms**. The literal homogeneous representative can cost more. Lean proves that the five-variable pure cubic with lexicographic coefficient mask 507 is decomposable in degree three and has MC greater than two.
+The cubic selector uses at most 39 gates at $n=4$, within the advertised 44. All 16 inputs there are accepted. The cone consists exactly of cubic coefficient vectors realizable by at most two ANDs for some choice of lower-degree terms. The literal homogeneous representative can cost more. Lean proves that the five-variable pure cubic with lexicographic coefficient mask 507 is decomposable in degree three and has MC greater than two.
 
 For every finite simple graph with $v$ vertices and $e$ edges, the padded sample uses $2v$ variables and exactly $3v+e+1$ distinct queries. Lean proves that a one-AND completion exists exactly when the graph is 3-colorable. A certificate consists of three affine forms. For explicitly listed sample strings this gives NP-completeness by the standard NP-completeness of 3-COLORING. The finite reduction, injection and certificate equivalence are formalized. The complexity-class conclusion uses the usual polynomial-time encoding argument. Total one-AND recognition is in P by binary interpolation and pivot reconstruction.
 
