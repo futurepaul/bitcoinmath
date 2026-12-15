@@ -2,7 +2,7 @@
 
 **Passed locally** on branch `explore/alien-hunter-11b-door2-nc04-29orbits-demibits` over `dabd3a72c4da58cf5a7968899a4137c85be603b5`. Lean 4.36.0, x86_64 Linux, toolchain revision `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`. The entry point is [Track81.lean](../../../RhoFloor/Frontier/Track81.lean). See [BRIEF.md](BRIEF.md) for the statements with every binder and [PROOF_DRAFT.md](PROOF_DRAFT.md) for proof details.
 
-The umbrella build succeeded. All 40 modules and the standalone [Audit.lean](Audit.lean) passed direct elaboration with warnings promoted to errors. The audit ran separately with the same strict flag. The repository checker reported zero bad declarations and zero banned-token hits. The independent [Python verifier](verify_track81.py) passed all 24 mutation controls. The new files contain no local URI links.
+The umbrella build succeeded. All 40 modules and the standalone [Audit.lean](Audit.lean) passed direct elaboration with warnings promoted to errors. The audit ran separately with the same strict flag. The repository checker reported zero bad declarations and zero banned-token hits. The independent [Python verifier](verify_track81.py) passed all 35 mutation controls. The new files contain no local URI links.
 
 ## Scope
 
@@ -91,7 +91,7 @@ The standalone audit discovers Track 81 modules in the source directory, imports
 
 For the public proof inventory it checks `thmInfo`, projection metadata and `Lean.declRangeExt.find?`. Generated proposition-valued projections are classified by metadata even when they carry a source range. Range-less theorem helpers must match the explicit compiler-name classifier. All such declarations remain roots of the dependency check. The umbrella must contain exactly one source theorem. Its type and proof are traversed together through the literal conjunction and `And.intro` constructors. Each proof must be a source theorem constant still in the set. `Meta.isDefEq` checks its inferred type against the corresponding conjunct before the name is removed. The remaining set must be empty.
 
-The independent Python pass scans raw forbidden text before removing comments and strings for the source inventory. It checks both theorem and lemma forms, the import roster, statement references, direct proof order, three hashes and unused definitions. It reconstructs all NPN orbits, checks the primal and dual rows, counts annihilators, compares faces, recomputes exact integer Bernstein polygons and checks the small sample. The in-memory mutations cover forbidden text, a local URI, new theorem and lemma declarations, unused and recursive definitions, the line limit, broken capstone and import references, an audit marker, provenance, a changed tier and a deliberately hit target.
+The independent Python pass scans raw forbidden text before blanking comments and strings for the source inventory. It parses full-text multiline declarations with stacked attributes, multiple modifiers, and guillemet-escaped identifiers, enforces fail-closed keyword counts for `theorem`/`lemma` and `def`/`abbrev`, checks the import roster, statement references, direct proof order, three hashes, and file-scoped/namespace-qualified unused definitions. It reconstructs all NPN orbits, checks the primal and dual rows, counts annihilators, compares faces, recomputes exact integer Bernstein polygons and checks the small sample. The 35 in-memory mutations (each verified against its expected error category) cover forbidden text, a local URI, in-namespace theorem and lemma declarations (including multiline, multi-modifier, nested-attribute, escaped-identifier, extra-umbrella, and unrecognized-modifier forms), unused, attributed, escaped, recursive, cross-file private, and field-projection-colliding definitions, the line limit, broken capstone and import references, an audit marker, provenance, a changed tier and a deliberately hit target.
 
 ## Frozen 11B inputs
 
@@ -212,5 +212,5 @@ PASS NPN 222/65536, covered 193/58944, survivors 29/6592, AL16 3/512, AI-one 65
 PASS 41 dual records, split 18/7/4, finite survivor optima 6/5, offsets 13/15/1
 PASS 464 Bernstein certificates, 1076 leaves, max 7, unique nonlinear 0x1ee1, sample hits 0/256
 PASS 3520 eleven-channel certificates, 6274 leaves, max 4
-PASS 24 negative controls rejected
+PASS 35 negative controls rejected
 ```

@@ -20,6 +20,14 @@ HASHES = {
 }
 FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.".lower().split()
 URI = "file:" + "//"
+IDENT = r"(?:«[^»\n]+»|[\w'₀-₉]+)"
+NAME = IDENT + r"(?:\." + IDENT + r")*"
+DECL = re.compile(
+    r"(?m)^[ \t]*(?:@\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)*"
+    r"((?:(?:private|public|protected|noncomputable|partial|meta|scoped|local)\s+)*)"
+    r"(?:(namespace|end)[ \t]+(" + NAME + r")"
+    r"|(theorem|lemma|def|abbrev|structure|inductive|instance)\s+(" + NAME + r"))"
+)
 POINTS = range(16)
 MASK = 65535
 CARDS = [1, 4, 6, 4, 1]
@@ -35,69 +43,114 @@ def provenance(data):
 
 
 def clean(text):
-    # Strip strings, line comments and arbitrarily nested Lean comments.
-    tokens = re.compile(r'/-|-/|--[^\n]*|"(?:\\.|[^"\\])*"|\n')
-    depth = last = 0
-    out = []
-    for match in tokens.finditer(text):
-        token = match.group()
-        if not depth:
-            out.append(text[last:match.start()])
-        if token == "/-":
+    # Blank line comments, arbitrarily nested Lean block comments, and escaped strings.
+    out = list(text)
+    pos = depth = 0
+    quoted = False
+    while pos < len(text):
+        pair = text[pos:pos + 2]
+        size = 1
+        if quoted:
+            if text[pos] == "\\":
+                size = 2
+            elif text[pos] == '"':
+                quoted = False
+        elif pair == "/-":
             depth += 1
-        elif token == "-/":
+            size = 2
+        elif depth and pair == "-/":
             depth -= 1
-        if token == "\n":
-            out.append(token)
-        last = match.end()
-    check(depth == 0, "comment nesting")
-    return "".join(out) + text[last:]
+            size = 2
+        elif not depth:
+            if pair == "--":
+                size = len(text[pos:].split("\n", 1)[0])
+            elif text[pos] == '"':
+                quoted = True
+            else:
+                pos += 1
+                continue
+        for j in range(pos, pos + size):
+            if out[j] != "\n":
+                out[j] = " "
+        pos += size
+    check(not depth and not quoted, "comment or string nesting")
+    return "".join(out)
 
 
 def inventory(files):
-    names, code, defs = [], [], []
+    names, defs, bodies, umbrella = [], [], [], []
     for filename, raw in files.items():
         check(len(raw.splitlines()) < 1500 and URI not in raw.lower(), filename)
         check(not any(s in raw.lower() for s in FORBIDDEN), filename)
         text = clean(raw)
-        code.append(text)
         prefix = []
-        for line in text.splitlines():
-            line = re.sub(r"^\s*(?:@\[[^\]]+\]\s*)*", "", line)
-            if line.startswith("namespace "):
-                prefix.append(line.split()[1])
-            if line.startswith("end ") and prefix:
-                prefix.pop()
-            match = re.match(r"(?:(private|public|protected|noncomputable)\s+)*(theorem|lemma|def|abbrev)\s+([\w.']+)", line)
-            if not match:
+        hits = list(DECL.finditer(text))
+        thm_hits = def_hits = 0
+        for idx, match in enumerate(hits):
+            mods, ns_kind, ns_name, d_kind, d_name = match.groups()
+            kind = ns_kind or d_kind
+            name = ns_name or d_name
+            if kind == "namespace":
+                prefix.append(name)
                 continue
-            vis, kind, name = match.groups()
-            if kind in ("def", "abbrev"):
+            if kind == "end":
+                check(prefix and prefix[-1] == name, "namespace imbalance")
+                prefix.pop()
+                continue
+            stop = hits[idx + 1].start() if idx + 1 < len(hits) else len(text)
+            part = text[match.end():stop]
+            hidden = "private" in mods.split()
+            if kind in ("theorem", "lemma"):
+                thm_hits += 1
+                if not hidden:
+                    check(prefix and prefix[0] == "RhoFloor.Track81", "unexpected namespace")
+                    full = ".".join(prefix[1:] + [name])
+                    if filename == "Track81.lean":
+                        umbrella.append(full)
+                    else:
+                        names.append(full)
+            elif kind in ("def", "abbrev"):
+                def_hits += 1
                 if not (filename == "Audit.lean" and name == "main"):
-                    defs.append(name.split(".")[-1])
-            elif vis != "private":
-                check(prefix and prefix[0] == "RhoFloor.Track81", "unexpected namespace")
-                names.append(".".join(prefix[1:] + [name]))
-    # Declarations and recursive self-references are not clients.
-    clients = set()
-    for text in code:
-        for chunk in re.split(r"(?m)(?=^(?:(?:private|noncomputable|protected|public)\s+)*(?:theorem|lemma|def|abbrev|structure|inductive|instance)\b)", text):
-            body = set(re.findall(r"[\w']+", chunk))
-            decl = re.match(r"(?:(?:private|noncomputable|protected|public)\s+)*(?:def|abbrev)\s+([\w.']+)", chunk)
-            if decl:
-                body.discard(decl.group(1).split(".")[-1])
-            clients.update(body)
-    unused = [d for d in defs if d not in clients]
+                    full = ".".join(prefix[1:] + [name]) if (prefix and prefix[0] == "RhoFloor.Track81") else name
+                    defs.append((full, hidden, filename, len(bodies)))
+            tokens = set(re.findall(r"(?<![.\w'₀-₉])" + IDENT, part))
+            qualified = set(re.findall(r"(?<![.\w'₀-₉])" + NAME, part))
+            bodies.append((filename, tokens, qualified))
+        check(thm_hits == len(re.findall(r"\b(?:theorem|lemma)\b", text)),
+              f"unrecognized theorem/lemma in {filename}")
+        check(def_hits == len(re.findall(r"\b(?:def|abbrev)\b", text)),
+              f"unrecognized def/abbrev in {filename}")
+    # Declarations and recursive self-references are not clients; private defs are file-scoped
+    # and non-methods cannot be satisfied by unrelated structure/field projections.
+    unused = []
+    for full, hidden, src_file, own in defs:
+        token = full.split(".")[-1]
+        is_method = "." in full
+        valid_quals = {full, "Track81." + full, "RhoFloor.Track81." + full}
+        referenced = False
+        for i, (other_file, tokens, qualified) in enumerate(bodies):
+            if i == own:
+                continue
+            if hidden and other_file != src_file:
+                continue
+            if token in tokens or not valid_quals.isdisjoint(qualified):
+                referenced = True
+                break
+            if is_method and any(q.endswith("." + token) for q in qualified):
+                referenced = True
+                break
+        if not referenced:
+            unused.append(full)
     check(not unused, f"unused declarations {unused}")
-    check(names.count("track81_master_capstone") == 1, "capstone declaration")
-    names.remove("track81_master_capstone")
+    check(umbrella == ["track81_master_capstone"], "capstone declaration")
     cap = clean(files["Track81.lean"])
     modules = re.findall(r"public import RhoFloor.Frontier.(Track81\w+)", cap)
     check(sorted(m + ".lean" for m in modules) == sorted(set(files) - {"Track81.lean", "Audit.lean"}), "import coverage")
     check(len(names) == len(set(names)), "duplicate theorem")
     lhs, rhs = cap.split("theorem track81_master_capstone")[1].split(":=")
-    claims = re.findall(r"\(type_of%\s+@([\w.']+)\)", lhs)
-    refs = re.findall(r"@([\w.']+)", rhs)
+    claims = re.findall(r"\(type_of%\s+@(" + NAME + r")\)", lhs)
+    refs = re.findall(r"@(" + NAME + r")", rhs)
     check(sorted(names) == sorted(claims) and refs == claims, "public proof coverage")
     audit = clean(files["Audit.lean"])
     for marker in ["declRangeExt.find?", "isDefEq", "getProjectionFnInfo?", "getUsedConstantsAsSet",
@@ -288,26 +341,51 @@ def sample(src):
 
 def controls_rejected(files, data, facts):
     tests = []
-    for suffix in FORBIDDEN + [URI, "lemma lost : True := trivial", "@[simp] theorem lost : True := trivial",
-                               "def neverUsed : Nat := 12", "def loop : Nat := loop", "\n"*1500]:
-        tests.append((inventory, (dict(files, **{"Track81.lean": files["Track81.lean"] + suffix}),)))
+    for suffix in FORBIDDEN + [URI, "\n" * 1500]:
+        tests.append((inventory, (dict(files, **{"Track81.lean": files["Track81.lean"] + suffix}),), "Track81.lean"))
+    inst = files["Track81Instance.lean"]
+    cubic = files["Track81Cubic.lean"]
+    in_ns_decls = [
+        ("\nlemma lost : True := trivial\n", "public proof coverage"),
+        ("\n@[simp] theorem lost : True := trivial\n", "public proof coverage"),
+        ("\n@[simp] public protected lemma\n  missed (n : Nat) : (n, n).1 = n := rfl\n", "public proof coverage"),
+        ("\n@[simp] public protected lemma «hiddenOneLine» (n : Nat) :\n    (n, n).1 = n := rfl\n", "public proof coverage"),
+        ("\n@[simp [List.length]] public protected lemma nestedAttr : True := trivial\n", "public proof coverage"),
+        ("\nunknown_mod lemma bogusMod : True := trivial\n", "unrecognized theorem/lemma"),
+        ("\ndef neverUsed : Nat := 12\n", "unused declarations"),
+        ("\ndef loop : Nat := loop\n", "unused declarations"),
+        ("\n@[inline] def unused : Nat := 1\n", "unused declarations"),
+        ("\n@[inline] def «unusedEscaped» : Nat := 1\n", "unused declarations"),
+        ("\nunknown_mod def bogusDef : Nat := 1\n", "unrecognized def/abbrev"),
+    ]
+    for snippet, expected in in_ns_decls:
+        tests.append((inventory, (dict(files, **{"Track81Instance.lean": inst + snippet}),), expected))
+    for snippet in ["\nprivate def budget : Nat := 1\n", "\ndef budget : Nat := 1\n",
+                    "\nprivate def outside : Nat := 1\n"]:
+        tests.append((inventory, (dict(files, **{"Track81Cubic.lean": cubic + snippet}),), "unused declarations"))
     cap = files["Track81.lean"]
+    extra_cap = cap.replace("end RhoFloor.Track81", "\nlemma extraCap : True := trivial\n\nend RhoFloor.Track81")
+    tests.append((inventory, (dict(files, **{"Track81.lean": extra_cap}),), "capstone declaration"))
     first = re.search(r"type_of% @([\w.]+)", cap).group(1)
-    for altered in [cap.replace("@" + first, "@wrong", 1), cap.replace("public import", "--", 1),
-                    cap.replace("@" + first, "@bogus")]:
-        tests.append((inventory, (dict(files, **{"Track81.lean": altered}),)))
-    tests.append((inventory, (dict(files, **{"Audit.lean": files["Audit.lean"].replace("isDefEq", "broken")}),)))
-    tests.append((provenance, ({k:v+b"x" for k,v in data.items()},)))
-    tests.append((replay, (files["Track81Records.lean"].replace("0x0369, 1,", "0x0369, 3,"), *facts)))
+    for altered, expected in [
+        (cap.replace("@" + first, "@wrong", 1), "public proof coverage"),
+        (cap.replace("public import", "--", 1), "import coverage"),
+        (cap.replace("@" + first, "@bogus"), "public proof coverage"),
+        (cap.replace("@" + first + ",", "@wrong,", 1), "public proof coverage"),
+    ]:
+        tests.append((inventory, (dict(files, **{"Track81.lean": altered}),), expected))
+    tests.append((inventory, (dict(files, **{"Audit.lean": files["Audit.lean"].replace("isDefEq", "broken")}),), "audit missing"))
+    tests.append((provenance, ({k: v + b"x" for k, v in data.items()},), "Stage 1 hash"))
+    tests.append((replay, (files["Track81Records.lean"].replace("0x0369, 1,", "0x0369, 3,"), *facts), "dual optimum"))
     tests.append((sample, (files["Track81Instance.lean"]
-                           .split("def outside")[0] + "def outside := [" + ",".join(["False"]*60) + "]\ndef liveMux",)))
-    tests.append((inventory, (dict(files, **{"Track81.lean": cap.replace("@" + first + ",", "@wrong,", 1)}),)))
-    for test, args in tests:
+                           .split("def outside")[0] + "def outside := [" + ",".join(["False"] * 60) + "]\ndef liveMux",), "sample hit"))
+    for test, args, expected in tests:
         try:
             test(*args)
-        except ValueError:
+        except ValueError as err:
+            check(expected in str(err), f"wrong failure for {expected}: {err}")
             continue
-        raise AssertionError(f"mutation survived in {test.__name__}")
+        raise AssertionError(f"mutation survived in {test.__name__} ({expected})")
     return len(tests)
 
 
