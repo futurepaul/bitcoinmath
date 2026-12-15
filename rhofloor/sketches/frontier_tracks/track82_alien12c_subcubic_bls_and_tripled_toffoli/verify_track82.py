@@ -174,14 +174,15 @@ def sources(files):
     for full, hidden, src_file, own in defs:
         token = full.split(".")[-1]
         is_method = "." in full
+        valid_quals = {full, "Track82." + full, "RhoFloor.Track82." + full}
         def referenced(other_file, tokens, qualified):
             if hidden and other_file != src_file:
                 return False
-            if token in tokens or full in qualified:
+            if token in tokens or not valid_quals.isdisjoint(qualified):
                 return True
             if is_method and any(q.endswith("." + token) for q in qualified):
                 return True
-            return any(q.endswith("." + full) for q in qualified)
+            return False
         require(any(i != own and referenced(f, toks, quals)
                     for i, (f, toks, quals) in enumerate(bodies)),
                 "unused definition " + full)
@@ -305,9 +306,11 @@ def mutations(files, stage):
                  "unknown_mod lemma badSyntax : True := by trivial",
                  "private def orphan := 23",
                  "private def scratch := 23",
+                 "def scratch := 23",
                  "def lonely := 0 -- lonely",
                  "abbrev vacantAlias := B"):
         change("Track82Batch.lean", close, line + "\n" + close)
+    change("Track82Cubic.lean", close, "private def scratch := 23\n" + close)
     for key in stage:
         tests.append(lambda key=key: hashes({**stage, key: stage[key] + b"\n"}))
     tests.append(lambda: product_check(files["Track82Five.lean"].replace("![p.coeff 0", "![p.coeff 1")))
