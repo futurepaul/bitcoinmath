@@ -4,7 +4,7 @@ The Track 84 Lake target built successfully (18,407 jobs including dependencies)
 
 ## Inventory
 
-LOC counts physical lines. The next four columns count source declarations. Public and private refer to source theorems and lemmas in those two columns. The last three count all kernel declarations, including compiler-generated helpers. The sole theorem of the umbrella is the capstone. The standalone audit driver has 347 lines and is outside the library.
+LOC counts physical lines. The next four columns count source declarations. Public and private refer to source theorems and lemmas in those two columns. The last three count per-module kernel declaration entries, including compiler-generated helpers (690 module declaration entries corresponding to **687 distinct kernel names**, since `vars.eq_1` appears in three modules and `dataBit.eq_1` in two modules with identical kernel types and bodies). The sole theorem of the umbrella is the capstone. The standalone audit driver has 378 lines and is outside the library.
 
 | Module | LOC | Public proofs | Private proofs | Defs | Abbrevs | Kernel public | Kernel private | Kernel total |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -95,7 +95,7 @@ types="$(mktemp --suffix=.lean)"
 track84_run lake env lean "$types"
 ```
 
-The source verifier checks comments and strings separately from raw forbidden text. It inventories full declarations, tests visibility and scope of definition references, and compares the ordered proof leaves and import inventory. Its SHA-256 seal binds the reviewed Lean sources and audit driver after those checks. The lexical checks have negative and positive fixtures. They supplement the kernel checks and are specific to the source conventions here. The Python verifier runs independently of Lean.
+The source verifier checks comments, strings and character literals separately from raw forbidden text. It inventories full declarations, checks Python lexical-scope reachability from module top-level, tests visibility, sub-block typed receivers and scope-aware Lean definition references, and compares the ordered proof leaves, import inventory and standalone kernel-reachability audit. Its SHA-256 seal binds the reviewed Lean sources and audit driver after those checks. The lexical checks have negative and positive fixtures. They supplement the kernel checks (which additionally prove kernel-level reachability of all 108/108 source definitions from the capstone) and are specific to the source conventions here. The Python verifier runs independently of Lean.
 
 ## Frozen inputs
 
@@ -151,8 +151,9 @@ RhoFloor.Frontier.Track84Masks 4 public 1 private 5 total
 RhoFloor.Frontier.Track84Budget 3 public 0 private 3 total
 RhoFloor.Frontier.Track84CodeBias 9 public 1 private 10 total
 RhoFloor.Frontier.Track84 1 public 0 private 1 total
-PASS 43 modules 690 declarations 441 public 249 private
+PASS 43 modules 690 module entries (687 distinct kernel names) 441 public 249 private
 PASS completeness 221 component source theorems + 1 capstone = 222, 107 generated helpers
+PASS kernel reachability 108/108 source definitions reached from capstone
 Closure 41327 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS isDefEq and proof constants 221/221
 ```
@@ -211,7 +212,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ```text
 source 43 modules, 350 declarations, 221 conjuncts, 3 frozen hashes
-Python 43 functions, zero unused. Source seal and audit roster match.
+Python 58 functions, zero unused. Source seal and audit roster match.
 cyclic m=2..8 all inputs, identity cubes and quartic obstruction
 bijections m=3..8, all 77 mark choices, inverse and saved-bit sweeps
 parity exhaustive s=3..5, both identity matrices s=3..8, copies 1,2,3,7
@@ -221,6 +222,6 @@ odd chi and scan inverse n=3,5,7,9,11, all 1024 inverse chi5 pairs
 clean four-control X all 32 inputs, both scratch bits restored and midpoint parity
 universal truth tables all specifications n=2..5, independent rank and recovery
 exterior counterexample 3 nonzero symbols, 1023 first masks each, both obstructions
-PASS 99 negative controls by category, 3 positive source fixtures
+PASS 131 negative controls by category, 3 positive source fixtures
 PASS Track 84 finite verification
 ```
