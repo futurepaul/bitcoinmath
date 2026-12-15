@@ -45,10 +45,10 @@ capstone. The standalone audit is a separate program.
 | **Total** | 2953 | 62 | 7 | 2 | 118 | 39 | 228 | 262 | 189 | 451 |
 
 The standalone `Audit.lean` has 243 lines. The independent verifier has
-1099 lines. The verifier blanks comments and strings, balances nested attributes,
+1131 lines. The verifier blanks comments and strings, balances nested attributes,
 and checks declaration counts, visibility, local binding (including `by_cases`,
 inferred-type headers, parenthesized lambdas, inline match patterns, record
-updates, and position-scoped typed receivers), proof coverage and a separate
+updates, and block/expression-scoped typed receivers), proof coverage and a separate
 digest of the reviewed Lean sources. Its grammar is scoped to this family of
 modules. Lean checks elaborated types and terms.
 The checks deliberately mutate only in-memory data.
@@ -164,12 +164,12 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ### Independent Python verifier
 
 ```text
-PASS 3 frozen hashes, 26 modules, 56 reachable Python functions
+PASS 3 frozen hashes, 26 modules, 57 reachable Python functions
 PASS source inventory {'abbrev': 7, 'def': 62, 'inductive': 1, 'structure': 1, 'theorem': 157}
 PASS covered public components 117
 PASS six degree-five squares, mixed dominance, dual bin sums 9 => -113/450, 12 => -1, 16 => -407/540, 20 => -80/39
 PASS original grid upper bounds in millionths (12, 20, 9, 16) [-193241, -21922, -37487, -280430]
 PASS IK02 fiber checks k=2..4, symbolic census k=2..16, mask totals k=2..100, UV paths and P5 masks
 PASS signed pins, breadth-first witnesses, repeated-pair failure, gadget and cycle
-PASS 102 category-checked negative controls {'accounting': 2, 'audit': 9, 'audit drift': 1, 'bins': 1, 'coverage': 7, 'frozen': 3, 'grid': 1, 'imports': 2, 'inventory': 2, 'length': 1, 'python': 1, 'sos': 1, 'source drift': 1, 'token': 10, 'umbrella': 1, 'unused': 58, 'uri': 1}
+PASS 105 category-checked negative controls {'accounting': 2, 'audit': 9, 'audit drift': 1, 'bins': 1, 'coverage': 7, 'frozen': 3, 'grid': 1, 'imports': 2, 'inventory': 2, 'length': 1, 'python': 1, 'sos': 1, 'source drift': 1, 'token': 10, 'umbrella': 1, 'unused': 61, 'uri': 1}
 ```

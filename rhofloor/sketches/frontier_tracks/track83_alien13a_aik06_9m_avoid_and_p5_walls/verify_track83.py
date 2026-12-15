@@ -269,23 +269,41 @@ def bracket_depth(prefix):
     return depth
 
 
-def scope_end_for_inline(body, pos):
-    # If an inline fun/∀/∃ binder appears inside parentheses, its scope closes with that paren.
-    depth, end = 0, pos
-    while end < len(body):
-        ch = body[end]
-        if ch in "({[":
+def line_indent(text, pos):
+    ls = text.rfind("\n", 0, pos) + 1
+    i = ls
+    while i < len(text) and text[i] in " \t":
+        i += 1
+    return i - ls
+
+
+def subblock_end(text, pos, strict_less=False):
+    """End of a tactic/expression sub-block anchored at `pos`."""
+    ind = line_indent(text, pos)
+    # First check if `pos` sits inside enclosing parentheses/brackets on its expression.
+    ls = text.rfind("\n", 0, pos) + 1
+    prefix_depth = bracket_depth(text[ls:pos])
+    depth, i = 0, pos
+    while i < len(text):
+        ch = text[i]
+        if ch in "({[⦃":
             depth += 1
-        elif ch in ")}]":
-            if depth == 0:
-                return end
-            depth -= 1
+        elif ch in ")}]⦄":
+            if depth == 0 and prefix_depth > 0:
+                return i
+            depth = max(0, depth - 1)
+        elif ch == ";" and depth == 0 and not strict_less:
+            return i
         elif ch == "\n" and depth == 0:
-            # Stay scoped to the line/expression if inside a nested `have` or `let` line.
-            if re.match(r"^[ \t]*(?:have|let|·)\b", body[end+1:]):
-                return end
-        end += 1
-    return len(body)
+            j = i + 1
+            while j < len(text) and text[j] in " \t":
+                j += 1
+            if j < len(text) and text[j] != "\n":
+                next_ind = j - (i + 1)
+                if (next_ind < ind) if strict_less else (next_ind <= ind):
+                    return i
+        i += 1
+    return len(text)
 
 
 def signature_end(text, start=0):
@@ -307,6 +325,7 @@ def binders(variables, body):
     """Local terms and position-scoped receiver types cannot serve as free references."""
     combined = variables + body
     vlen = len(variables)
+    decl_sig_end = vlen + signature_end(body, 0)
     names, events = set(), []
 
     def record_binding(pos, ident, ty=None, end=None):
@@ -315,42 +334,43 @@ def binders(variables, body):
             names.add(c)
             events.append((pos, len(combined) if end is None else end, c, ty))
 
-    def scan_untyped_header(text, base, start):
+    def scan_untyped_header(text, base, start, end=None):
         sig_stop = signature_end(text, start)
         if sig_stop <= start:
             return
         head = text[start:sig_stop]
         for g in re.finditer(rf"[\(\{{⦃]\s*({ID}(?:\s+{ID})*)\s*[\)\}}⦄]", head):
             for b in re.findall(ID, g[1]):
-                record_binding(base + start + g.start(), b, None)
-        # Bare parameters before ':=' like `let f x y := ...`
+                record_binding(base + start + g.start(), b, None, end)
         if text[sig_stop:sig_stop+2] == ":=":
             bare = re.sub(r"[\(\{⦃\[][^()\{\}⦃⦄\[\]]*[\)\}⦄\]]", " ", head)
             for b in re.findall(ID, bare):
-                record_binding(base + start, b, None)
+                record_binding(base + start, b, None, end)
 
-    # 1. Typed binders: (a b : T), {a b : T}, ⦃a b : T⦄, [a : T]
+    # 1. Typed binders: (a b : T), {a b : T}, ⦃a b : T⦄, [a : T].
+    # Only file-level `variable` binders and outer declaration parameters live for the whole body;
+    # every typed binder inside `body` after `decl_sig_end` (have/let params, multi-param lambdas,
+    # inner ∀/∃) is bounded to its local expression or indentation sub-block.
     for m in re.finditer(rf"[\(\{{⦃\[]\s*({ID}(?:\s+{ID})*)\s*:(?!=)\s*({NAME})?", combined):
         ty = canonical(m[2]) if m[2] else None
-        before = combined[:m.start()].rstrip()
-        inline = bool(re.search(r"(?:\bfun\b|[∀∃])\s*$", before))
-        end = scope_end_for_inline(combined, m.end()) if inline else len(combined)
+        end = len(combined) if m.start() < decl_sig_end else subblock_end(combined, m.start())
         for b in re.findall(ID, m[1]):
             record_binding(m.start(), b, ty, end)
 
     # 2. Inferred-type untyped binders in declaration, have, and let headers (any order!)
     scan_untyped_header(body, vlen, 0)
     for m in re.finditer(rf"\b(?:have|let)\s+(?:rec\s+)?{ID}\b", body):
-        scan_untyped_header(body, vlen, m.end())
+        scan_untyped_header(body, vlen, m.end(), subblock_end(combined, vlen + m.start()))
 
-    # 3. let / have explicit type annotations: let x : T := ...
+    # 3. let / have explicit type annotations: let x : T := ... (scoped to enclosing block)
     for m in re.finditer(rf"\b(?:let|have)\s+(?:rec\s+)?({ID})\s*:(?!=)\s*({NAME})", combined):
-        record_binding(m.start(), m[1], canonical(m[2]))
+        end = subblock_end(combined, m.start(), strict_less=True)
+        record_binding(m.start(), m[1], canonical(m[2]), end)
 
     # 4. Parenthesized / tuple / angle / bare lambda headers: fun ... =>
     for m in re.finditer(r"\bfun\b(.*?)=>", combined):
         header, pos = m[1], m.start()
-        end = scope_end_for_inline(combined, m.end())
+        end = subblock_end(combined, pos)
         def _strip_group(gm):
             lhs = gm[1].split(":", 1)[0]
             rhs = gm[1].split(":", 1)[1] if ":" in gm[1] else ""
@@ -1023,6 +1043,18 @@ def controls(sources, audit, data):
         "private lemma c6 (x : Nat) : True := by\n  have _ := x.m\n  have _ (x : DemoS2) := x\n  trivial")
     add("unused", "structure DemoS3 where\n  val : Nat\ndef DemoS3.m (x : DemoS3) := x.val\n"
         "private lemma c7 (x : Nat) : True := by\n  have _ := (fun (x : DemoS3) => x)\n  have _ := x.m\n  trivial")
+    add("unused", "structure DemoS4 where\n  val : Nat\ndef DemoS4.succ (x : DemoS4) := x.val\n"
+        "private theorem c8 (x : Nat) : x + 1 = Nat.succ x := by\n"
+        "  have h (x : DemoS4) : DemoS4 := x\n"
+        "  exact show x + 1 = x.succ from rfl")
+    add("unused", "structure DemoS5 where\n  val : Nat\ndef DemoS5.succ (x : DemoS5) := x.val\n"
+        "private theorem c9 (x : Nat) : x + 1 = Nat.succ x := by\n"
+        "  have h := (fun (y : Nat) (x : DemoS5) => x)\n"
+        "  exact show x + 1 = x.succ from rfl")
+    add("unused", "structure DemoS6 where\n  val : Nat\ndef DemoS6.succ (x : DemoS6) := x.val\n"
+        "private theorem c10 (x : Nat) : x + 1 = Nat.succ x := by\n"
+        "  have h : Nat := by\n    let x : DemoS6 := ⟨0⟩\n    exact x.val\n"
+        "  exact show x + 1 = x.succ from rfl")
     for private, other in (("private ", "Track83Avoid"), ("", "Track83IK02")):
         other_src = sources[other]+"\nprivate lemma client : cross = 0 := rfl\n"
         for before in (True, False):
