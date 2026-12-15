@@ -22,6 +22,7 @@ FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHea
 URI = "file:" + "//"
 IDENT = r"(?:«[^»\n]+»|[\w'₀-₉]+)"
 NAME = IDENT + r"(?:\." + IDENT + r")*"
+QUAL = IDENT + r"(?:\." + IDENT + r")+"
 DECL = re.compile(
     r"(?m)^[ \t]*(?:@\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)*"
     r"((?:(?:private|public|protected|noncomputable|partial|meta|scoped|local)\s+)*)"
@@ -77,12 +78,88 @@ def clean(text):
     return "".join(out)
 
 
+def extract_typed(text):
+    typed = {}
+    for names_s, head_ty in re.findall(
+        r"[\(\{]\s*(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*:\s*(" + NAME + r")", text
+    ):
+        ty = head_ty.split(".")[-1]
+        for nm in re.findall(IDENT, names_s):
+            typed.setdefault(nm, set()).add(ty)
+    return typed
+
+
+def local_binders(part, file_vars):
+    body = re.sub(r"(?m)^[ \t]*(?:variable|open|omit|attribute|noncomputable\s+section|section|end)\b[^\n]*$", "", part)
+    bound = set(file_vars)
+    typed = extract_typed(body)
+    bound.update(typed)
+    for m in re.finditer(r"(?:\A|\b(?:have|let)\s+" + IDENT + r")([^:←]*):", body):
+        for grp in re.findall(r"[\(\{]\s*(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*[\)\}]", m.group(1)):
+            bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"(?:\bfun\b|[∀∃])\s+(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*(?:=>|[,:])", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"(?:\bfun\b|[∀∃])\s*⟨([^⟩]+)⟩", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"[∑∏]\s*(" + IDENT + r")(?:\s*∈|\s*,)", body):
+        bound.add(grp)
+    for name in re.findall(r"\b(?:let\s+mut|let|have|for)\s+(" + IDENT + r")\b", body):
+        bound.add(name)
+    for grp in re.findall(r"\blet\s+\.?" + NAME + r"((?:[ \t]+" + IDENT + r")+)[ \t]*(?::=|←)", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"\bchoose\s+(" + IDENT + r"(?:\s+" + IDENT + r")*)\s+using\b", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"\b(?:intro|next)\s+(" + IDENT + r"(?:[ \t]+" + IDENT + r")*)", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"\b(?:obtain|rintro)\s*⟨([^⟩]+)⟩", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"(?m)^[ \t]*\|\s*\.?" + NAME + r"((?:[ \t]+" + IDENT + r")+)[ \t]*=>", body):
+        bound.update(re.findall(IDENT, grp))
+    bound.discard("_")
+    return body, bound, typed
+
+
 def inventory(files):
     names, defs, bodies, umbrella = [], [], [], []
+    parsed, imports, type_fields = {}, {}, {}
     for filename, raw in files.items():
         check(len(raw.splitlines()) < 1500 and URI not in raw.lower(), filename)
         check(not any(s in raw.lower() for s in FORBIDDEN), filename)
         text = clean(raw)
+        parsed[filename] = text
+        imports[filename] = set(re.findall(r"(?m)^(?:public\s+)?import\s+RhoFloor\.Frontier\.(Track81\w+)", text))
+        prefix = []
+        hits = list(DECL.finditer(text))
+        for idx, match in enumerate(hits):
+            _, ns_kind, ns_name, d_kind, d_name = match.groups()
+            kind = ns_kind or d_kind
+            name = ns_name or d_name
+            if kind == "namespace":
+                prefix.append(name)
+            elif kind == "end":
+                check(prefix and prefix[-1] == name, "namespace imbalance")
+                prefix.pop()
+            elif kind in ("structure", "inductive"):
+                full = ".".join(prefix[1:] + [name]) if (prefix and prefix[0] == "RhoFloor.Track81") else name
+                stop = hits[idx + 1].start() if idx + 1 < len(hits) else len(text)
+                fields = set(re.findall(r"(?m)^[ \t]+(" + IDENT + r")\s*:", text[match.end():stop])) if kind == "structure" else set()
+                type_fields[full] = fields
+
+    def can_see(other_file, src_file):
+        if other_file == src_file or other_file == "Audit.lean":
+            return True
+        target = src_file[:-5]
+        seen, stack = set(), list(imports.get(other_file, ()))
+        while stack:
+            cur = stack.pop()
+            if cur == target:
+                return True
+            if cur not in seen:
+                seen.add(cur)
+                stack.extend(imports.get(cur + ".lean", ()))
+        return False
+
+    for filename, text in parsed.items():
         prefix = []
         hits = list(DECL.finditer(text))
         thm_hits = def_hits = 0
@@ -100,11 +177,13 @@ def inventory(files):
             stop = hits[idx + 1].start() if idx + 1 < len(hits) else len(text)
             part = text[match.end():stop]
             hidden = "private" in mods.split()
+            raw_ns = prefix[1:] if (prefix and prefix[0] == "RhoFloor.Track81") else list(prefix)
+            ns = tuple(".".join(raw_ns).split(".")) if raw_ns else ()
             if kind in ("theorem", "lemma"):
                 thm_hits += 1
                 if not hidden:
                     check(prefix and prefix[0] == "RhoFloor.Track81", "unexpected namespace")
-                    full = ".".join(prefix[1:] + [name])
+                    full = ".".join(list(ns) + [name])
                     if filename == "Track81.lean":
                         umbrella.append(full)
                     else:
@@ -112,32 +191,58 @@ def inventory(files):
             elif kind in ("def", "abbrev"):
                 def_hits += 1
                 if not (filename == "Audit.lean" and name == "main"):
-                    full = ".".join(prefix[1:] + [name]) if (prefix and prefix[0] == "RhoFloor.Track81") else name
-                    defs.append((full, hidden, filename, len(bodies)))
-            tokens = set(re.findall(r"(?<![.\w'₀-₉])" + IDENT, part))
-            qualified = set(re.findall(r"(?<![.\w'₀-₉])" + NAME, part))
-            bodies.append((filename, tokens, qualified))
+                    full = ".".join(list(ns) + [name])
+                    sig = part.split(":=", 1)[0].split("where", 1)[0]
+                    sig_types = {t for ts in extract_typed(sig).values() for t in ts}
+                    defs.append((full, hidden, filename, len(bodies), sig_types))
+            prior_vars = set()
+            for vline in re.findall(r"(?m)^[ \t]*variable\b[^\n]*$", text[:match.start()]):
+                prior_vars.update(extract_typed(vline))
+            body, bound, typed = local_binders(part, prior_vars)
+            tokens = set(re.findall(r"(?<![.\w'₀-₉])" + IDENT, body)) - bound
+            qualified = set(re.findall(r"(?<![.\w'₀-₉])" + QUAL, body))
+            bodies.append((filename, ns, tokens, qualified, typed))
         check(thm_hits == len(re.findall(r"\b(?:theorem|lemma)\b", text)),
               f"unrecognized theorem/lemma in {filename}")
         check(def_hits == len(re.findall(r"\b(?:def|abbrev)\b", text)),
               f"unrecognized def/abbrev in {filename}")
-    # Declarations and recursive self-references are not clients; private defs are file-scoped
-    # and non-methods cannot be satisfied by unrelated structure/field projections.
+    # Enforce declaration-order & import-DAG visibility, scope-checked unqualified calls,
+    # local-binder exclusion, and receiver-typed dot-notation on declared Track 81 types.
+    public_defs = {full for full, hidden, _, _, _ in defs if not hidden}
     unused = []
-    for full, hidden, src_file, own in defs:
-        token = full.split(".")[-1]
-        is_method = "." in full
-        valid_quals = {full, "Track81." + full, "RhoFloor.Track81." + full}
+    for full, hidden, src_file, own, sig_types in defs:
+        parts = full.split(".")
+        token = parts[-1]
+        eff_ns = tuple(parts[:-1])
+        owner_type = ".".join(eff_ns)
+        is_method = (
+            bool(eff_ns)
+            and owner_type in type_fields
+            and owner_type in sig_types
+            and token not in type_fields[owner_type]
+            and not (hidden and full in public_defs)
+        )
+        valid_quals = {"Track81." + full, "RhoFloor.Track81." + full}
+        if eff_ns:
+            valid_quals.add(full)
         referenced = False
-        for i, (other_file, tokens, qualified) in enumerate(bodies):
-            if i == own:
-                continue
-            if hidden and other_file != src_file:
-                continue
-            if token in tokens or not valid_quals.isdisjoint(qualified):
+        for i, (other_file, client_ns, tokens, qualified, typed) in enumerate(bodies):
+            if other_file == src_file:
+                if i <= own:
+                    continue
+            else:
+                if hidden or not can_see(other_file, src_file):
+                    continue
+            if not (hidden and full in public_defs) and not valid_quals.isdisjoint(qualified):
                 referenced = True
                 break
-            if is_method and any(q.endswith("." + token) for q in qualified):
+            if token in tokens and (not eff_ns or client_ns[:len(eff_ns)] == eff_ns):
+                referenced = True
+                break
+            if is_method and any(
+                q.split(".")[-1] == token and owner_type in typed.get(q.split(".")[0], ())
+                for q in qualified
+            ):
                 referenced = True
                 break
         if not referenced:
@@ -360,9 +465,28 @@ def controls_rejected(files, data, facts):
     ]
     for snippet, expected in in_ns_decls:
         tests.append((inventory, (dict(files, **{"Track81Instance.lean": inst + snippet}),), expected))
-    for snippet in ["\nprivate def budget : Nat := 1\n", "\ndef budget : Nat := 1\n",
-                    "\nprivate def outside : Nat := 1\n"]:
+    for snippet in [
+        "\nprivate def budget : Nat := 1\n",
+        "\ndef budget : Nat := 1\n",
+        "\nprivate def outside : Nat := 1\n",
+        "\nnamespace Probe\nprivate def budget : Nat := 1\nend Probe\n",
+        "\ndef Probe.budget : Nat := 1\n",
+        "\nprivate def x : Nat := 1\n",
+    ]:
         tests.append((inventory, (dict(files, **{"Track81Cubic.lean": cubic + snippet}),), "unused declarations"))
+    for snippet in [
+        "namespace Probe\nprivate def budget : Nat := 1\nend Probe\n",
+        "def Probe.budget : Nat := 1\n",
+        "private def Walk.budget : Nat := 1\n",
+        "private def x : Nat := 1\n",
+        "def x : Nat := 1\n",
+        "private def I : Nat := 1\n",
+        "namespace Probe\nprivate def evaluate : Nat := 1\nend Probe\n",
+        "private def Scale.hn : Nat := 1\n",
+        "private def Scale.budget : Nat := 1\n",
+    ]:
+        top_cubic = cubic.replace("open Finset\n", "open Finset\n" + snippet, 1)
+        tests.append((inventory, (dict(files, **{"Track81Cubic.lean": top_cubic}),), "unused declarations"))
     cap = files["Track81.lean"]
     extra_cap = cap.replace("end RhoFloor.Track81", "\nlemma extraCap : True := trivial\n\nend RhoFloor.Track81")
     tests.append((inventory, (dict(files, **{"Track81.lean": extra_cap}),), "capstone declaration"))
