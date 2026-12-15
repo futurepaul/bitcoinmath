@@ -77,7 +77,7 @@ PASS 14 mutations rejected, 25 defs, 0 unused
 PASS 17 modules, 123 components, 3 unchanged blueprints
 ```
 
-Negative controls must raise the expected assertion. They perturb chain cost and parent order, seed density and layer counts, a retained count, a log threshold, swap length, two wire hypotheses, a cyclic landing map, BFS separation, parity prices, XOR outputs and transcript capacity. The AST check compares every top-level Python function against call sites. The raw source scan includes comments and checks the line limit, all ten forbidden substrings and local URL exclusions.
+Negative controls must raise the expected assertion. They perturb chain cost and parent order, seed density and the final physical-edge denominator, a retained count, a log threshold, swap length, two wire hypotheses, a cyclic landing map, BFS separation, parity prices, XOR outputs and transcript capacity. The AST check compares every top-level Python function against call sites. The raw source scan includes comments and checks the line limit, all ten forbidden substrings and local URL exclusions.
 
 ## Stage 1 provenance
 

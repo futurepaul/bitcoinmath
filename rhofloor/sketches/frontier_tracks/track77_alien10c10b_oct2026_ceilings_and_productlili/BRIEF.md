@@ -15,7 +15,7 @@ Write $C=\sum_e c_e$, $W=\sum_i w_i$ and $\gamma=RWb/C$. This is the ratio certi
 
 ## BH26 and ZLL26
 
-For integers $r,s\ge3$ and $2d+1=q=rs$, put $E=(q+1)(q^2+q+1)$. The four-term Koszul count is exactly $a=E/4-(r+s)(q^2+1)/8$, with $0<a<E/4$. This counts retained monomials. Identification with the entire compatible code space would require a separate argument. The untwisted count $((q+1)/2)^3<E/6$ holds for every $q\ge3$. Independent finite-field elimination on every prime power through 9 makes 9 the first order passing the dual-degree test in this family. Lean checks the numerical thresholds using the supplied small even-field dimensions.
+For integers $r,s\ge3$ and $2d+1=q=rs$, put $E=(q+1)(q^2+q+1)$. The four-term Koszul count is exactly $a=E/4-(r+s)(q^2+1)/8$, with $0<a<E/4$. This counts retained monomials. Identification with the entire compatible code space would require a separate argument. For odd $q\ge3$ with integral degree $d=(q-1)/2$, the untwisted monomial count is $((q+1)/2)^3<E/6$; as a real polynomial inequality, $((q+1)/2)^3<E/6$ holds for every real $q\ge3$. Independent finite-field elimination on every prime power through 9 makes 9 the first order passing the dual-degree test in this family. Lean checks the numerical thresholds using the supplied small even-field dimensions.
 
 | Distance certificate | Gain or strict ceiling | Binary exponent |
 |---|---:|---:|
@@ -27,7 +27,7 @@ For integers $r,s\ge3$ and $2d+1=q=rs$, put $E=(q+1)(q^2+q+1)$. The four-term Ko
 
 The first two gap bounds are attained in the limit along the square-count formula $r=s\to\infty$. The order-9 rows use the causal counts as inputs. The raw row does not assert eligibility for a distinct-leaf tensor construction.
 
-For the wire ledger $(N(D+1)+2k)/(N(D+1)+4g_F)$, assume $k>0$, $N\ge2k$, $g_F\ge0$. Depth $D\ge1$ gives $3/2$. Pair-local sequential swaps need at least $3k$ gates. Even with workspace, a signed swap between distinct registers needs at least three layers of integer shears with unchanged controls. With $b\ge D+1$, the ledger is at most $1+1/(D+1)\le5/4$. Its exponent envelope tends to zero for $D\to\infty$, in particular **if** $D_h\ge12T_h$. This lower bound on depth does not follow from an upper bound on compiler phases. Backward span one adds exactly two to unmarked temporal length. A shortest-distance upper bound needs a feasible unmarked bypass. For $T_h=2\cdot3^{2^h}$ and $b_h=5^{2^h}$, the HWZ inequality $24T_h<b_h$ first holds at $h=3$, with $314928<390625$.
+For the wire ledger $(N(D+1)+2k)/(N(D+1)+4g_F)$, assume $k>0$, $N\ge2k$, $g_F\ge0$. Depth $D\ge1$ gives $3/2$. Pair-local sequential swaps need at least $3k$ gates. Even with workspace, a signed swap between distinct registers holding for every initial register assignment needs at least three parallel layers in which each target receives at most one elementary integer shear per layer and controls remain unchanged. With $b\ge D+1$, the ledger is at most $1+1/(D+1)\le5/4$. Its exponent envelope tends to zero for $D\to\infty$, in particular **if** $D_h\ge12T_h$. This lower bound on depth does not follow from an upper bound on compiler phases. Backward span one adds exactly two to unmarked temporal length. A shortest-distance upper bound needs a feasible unmarked bypass. For $T_h=2\cdot3^{2^h}$ and $b_h=5^{2^h}$, the HWZ inequality $24T_h<b_h$ first holds at $h=3$, with $314928<390625$.
 
 ## Uniform product demand
 
