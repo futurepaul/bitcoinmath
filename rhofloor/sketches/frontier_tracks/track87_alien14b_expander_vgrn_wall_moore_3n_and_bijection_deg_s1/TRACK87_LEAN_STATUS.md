@@ -2,7 +2,7 @@
 
 ## Results
 
-The requested umbrella target built successfully with Lake. Every Track 87 file passed separate elaboration with warnings promoted to errors and both implicit-variable defaults disabled. The audit and the repository checker passed on every public and private declaration. The standard-library Python replay passed independently. The three frozen files retained their specified SHA-256 digests. The work is additive and leaves the root import file unchanged.
+The requested umbrella target built successfully with Lake. All 31 library files and the standalone audit passed separate elaboration with warnings promoted to errors and both implicit-variable defaults disabled. The audit and the repository checker passed on every public and private declaration. The standard-library Python replay passed independently. The three frozen files retained their specified SHA-256 digests. The work is additive and leaves the root import file unchanged.
 
 **Repository-wide qualification.** Plain `lake build` also traverses historical modules outside this target. The system journal reported an 8G peak and a kernel out-of-memory kill while building the pre-existing 10,844-line `RhoFloor/ConcreteCircuitPush7.lean`. Retrying with eager allocator reclamation and separately checking that file with asynchronous elaboration disabled produced the same memory-limit failure. No higher memory setting or edits to prior sources were used. The targeted build completed all 18,435 jobs in its dependency graph. The default build remains unverified beyond that historical blocker.
 
@@ -24,7 +24,7 @@ export LEAN_PATH="$(run_track87_lean lake env printenv LEAN_PATH)"
 for file in RhoFloor/Frontier/Track87*.lean; do
   run_track87_lean lean -DwarningAsError=true -DautoImplicit=false -DrelaxedAutoImplicit=false "$file"
 done
-run_track87_lean lake env lean -DwarningAsError=true --run "$t/Audit.lean"
+run_track87_lean lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run "$t/Audit.lean"
 run_track87_lean lake env lean --run scripts/A[x]ioms.lean RhoFloor/Frontier/Track87*.lean
 taskset -c 0 python3 -W error -B "$t/verify_track87.py"
 git diff --check
@@ -56,15 +56,15 @@ run_track87_lean lean -DElab.async=false -DautoImplicit=false -DrelaxedAutoImpli
 
 ## Inventory
 
-The source counts separate public and private proof declarations, definitions including abbreviations, and type declarations. The umbrella's single proof is included. The last columns count compiled constants, including generated helpers. A source line includes blank and comment lines.
+The source counts separate public and private proof declarations, definitions including abbreviations, and type declarations. The umbrella's single proof is included. The last columns count module declaration entries, including generated helpers. A source line includes blank and comment lines.
 
-| Module | Lines | Public proofs | Private proofs | Defs | Types | Public constants | Private constants | Total constants |
+| Module | Lines | Public proofs | Private proofs | Defs | Types | Public entries | Private entries | Total entries |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Track87 | 306 | 1 | 0 | 0 | 0 | 1 | 0 | 1 |
 | Track87Average | 140 | 5 | 6 | 4 | 0 | 11 | 10 | 21 |
 | Track87Bias | 155 | 5 | 3 | 0 | 0 | 5 | 25 | 30 |
 | Track87Blade | 43 | 3 | 0 | 2 | 1 | 18 | 1 | 19 |
-| Track87Causal | 129 | 6 | 0 | 4 | 2 | 55 | 3 | 58 |
+| Track87Causal | 132 | 6 | 0 | 4 | 2 | 55 | 3 | 58 |
 | Track87Covers | 150 | 5 | 1 | 6 | 0 | 15 | 1 | 16 |
 | Track87Cuts | 130 | 8 | 0 | 6 | 1 | 34 | 0 | 34 |
 | Track87Detection | 101 | 3 | 3 | 0 | 0 | 3 | 20 | 23 |
@@ -91,15 +91,18 @@ The source counts separate public and private proof declarations, definitions in
 | Track87Weight | 118 | 7 | 0 | 2 | 0 | 11 | 5 | 16 |
 | Track87Window | 55 | 4 | 1 | 0 | 0 | 4 | 14 | 18 |
 | Track87Witness | 124 | 5 | 2 | 3 | 0 | 10 | 13 | 23 |
-| Total | 3608 | 134 | 76 | 67 | 4 | 359 | 545 | 904 |
+| Total | 3611 | 134 | 76 | 67 | 4 | 359 | 545 | 904 |
 
-The audit imports all discovered modules at private visibility and trust level zero. It classifies source theorems using declaration ranges, separates generated projections and helpers, and traverses actual proof constants alongside the conjunction tree. It also checks definition reachability and walks the union of the dependency closures starting at **all** compiled constants.
+The 904 module entries represent 902 distinct kernel names (357 public and 545 private). The public equation lemmas `RhoFloor.Track87.excess.eq_1` and `RhoFloor.Track87.touch.eq_1` each occur twice. The audit compares every entry's type and body with the kernel declaration.
 
-The Python checker does not run Lean. It recomputes the frozen hashes, checks hygiene, walks Python function references, parses the supported Lean source forms, resolves names using declaration order and import reachability, and requires exact balanced statement and proof trees. Negative controls check the rejection category. A separate digest binds the Lean texts and audit to this inventory, covering source changes outside the limited parser. The Lean environment audit is the authoritative check on elaborated constants.
+The audit imports all discovered modules at private visibility and trust level zero. It classifies source theorems using declaration ranges, separates generated projections and helpers, and checks the proof constants against the conjunction tree. Following kernel types and values from the capstone reaches all 67 source definitions in the library. A separate check in the elaborator environment reaches all 8 audit definitions from `main`. The dependency check starts at every compiled constant.
+
+The independent Python replay used Python 3.14.10. It checks the frozen hashes and hygiene, follows Python function references with lexical scopes and ordered rebinding, and parses the supported Lean source forms. It checks visibility, binder scopes and the exact balanced statement and proof trees. Positive controls exercise live references and negative controls check the rejection category. The reference checks are static and do not predict runtime branches. A digest binds the library and audit texts to the checked versions. The Lean audit is authoritative for elaborated constants.
 
 ## Standalone Audit.lean standard output
 
 ```text
+PASS 8/8 source definitions reachable from main
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track87 1 0 1 1 0 1 0
 RhoFloor.Frontier.Track87Average 11 10 21 5 6 7 10
@@ -132,10 +135,12 @@ RhoFloor.Frontier.Track87Vertex 6 4 10 3 1 6 4
 RhoFloor.Frontier.Track87Weight 11 5 16 7 0 9 5
 RhoFloor.Frontier.Track87Window 4 14 18 4 1 4 14
 RhoFloor.Frontier.Track87Witness 10 13 23 5 2 7 13
-PASS 31 modules 904 declarations 359 public 545 private
+PASS 31 modules 904 declaration entries 359 public 545 private
+PASS 902 distinct kernel names 357 public 545 private
+Shared entries with identical types and bodies #[RhoFloor.Track87.excess.eq_1, RhoFloor.Track87.touch.eq_1]
 PASS 133 source components + 1 capstone, 76 private source theorems, 105 public helpers
 PASS direct proof constants and isDefEq 133/133
-PASS 67 ranged definitions reachable from the capstone
+PASS 67/67 source definitions reachable from RhoFloor.Track87.track87_master_capstone
 Closure 37710 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
@@ -181,7 +186,8 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ```text
 PASS 3 frozen hashes, hygiene, 31 Lean files, 281 named declarations, 133 public components, 67 live definitions
-PASS 131 negative controls with 22 checked failure categories
+PASS 47 Python functions, 0 unused Python functions, 0 unused Lean definitions
+PASS 241 negative controls with 21 checked failure categories
 PASS Heawood 21 edges, 28 distance-three demands, 16384 cuts, minimum 1/3
 PASS 336 symmetries, 146 orbits, 6074 regenerated rows, 14 tight dual rows, optimum 9/32
 PASS W=63/8, singleton=33/16, edge=25/8, two-edge star=67/16

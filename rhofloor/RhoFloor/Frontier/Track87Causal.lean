@@ -10,7 +10,9 @@ open scoped Classical
 variable {V E I M Y : Type} {G : Pairs V E} {D : Pairs V I} {T : ℕ}
 
 /-- One entry per transmission, in chronological order. The source vector ranges
-over a Cartesian product. Indices at least T are never consulted. -/
+over a Cartesian product. Causality, decoding and capacity accounting use only
+transmissions with indices below T. The functions are total on ℕ, and
+`physical` constrains the endpoints at every natural index. -/
 structure Protocol (G : Pairs V E) (D : Pairs V I) (M Y : Type) (T : ℕ) where
   wire : ℕ → E
   src : ℕ → V
@@ -62,7 +64,8 @@ variable [Fintype I]
 def mass (S : Set I) : ℝ := ∑ i : I, if i ∈ S then 1 else 0
 
 /-- Shannon laws on sets of source and packet indices, stated in units of one
-edge budget. Functional dependence is tested on the actual protocol. -/
+edge budget. The `dependence` field tests the protocol on arbitrary sets
+of packet indices, including indices at least T. -/
 structure Information (B : ℝ) where
   H : Set I → Set ℕ → ℝ
   sources : ∀ A, H A ∅ = mass A * B
