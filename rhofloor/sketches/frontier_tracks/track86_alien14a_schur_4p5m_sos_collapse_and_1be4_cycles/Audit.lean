@@ -174,6 +174,13 @@ def main : IO Unit := do
 
 -- Check the standalone program in the elaborator environment before --run imports the library.
 run_cmd do
+  -- The elaborator reference covers only the keyword. Reparse this command to include
+  -- its body and trailing comments, then require the parser to have exhausted the file.
+  let some pos := (← getRef).getPos? | throwError "Missing audit position"
+  let input := Parser.mkInputContext (← getFileMap).source (← getFileName)
+  let (_, state, errors) := Parser.parseCommand input { env := ← getEnv, options := ← getOptions } { pos } {}
+  unless !errors.hasErrors && input.atEnd state.pos do
+    throwError "Audit must be the final command"
   let env ← getEnv
   let locals := env.checked.get.constants.map₂.toList.map Prod.fst
   usedDefinitions env (Std.HashSet.ofList locals) `main

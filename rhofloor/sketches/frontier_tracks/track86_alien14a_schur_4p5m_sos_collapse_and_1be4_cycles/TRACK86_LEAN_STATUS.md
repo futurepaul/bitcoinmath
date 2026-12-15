@@ -8,7 +8,7 @@ The explicit target `RhoFloor.Frontier.Track86` built successfully with Lean 4.3
 
 ## Source inventory
 
-LOC counts physical lines. The public theorem count includes the umbrella. Def counts include the single private definition. The last two columns count per-module kernel entries including generated helpers and projections. The audit tool itself has 179 lines and eight definitions including its entry point. It is a standalone program outside the 25 audited modules.
+LOC counts physical lines. The public theorem count includes the umbrella. Def counts include the single private definition. The last two columns count per-module kernel entries including generated helpers and projections. The audit tool itself has 186 lines and eight definitions including its entry point. It is a standalone program outside the 25 audited modules.
 
 | Module | LOC | Public thm | Private thm | Def | Abbrev | Structure | Instance | Kernel public | Kernel private |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -43,7 +43,15 @@ The 497 per-module entries correspond to 493 distinct kernel names. Three genera
 
 The library contains 86 source definitions and seven abbreviations. The kernel traversal reaches all 93, including the private definition, and the named instance from the capstone. It follows types and bodies in the checked environment with private data loaded. A separate elaboration-time check reaches all eight definitions of `Audit.lean` from `main`. The audit classifies theorem records using source ranges, projection metadata and helper names, checks each of the 107 direct proof constants by definitional equality, and checks the assumptions of the entire module inventory.
 
-The independent Python 3.14 verifier checks 100 non-entry definitions and abbreviations across the library and audit program. It checks Python function reachability by declaration identity and uses a conservative Lean scanner for the source style here. Its controls cover shadowing, nested binders, receiver types, character literals, proof coverage and corrupted witnesses. Kernel traversal establishes elaborated dependencies. The verifier runs neither Lean nor the frozen probe. Its integer and rational replays supplement the universal Lean statements.
+The independent Python 3.14 verifier checks 100 non-entry definitions and abbreviations across the library and audit program. Its integer and rational replays supplement the universal Lean statements. The verifier runs neither Lean nor the frozen probe.
+
+### Review 2 checks
+
+The Python scanner resolves lexical scopes before tracking declaration identities in statement order. Assignments and imports replace prior bindings. Branches merge the sets of possible definitions, and loops iterate until these sets stabilize. Deferred bodies use bindings at potential calls, including forward calls and mutual recursion. This is a conservative source analysis for this verifier. It does not model arbitrary dynamic dispatch or side effects across calls.
+
+The Lean scanner follows balanced groups and indented continuations in binder patterns, including shadowed receivers. The kernel checks elaborated dependencies. The final `run_cmd` reparses itself from its source position and requires the parser to reach the end of the input before it checks reachability from `main`. The Python verifier independently checks that this command ends the file. Ordinary trailing comments passed both checks.
+
+Against the previous revision `3fce9207aa6afacf6a95fd73064215a92268909a`, only the verifier, standalone audit and this report changed. The verifier rejected all 20 independent scratch mutations, including both Python insertions, 16 multiline Lean patterns, an audit-local shadow and a trailing private definition. The 16 examples also passed strict Lean elaboration in isolation. The standalone audit rejected both audit mutations under `--run`. A separate Python matrix rejected 54 overwritten bindings and accepted all 54 counterparts with a prior use.
 
 ## Reproduction
 
@@ -65,7 +73,7 @@ run_track86_lean lake build RhoFloor.Frontier.Track86
 for f in RhoFloor/Frontier/Track86*.lean "$out/Audit.lean"; do
   run_track86_lean lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$f"
 done
-run_track86_lean lake env lean -DwarningAsError=true --run "$out/Audit.lean"
+run_track86_lean lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run "$out/Audit.lean"
 run_track86_lean lake env lean --run scripts/Axioms.lean RhoFloor/Frontier/Track86*.lean
 taskset -c 3 python3 -W error -B "$out/verify_track86.py"
 git diff --check
@@ -90,7 +98,13 @@ rm "$types_source"
 
 ## Captured stdout
 
-The scope service prints its unit identifier to stderr. The blocks below contain stdout only.
+The four commands below exited successfully with empty program stderr. The scope service wrote its unit identifiers separately.
+
+### Audit.lean strict elaboration
+
+```text
+PASS 8 ranged definitions reachable from main
+```
 
 ### Audit.lean
 
@@ -169,7 +183,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 3, hashes 3/3, 25 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 107 public components plus capstone, 100 non-entry definitions and abbreviations, unused 0
-PASS 142 category-checked negative controls
+PASS 194 category-checked negative controls
 PASS 16 endpoint cubics with and without mesh, Schur ranks 2/4/6, 3 exact signed passes
 PASS Goldreich pivots 1/4, UV pivots 1/6, 6 product-law Grams through dimension 190
 PASS 2 x PG(2,4), cyclic and field models, 22156/22156 low weights each, triples and bias 1/4

@@ -54,7 +54,7 @@ def provenance(data):
 CHAR = re.compile(r"'(?:[^'\\\n]|\\(?:x[\da-fA-F]{2}|u[\da-fA-F]{4}|U[\da-fA-F]{8}|[^xuU\n]))'")
 
 
-def clean(text):
+def clean(text, mark_literals=False):
     # Preserve offsets and newlines while masking comments, strings and characters.
     out = list(text)
     pos = depth = 0
@@ -62,6 +62,7 @@ def clean(text):
     while pos < len(text):
         pair = text[pos:pos + 2]
         size = 1
+        literal_start = not depth and not quoted and text[pos] in "\"'"
         if quoted:
             if text[pos] == "\\":
                 check(pos+1 < len(text), "unfinished escape")
@@ -93,6 +94,8 @@ def clean(text):
         for j in range(pos, pos + size):
             if out[j] != "\n":
                 out[j] = " "
+        if mark_literals and literal_start:
+            out[pos] = "!"
         pos += size
     check(not depth and not quoted, "comment or string nesting")
     return "".join(out)
@@ -143,12 +146,12 @@ def head_end(text):
     return len(text)
 
 
-def subblock_end(text, pos, strict_less=False):
+def subblock_end(text, pos, strict_less=False, stops=(), start=None):
     """Bound a tactic or expression by its brackets, separators and indentation."""
     line = text[text.rfind("\n", 0, pos)+1:pos]
     indent = len(line) - len(line.lstrip())
     depth = 0
-    for i in range(pos, len(text)):
+    for i in range(pos if start is None else start, len(text)):
         c = text[i]
         if c in OPEN:
             depth += 1
@@ -157,7 +160,7 @@ def subblock_end(text, pos, strict_less=False):
                 return i
             depth -= 1
         elif not depth:
-            if not strict_less and (c == ";" or text.startswith(" in ", i)):
+            if text.startswith(stops, i) or (not strict_less and (c == ";" or text.startswith(" in ", i))):
                 return i
             if c == "\n":
                 j = i + 1
@@ -216,27 +219,30 @@ def binders(body, prior):
         else:
             pattern(lo, hi, end, rhs)
 
-    for m in re.finditer(r"(?:\bfun\b|λ)\s*", body):
-        # Equality inside a typed binder does not terminate the lambda header.
-        end = subblock_end(body, m.start())
-        depth = 0
-        for j in range(m.end(), end):
-            depth += (body[j] in OPEN) - (body[j] in CLOSE)
-            if not depth and body.startswith("=>", j):
-                pattern(m.end(), j, end)
-                break
-
-    for m in re.finditer(r"\b(?:r?cases)\b(?:(?!\bwith\b|;|\n\s*\n).)*?\bwith\s+"
-                         r"([^\n;]*(?:\n[ \t]*\|[^\n;]*)*)", body, re.S):
-        if "=>" not in m[1]:
-            pattern(m.start(1), m.end(1), subblock_end(body, m.start(), True))
-    for m in re.finditer(r"\|([^|=\n]+)=>|\bcase\s+\.?" + NAME + r"([^=\n]*)=>", body):
-        group = 1 if m[1] else 2
-        end = subblock_end(body, m.start())
-        branch = re.search(r"\|[^|=\n]+=>", body[m.end():end])
-        pattern(m.start(group), m.end(group), m.end()+branch.start() if branch else end)
+    # Scan complete headers, allowing line breaks inside groups and indented
+    # continuations. A sibling tactic or arm must not become part of a pattern.
+    for m in re.finditer(r"(?:\bfun\b|λ|\bcase\s+\.?" + NAME + r"|\|)", body):
+        arrow = subblock_end(body, m.start(), stops=("=>", "|", ":="), start=m.end())
+        if body.startswith("=>", arrow):
+            end = subblock_end(body, m.start(), stops=("|",) if m[0] == "|" else (), start=arrow+2)
+            pattern(m.end(), arrow, end)
+    for m in re.finditer(r"\b(?:r?cases|intro|intros|rintro|rename_i|funext|ext|next)\b", body):
+        if re.search(r"(?:\bcase|\|)\s*$", body[:m.start()]):  # constructor tag such as case intro
+            continue
+        hi = subblock_end(body, m.start(), stops=("=>", ":=", "<;>"))
+        lo = m.end()
+        if m[0] in ("cases", "rcases"):
+            with_kw = re.compile(r"\bwith\b").search(body, lo, hi)
+            if not with_kw or body.startswith("=>", hi):
+                continue
+            lo = with_kw.end()
+            while re.match(r"\n[ \t]*\|", body[hi:]):
+                sibling = subblock_end(body, m.start(), stops=("=>", ":=", "<;>"), start=hi+1)
+                if body.startswith("=>", sibling):
+                    break
+                hi = sibling
+        pattern(lo, hi, subblock_end(body, m.start(), True))
     for pat in (
-        r"\b(?:intro|intros|rintro|rename_i|funext|ext|next)\s+([^\n;:=<]*)",
         r"\b(?:by_cases|by_contra!?|set|for)\s+(" + IDENT + ")",
         r"\b(?:cases|if|match|induction)\s+(" + IDENT + r")\s*:(?!=)",
         r"\bchoose\s+(" + GROUP + r")\s+using\b",
@@ -246,13 +252,9 @@ def binders(body, prior):
         for m in re.finditer(pat, body):
             pattern(m.start(1), m.end(1), subblock_end(body, m.start(), m[0][0] not in "∀∃∑∏"))
     for m in re.finditer(r"[∀∃]!?\s*(?=[({⦃⟨])", body):
-        end = subblock_end(body, m.start())
-        depth = 0
-        for j in range(m.end(), end):
-            depth += (body[j] in OPEN) - (body[j] in CLOSE)
-            if not depth and body[j] == ",":
-                pattern(m.end(), j, end)
-                break
+        comma = subblock_end(body, m.start(), stops=(",",))
+        if body.startswith(",", comma):
+            pattern(m.end(), comma, subblock_end(body, m.start()))
     events.sort(key=lambda event: event[0])
     return events, sites
 
@@ -408,7 +410,7 @@ def inventory(files):
     proofs = r"\s*,\s*".join("@" + re.escape(n) for n in names)
     check(re.search(head + claims + r"\s*:=\s*⟨\s*" + proofs + r"\s*⟩\s*end RhoFloor\.Track86\s*$", cap),
           "public proof coverage")
-    audit = clean(files[AUDIT])
+    audit = clean(files[AUDIT], mark_literals=True)
     for marker in ["declRangeExt.find?", "Meta.isDefEq", "pf.isConstOf", "getProjectionFnInfo?",
                    "getUsedConstants", "importAll := true", "level := .private", "trustLevel := 0",
                    "todo.pop", "isPrivateName", "readDir", "usedDefinitions env distinctNames",
@@ -416,32 +418,39 @@ def inventory(files):
                    "distinctNames.insert n", "declRangeExt.find? env n", "seen.contains n",
                    "dependencies env roots", "isGeneratedHelper", "leaves expected"]:
         check(marker in audit, "audit missing " + marker)
+    tail = "usedDefinitions env (Std.HashSet.ofList locals) `main"
+    check(audit.count("run_cmd do") == 1 and "Parser.parseCommand input" in audit and "input.atEnd state.pos" in audit
+          and audit.count(tail) == 1 and audit.rstrip().endswith(tail), "audit final command")
     return len(names), check_defs(entries, fields, visible)
 
 
 def python_inventory(source):
-    """Collect bindings and loads together, then resolve after each entire scope is known."""
+    """Determine lexical scopes first, then follow reaching definitions in evaluation order."""
     tree = ast.parse(source)
     functions = (ast.FunctionDef, ast.AsyncFunctionDef)
     comps = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     local, glob, nonlocal_names = {}, {}, {}
-    declarations, loads = [], []
+    declarations, stacks, headers = [], {}, {}
 
     def scope(key, names=()):
         local[key], glob[key], nonlocal_names[key] = set(names), set(), set()
         return key
 
-    def visit(node, stack, owner):
+    def visit(node, stack):
+        stacks[node] = stack
         current = stack[-1]
         bound = local[current]
 
-        def walk(child, context=stack, caller=owner):
+        def walk(child, context=stack):
             if child is not None:
-                visit(child, context, caller)
+                if node in headers and context[-1] is not node:
+                    headers[node].append(child)
+                visit(child, context)
 
         if isinstance(node, (*functions, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
+            headers[node] = []
             if isinstance(node, functions):
-                declarations.append((stack, node))
+                declarations.append(node)
             if isinstance(node, ast.TypeAlias):
                 bound.add(node.name.id)
             elif not isinstance(node, ast.Lambda):
@@ -471,11 +480,8 @@ def python_inventory(source):
                 for item in (*args.defaults, *args.kw_defaults):
                     walk(item, outer)
                 walk(getattr(node, "returns", None), outer)
-            if isinstance(node, ast.Lambda):
-                walk(node.body, inner)
-            else:
-                for stmt in node.body:
-                    walk(stmt, inner, node if isinstance(node, functions) else owner)
+            for stmt in [node.body] if isinstance(node, ast.Lambda) else node.body:
+                walk(stmt, inner)
             return
         if isinstance(node, comps):
             inner = stack + (scope(node),)
@@ -484,22 +490,17 @@ def python_inventory(source):
                 walk(gen.target, inner)
                 for cond in gen.ifs:
                     walk(cond, inner)
-            if isinstance(node, ast.DictComp):
-                walk(node.key, inner)
-                walk(node.value, inner)
-            else:
-                walk(node.elt, inner)
+            for item in [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]:
+                walk(item, inner)
             return
         if isinstance(node, ast.NamedExpr):
             dest = next(s for s in reversed(stack) if not isinstance(s, comps))
+            stacks[node.target] = stack[:stack.index(dest)+1]
             local[dest].add(node.target.id)
             walk(node.value)
             return
-        if isinstance(node, ast.Name):
-            if isinstance(node.ctx, ast.Load):
-                loads.append((owner, stack, node.id))
-            else:
-                bound.add(node.id)
+        if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
+            bound.add(node.id)
         elif isinstance(node, ast.Global):
             glob[current].update(node.names)
         elif isinstance(node, ast.Nonlocal):
@@ -523,28 +524,237 @@ def python_inventory(source):
                 return s
         return None
 
-    visit(tree, (scope(tree),), tree)
-    bindings = {(resolve(stack, fn.name), fn.name): fn for stack, fn in declarations}
-    edges = {tree: set(), **{fn: set() for _, fn in declarations}}
-    for owner, stack, name in loads:
-        if target := bindings.get((resolve(stack, name), name)):
-            edges[owner].add(target)
-    reached, todo = set(), [tree]
-    while todo:
-        node = todo.pop()
-        if node not in reached:
-            reached.add(node)
-            todo.extend(edges[node])
-    unused = [fn.name for _, fn in declarations if fn not in reached]
+    visit(tree, (scope(tree),))
+    # Each state maps lexical slots to sets of reaching function declarations.
+    # Defer bodies until a reference can call them. Capture the lexical cells at
+    # that use, not at def time, and memoize contexts to close recursive cycles.
+    pending, reached, seen, loops = [], set(), set(), []
+    empty = frozenset()
+
+    def schedule(values, state):
+        for fn in values:
+            if isinstance(fn, ast.ClassDef):
+                continue
+            context = {k: v for k, v in state.items() if k[0] in stacks[fn] or isinstance(k[0], ast.ClassDef)}
+            key = fn, frozenset(context.items())
+            if key not in seen:
+                seen.add(key)
+                pending.append((fn, context))
+
+    def join(*paths):
+        result = {}
+        for path in paths:
+            for key, values in path.items():
+                result[key] = result.get(key, empty) | values
+        return result
+
+    def block(items, state, prefixes=None):
+        for item in items:
+            result = step(item, state)
+            if prefixes is not None:
+                prefixes.update(join(prefixes, state))
+            if isinstance(item, (ast.Break, ast.Continue)):
+                loops[-1][type(item)].append(state.copy())
+            if result is None or isinstance(item, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
+                return False
+        return True
+
+    def step(node, state, alias=False):
+        if node is None:
+            return empty
+        stack = stacks[node]
+
+        def slot(name):
+            return resolve(stack, name), name
+
+        def store(target, values=empty):
+            if isinstance(target, ast.Name):
+                state[resolve(stacks[target], target.id), target.id] = values
+            else:
+                step(target, state)
+
+        def merge(*paths):
+            result = join(*paths)
+            state.clear()
+            state.update(result)
+            return empty if paths else None
+
+        def read(values):
+            reached.update(values)
+            if not alias:
+                schedule(values, state)
+            return values
+
+        if isinstance(node, ast.Name):
+            if isinstance(node.ctx, ast.Load):
+                key = slot(node.id)
+                if isinstance(key[0], ast.ClassDef) and key not in state:
+                    key = tree, node.id  # class bodies can fall back to globals before a store
+                return read(state.get(key, empty))
+            store(node)
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+            owners = step(node.value, state)
+            return read(empty.union(*(state.get((cls, node.attr), empty) for cls in owners
+                                      if isinstance(cls, ast.ClassDef))))
+        elif isinstance(node, ast.Call):
+            callee = step(node.func, state, alias=True)
+            block([*node.args, *node.keywords], state)
+            schedule(callee, state)  # arguments may update a captured cell
+        elif isinstance(node, (*functions, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
+            # Defaults, decorators and bases are evaluated in the defining scope.
+            block(headers[node], state)
+            if isinstance(node, ast.TypeAlias):
+                state[slot(node.name.id)] = empty
+                return empty
+            if isinstance(node, ast.Lambda):
+                return read(frozenset([node]))
+            if isinstance(node, ast.ClassDef):
+                block(node.body, state)
+            state[slot(node.name)] = frozenset([node])
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            if node.value is not None:
+                values = step(node.value, state, all(isinstance(t, ast.Name) for t in targets))
+                for target in targets:
+                    store(target, values)
+                if isinstance(node, ast.NamedExpr):
+                    return read(values)
+            if isinstance(node, ast.AnnAssign):
+                step(node.annotation, state)
+        elif isinstance(node, ast.AugAssign):
+            if isinstance(node.target, ast.Name):
+                reached.update(state.get(slot(node.target.id), empty))
+            step(node.value, state)
+            store(node.target)
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for item in node.names:
+                state[slot(item.asname or item.name.split(".")[0])] = empty
+        elif isinstance(node, (ast.If, ast.IfExp)):
+            step(node.test, state)
+            paths = []
+            for arm in (node.body, node.orelse):
+                path = state.copy()
+                if block(arm if isinstance(arm, list) else [arm], path):
+                    paths.append(path)
+            return merge(*paths)
+        elif isinstance(node, ast.BoolOp):
+            step(node.values[0], state)
+            path = state.copy()
+            for item in node.values[1:]:
+                step(item, path)
+                merge(state, path)
+        elif isinstance(node, (ast.For, ast.AsyncFor, ast.While)):
+            # Iterate to a fixed point. A break bypasses else, a continue feeds
+            # the next iteration, and a possibly empty iterable permits zero trips.
+            loop = isinstance(node, ast.While)
+            step(node.test if loop else node.iter, state)
+            nonempty = not loop and isinstance(node.iter, (ast.Tuple, ast.List, ast.Set)) and any(
+                not isinstance(x, ast.Starred) for x in node.iter.elts)
+            exits = []
+            while True:
+                path, back = state.copy(), []
+                if not loop:
+                    step(node.target, path)
+                loops.append({ast.Break: exits, ast.Continue: back})
+                if block(node.body, path):
+                    back.append(path)
+                loops.pop()
+                if not back:
+                    break
+                path = join(*back)
+                if loop:
+                    step(node.test, path)
+                combined = join(state, path)
+                if combined == state:
+                    break
+                merge(combined)
+            if nonempty:
+                merge(*back)
+            infinite = loop and isinstance(node.test, ast.Constant) and node.test.value
+            if not infinite and (back or not nonempty) and block(node.orelse, state):
+                exits.append(state)
+            return merge(*exits)
+        elif isinstance(node, (ast.Try, ast.TryStar)):
+            # Handlers may see bindings from any prefix of the protected block.
+            prefixes, normal, paths = state.copy(), state.copy(), []
+            if block(node.body, normal, prefixes) and block(node.orelse, normal):
+                paths.append(normal)
+            for handler in node.handlers:
+                path = prefixes.copy()
+                step(handler.type, path)
+                if handler.name:
+                    path[slot(handler.name)] = empty
+                if block(handler.body, path):
+                    if handler.name:
+                        path[slot(handler.name)] = empty
+                    paths.append(path)
+            if not paths:
+                block(node.finalbody, normal)
+                return None
+            merge(*paths)
+            if not block(node.finalbody, state):
+                return None
+        elif isinstance(node, ast.Match):
+            step(node.subject, state)
+            paths = []
+            for case in node.cases:
+                path = state.copy()
+                step(case.pattern, path)
+                step(case.guard, path)
+                if block(case.body, path):
+                    paths.append(path)
+                if not case.guard and isinstance(case.pattern, ast.MatchAs) and not case.pattern.pattern:
+                    break
+            else:
+                paths.append(state)
+            return merge(*paths)
+        elif isinstance(node, comps):
+            step(node.generators[0].iter, state)
+            path = state.copy()
+            for i, gen in enumerate(node.generators):
+                if i:
+                    step(gen.iter, path)
+                step(gen.target, path)
+                block(gen.ifs, path)
+            block([node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt], path)
+            merge(state, path)
+        else:
+            if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
+                state[slot(node.name)] = empty
+            if isinstance(node, ast.MatchMapping) and node.rest:
+                state[slot(node.rest)] = empty
+            if not block(ast.iter_child_nodes(node), state):
+                return None
+        return empty
+
+    block(tree.body, {})
+    while pending:
+        fn, context = pending.pop()
+        block([fn.body] if isinstance(fn, ast.Lambda) else fn.body, context)
+    unused = [fn.name for fn in declarations if fn not in reached]
     check(not unused, f"unused Python function {unused}")
 
 
 def python_controls(cases):
     source = Path(__file__).read_text()
-    injected = source.replace("def check(", "def message(): return 0\n\ndef check(", 1)
-    cases.append((python_inventory, (injected,), "unused Python function ['message']"))
+    for name, site, indent in [("message", "def check(", ""), ("prod", "from math import " "ceil, prod", ""),
+                               ("n", "    n, d = " "inventory(files)", "    ")]:
+        injected = source.replace(site, f"{indent}def {name}(): return 0\n" + site, 1)
+        cases.append((python_inventory, (injected,), f"unused Python function ['{name}']"))
     dead = "def dead(): return 0\n"
     for body in [
+        "dead = 1; dead", "dead, x = pair; dead", "dead: int = 1; dead", "del dead; dead",
+        "def dead(): return 1\ndead()", "class dead: pass\ndead()", "import dead\ndead",
+        "from math import prod as dead\ndead", "(dead := 1); dead", "with cm as dead: dead",
+        "for dead in [1]: pass\ndead", "while True:\n    dead = 1\n    break\ndead",
+        "def inner(x): return dead()\ninner(dead := 1)",
+        "for dead in xs: dead", "while flag:\n    dead = 1\n    print(dead)",
+        "if flag: dead = 1\nelse: dead = 2\ndead", "try: dead = 1\nexcept: dead = 2\ndead",
+        "try: work()\nfinally: dead = 1\ndead", "try: work()\nexcept Exception as dead: print(dead)",
+        "match x:\n    case 0: dead = 1\n    case _: dead = 2\ndead",
+        "def inner(): return dead()\nfrom math import prod as dead\ninner()",
+        "def inner(): return dead()\nalias = inner\ndead = 2\nalias()",
+        "inner = lambda: dead()\ndead = 1\ninner()",
         "def f(dead): return dead\nf(1)",
         "def f():\n    dead = 1\n    return dead\nf()",
         "def f(): return [dead for dead in (1,)]\nf()",
@@ -566,6 +776,10 @@ def python_controls(cases):
     ]:
         cases.append((python_inventory, (dead + body,), "unused Python function ['dead']"))
     for source in [
+        "class C:\n    def dead(): pass\n    def dead(): pass\nC.dead()",
+        "class C:\n    def dead(): pass\n    dead = 1\n    dead",
+        "def f():\n    def dead(): pass\n    def g(): return dead()\n    dead = 1\n    g()\nf()",
+        "def prod(): pass\ndef inner(): return prod()\nfrom math import " "ceil, prod\ninner()",
         "def f(): return g()\ndef g(): return f()",
         "def f():\n    def inner(): return 1\n    return 0\nf()",
         "def f():\n    def inner(): return 1\n    return inner()\n"
@@ -573,6 +787,20 @@ def python_controls(cases):
     ]:
         cases.append((python_inventory, (source,), "unused Python function"))
     for source in [
+        "def a(): return b()\ndef b(): return 1\na()",
+        "def a(): return b()\ndef b(): return a()\na()",
+        "def outer():\n    def a(): return b()\n    def b(): return 1\n    a()\nouter()",
+        "class C:\n    def f(): return g()\ndef g(): pass\nC.f()",
+        "class C:\n    def f(): pass\n    f()\n    f = 1",
+        dead + "class C:\n    dead = dead()", dead + "for x in xs:\n    if x: break\nelse: dead = 1\ndead()",
+        dead + "def inner(x): return dead()\ninner(dead())",
+        dead + "x = dead(); dead = 2; print(x, dead)", dead + "dead = dead()",
+        dead + "def inner(): return dead()\ninner()\nfrom math import prod as dead",
+        dead + "def inner(): return dead()\ninner()\ndef dead(): pass\ninner()",
+        dead + "if flag: dead = 2\ndead()", dead + "while flag: dead = 2\ndead()",
+        dead + "try: dead = work()\nexcept: pass\ndead()", dead + "for dead in xs: pass\ndead()",
+        dead + "match x:\n    case 0: dead = 1\ndead()", dead + "with dead() as dead: pass",
+        dead + "if flag:\n    def dead(): pass\ndead()", dead + "(dead := dead())",
         "import asyncio\ndef dead(x=1): return x\n@dead\nasync def f(x=dead()): return x\nasyncio.run(f())",
         "def helper(): return 1\nasync def f(): return helper()\nf()",
         "def deco(fn): return fn\n@deco\ndef f(): return 0\nf()",
@@ -632,6 +860,16 @@ def controls(files, data):
         tests.append((a, k + " «dead» : Nat := dead", "unused declarations ['dead']"))
     decl = "private def dead := 0\n"
     for body in [
+        "(h : True ∧ True) : True := by\n  rcases h with ⟨\n    dead, _⟩\n  exact dead",
+        "(h : True ∧ True) : True := by\n  cases h\n  case intro\n    dead _ => exact dead",
+        "(n : Nat) : True := by\n  cases n\n  case zero => trivial\n  case\n    succ dead => have : dead = dead := rfl; trivial",
+        ": True → True := by\n  intro\n    dead\n  exact dead",
+        ": True → True → True := by\n  intro a\n    dead\n  exact dead",
+        ": True → True := by\n  intros\n    dead\n  exact dead",
+        ": True ∧ True → True := by\n  rintro ⟨\n    dead, _⟩\n  exact dead",
+        "(h : True ∧ True) : True := by\n  obtain ⟨\n    dead, _⟩ := h\n  exact dead",
+        "(n : Nat) : True := by\n  induction n with\n  | zero => trivial\n  | succ k\n    dead =>\n    exact dead",
+        "(n : Nat) := match n with\n  | 0 => 0\n  | Nat.succ\n    dead => dead",
         "(h : True ∧ True) : True := by\n  have ⟨dead, _⟩ : True ∧ True := h\n  exact dead",
         "(h : True ∧ True) : True := by\n  rcases h\n    with ⟨dead, _⟩\n  exact dead",
         "(n : Nat) : True := by\n  induction n\n  case zero => trivial\n  case succ dead ih =>\n"
@@ -687,29 +925,47 @@ def controls(files, data):
     for body in ["(v : Box) := v.dead", ":= (fun (v : Box) => v.dead) h",
                  ":= by\n  let v : Box := h\n  exact v.dead", ":= Box.dead h"]:
         inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
-    other = "structure Other where\n  dead : True\n"
-    for shadow in ["rcases h with ⟨x, _⟩", "rcases h\n    with ⟨x, _⟩", "obtain ⟨x, _⟩ := h",
+    other = "structure Other : Type where\n  dead : True\n"
+    for shadow in ["rcases h with ⟨\n    x, _⟩", "cases h\n  case mk\n    x _ =>",
+                   "cases h with\n  | mk\n    x _ =>", "obtain ⟨\n    x, _⟩ := h",
+                   "let\n    x : Other := h.1", "have ⟨\n    x, _⟩ := h",
+                   "rcases h with ⟨x, _⟩", "rcases h\n    with ⟨x, _⟩", "obtain ⟨x, _⟩ := h",
                    "cases h with\n  | mk x _ =>", "let (x, _) : Other × Nat := h", "have ⟨x, _⟩ := h",
                    "let x := h.1", "have x := h.1"]:
-        use = "private theorem fake (x : Box) (h : Other × Nat) : True := by\n  " + shadow
+        use = "private theorem fake (x : Box) (h : Other × Nat) : True := by\n  let _ := x.field\n  " + shadow
         use += (" " if shadow.endswith("=>") else "\n  ") + "exact x.dead"
+        tests.append((a, method + other + use, "unused declarations ['Box.dead']"))
+    for term in ["intro\n    x\n  exact x.dead", "intros\n    x\n  exact x.dead", "exact fun\n    x => x.dead"]:
+        use = "private theorem fake (x : Box) : Other → True := by\n  let _ := x.field\n  " + term
         tests.append((a, method + other + use, "unused declarations ['Box.dead']"))
     tests += [
         (a, decl + "namespace Inner\ndef dead := 1\nprivate theorem t : dead = 1 := rfl\nend Inner",
          "unused declarations ['dead']"),
         (a, method + "namespace Inner\nstructure Box where\n  dead : True\n"
          "private theorem t (x : Box) : True := x.dead\nend Inner", "unused declarations ['Box.dead']"),
-        (AUDIT, "\nprivate def dead := 0\n", "unused declarations ['dead']"),
+        (AUDIT, "\nprivate def dead : Nat := 23\n", "audit final command"),
+        (AUDIT, "\n#check Nat\n", "audit final command"),
+        (AUDIT, '\n"more"\n', "audit final command"),
     ]
     for body in ["(v : Box) := ((fun (v : Other) => v.dead) t, v.dead)",
                  "(v : Box) := by\n  have h := by\n    rcases p with ⟨v,_⟩\n    exact v.other\n  exact v.dead",
                  "(v : Box) := by\n  let v := v.dead\n  exact v"]:
         inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
-    for body in ["(fun dead => dead) dead", "let dead := dead; dead",
+    for body in ["by\n  intro\n    h\n  exact dead", "by\n  rcases h with ⟨\n    a, b⟩\n  exact dead",
+                 "match x with\n  | some\n    dead => dead\n  | none => dead",
+                 "by\n  cases h with\n  | inl\n    dead => exact dead\n  | inr h => exact dead",
+                 "(fun dead => dead) dead", "let dead := dead; dead",
                  "by\n  let _ ← dead\n  pure ()", "by\n  have h := by\n    intro dead\n    exact dead\n  exact dead"]:
         inventory({**fixture, a: fixture[a] + decl + "private theorem good := " + body})
     cases = [(inventory, ({**fixture, file: fixture[file] + snippet},), category)
              for file, snippet, category in tests]
+    audit = fixture[AUDIT].replace("def main", decl + "def main")
+    for header in ["rcases h with ⟨\n      dead, _⟩", "cases h\n    case intro\n      dead _ =>"]:
+        probe = "  let _ : True ∧ True → True := by\n    intro h\n    " + header
+        probe += (" " if header.endswith("=>") else "\n    ") + "exact dead\n"
+        changed = audit.replace("  Lean.initSearchPath", probe + "  Lean.initSearchPath")
+        cases.append((inventory, ({**fixture, AUDIT: changed},), "unused declarations ['dead']"))
+    inventory({**fixture, AUDIT: fixture[AUDIT] + "/- nested /- comment -/ -/\n-- done"})
     inline = re.sub(r"private def cap := [^\n]*\n", "", fixture[AUDIT])
     inline = re.sub(r"\bcap\b", "\x60RhoFloor.Track86.track86_master_capstone", inline)
     inventory({**fixture, AUDIT: inline})
