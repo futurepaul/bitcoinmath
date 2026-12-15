@@ -47,11 +47,13 @@ The independent Python 3.14 verifier checks 100 non-entry definitions and abbrev
 
 ### Review 2 checks
 
-The Python scanner resolves lexical scopes before tracking declaration identities in statement order. Assignments and imports replace prior bindings. Branches merge the sets of possible definitions, and loops iterate until these sets stabilize. Deferred bodies use bindings at potential calls, including forward calls and mutual recursion. This is a conservative source analysis for this verifier. It does not model arbitrary dynamic dispatch or side effects across calls.
+The Python scanner resolves lexical scopes before tracking declaration identities in statement order. Assignments, imports, and class-attribute stores/deletions (including statically resolved class aliases) replace prior bindings. Branches merge the sets of possible definitions, and loops iterate until these sets stabilize. Deferred bodies use bindings at potential calls, including forward calls and mutual recursion. This is a conservative source analysis for this verifier. It does not model arbitrary dynamic dispatch or side effects across calls.
 
 The Lean scanner follows balanced groups and indented continuations in binder patterns, including shadowed receivers. The kernel checks elaborated dependencies. The final `run_cmd` reparses itself from its source position and requires the parser to reach the end of the input before it checks reachability from `main`. The Python verifier independently checks that this command ends the file. Ordinary trailing comments passed both checks.
 
 Against the previous revision `3fce9207aa6afacf6a95fd73064215a92268909a`, only the verifier, standalone audit and this report changed. The verifier rejected all 20 independent scratch mutations, including both Python insertions, 16 multiline Lean patterns, an audit-local shadow and a trailing private definition. The 16 examples also passed strict Lean elaboration in isolation. The standalone audit rejected both audit mutations under `--run`. A separate Python matrix rejected 54 overwritten bindings and accepted all 54 counterparts with a prior use.
+
+Against `32a4efdeec5c1029d5b363c4142e0786e15f5d5e`, only `verify_track86.py` and this report changed (zero Lean diff), adding strong class-attribute overwrite/deletion tracking across statically resolved class owners and aliases plus five negative and three positive class-attribute regression controls (199 total negative controls).
 
 ## Reproduction
 
@@ -183,7 +185,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 3, hashes 3/3, 25 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 107 public components plus capstone, 100 non-entry definitions and abbreviations, unused 0
-PASS 194 category-checked negative controls
+PASS 199 category-checked negative controls
 PASS 16 endpoint cubics with and without mesh, Schur ranks 2/4/6, 3 exact signed passes
 PASS Goldreich pivots 1/4, UV pivots 1/6, 6 product-law Grams through dimension 190
 PASS 2 x PG(2,4), cyclic and field models, 22156/22156 low weights each, triples and bias 1/4

@@ -570,6 +570,10 @@ def python_inventory(source):
         def store(target, values=empty):
             if isinstance(target, ast.Name):
                 state[resolve(stacks[target], target.id), target.id] = values
+            elif isinstance(target, ast.Attribute):
+                owners = [c for c in step(target.value, state) if isinstance(c, ast.ClassDef)]
+                for cls in owners:
+                    state[cls, target.attr] = values if len(owners) == 1 else state.get((cls, target.attr), empty) | values
             else:
                 step(target, state)
 
@@ -592,10 +596,12 @@ def python_inventory(source):
                     key = tree, node.id  # class bodies can fall back to globals before a store
                 return read(state.get(key, empty))
             store(node)
-        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
-            owners = step(node.value, state)
-            return read(empty.union(*(state.get((cls, node.attr), empty) for cls in owners
-                                      if isinstance(cls, ast.ClassDef))))
+        elif isinstance(node, ast.Attribute):
+            if isinstance(node.ctx, ast.Load):
+                owners = step(node.value, state)
+                return read(empty.union(*(state.get((cls, node.attr), empty) for cls in owners
+                                          if isinstance(cls, ast.ClassDef))))
+            store(node)
         elif isinstance(node, ast.Call):
             callee = step(node.func, state, alias=True)
             block([*node.args, *node.keywords], state)
@@ -614,7 +620,7 @@ def python_inventory(source):
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if node.value is not None:
-                values = step(node.value, state, all(isinstance(t, ast.Name) for t in targets))
+                values = step(node.value, state, all(isinstance(t, (ast.Name, ast.Attribute)) for t in targets))
                 for target in targets:
                     store(target, values)
                 if isinstance(node, ast.NamedExpr):
@@ -624,6 +630,9 @@ def python_inventory(source):
         elif isinstance(node, ast.AugAssign):
             if isinstance(node.target, ast.Name):
                 reached.update(state.get(slot(node.target.id), empty))
+            elif isinstance(node.target, ast.Attribute):
+                owners = step(node.target.value, state)
+                reached.update(*(state.get((c, node.target.attr), empty) for c in owners if isinstance(c, ast.ClassDef)))
             step(node.value, state)
             store(node.target)
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -778,6 +787,11 @@ def python_controls(cases):
     for source in [
         "class C:\n    def dead(): pass\n    def dead(): pass\nC.dead()",
         "class C:\n    def dead(): pass\n    dead = 1\n    dead",
+        "class C:\n    def dead(self): pass\nC.dead = 1\n_ = C.dead",
+        "class C:\n    def dead(self): pass\nD = C\nD.dead = 1\n_ = C.dead",
+        "class C:\n    def dead(self): pass\ndel C.dead\n_ = C.dead",
+        "class C:\n    def dead(self): pass\nC.dead, x = 1, 2\n_ = C.dead",
+        "class C:\n    def dead(self): pass\ndef live(): return 1\nC.dead = live\n_ = C.dead",
         "def f():\n    def dead(): pass\n    def g(): return dead()\n    dead = 1\n    g()\nf()",
         "def prod(): pass\ndef inner(): return prod()\nfrom math import " "ceil, prod\ninner()",
         "def f(): return g()\ndef g(): return f()",
@@ -792,6 +806,9 @@ def python_controls(cases):
         "def outer():\n    def a(): return b()\n    def b(): return 1\n    a()\nouter()",
         "class C:\n    def f(): return g()\ndef g(): pass\nC.f()",
         "class C:\n    def f(): pass\n    f()\n    f = 1",
+        "class C:\n    def f(self): pass\nif flag: C.f = 1\n_ = C.f",
+        "class C:\n    def f(self): pass\nC.f += 1",
+        "class C1:\n    def f(self): pass\nclass C2:\n    def f(self): pass\nD = C1 if flag else C2\nD.f = 1\n_ = C1.f; _ = C2.f",
         dead + "class C:\n    dead = dead()", dead + "for x in xs:\n    if x: break\nelse: dead = 1\ndead()",
         dead + "def inner(x): return dead()\ninner(dead())",
         dead + "x = dead(); dead = 2; print(x, dead)", dead + "dead = dead()",
