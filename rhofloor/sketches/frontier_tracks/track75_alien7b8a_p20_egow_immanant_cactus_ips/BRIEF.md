@@ -38,11 +38,13 @@ seven-term decomposition in this track.
   and checked where finite by Python. There is no Lean theorem asserting the
   universal six-sum identity or the three border-rank equalities.
 * The linear bounds hold for fields of size greater than $3(s+1)+1$, including
-  all infinite fields. For tensors of side at most five they hold over every
-  field. Ordinary homogeneous polynomials use polarization with 6 invertible.
-  The ordinary-cubic claim for every field fails over the binary field.
-  With 2 invertible the equality multiplier has rank $2^k$ if $1+2^k$ is
-  nonzero and $2^k-1$ otherwise. The degree-two certificate uses $36k+5$ gates.
+  all infinite fields. For ordinary three-tensors of side at most five, the
+  $(6m-4)s$ bound holds over every field; the symmetric $2ms$ bound retains
+  the field-size hypothesis. Ordinary homogeneous polynomials use polarization
+  with 6 invertible. The ordinary-cubic claim for every field fails over the
+  binary field. With 2 invertible the equality multiplier has rank $2^k$ if
+  $1+2^k$ is nonzero and $2^k-1$ otherwise. The certificate has exact degree
+  two in $y$ and uses $36k+5$ gates.
 * The immanant obstruction concerns arguments based on a uniform matrix-rank
   threshold. It leaves open extra cancellation on the image of a particular
   pencil. The degree-20 example exceeds the one-mode Pieri threshold at dimension

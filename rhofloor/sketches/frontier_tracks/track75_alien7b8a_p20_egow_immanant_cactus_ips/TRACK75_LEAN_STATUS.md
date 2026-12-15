@@ -17,13 +17,13 @@ arguments and the format of the certificate.
 | Hooks | Cyclic block projection to the signed permanent, $1\le a\le k$ | The hook uses Murnaghan–Nakayama recursion. The identification of both character formulas with the irreducible character is standard representation theory, outside the formal proof. |
 | Ternary cubics | $8\operatorname{Pf}=-S_4$ and rank at most two on cubes, vanishing on three weighted cubes | Polynomial identity over commutative rings using the 25 collected coefficients. Rank over fields and three-cube vanishing in characteristic zero. |
 | Partial derivatives | Euler bound $m^2$ when 3 is nonzero and local differential dimension at most $2m$ over any field | Ordinary derivatives. The apolar scheme and projective cactus interpretation are in the proof draft. |
-| Pieri and Koszul | Exact sums, strict dimension inequality, hook formula $6-6/(2k+7)$ and integer Koszul bound | Arithmetic of the branching dimensions. The representation-theoretic interpretation of their ranks is in the proof draft. |
+| Pieri and Koszul | Exact sums, strict dimension inequality, hook family $(k,1)\to(k,1,1)$ formula $6-6/(2k+7)$ for $k\ge1$, and integer Koszul bound | Arithmetic of the branching dimensions. The representation-theoretic interpretation of their ranks is in the proof draft. |
 | Graph polynomial | Integral homogeneous degree 20, determinant covariance, special linear invariance, primitive graph coefficient vector | The arithmetic witness description for VNP is given in the proof draft. |
 | Secant restriction | Equivalence of ideal membership with the integral proper-coloring identity and with the 16-variable identity, plus the Plücker rewrite | Uses a fraction field only to prove equivalence. Specialization covers all commutative rings. |
 | Numerical witnesses | The 36-state evaluator gives 2923, 7203 and 7985, and all 128 reciprocals are valid modulo 10007 | Kernel computation from the input formulas. Strassen's seven terms are a separate identity over commutative rings. |
 | Clows | The three commutators over every ring, the commutative and monotone identities and six distinct words | The ring identity specializes to the free associative algebra. |
-| Fermat | Functional refutation on nonroots with a one-entry layer and a binary multiplication bound | For 10007 the binary chain uses 19 multiplications against the bound of 26. |
-| Equality | Exact determinant, both rank cases, substitution identities, degree two and $36k+5$ binary gates | The syntactic construction only requires a half. Exact degree uses a nontrivial ring. Rank drops to $2^k-1$ when $1+2^k=0$ in the field, for example $k=1$ in characteristic three. |
+| Fermat | Functional refutation on nonroots for $f:X\to\mathbb F_p$ ($p$ prime, $f(x)\ne0$ throughout $X$) with a one-entry layer and a binary multiplication bound | For 10007 the binary chain uses 19 multiplications against the bound of 26. |
+| Equality | Exact determinant, both rank cases, substitution identities, exact degree two in $y$, and $36k+5$ binary gates | The syntactic construction only requires a half. Exact degree in $y$ uses a nontrivial ring. Rank drops to $2^k-1$ when $1+2^k=0$ in the field, for example $k=1$ in characteristic three. |
 
 **Remaining separation between the two checks.** The finite orbit enumeration
 and final cancellation are executed by [verify_track75.py](verify_track75.py).
@@ -156,8 +156,8 @@ taskset -c 3 python3 -W error -B verify_track75.py
 | [Track75Witnesses.lean](../../../RhoFloor/Frontier/Track75Witnesses.lean) | 44 | 13 |
 | [Track75Young.lean](../../../RhoFloor/Frontier/Track75Young.lean) | 130 | 39 |
 | **Lean subtotal** | **2817** | **630** |
-| [BRIEF.md](BRIEF.md) | 52 | — |
-| [PROOF_DRAFT.md](PROOF_DRAFT.md) | 423 | — |
+| [BRIEF.md](BRIEF.md) | 54 | — |
+| [PROOF_DRAFT.md](PROOF_DRAFT.md) | 427 | — |
 | [TRACK75_LEAN_STATUS.md](TRACK75_LEAN_STATUS.md) | 163 | — |
 | [verify_track75.py](verify_track75.py) | 425 | — |
-| **Total** | **3880** | **630** |
+| **Total** | **3886** | **630** |

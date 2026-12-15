@@ -259,13 +259,13 @@ field rational-point surjectivity is inferred.
 ### Cubic arcs
 
 Take a maximum-rank member $A$ of the rank-one pencil, with rank $r\le s$.
-Along every cubic arc $A+tB+t^2C+t^3D$ the rank is at most $r$. If a
-polynomial vector belongs to its image for all nonzero $t$, its constant
-term belongs to the image of $A$. Otherwise extend a basis of this image
-by that constant term. Map the family to its independent coordinates at
-zero. The determinant polynomial has constant term one. Its
-product with the variable has degree at most $3(r+1)+1$, so there is a
-nonzero scalar giving nonzero determinant whenever $|K|>3(s+1)+1$.
+Consider any cubic arc $A+tB+t^2C+t^3D$ satisfying the rank bound $\le r$ for
+every nonzero $t$. If a polynomial vector of degree at most three belongs to
+its image for all nonzero $t$, its constant term belongs to the image of $A$.
+Otherwise extend a basis of this image by that constant term. Map the family
+to its independent coordinates at zero. The determinant polynomial has constant
+term one. Its product with the variable has degree at most $3(r+1)+1$, so there
+is a nonzero scalar giving nonzero determinant whenever $|K|>3(s+1)+1$.
 This contradicts the rank bound. The argument covers infinite fields.
 
 If $Ax=0$, divide the arc applied to $x$ by $t$ and specialize to obtain
@@ -310,9 +310,12 @@ proposed $2m$ bound for $m=2,s=1$.
 
 ### Immanants
 
-Use the dual Jacobi–Trudi expansion of the Schur character. For column
-heights $h_j$, its term for permutation $\sigma$ has sign
-$\operatorname{sgn}\sigma$ and elementary factors of degrees
+Work over rational matrices (the same argument extends over any field of
+characteristic zero, whereas in positive characteristic such as characteristic
+two the $2\times 2$ permanent coincides with the determinant and vanishes
+uniformly at rank at most one). Use the dual Jacobi–Trudi expansion of the
+Schur character. For column heights $h_j$, its term for permutation $\sigma$
+has sign $\operatorname{sgn}\sigma$ and elementary factors of degrees
 $h_j-j+\sigma(j)$. Under polarization, each such product is the sum
 over labeled partitions of the matrix indices into sets of those sizes
 of the product of their principal determinants. Indeed expanding the
@@ -354,10 +357,10 @@ $0\le k\le z$. Lean sums this expression and compares three times the
 sum with twice the smaller Weyl dimension in the cases $x=1,y=0$,
 $x=1,y>0$, and $x\ge2$. Row three follows by dualizing and exchanging
 source and target. The outside rows have one entire side common.
-The hook family gives $6-6/(2k+7)<6$. The underlying branching and
-nonzero Pieri action on each common piece are representation-theoretic
-inputs to this interpretation. The odd subspace Koszul ratio is
-$4(2p+1)/(p+1)$ with $2p+1\le4$. The strict threshold is at most five.
+The hook family $(k,1)\to(k,1,1)$ for $k\ge1$ gives $6-6/(2k+7)<6$. The
+underlying branching and nonzero Pieri action on each common piece are
+representation-theoretic inputs to this interpretation. The odd subspace Koszul
+ratio is $4(2p+1)/(p+1)$ with $2p+1\le4$. The strict threshold is at most five.
 
 ## 5. Cubics and IPS
 
@@ -413,8 +416,9 @@ two registers, recompute subexpressions as needed. The first output takes
 six gates, the second thirty, and the final combination takes five.
 The result has size $36k+5$ and exact degree two in $y$ over any nonzero
 commutative ring with a half.
-Fermat powering is a functional certificate at nonroots. Its binary
-chain uses 19 multiplications for exponent 10006.
+For any prime $p$ and function $f:X\to\mathbb F_p$ with $f(x)\ne0$ throughout
+its domain, Fermat powering $f(x)^{p-1}=1$ provides a functional certificate at
+nonroots. Its binary chain uses 19 multiplications for exponent 10006.
 
 Finally the twelve clow words are checked by enumerating increasing heads.
 Six are cycle covers. For each $i<j$ the remaining two words differ by
