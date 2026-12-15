@@ -119,7 +119,7 @@ private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root 
     if let some v := ci.value? true then todo := todo ++ v.getUsedConstants
   let mut count := 0
   for n in pool do
-    let some (.defnInfo _) := consts.find? n | continue
+    match consts.find? n with | some (.defnInfo _) | some (.opaqueInfo _) => pure () | _ => continue
     if (env.getProjectionFnInfo? n).isSome || (declRangeExt.find? env n).isNone then continue
     unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
     count := count + 1

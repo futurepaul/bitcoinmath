@@ -49,7 +49,7 @@ DIGESTS = {
     "Track92Tutte.lean": "c54d629f228dc8427f930fc0e8a6ec59d2e6fe9ae3071771626d2dbde51dd363",
     "Track92Twist.lean": "b8faea97e52f949dce150e148cacb09fdb59d2456409d625798046e848d4d536",
     "Track92Views.lean": "c205debbc62d7bf729fe3e3bbf321c814a854cd2f5da76be77915bb939e159ea",
-    "Audit.lean": "e88876b3f99e0959df939125207796cdf70bcc64f3ad540ee21da73cc75bdf27",
+    "Audit.lean": "03c9a52472d9203e691603c3f622ce9b96f868987d94bcb6b291e11cf6d75f9f",
     "BRIEF.md": "04a411a530a1fb415507cebcceaef6a4919f71b7f550594ad49c3cac6c394f7c",
     "PROOF_DRAFT.md": "3b1313db64ac575fa61c4b95ffb7145cd8178d930a263badb312a17038046d10",
 }
@@ -62,7 +62,7 @@ DECL = re.compile(
     r"(?m)^[ \t]*(?:@\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)*"
     r"((?:(?:private|public|protected|noncomputable|partial|meta|scoped|local)\s+)*)"
     r"(?:(namespace|end)[ \t]+(" + NAME + r")"
-    r"|(theorem|lemma|def|abbrev|structure|inductive|instance)\s+(" + NAME + r"))"
+    r"|(theorem|lemma|def|abbrev|opaque|structure|inductive|instance)\s+(" + NAME + r"))"
 )
 KEYWORDS = set("""
 by fun let have show from at with using only in do if then else match where return mut for while unless
@@ -138,7 +138,7 @@ def clean(text, mark_literals=False):
 
 GROUP = IDENT + r"(?:\s+" + IDENT + r")*"
 TYPED = re.compile(r"[(\{⦃]\s*(" + GROUP + r")\s*:\s*(?![=])(" + NAME + r")")
-COMMAND = re.compile(r"\b(theorem|lemma|def|abbrev|structure|inductive|instance)\b")
+COMMAND = re.compile(r"\b(theorem|lemma|def|abbrev|opaque|structure|inductive|instance)\b")
 MASTER = "Track92.lean"
 AUDIT = "Audit.lean"
 PRE = "RhoFloor.Track92"
@@ -388,7 +388,7 @@ def references(ns, kind, part, prior, available, fields):
         if root in KEYWORDS or root == "univ":
             continue
         value = resolve(root)
-        if dot and value and value.kind in ("def", "abbrev"):
+        if dot and value and value.kind in ("def", "abbrev", "opaque"):
             yield value.index
         elif target := resolve(m[0]):
             yield target.index
@@ -404,7 +404,7 @@ def check_defs(entries, fields, visible):
         bindings.append(info)
         if not hidden:
             public.setdefault(file, {})[name] = info
-        if kind in ("def", "abbrev") and (file, name) != (AUDIT, "main"):
+        if kind in ("def", "abbrev", "opaque") and (file, name) != (AUDIT, "main"):
             defs[i] = name
         elif file != AUDIT or name == "main":
             roots.append(i)
@@ -427,7 +427,7 @@ AUDIT_MARKERS = ["let signature := fmt.pretty 120", "remaining.startsWith signat
                    "Meta.isDefEq", "pf.isConstOf", "getProjectionFnInfo?",
                    "getUsedConstants", "importAll := true", "level := .private", "trustLevel := 0",
                    "todo.pop", "isPrivateName", "readDir", "usedDefinitions env distinctNames",
-                   "usedDefinitions env (Std.HashSet.ofList locals)", "env.checked.get.constants",
+                   "usedDefinitions env (Std.HashSet.ofList locals)", "env.checked.get.constants", ".opaqueInfo",
                    "distinctNames.insert n", "declRangeExt.find? env n", "seen.contains n",
                    "dependencies env roots", "isGeneratedHelper", "leaves expected",
                    "moduleSizes.size", "row == (m,", "distinctNames.size == 1710", "roots.size == 1711",
@@ -1131,6 +1131,7 @@ def controls(files, data, raw):
         else:
             inventory(test)
     cases.append((inventory, ({**fixture, a: imports + "A\n" + fixture[a]},), "import DAG"))
+    cases.append((inventory, ({**fixture, AUDIT: fixture[AUDIT].replace("run_cmd do", "private opaque orphan : Nat := 23\nrun_cmd do", 1)},), "unused declarations ['orphan']"))
     python_controls(cases)
     for name in ("Track92Cages.lean", AUDIT, "BRIEF.md", "PROOF_DRAFT.md"):
         before, after = (b"5 / 6", b"7 / 6") if name.endswith(".md") else (b"heawood_shannon (C", b"heawood_shannon (_impossible : False) (C")

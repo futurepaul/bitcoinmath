@@ -11,7 +11,7 @@ Verified on the Linux worktree for `explore/leap-16c-echo-atlas`, with the Stage
 | Audit reachability | 9 of 9 ranged definitions reached from main |
 | Kernel inventory | 1,711 entries across 27 modules, 1,710 distinct names |
 | Dependency closure | 28,861 constants and exactly propext, Classical.choice, Quot.sound |
-| Independent verification | All four finite replays and 261 negative controls passed |
+| Independent verification | All four finite replays and 263 negative controls passed |
 | Source and document integrity | 27 library modules, Audit.lean and both complete documents match their SHA-256 digests |
 | Frozen Stage 1 inputs | Both SHA-256 digests match |
 
@@ -184,5 +184,5 @@ PASS F2 code B=5 M=6, all local spans and receivers on both boards
 PASS F11 window ranks and common marginals, 0 versus 11 starting pads at difference 1
 PASS CPU 1, hashes 2/2 frozen + 30 pinned, 27 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 124 public components plus capstone, 178 non-entry definitions and abbreviations, unused 0
-PASS 261 category-checked negative controls
+PASS 263 category-checked negative controls
 ```
