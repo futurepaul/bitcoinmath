@@ -52,6 +52,7 @@ theorem track80_master_capstone :
     (type_of% @both_fibers) ∧
     (type_of% @sr_factorization) ∧
     (type_of% @flag_link) ∧
+    (type_of% @Counting.mem_words) ∧
     (type_of% @Counting.count_words) ∧
     (type_of% @Counting.quad_dim) ∧
     (type_of% @Counting.pool_step) ∧
@@ -148,6 +149,12 @@ theorem track80_master_capstone :
     (type_of% @sections_eq) ∧
     (type_of% @glue_dimension) ∧
     (type_of% @glue_nonaffine) ∧
+    (type_of% @pointMass_flat_iff) ∧
+    (type_of% @pointMass_nonaffine) ∧
+    (type_of% @pointMass_glue) ∧
+    (type_of% @pointMass_vanishes) ∧
+    (type_of% @pointMass_restriction) ∧
+    (type_of% @pointMass_three) ∧
     (type_of% @affine_parts) ∧
     (type_of% @to_projection) ∧
     (type_of% @from_projection) ∧
@@ -249,6 +256,7 @@ theorem track80_master_capstone :
    @both_fibers,
    @sr_factorization,
    @flag_link,
+   @Counting.mem_words,
    @Counting.count_words,
    @Counting.quad_dim,
    @Counting.pool_step,
@@ -345,6 +353,12 @@ theorem track80_master_capstone :
    @sections_eq,
    @glue_dimension,
    @glue_nonaffine,
+   @pointMass_flat_iff,
+   @pointMass_nonaffine,
+   @pointMass_glue,
+   @pointMass_vanishes,
+   @pointMass_restriction,
+   @pointMass_three,
    @affine_parts,
    @to_projection,
    @from_projection,

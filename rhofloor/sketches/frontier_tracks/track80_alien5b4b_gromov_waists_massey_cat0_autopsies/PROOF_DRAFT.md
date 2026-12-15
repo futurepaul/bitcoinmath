@@ -76,7 +76,9 @@ Set \(a=x_0e_0,b=x_2e_1,c=x_3e_3\). They are cycles. Choose \(u=x_0e_{012}\), \(
 \[
  a'x_2+b'x_3=x_0x_2,\qquad c'x_0+d'x_1=0.
 \]
-The coefficients of 02 and 13 force the linear coefficients \([x_0]a'=1\) and \([x_3]d'=0\). Reading 03 in \(a'x_3+x_0d'\) now gives one. These coefficient tests descend to the quotient because no generator divides a surviving pair (`PathRing.vanishes`, `PathRing.read_pair`, `PathRing.separate`). The argument permits arbitrary, even inhomogeneous, coefficient-ring elements and works over every field. `PathRing.excludes_zero` and `PathRing.path_massey` establish the obstruction modulo the full degree-three cycle indeterminacy. The separate Python calculation finds dimension two for the internal-degree-four indeterminacy image over the rationals and the binary field.
+The coefficients of 02 and 13 force the linear coefficients \([x_0]a'=1\) and \([x_3]d'=0\). Reading 03 in \(a'x_3+x_0d'\) now gives one. These coefficient tests descend to the quotient because no generator divides a surviving pair (`PathRing.vanishes`, `PathRing.read_pair`, `PathRing.separate`). The argument permits arbitrary, even inhomogeneous, coefficient-ring elements and works over every field. `PathRing.excludes_zero` and `PathRing.path_massey` establish the obstruction modulo the full degree-three cycle indeterminacy.
+
+The separate Python calculation uses bidegrees (homological, internal). Multiplying 3-cycles representing \(H_{3,4}\) by \(a\) on the left or \(c\) on the right adds \((1,2)\). The indeterminacy image \(aH_{3,4}+H_{3,4}c\) in \(H_{4,6}\) has dimension two over both \(\mathbb Q\) and \(\mathbb F_2\). Its basis consists of the classes of \(x_0x_2e_{0123}\) and \(x_1x_3e_{0123}\). Each has homological degree four and internal degree six, counting two polynomial factors and four exterior generators. No boundaries enter from homological degree five.
 
 ## 6. Vertex links and intrinsic distance · 5B-3A–B
 
@@ -92,7 +94,13 @@ For an induced cycle of length \(L\ge6\), `Coil.adjacent` identifies every edge.
 
 Write \(D_a f(x)=f(x+a)+f(x)\). The plane with parallel edges at \(x,y\) is flat exactly when these differences agree. Degenerate choices impose tautologies. `sections f` consists of the functions \(g\) satisfying every such equality. For each fixed direction, \(D_a g\) factors through the single bit \(D_a f\). It is constant or differs from \(D_a f\) by a constant. Thus either \(g\) or \(f+g\) has a constant difference in that direction. Each set of constant-difference directions is closed under addition (`stable_add`). Two proper such sets cannot cover the vector space, since adding witnesses outside each would give a direction outside both. By `affine_stable` one function is affine. This proves `sections_eq` in every dimension, with no base-case enumeration.
 
-`Glue f` is the quotient of these compatible functions by the global affine subspace. `glue_dimension` gives the exact dimension with a decidable affine-membership instance, supplied classically when needed. `glue_nonaffine` needs only \(f\notin A\). This computes the gluing obstruction modeled by the connecting image in the blueprint.
+The whole-cube flat-plane-compatible parity quotient `Glue f` is \(\mathrm{sections}(f)/A\). For every \(n\), `glue_dimension` gives dimension zero if \(f\in A\) and one if \(f\notin A\). In the second case the class of \(f\) generates it (`glue_nonaffine`).
+
+Let \(U\) be the union of the nondegenerate flat affine 2-planes (`flatCover`). The Čech connecting image for this cover uses restrictions to \(U\). Compatible local affine functions give a function on \(U\), and any such function extends arbitrarily off \(U\) to a whole-cube section. Indeed, on a four-point plane the single parity equation is equivalent to affineness. The connecting class vanishes exactly when one global affine function agrees on every plane. Thus the image is modeled by \(\mathrm{sections}(f)|_U / A|_U\). Restriction can lose a class when \(U\) misses vertices.
+
+For every \(n\ge2\) and \(x_0\), take \(f=1_{\{x_0\}}\). A plane with independent directions has four distinct vertices, so its parity is odd exactly when it contains \(x_0\) (`pointMass_flat_iff`). Two coordinate directions at \(x_0\) witness non-affineness (`pointMass_nonaffine`), hence `pointMass_glue` gives dimension one. Every flat plane avoids \(x_0\), so \(f|_U=0\) (`pointMass_vanishes`). Each compatible section therefore agrees with one global affine function throughout \(U\) (`pointMass_restriction`), giving connecting image dimension zero. For \(n=2\) the cover is empty. For \(n=3,x_0=0\), `pointMass_three` exhibits a flat plane, and the verifier counts seven.
+
+Adding an affine function preserves plane parity and changes the restricted signal by the same affine function. The verifier computes both quotient dimensions on every affine coset and independently tests for a single affine lift on \(U\). Exactly the point-mass cosets give discrepancies, \(8/16\) at \(n=3\) and \(16/2048\) at \(n=4\).
 
 ## 8. Curvature and dimension · 9A-1
 

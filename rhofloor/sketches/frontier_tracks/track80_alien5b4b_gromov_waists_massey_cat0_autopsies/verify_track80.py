@@ -35,7 +35,37 @@ def reject(test, label):
     raise AssertionError(f"mutation survived {label}")
 
 
+def component_theorems(src):
+    code = re.sub(r'/-[\s\S]*?-/|--[^\n]*|"(?:\\.|[^"\\])*"', ' ', src)
+    # Components may switch between fully qualified Track 80 namespaces.
+    blocks = re.split(r"(?m)^[ \t]*namespace\s+(RhoFloor\.Track80(?:\.\w+)*)\s+", code)
+    theorem = re.compile(
+        r"(?m)^[ \t]*(?:@\[[^\]]*\]\s*)*(?:(private|protected|public)\s+)?"
+        r"theorem\s+([\w.']+)")
+    names = []
+    matched = 0
+    for namespace, block in zip(blocks[1::2], blocks[2::2], strict=True):
+        ns = namespace.removeprefix("RhoFloor.Track80")
+        for visibility, name in theorem.findall(block):
+            matched += 1
+            if visibility != "private":
+                names.append((ns + "." + name).lstrip("."))
+    check(matched == len(re.findall(r"\btheorem\b", code)), "unmatched theorem")
+    return names
+
+
 def inventory():
+    sample = """namespace RhoFloor.Track80.Test
+        @[simp] theorem first
+        @[simp]
+        protected theorem second
+        @[simp] private theorem hidden
+        private
+        theorem hiddenToo
+        /-- theorem in documentation -/
+        theorem third"""
+    check(component_theorems(sample) == ["Test.first", "Test.second", "Test.third"], "scanner")
+    reject(lambda: component_theorems(sample + "\nunknown theorem fourth"), "unmatched theorem")
     for name, digest in DIGESTS.items():
         check(hashlib.sha256((BLUE / name).read_bytes()).hexdigest() == digest, name)
     paths = sorted(FRONT.glob("Track80*.lean"))
@@ -47,11 +77,7 @@ def inventory():
         check(len(src.splitlines()) < 1500 and not bad.search(src), path.name)
         if path.stem in ("Track80", "Audit"):
             continue
-        for line in src.splitlines():
-            if line.startswith("namespace "):
-                ns = line.split()[1].removeprefix("RhoFloor.Track80")
-            if line.startswith("theorem "):
-                names.append((ns + "." + line.split()[1]).lstrip("."))
+        names.extend(component_theorems(src))
     cap = (FRONT / "Track80.lean").read_text()
     listed = re.findall(r"\(type_of% @([^)]+)\)", cap)
     proofs = re.findall(r"@([\w.]+)", cap.split(" :=\n", 1)[1])
@@ -261,6 +287,8 @@ def massey(modulus, flipped=False):
     check(not exterior_product(b, c, modulus), "second product")
     z = exterior_product(u, c, modulus)
     check(z == {(9, 15): 1} and not boundary(z, modulus), "Massey value")
+    # (homological, internal) = (exterior degree, exterior + monomial degree).
+    # Multiply cycles in (3, 4) by a or c in (1, 2). There are no chains in homological degree five.
     basis = list(product((1, 2, 4, 8), (7, 11, 13, 14)))
     ker = nullspace([boundary({t: 1}, modulus) for t in basis], modulus)
     products = []
@@ -271,7 +299,7 @@ def massey(modulus, flipped=False):
     rank = len(products) - len(nullspace(products, modulus))
     check(rank == 2 and set().union(*products) == {(5, 15), (10, 15)}, "indeterminacy")
     check(len(products) + 1 - len(nullspace(products + [z], modulus)) == 3, "Massey quotient")
-    print(f"P4 {'F2' if modulus else 'Q'} cycles={len(ker)}, indeterminacy=2, augmented=3")
+    print(f"P4 {'F2' if modulus else 'Q'} cycles(3,4)={len(ker)}, indeterminacy(4,6)={rank}, augmented=3")
 
 
 def chordless(cycle):
@@ -321,24 +349,54 @@ def autopsies():
     def parity(size, f, masks):
         check(all((size - 2 * (f ^ m).bit_count()) % 4 == 2 for m in masks), "Walsh")
 
+    def check_image(f, aff, covered, image):
+        lifts = any((f ^ l) & covered == 0 for l in aff)
+        check(image == int(not lifts), "cover image")
+
     for n in (2, 3, 4):
         size = 1 << n
         masks = [linear(n, i) for i in range(size)]
         aff = set(masks) | {m ^ ((1 << size) - 1) for m in masks}
         planes = {sum(1 << v for v in (x, x ^ a, x ^ b, x ^ a ^ b))
                   for a, b in combinations(range(1, size), 2) for x in range(size)}
+        point_cosets = {min((1 << x) ^ l for l in aff) for x in range(size)}
+        discrepancies = set()
         # Every coset has a unique representative vanishing on 0 and the coordinate vectors.
         free = [i for i in range(size) if i.bit_count() >= 2]
-        for t in range(1 << len(free)):
+        total = 1 << len(free)
+        for t in range(total):
             f = sum(1 << j for i, j in enumerate(free) if t >> i & 1)
             rows = [p for p in planes if (p & f).bit_count() % 2 == 0]
-            dim = size - len(row_basis(rows)) - n - 1
-            check(dim == int(f not in aff), "gluing")
+            rank = len(row_basis(rows))
+            dim = size - rank - n - 1
+            check(dim == int(f not in aff), "whole-cube parity")
+            # Compute the quotient again using only covered vertices. Independently
+            # test for one affine representative that works on all planes at once.
+            covered = 0
+            for plane in rows:
+                covered |= plane
+            affine_rank = len(row_basis(l & covered for l in aff))
+            image = covered.bit_count() - rank - affine_rank
+            check_image(f, aff, covered, image)
+            if n == 3 and (f ^ 1) in aff:
+                # Mutate the origin-indicator cover by restoring its omitted point.
+                check(covered == (1 << size) - 2, "origin cover")
+                reject(lambda: check_image(f, aff, covered | 1, image), "cover image")
+            if dim != image:
+                discrepancies.add(min(f ^ l for l in aff))
+                if n >= 3:
+                    check(size - covered.bit_count() == 1, "missing point")
+                if n == 3:
+                    check(len(rows) == 7, "flat plane count")
+        check(discrepancies == point_cosets, "point-mass cosets")
+        check((len(discrepancies), total) == {2: (1, 2), 3: (8, 16), 4: (16, 2048)}[n],
+              "discrepancy count")
+        print(f"flat cover n={n} discrepancies={len(discrepancies)}/{total}, all point-mass cosets")
         for f in range(1 << size):
             if f.bit_count() & 1:
                 parity(size, f, masks)
     reject(lambda: parity(2, 2, [linear(1, a) for a in range(2)]), "Walsh")
-    print("Walsh all odd tables and gluing all affine cosets n=2,3,4")
+    print("Walsh all odd tables and whole-cube parity all affine cosets n=2,3,4")
 
 
 def laplace(w, g):
@@ -387,7 +445,7 @@ def main():
     geometry()
     autopsies()
     chains()
-    check(len(REJECTED) == 8, "negative control count")
+    check(len(REJECTED) == 10, "negative control count")
     print(f"PASS {len(REJECTED)} mutations rejected, 0 failures")
 
 

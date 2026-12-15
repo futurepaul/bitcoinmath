@@ -2,7 +2,7 @@ module
 
 public import RhoFloor.Frontier.Track80Projection
 
-/-! Plane parity, local gluing, and the flag condition in a quadratic level set. -/
+/-! Whole-cube plane parity, restriction, and the flag condition in a quadratic level set. -/
 
 @[expose] public section
 noncomputable section
@@ -80,8 +80,9 @@ theorem zero_link (hf : f ∈ Q n) (x a b c : Cube n) (t : B)
   simp only [diff,h0,ha,hb,hc,hab,hac,hbc,twice,add_zero] at h
   exact add_right_cancel (h.trans (twice t).symm)
 
-/-- Flat affine planes are parallel edges with equal first differences.
-Degenerate parallelograms impose only identities. -/
+/-- Whole-cube signals respecting parity on every flat affine plane of `f`.
+Degenerate parallelograms impose only identities. Values outside the union of
+the nondegenerate flat planes are retained. -/
 def sections (f : Signal n) : Bank n where
   carrier := {g | ∀ a x y, diff f a x = diff f a y → diff g a x = diff g a y}
   zero_mem' := by intro a x y _; simp [diff]
@@ -137,6 +138,8 @@ theorem sections_eq (f : Signal n) : sections f = plus (A n) f := by
   have e := add_mem (mem_sup_left hf) (new_mem (A n) f)
   simpa [plus,add_comm f g,add_assoc] using e
 
+/-- Whole-cube flat-plane-compatible parity quotient by global affine signals.
+Restriction to the union of the flat planes can kill a nonzero class. -/
 abbrev Glue (f : Signal n) := sections f ⧸ (A n).comap (sections f).subtype
 
 theorem glue_dimension (f : Signal n) [Decidable (f ∈ A n)] :
@@ -155,5 +158,65 @@ theorem glue_dimension (f : Signal n) [Decidable (f ∈ A n)] :
 theorem glue_nonaffine (hf : f ∉ A n) : finrank B (Glue f) = 1 := by
   classical
   rw [glue_dimension,ite_eq_right hf]
+
+def pointMass (x₀ : Cube n) : Signal n := fun x => if x = x₀ then 1 else 0
+
+/-- A genuine plane has odd point-mass parity exactly when it contains the point. -/
+theorem pointMass_flat_iff (x₀ x a b : Cube n) (ha : a ≠ 0) (hb : b ≠ 0) (hab : a ≠ b) :
+    diff (pointMass x₀) a x = diff (pointMass x₀) a (x+b) ↔
+      x₀ ∉ ({x, x+a, x+b, x+a+b} : Set (Cube n)) := by
+  have hsum : a+b ≠ 0 := fun h => hab (add_right_cancel (h.trans (double b).symm))
+  have h01 : x+a ≠ x := by simpa using ha
+  have h02 : x+b ≠ x := by simpa using hb
+  have h03 : x+a+b ≠ x := by simpa [add_assoc] using hsum
+  have h12 : x+a ≠ x+b := fun h => hab (add_left_cancel h)
+  have h13 : x+a+b ≠ x+a := by simpa using hb
+  have h23 : x+a+b ≠ x+b := by simpa [add_right_comm x a b] using ha
+  simp only [diff, pointMass, add_right_comm x b a, Set.mem_insert_iff, Set.mem_singleton_iff]
+  have h10 : (1 : B) ≠ 0 := one_ne_zero
+  grind
+
+theorem pointMass_nonaffine (hn : 2 ≤ n) (x₀ : Cube n) : pointMass x₀ ∉ A n := by
+  let i : Fin n := ⟨0, by omega⟩
+  let j : Fin n := ⟨1, by omega⟩
+  let u : Cube n := Pi.single i 1
+  let v : Cube n := Pi.single j 1
+  have hu : u ≠ 0 := fun h => by simpa [u] using congrFun h i
+  have hv : v ≠ 0 := fun h => by simpa [v] using congrFun h j
+  have huv : u ≠ v := fun h => by
+    have hij : i ≠ j := by simp [i,j]
+    simpa [u,v,Pi.single_apply,hij,hij.symm] using congrFun h i
+  intro h
+  exact (pointMass_flat_iff x₀ x₀ u v hu hv huv).mp
+    (affine_stable.mp h u x₀ (x₀+v)) (by simp)
+
+theorem pointMass_glue (hn : 2 ≤ n) (x₀ : Cube n) : finrank B (Glue (pointMass x₀)) = 1 :=
+  glue_nonaffine (pointMass_nonaffine hn x₀)
+
+/-- The union can be a proper subset of the cube, or even empty. -/
+def flatCover (f : Signal n) : Set (Cube n) :=
+  {z | ∃ x a b, a ≠ 0 ∧ b ≠ 0 ∧ a ≠ b ∧ diff f a x = diff f a (x+b) ∧
+    z ∈ ({x, x+a, x+b, x+a+b} : Set (Cube n))}
+
+theorem pointMass_vanishes (x₀ : Cube n) : Set.EqOn (pointMass x₀) 0 (flatCover (pointMass x₀)) := by
+  rintro z ⟨x,a,b,ha,hb,hab,he,hz⟩
+  have h : z ≠ x₀ := fun e => (pointMass_flat_iff x₀ x a b ha hb hab).mp he (e ▸ hz)
+  simp [pointMass,h]
+
+/-- After restriction, a single global affine signal represents each compatible section. -/
+theorem pointMass_restriction (x₀ : Cube n) (hg : g ∈ sections (pointMass x₀)) :
+    ∃ l ∈ A n, Set.EqOn g l (flatCover (pointMass x₀)) := by
+  rw [sections_eq] at hg
+  rcases cases_plus hg with hl | ⟨l,hl,rfl⟩
+  · exact ⟨g,hl,fun _ _ => rfl⟩
+  refine ⟨l,hl,fun z hz => ?_⟩
+  rw [Pi.add_apply,pointMass_vanishes x₀ hz,Pi.zero_apply,add_zero]
+
+theorem pointMass_three :
+    finrank B (Glue (pointMass (0 : Cube 3))) = 1 ∧
+      (flatCover (pointMass (0 : Cube 3))).Nonempty ∧
+      Set.EqOn (pointMass (0 : Cube 3)) 0 (flatCover (pointMass (0 : Cube 3))) := by
+  refine ⟨pointMass_glue (by decide) _, ?_, pointMass_vanishes _⟩
+  refine ⟨![0,0,1], ![0,0,1], ![1,0,0], ![0,1,0], ?_, ?_, ?_, ?_, by simp⟩ <;> decide +kernel
 
 end RhoFloor.Track80
