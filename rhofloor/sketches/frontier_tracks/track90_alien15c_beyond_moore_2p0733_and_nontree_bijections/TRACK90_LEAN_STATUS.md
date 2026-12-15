@@ -10,11 +10,11 @@ Lean 4.36.0, commit `611c117bfaf7b7ae1cfcf246ce6fba31e8f509e9`, Linux x86-64. Br
 | Strict library elaboration | 30/30 files passed |
 | Strict standalone audit | Passed, 9/9 ranged definitions reached from main |
 | Imported kernel inventory | 30 modules, 750 entries, 749 distinct names |
-| Capstone | 125/125 distinct direct proof constants with matching types |
+| Capstone | 125/125 direct proof constants, exact printed types for all components and the capstone |
 | Library source definitions | 99/99 ranged definitions reached |
 | Repository source and kernel audit | 750 entries, no bad assumptions or banned tokens |
-| Independent verifier | 202 negative controls rejected in the expected categories and positive controls accepted |
-| Frozen bytes | 3/3 versus the Git base, 2/3 versus the supplied list |
+| Independent verifier | 240 negative controls rejected in the expected categories and positive controls accepted |
+| Frozen bytes | 3/3 versus the Git base and revision request, 2/3 versus the original list |
 
 The clean lower bounds are implications with explicit layout and signal hypotheses. The finite inequalities do not on their own construct a uniform permutation family. The proof draft and the printed signatures in the brief give the exact scope.
 
@@ -26,7 +26,7 @@ The clean lower bounds are implications with explicit layout and signal hypothes
 | `BEYOND_MOORE_NONTREE_PROOFS_15C.md` | `aaf97ed218ab0cac5696ebde43cd69c69b202bc60c18136c585265d1cb03f570` |
 | `probe_alien15c.py` | `55edd11fad5f51fddcc47f42b97b4c190d743e69f3c067dfa9896b0f375ecc07` |
 
-The supplied third digest was `55edd11fad5f51fddcc47f42b72b4c190d743e69f3c067dfa9896b0f375ecc07`. Hashing the Git blob directly gives the value in the table. The verifier uses the frozen Git value, with an explicit diagnostic. All three files were left unchanged.
+The original third digest was `55edd11fad5f51fddcc47f42b72b4c190d743e69f3c067dfa9896b0f375ecc07`. Hashing the Git blob directly gives the value in the table. The verifier uses the frozen Git value, with an explicit diagnostic. All three files were left unchanged.
 
 ## Library inventory
 
@@ -68,15 +68,17 @@ The first three numeric columns after LOC count public entries, private entries 
 
 | Companion file | LOC |
 |---|---:|
-| Audit.lean | 230 |
-| verify_track90.py | 1235 |
+| Audit.lean | 258 |
+| verify_track90.py | 1452 |
 | BRIEF.md | 1360 |
 | PROOF_DRAFT.md | 769 |
-| TRACK90_LEAN_STATUS.md | 202 |
+| TRACK90_LEAN_STATUS.md | 207 |
 
-The Lean audit uses source ranges, excluding generated projections, and follows proof bodies. The Python reachability count includes the standalone audit helpers and excludes the entry point. Its lexer checks lexical scopes, sequential bindings, class attribute writes and aliases. It masks quoted characters, strings and nested comments and tracks local binder scopes before attributing references. These are source checks backed by the kernel inventory.
+The Lean audit prints kernel types using the brief’s printer options and checks every byte of its output block. The private import audit checks the proof constants, follows their dependencies and rejects opaque library declarations. The standalone check requires every local definition, theorem and opaque declaration to be reachable from main.
 
-In temporary standalone copies, appending `private def dead : Nat := 23` triggered “Audit must be the final command”. Inserting the same unused declaration before `main` triggered “Unreachable definition”. A nested comment followed by a trailing line comment was accepted. The final command reads its own input and runs before an imported-environment audit is requested.
+The Python verifier pins all 30 library sources, the audit and both publications by SHA-256. It checks the signature order, shared statement block and recorded line counts. It hashes the status up to the independent verifier section and compares the remaining transcript directly with live output. Its source checks cover Lean binder scopes, Python aliases, instance methods, lexical writes on normal returns and control transfers through finalizers. The source analysis is conservative for unknown calls and iterables.
+
+In isolated copies, both audits rejected an extra False premise on prescribed_rate. Strict elaboration and execution rejected an appended command and unreachable declarations inserted before the final command, including public and private opaque declarations. The verifier rejected edits to the printed cubing cost and unused counts.
 
 ## Reproduction from the rhofloor directory
 
@@ -105,12 +107,14 @@ The following four blocks preserve stdout, including final newlines. Transient s
 ### Strict elaboration of `Audit.lean`
 
 ```text
+PASS exact printed signatures for 125 components and capstone
 PASS 9 ranged definitions reachable from main
 ```
 
 ### Strict `lean --run Audit.lean`
 
 ```text
+PASS exact printed signatures for 125 components and capstone
 PASS 9 ranged definitions reachable from main
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track90 1 0 1 1 0 1 0
@@ -192,9 +196,10 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ```text
 PASS CPU 3, base commit hashes 3/3, 30 modules plus Audit, raw bans 0, unused Python functions 0
-NOTE supplied digest list matches 2/3, probe pinned to git 05966cdc8cdddff860831477f94c445ef7652a7e
+PASS SHA-256 for 30 library sources, Audit and both publications, matching signatures and status records
+NOTE original digest list matches 2/3, probe pinned to git 05966cdc8cdddff860831477f94c445ef7652a7e
 PASS 125 public components plus capstone, 107 non-entry definitions and abbreviations, unused 0
-PASS 202 category-checked negative controls
+PASS 240 category-checked negative controls
 PASS rows(204) 76519096524054417373482885119673105033627004048136827408380579689115201972898803730956557425365433480160854873263, 1113/512, exponent 1.852285994, four packing gains through 733/10000
 PASS Moore rank 8/56, nullity 48, all 56 columns active
 PASS rings s=2..8 and shears s=3..8, bijective with zero common nonzero normals

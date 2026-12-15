@@ -2,8 +2,10 @@
 """Independent rational replays and a conservative source audit. No prover subprocess."""
 import ast
 from collections import Counter, namedtuple
+from contextlib import redirect_stdout
 from fractions import Fraction as F
 from hashlib import sha256
+from io import StringIO
 from itertools import combinations, product
 from math import ceil, prod, comb, lcm, log2
 from functools import cache, reduce
@@ -22,7 +24,44 @@ HASHES = {
     "BEYOND_MOORE_NONTREE_PROOFS_15C.md": "aaf97ed218ab0cac5696ebde43cd69c69b202bc60c18136c585265d1cb03f570",
     "probe_alien15c.py": "55edd11fad5f51fddcc47f42b97b4c190d743e69f3c067dfa9896b0f375ecc07",
 }
-FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.".lower().split()
+PUBLISHED = {
+    "Track90.lean": "5125299a7ad9b49102b38b12a0b47535d6ae082e87ab51e26d08466b47e67610",
+    "Track90Bridge.lean": "e521d6a697c5430c89e05c189936575481c24860636b33a183c3ee1ef5012ca7",
+    "Track90Capacity.lean": "d296b293302c28b481c23f57a563392a1b08ce83f72de36f44370030dced4176",
+    "Track90Ceilings.lean": "a698069abc55031be0a50781bfb91e566f45ae1f18362f4f69a980398f5e2a81",
+    "Track90Charges.lean": "18d8a6c5c1d035f8faf63c1cfeff3874839396b10c15b2c81d2c0ee3a9b8d229",
+    "Track90Code.lean": "7eb84020dc2e0ef97b42db50b784a31f3510c3e000e4d99566a086de57b242dc",
+    "Track90Cosets.lean": "fba800d19847d244fbf729fd6f917dbc10ffbcc0356c6405b8257aea4399dc3a",
+    "Track90Cube.lean": "79682018284cf056e8e8feb2de380e24fb9cc81a7a993ea0c0c927e33312a9cf",
+    "Track90Directions.lean": "c8b3f34fee9c7f23c92d97fe4580eabaccffaff3a0a224668b6c540921b5caf9",
+    "Track90Filtration.lean": "35f24edabbe502aaf673ed03848e95b4d9d5112236311de8383a6138645749dc",
+    "Track90Forward.lean": "f17a6531ab2fb1a35e9393beb36c01ab6b2dfde7377f976fece893306a99c639",
+    "Track90Four.lean": "b97141e9ecc6ed1c60527311c7688149c82f4a05d9cb5c9b12232e1ed19d73c2",
+    "Track90Graph.lean": "1ae8833bf2a737e7593eeda8de6515fead3f50a23f16a6c70e338733e8fe506c",
+    "Track90Inverse.lean": "872648ea303af71e07bd707eae15d50e8ca0da6dcb83fe24f375e2134f7ebf80",
+    "Track90Layout.lean": "87046081e1c612ea848a6c995cedc4dc620023ea4b74c5326cbe83e102e89804",
+    "Track90Limit.lean": "6d02f243a239fe031fc4f64bfa6559efe30c566ec13dddd0a9e3a4ef66c05f98",
+    "Track90Log.lean": "bf7bce6a1fcd189bd3bf917dc7c12e6f572b85c3b363462f1cf2f3a20bc38d2e",
+    "Track90Moore.lean": "cc33fad0bc81c54147f50692d405feaf75a3f39dec90c6b709da858d70fdd8f6",
+    "Track90Packing.lean": "ccdc086163ab7e77eca6ea2ef63c2afe5cee70c5cb67d8bda708ea2a3f640f79",
+    "Track90Parity.lean": "355d16a1ad6b898203064da9da0a33a1abc4b9290ddb9f74dd85173ce5e22967",
+    "Track90Quotient.lean": "2b1f97cb7fa509be18f905415eafc192be86aacf7c04eb05c31854ce42013fc3",
+    "Track90Rank.lean": "b3bf32523e2e31f9a917c84ba02971a32f7349127ecec544d8da40d46c9aeeab",
+    "Track90Rates.lean": "e1dbffd1b22bbdcea59a3d521402971b4ec624fff196d9e45c786de45bf880e4",
+    "Track90Ring.lean": "943afca0abe88e7b7eabb66a9452394ad8309e2165ab72dddd075153aa39c914",
+    "Track90Rows.lean": "b8b73fb4a9de6ab482290d8ff45bf5e868a21297eebd1f40e88bac9e623ebb5a",
+    "Track90Selector.lean": "e5f21e011cf32ee583f2d1a2c3e553dd49fa27d3af079f2d5fffd055bd820c68",
+    "Track90Shear.lean": "09849c6c5b04a6d1c25f3277b1169b952610939d6e96d2406bb5f3845ad3799b",
+    "Track90Small.lean": "5623561748fa697da7316e6e82f91d02af45f97eda125a6b6fb64d593f6ee419",
+    "Track90Tables.lean": "246d32341dd8fd3913c1f46a7eb6af88c14a4661a06777903890c8d189adcfab",
+    "Track90Window.lean": "23488f43dc72af3d1da3521fe7961f347f3bc69d8fb62a98136f9e72c1b8d1b4",
+    "Audit.lean": "a9223cc7ae9887b5e6839e18995712c9deb4230b8d64d76d98dd0a0014a789c1",
+    "BRIEF.md": "a453753d3d5d00f7fd4081e946882f63f3cbb2ae2bd6a4699db7b86239e1f911",
+    "PROOF_DRAFT.md": "60ac269287c35f8b8905fd3eebafe3812c99d1d1f254918a3b83270861d7a9a6",
+}
+STATUS_PREFIX = "2f791aadbf8dc832a43a09c787337d939db2da14aa1ad29521b44993d6ec3d29"
+FORBIDDEN = ("sor" "ry ad" "mit ax" "iom native_" "decide un" "safe implemented_" "by ex" "tern "
+             "max" "Heartbeats max" "RecDepth lint" "er.").lower().split()
 URI = "file:" + "//"
 IDENT = r"(?:«[^»\n]+»|[\w'₀-₉]+)"
 NAME = IDENT + r"(?:\." + IDENT + r")*"
@@ -30,7 +69,7 @@ DECL = re.compile(
     r"(?m)^[ \t]*(?:@\[(?:[^\[\]]|\[[^\]]*\])*\]\s*)*"
     r"((?:(?:private|public|protected|noncomputable|partial|meta|scoped|local)\s+)*)"
     r"(?:(namespace|end)[ \t]+(" + NAME + r")"
-    r"|(theorem|lemma|def|abbrev|structure|inductive|instance)\s+(" + NAME + r"))"
+    r"|(theorem|lemma|def|abbrev|opaque|structure|inductive|instance)\s+(" + NAME + r"))"
 )
 KEYWORDS = {
     "by", "fun", "let", "have", "show", "from", "at", "with", "using", "only", "in", "do",
@@ -106,7 +145,7 @@ def clean(text, mark_literals=False):
 
 GROUP = IDENT + r"(?:\s+" + IDENT + r")*"
 TYPED = re.compile(r"[(\{⦃]\s*(" + GROUP + r")\s*:\s*(?![=])(" + NAME + r")")
-COMMAND = re.compile(r"\b(theorem|lemma|def|abbrev|structure|inductive|instance)\b")
+COMMAND = re.compile(r"\b(theorem|lemma|def|abbrev|opaque|structure|inductive|instance)\b")
 MASTER = "Track90.lean"
 AUDIT = "Audit.lean"
 PRE = "RhoFloor.Track90"
@@ -214,6 +253,12 @@ def binders(body, prior):
         end = subblock_end(body, m.start(), True)
         rhs = subblock_end(body, m.start())
         hi = lo + head_end(body[lo:rhs])
+        if re.search(r"\bif\s+$", body[:m.start()]):
+            then = subblock_end(body, m.start(), True, stops=("then",), start=hi)
+            if body.startswith("then", then):
+                end = subblock_end(body, m.start(), stops=("else",), start=then+4)
+                pattern(lo, hi, end, then+4)
+            continue
         first = re.compile(IDENT).match(body, lo, hi)
         if first and first[0] != "some" and m[1] != "obtain":
             ty = re.match(r"\s*:(?!=)\s*(" + NAME + ")", body[first.end():rhs])
@@ -225,9 +270,9 @@ def binders(body, prior):
     # Scan complete headers, allowing line breaks inside groups and indented
     # continuations. A sibling tactic or arm must not become part of a pattern.
     for m in re.finditer(r"(?:\bfun\b|λ|\bcase\s+\.?" + NAME + r"|\|)", body):
-        arrow = subblock_end(body, m.start(), stops=("=>", "|", ":="), start=m.end())
-        if body.startswith("=>", arrow):
-            end = subblock_end(body, m.start(), stops=("|",) if m[0] == "|" else (), start=arrow+2)
+        arrow = subblock_end(body, m.start(), stops=("=>", "↦", "|", ":="), start=m.end())
+        if body.startswith(("=>", "↦"), arrow):
+            end = subblock_end(body, m.start(), stops=("|",) if m[0] == "|" else (), start=arrow + (1 if body[arrow] == "↦" else 2))
             pattern(m.end(), arrow, end)
     for m in re.finditer(r"\b(?:r?cases|intro|intros|rintro|rename_i|funext|ext|next)\b", body):
         if re.search(r"(?:\bcase|\|)\s*$", body[:m.start()]):  # constructor tag such as case intro
@@ -250,7 +295,7 @@ def binders(body, prior):
         r"\b(?:cases|if|match|induction)\s+(" + IDENT + r")\s*:(?!=)",
         r"\bchoose\s+(" + GROUP + r")\s+using\b",
         r"\bgeneralize\b[^\n;]*?=\s*(" + IDENT + ")",
-        r"[∀∃∑∏]\s*(" + GROUP + r")\s*(?:,|:|∈|≤|≥|<|>)",
+        r"(?:∃!|[∀∃∑∏])\s*(" + GROUP + r")\s*(?:,|:|∈|≤|≥|<|>)",
     ):
         for m in re.finditer(pat, body):
             pattern(m.start(1), m.end(1), subblock_end(body, m.start(), m[0][0] not in "∀∃∑∏"))
@@ -360,7 +405,7 @@ def references(ns, kind, part, prior, available, fields):
         if root in KEYWORDS or root == "univ":
             continue
         value = resolve(root)
-        if dot and value and value.kind in ("def", "abbrev"):
+        if dot and value and value.kind in ("def", "abbrev", "opaque"):
             yield value.index
         elif target := resolve(m[0]):
             yield target.index
@@ -377,7 +422,7 @@ def check_defs(entries, fields, visible):
         bindings.append(info)
         if not hidden:
             public.setdefault(file, {})[name] = info
-        if kind in ("def", "abbrev") and (file, name) != (AUDIT, "main"):
+        if kind in ("def", "abbrev", "opaque") and (file, name) != (AUDIT, "main"):
             defs[i] = name
         elif file != AUDIT or name == "main":
             roots.append(i)
@@ -531,39 +576,84 @@ def python_inventory(source):
         return None
 
     visit(tree, (scope(tree),))
-    # Each state maps lexical slots to sets of reaching function declarations.
-    # Defer bodies until a reference can call them. Capture the lexical cells at
-    # that use, not at def time, and memoize contexts to close recursive cycles.
-    pending, reached, seen, loops = [], set(), set(), []
-    empty = frozenset()
-
-    def schedule(values, state):
-        for fn in values:
-            if isinstance(fn, ast.ClassDef):
-                continue
-            context = {k: v for k, v in state.items() if k[0] in stacks[fn] or isinstance(k[0], ast.ClassDef)}
-            key = fn, frozenset(context.items())
-            if key not in seen:
-                seen.add(key)
-                pending.append((fn, context))
+    # Values are sets of possible declarations, instances and bound methods.
+    # None keeps unknown alternatives alive when only some paths bind a name.
+    empty, unknown = frozenset(), frozenset([None])
+    reached, active, summaries = set(), set(), {}
+    generators = {stack[-1] for n, stack in stacks.items() if isinstance(n, (ast.Yield, ast.YieldFrom))}
+    jumps = {kind: [] for kind in (ast.Break, ast.Continue, ast.Return)}
 
     def join(*paths):
-        result = {}
-        for path in paths:
-            for key, values in path.items():
-                result[key] = result.get(key, empty) | values
-        return result
+        keys = set().union(*paths)
+        return {k: empty.union(*(p.get(k) or unknown for p in paths)) for k in keys}
+
+    def methods(owner, name, state):
+        if isinstance(owner, ast.ClassDef):
+            return state.get((owner, name), unknown)
+        if isinstance(owner, tuple) and owner[0] == "inst":
+            if (owner, name) in state:
+                return state[owner, name]
+            return frozenset(("bound", f, owner) if isinstance(f, functions) and not f.decorator_list else f
+                             for f in methods(owner[1], name, state))
+        return unknown
+
+    def invoke(values, state, execute=True):
+        # Summarize lexical cells after every normal exit. Unknown alternatives
+        # (including recursive calls in progress) preserve the incoming state.
+        paths = []
+        for value in values:
+            path, receiver = state.copy(), None
+            paths.append(path)
+            if isinstance(value, tuple):
+                _, value, receiver = value
+            if not isinstance(value, (*functions, ast.Lambda)):
+                continue
+            reached.add(value)
+            context = {k: v for k, v in state.items() if k[0] in stacks[value] or isinstance(k[0], (ast.ClassDef, tuple))}
+            args = value.args.posonlyargs + value.args.args
+            if receiver is not None and args:
+                context[value, args[0].arg] = frozenset([receiver])
+            key = value, frozenset(context.items())
+            if value in active:
+                continue
+            if key not in summaries:
+                active.add(value)
+                saved, exits = jumps[ast.Return], []
+                jumps[ast.Return] = exits
+                if block([value.body] if isinstance(value, ast.Lambda) else value.body, context):
+                    exits.append(context)
+                jumps[ast.Return] = saved
+                active.remove(value)
+                summaries[key] = {k: v for k, v in join(*exits).items() if k[0] in stacks[value]
+                                  or isinstance(k[0], (ast.ClassDef, tuple))}
+            if execute and isinstance(value, ast.FunctionDef) and not value.decorator_list and value not in generators:
+                path.update(summaries[key])
+        if execute and paths:
+            state.update(join(*paths))
+
+    def pure(item):
+        # A handler cannot observe a binding from before a pure prefix.
+        if isinstance(item, (ast.Pass, ast.Break, ast.Continue)):
+            return True
+        if isinstance(item, ast.Return):
+            return item.value is None or isinstance(item.value, ast.Constant)
+        return (isinstance(item, ast.Assign) and isinstance(item.value, ast.Constant)
+                and all(isinstance(t, ast.Name) for t in item.targets))
 
     def block(items, state, prefixes=None):
         for item in items:
+            if prefixes is not None and not pure(item):
+                prefixes.append(state.copy())
             result = step(item, state)
-            if prefixes is not None:
-                prefixes.update(join(prefixes, state))
-            if isinstance(item, (ast.Break, ast.Continue)):
-                loops[-1][type(item)].append(state.copy())
+            if type(item) in jumps:
+                jumps[type(item)].append(state.copy())
             if result is None or isinstance(item, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
                 return False
         return True
+
+    def nonempty(expr):
+        return isinstance(expr, (ast.Tuple, ast.List, ast.Set)) and any(
+            not isinstance(x, ast.Starred) for x in expr.elts)
 
     def step(node, state, alias=False):
         if node is None:
@@ -573,13 +663,27 @@ def python_inventory(source):
         def slot(name):
             return resolve(stack, name), name
 
+        def unpack(expr):
+            if isinstance(expr, (ast.Tuple, ast.List)):
+                return [unpack(e) for e in expr.elts]
+            return step(expr, state, alias=True)
+
         def store(target, values=empty):
+            if isinstance(target, (ast.Tuple, ast.List)):
+                parts = values if isinstance(values, list) and len(values) == len(target.elts) else [empty]*len(target.elts)
+                for part, value in zip(target.elts, parts):
+                    store(part, value)
+                return
+            if isinstance(values, list):
+                values = empty
             if isinstance(target, ast.Name):
                 state[resolve(stacks[target], target.id), target.id] = values
             elif isinstance(target, ast.Attribute):
-                owners = [c for c in step(target.value, state) if isinstance(c, ast.ClassDef)]
-                for cls in owners:
-                    state[cls, target.attr] = values if len(owners) == 1 else state.get((cls, target.attr), empty) | values
+                owners = step(target.value, state)
+                for obj in owners:
+                    if obj is not None:
+                        key = obj, target.attr
+                        state[key] = values if len(owners) == 1 else methods(obj, target.attr, state) | values
             else:
                 step(target, state)
 
@@ -590,11 +694,17 @@ def python_inventory(source):
             return empty if paths else None
 
         def read(values):
-            reached.update(values)
+            reached.update(v[1] if isinstance(v, tuple) and v[0] == "bound" else v for v in values)
             if not alias:
-                schedule(values, state)
+                invoke((v for v in values if not isinstance(v, tuple) or v[0] == "bound"), state, False)
             return values
 
+        if isinstance(node, ast.Subscript) and isinstance(node.value, (ast.Tuple, ast.List)):
+            items = unpack(node.value)
+            step(node.slice, state)
+            if isinstance(node.slice, ast.Constant) and isinstance(i := node.slice.value, int) and -len(items) <= i < len(items):
+                return read(items[i]) if not isinstance(items[i], list) else empty
+            return empty
         if isinstance(node, ast.Name):
             if isinstance(node.ctx, ast.Load):
                 key = slot(node.id)
@@ -605,13 +715,26 @@ def python_inventory(source):
         elif isinstance(node, ast.Attribute):
             if isinstance(node.ctx, ast.Load):
                 owners = step(node.value, state)
-                return read(empty.union(*(state.get((cls, node.attr), empty) for cls in owners
-                                          if isinstance(cls, ast.ClassDef))))
+                return read(empty.union(*(methods(obj, node.attr, state) for obj in owners)))
             store(node)
         elif isinstance(node, ast.Call):
             callee = step(node.func, state, alias=True)
             block([*node.args, *node.keywords], state)
-            schedule(callee, state)  # arguments may update a captured cell
+            results, paths = set(), []
+            for obj in callee:
+                path = state.copy()
+                paths.append(path)
+                if isinstance(obj, ast.ClassDef):
+                    inst = ("inst", obj, node)
+                    results.add(inst)
+                    invoke([("bound", fn, obj) for fn in methods(obj, "__new__", path)], path)
+                    invoke(methods(inst, "__init__", path), path)
+                else:
+                    results.add(None)
+                    invoke(methods(obj, "__call__", path) if isinstance(obj, tuple) and obj[0] == "inst" else [obj], path)
+            if paths:
+                merge(*paths)
+            return frozenset(results)
         elif isinstance(node, (*functions, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
             # Defaults, decorators and bases are evaluated in the defining scope.
             block(headers[node], state)
@@ -626,7 +749,7 @@ def python_inventory(source):
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
             if node.value is not None:
-                values = step(node.value, state, all(isinstance(t, (ast.Name, ast.Attribute)) for t in targets))
+                values = unpack(node.value) if isinstance(node, ast.Assign) else step(node.value, state, alias=True)
                 for target in targets:
                     store(target, values)
                 if isinstance(node, ast.NamedExpr):
@@ -644,12 +767,18 @@ def python_inventory(source):
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for item in node.names:
                 state[slot(item.asname or item.name.split(".")[0])] = empty
-        elif isinstance(node, (ast.If, ast.IfExp)):
+        elif isinstance(node, ast.IfExp):
+            step(node.test, state)
+            left = state.copy()
+            a, b = step(node.body, left, alias), step(node.orelse, state, alias)
+            merge(left, state)
+            return (a or unknown) | (b or unknown)
+        elif isinstance(node, ast.If):
             step(node.test, state)
             paths = []
             for arm in (node.body, node.orelse):
                 path = state.copy()
-                if block(arm if isinstance(arm, list) else [arm], path):
+                if block(arm, path):
                     paths.append(path)
             return merge(*paths)
         elif isinstance(node, ast.BoolOp):
@@ -663,17 +792,17 @@ def python_inventory(source):
             # the next iteration, and a possibly empty iterable permits zero trips.
             loop = isinstance(node, ast.While)
             step(node.test if loop else node.iter, state)
-            nonempty = not loop and isinstance(node.iter, (ast.Tuple, ast.List, ast.Set)) and any(
-                not isinstance(x, ast.Starred) for x in node.iter.elts)
+            guaranteed = not loop and nonempty(node.iter)
             exits = []
             while True:
                 path, back = state.copy(), []
                 if not loop:
                     step(node.target, path)
-                loops.append({ast.Break: exits, ast.Continue: back})
+                saved = jumps.copy()
+                jumps.update({ast.Break: exits, ast.Continue: back})
                 if block(node.body, path):
                     back.append(path)
-                loops.pop()
+                jumps.update(saved)
                 if not back:
                     break
                 path = join(*back)
@@ -683,19 +812,23 @@ def python_inventory(source):
                 if combined == state:
                     break
                 merge(combined)
-            if nonempty:
+            if guaranteed:
                 merge(*back)
             infinite = loop and isinstance(node.test, ast.Constant) and node.test.value
-            if not infinite and (back or not nonempty) and block(node.orelse, state):
+            if not infinite and (back or not guaranteed) and block(node.orelse, state):
                 exits.append(state)
             return merge(*exits)
         elif isinstance(node, (ast.Try, ast.TryStar)):
-            # Handlers may see bindings from any prefix of the protected block.
-            prefixes, normal, paths = state.copy(), state.copy(), []
+            # Delay abrupt transfers until the final suite completes normally.
+            saved = jumps.copy()
+            jumps.update({kind: [] for kind in saved})
+            prefixes, normal, paths = [], state.copy(), []
             if block(node.body, normal, prefixes) and block(node.orelse, normal):
                 paths.append(normal)
             for handler in node.handlers:
-                path = prefixes.copy()
+                if not prefixes:
+                    break
+                path = join(*prefixes)
                 step(handler.type, path)
                 if handler.name:
                     path[slot(handler.name)] = empty
@@ -703,12 +836,15 @@ def python_inventory(source):
                     if handler.name:
                         path[slot(handler.name)] = empty
                     paths.append(path)
-            if not paths:
-                block(node.finalbody, normal)
-                return None
-            merge(*paths)
-            if not block(node.finalbody, state):
-                return None
+            pending = jumps.copy()
+            jumps.update(saved)
+            for kind, transfers in pending.items():
+                for path in transfers:
+                    if block(node.finalbody, path):
+                        jumps[kind].append(path)
+            if prefixes and node.finalbody:
+                block(node.finalbody, join(*prefixes))
+            return merge(*(path for path in paths if block(node.finalbody, path)))
         elif isinstance(node, ast.Match):
             step(node.subject, state)
             paths = []
@@ -716,23 +852,33 @@ def python_inventory(source):
                 path = state.copy()
                 step(case.pattern, path)
                 step(case.guard, path)
-                if block(case.body, path):
+                certain = isinstance(case.pattern, ast.MatchAs) and not case.pattern.pattern
+                if case.guard:
+                    if certain:
+                        merge(path)
+                    else:
+                        merge(state, path)
+                if not (isinstance(case.guard, ast.Constant) and not case.guard.value) and block(case.body, path):
                     paths.append(path)
-                if not case.guard and isinstance(case.pattern, ast.MatchAs) and not case.pattern.pattern:
+                if not case.guard and certain:
                     break
             else:
                 paths.append(state)
             return merge(*paths)
         elif isinstance(node, comps):
             step(node.generators[0].iter, state)
-            path = state.copy()
+            path, paths = state.copy(), []
             for i, gen in enumerate(node.generators):
                 if i:
                     step(gen.iter, path)
+                if not nonempty(gen.iter) or isinstance(node, ast.GeneratorExp):
+                    paths.append(path.copy())
                 step(gen.target, path)
-                block(gen.ifs, path)
+                for cond in gen.ifs:
+                    step(cond, path)
+                    paths.append(path.copy())
             block([node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt], path)
-            merge(state, path)
+            merge(path, *paths)
         else:
             if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
                 state[slot(node.name)] = empty
@@ -743,9 +889,6 @@ def python_inventory(source):
         return empty
 
     block(tree.body, {})
-    while pending:
-        fn, context = pending.pop()
-        block([fn.body] if isinstance(fn, ast.Lambda) else fn.body, context)
     unused = [fn.name for fn in declarations if fn not in reached]
     check(not unused, f"unused Python function {unused}")
 
@@ -757,7 +900,26 @@ def python_controls(cases):
         injected = source.replace(site, f"{indent}def {name}(): return 0\n" + site, 1)
         cases.append((python_inventory, (injected,), f"unused Python function ['{name}']"))
     dead = "def dead(): return 0\n"
+    for alias in ["reset()", "r = reset; r()"]:
+        for body in ["dead = 1", "if flag: dead = 1; return\n    dead = 2",
+                     "try: return\n    finally: dead = 1"]:
+            reset = "def reset():\n    global dead\n    " + body + "\n" + alias + "\n_ = dead"
+            nested = "def outer():\n    " + (dead + reset.replace("global", "nonlocal")).replace("\n", "\n    ")
+            for src in [dead + reset, nested + "\nouter()"]:
+                cases.append((python_inventory, (src,), "unused Python function ['dead']"))
+    cls = "class C:\n    def dead(self): pass\n"
+    for target in ["D, = (C,)", "[D] = [C]", "(E, (D,)) = (1, (C,))", "D = (C,)[0]",
+                   "old = C; C, D = 1, C; C = old"]:
+        cases.append((python_inventory, (cls + target + "\nD.dead = 1\n_ = C.dead",), "unused Python function ['dead']"))
+    for body in ["C.dead = 1; C().dead()", "obj = C(); C.dead = 1; obj.dead()", "obj = C(); obj.dead = 1; obj.dead()"]:
+        cases.append((python_inventory, (cls + body,), "unused Python function ['dead']"))
     for body in [
+        "[(dead := 1) for _ in (0,)]\n_ = dead", "[i for i in (1,) if (dead := i)]\n_ = dead",
+        "match 1:\n    case _ if (dead := 0): pass\n    case _: pass\n_ = dead",
+        "match 1:\n    case dead if False: pass\n    case _: pass\n_ = dead",
+        "try:\n    dead = 1\n    raise ValueError\nexcept ValueError:\n    _ = dead",
+        "while True:\n    try: break\n    finally: dead = 1\n_ = dead",
+        "for i in (1,):\n    try: continue\n    finally: dead = 1\n_ = dead",
         "dead = 1; dead", "dead, x = pair; dead", "dead: int = 1; dead", "del dead; dead",
         "def dead(): return 1\ndead()", "class dead: pass\ndead()", "import dead\ndead",
         "from math import prod as dead\ndead", "(dead := 1); dead", "with cm as dead: dead",
@@ -807,6 +969,22 @@ def python_controls(cases):
     ]:
         cases.append((python_inventory, (source,), "unused Python function"))
     for source in [
+        "class C:\n    def f(self): pass\nD, = (C,)\nD.f()",
+        "class C:\n    def live(self): pass\nC().live()",
+        "class C:\n    def live(self): pass\nobj = C(); obj.live()",
+        "class C:\n    def live(self): pass\nobj = C(); obj.live = 1; C.live",
+        "class C:\n    def __new__(cls): return object.__new__(cls)\n    def __init__(self): self.f()\n"
+        "    def f(self): pass\n    def __call__(self): self.g()\n    def g(self): pass\nC()()",
+        "def outer():\n    def dead(): pass\n    def reset():\n        nonlocal dead\n"
+        "        if flag: return\n        dead = 1\n    r = reset; r(); dead\nouter()",
+        dead + "@deco\ndef reset():\n    global dead\n    dead = 1\nreset(); dead",
+        dead + "def reset():\n    global dead\n    if flag: return\n    dead = 1\nreset(); dead",
+        dead + "def reset():\n    global dead\n    dead = 1\n    yield\nreset(); dead",
+        dead + "def reset():\n    global dead\n    dead = 1\nr = reset if flag else other\nr(); dead",
+        dead + "def reset():\n    global dead\n    dead = 1\nif flag: r = reset\nr(); dead",
+        dead + "[(dead := 1) for _ in ()]\n_ = dead", dead + "[(dead := 1) for _ in xs]\n_ = dead",
+        dead + "match 1:\n    case [dead] if False: pass\n    case _: pass\n_ = dead",
+        dead + "try:\n    work()\n    dead = 1\n    raise ValueError\nexcept ValueError:\n    _ = dead",
         "def a(): return b()\ndef b(): return 1\na()",
         "def a(): return b()\ndef b(): return a()\na()",
         "def outer():\n    def a(): return b()\n    def b(): return 1\n    a()\nouter()",
@@ -880,7 +1058,7 @@ def controls(files, data):
     for header in ["lemma missed", "public protected theorem\n lost", "@[simp [f [g [h]]]]\n"
                    "@[simp]\npublic\nprotected\nlemma\n «has spaces»", "theorem «def theorem»"]:
         tests.append((a, header + " : True := trivial", "public proof coverage"))
-    for k in ["def", "lemma", "theorem", "abbrev", "structure", "inductive", "instance"]:
+    for k in ["def", "lemma", "theorem", "abbrev", "opaque", "structure", "inductive", "instance"]:
         tests.append((a, "unknown_mod " + k + " bad : Nat := 0", "unrecognized keyword"))
     for k in ["def", "private def", "@[inline] public\nnoncomputable def\n", "private abbrev"]:
         tests.append((a, k + " «dead» : Nat := dead", "unused declarations ['dead']"))
@@ -889,8 +1067,12 @@ def controls(files, data):
         "(h : True ∧ True) : True := by\n  rcases h with ⟨\n    dead, _⟩\n  exact dead",
         "(h : True ∧ True) : True := by\n  cases h\n  case intro\n    dead _ => exact dead",
         "(n : Nat) : True := by\n  cases n\n  case zero => trivial\n  case\n    succ dead => have : dead = dead := rfl; trivial",
+        ": ∃!\n    (dead : Nat), dead = 0 := ⟨0, rfl, fun _ h => h⟩",
+        ": True → True := fun\n    dead ↦ dead",
         ": True → True := by\n  intro\n    dead\n  exact dead",
         ": True → True → True := by\n  intro a\n    dead\n  exact dead",
+        ": ∃!\n    dead : Nat, dead = 0 := ⟨0, rfl, fun _ h => h⟩",
+        ": True → True := fun dead ↦ dead",
         ": True → True := by\n  intros\n    dead\n  exact dead",
         ": True ∧ True → True := by\n  rintro ⟨\n    dead, _⟩\n  exact dead",
         "(h : True ∧ True) : True := by\n  obtain ⟨\n    dead, _⟩ := h\n  exact dead",
@@ -944,11 +1126,17 @@ def controls(files, data):
         "(v : Other) := by\n  have h := by\n    let v : Box := z\n    exact v.field\n  exact v.dead",
         "(v : Other) := (v.dead, (fun (v : Box) => v.field) h)",
         "(v : Box) := (fun (v : Other) => v.dead) h",
+        "(v : Box) := (fun (v : Other) ↦ v.dead) h",
+        "(x : Box) (v : Option Other) := if let some x := v then x.dead else trivial",
+        "(x : Box) (v : Option Other) := match v with | some x => x.dead | none => trivial",
+        "(x : Box) := let ⟨x, _⟩ := h; x.dead",
+        "(x : Box) := have ⟨x, _⟩ := h; x.dead",
         "(v : Box) := (fun v => v.dead) h",
         "(s : Box) (v : Other) := v.dead",
     ]:
         tests.append((a, method + "private theorem fake " + body, "unused declarations ['Box.dead']"))
-    for body in ["(v : Box) := v.dead", ":= (fun (v : Box) => v.dead) h",
+    for body in [":= (fun (v : Box) ↦ v.dead) h", "(x : Box) := if let some x := v then 0 else x.dead",
+                 "(v : Box) := v.dead", ":= (fun (v : Box) => v.dead) h",
                  ":= by\n  let v : Box := h\n  exact v.dead", ":= Box.dead h"]:
         inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
     other = "structure Other : Type where\n  dead : True\n"
@@ -985,6 +1173,8 @@ def controls(files, data):
         inventory({**fixture, a: fixture[a] + decl + "private theorem good := " + body})
     cases = [(inventory, ({**fixture, file: fixture[file] + snippet},), category)
              for file, snippet, category in tests]
+    orphan = fixture[AUDIT].replace("run_cmd do", "private opaque orphan : Nat := 23\nrun_cmd do")
+    cases.append((inventory, ({**fixture, AUDIT: orphan},), "unused declarations ['orphan']"))
     audit = fixture[AUDIT].replace("def main", decl + "def main")
     for header in ["rcases h with ⟨\n      dead, _⟩", "cases h\n    case intro\n      dead _ =>"]:
         probe = "  let _ : True ∧ True → True := by\n    intro h\n    " + header
@@ -1209,6 +1399,28 @@ def cubing():
     print("PASS cube5 155 products, 31 six-spaces excluded, seven achieved, 31 scalar inverse costs 4, vector >=8")
 
 
+def publication():
+    library = sorted(FRONT.glob("Track90*.lean"))
+    paths = library + [HERE/name for name in (AUDIT, "BRIEF.md", "PROOF_DRAFT.md")]
+    check({p.name for p in paths} == PUBLISHED.keys(), "publication inventory")
+    for path in paths:
+        check(sha256(path.read_bytes()).hexdigest() == PUBLISHED[path.name], "SHA-256 changed " + path.name)
+    brief, draft = (p.read_text() for p in paths[-2:])
+    queries, output = brief.split("```text\n")
+    components = draft.split("```text\n")[1].removesuffix("```\n")
+    names = re.findall(r"^#check @(\S+)$", queries, re.M)
+    printed = re.findall(r"^@?(RhoFloor\.Track90\.\w+) :", components, re.M)
+    check(names == printed + [PRE + "." + CAP] and len(set(printed)) == len(printed) == 125, "signature list")
+    check(output.startswith(components + names[-1] + " : ") and "cubePerm = 7 ∧" in components, "published statements")
+    status = HERE/"TRACK90_LEAN_STATUS.md"
+    prefix, captured = status.read_bytes().split(b"### Independent `verify_track90.py`\n\n```text\n")
+    check(sha256(prefix).hexdigest() == STATUS_PREFIX, "status build and audit records")
+    check(b"unused Python functions 0\n" in captured and b"unused 0\n" in captured, "recorded unused counts")
+    for path in [*paths, status, Path(__file__)]:
+        check(f"| {path.name} | {len(path.read_bytes().splitlines())} |".encode() in prefix, "recorded LOC " + path.name)
+    return captured
+
+
 def main():
     check(os.sched_getaffinity(0) == {3}, "run pinned to CPU 3")
     data = {n: (STAGE/n).read_bytes() for n in HASHES}
@@ -1222,7 +1434,8 @@ def main():
     n, d = inventory(files)
     check((len(files), n, d) == (31, 125, 107), "inventory totals")
     print(f"PASS CPU 3, base commit hashes 3/3, {len(files)-1} modules plus Audit, raw bans 0, unused Python functions 0")
-    print("NOTE supplied digest list matches 2/3, probe pinned to git 05966cdc8cdddff860831477f94c445ef7652a7e")
+    print("PASS SHA-256 for 30 library sources, Audit and both publications, matching signatures and status records")
+    print("NOTE original digest list matches 2/3, probe pinned to git 05966cdc8cdddff860831477f94c445ef7652a7e")
     print(f"PASS {n} public components plus capstone, {d} non-entry definitions and abbreviations, unused 0")
     print(f"PASS {controls(files, data)} category-checked negative controls")
     rates()
@@ -1232,4 +1445,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    recorded = publication()
+    with redirect_stdout(StringIO()) as live:
+        main()
+    check(recorded == live.getvalue().encode() + b"```\n", "recorded verifier stdout")
+    print(live.getvalue(), end="")

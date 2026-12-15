@@ -1,4 +1,5 @@
 import Lean
+import RhoFloor.Frontier.Track90
 
 open Lean Meta Elab Command
 
@@ -85,7 +86,15 @@ private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root 
     if let some v := ci.value? true then todo := todo ++ v.getUsedConstants
   let mut count := 0
   for n in pool do
-    let some (.defnInfo _) := consts.find? n | continue
+    let some ci := consts.find? n | throw (IO.userError s!"Missing declaration {n}")
+    if root == `main then
+      match ci with
+      | .defnInfo _ =>
+        unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
+      | .thmInfo _ | .opaqueInfo _ =>
+        unless seen.contains n do throw (IO.userError s!"Unreachable declaration {n}")
+      | _ => throw (IO.userError s!"Unexpected declaration {n}")
+    let .defnInfo _ := ci | continue
     if (env.getProjectionFnInfo? n).isSome || (declRangeExt.find? env n).isNone then continue
     unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
     count := count + 1
@@ -149,6 +158,7 @@ private def audit (mods : Array Name) : MetaM Unit := do
     for i in [:data.constNames.size] do
       let n := data.constNames[i]!
       let ci := data.constants[i]!
+      if let .opaqueInfo _ := ci then throwError "Unexpected opaque declaration {n}"
       let some canonical := consts.find? n | throwError "Missing kernel name {n}"
       unless ci.type == canonical.type && ci.value? true == canonical.value? true do
         throwError "Conflicting kernel declaration {n}"
@@ -226,5 +236,23 @@ run_cmd do
   let (last, _, errors) := Parser.parseCommand input ctx { pos := state.pos } {}
   unless last.isOfKind ``Parser.Command.eoi && !errors.hasErrors do
     throwError "Expected end of input"
+  -- Use the ordinary import environment for notation and the same printer options as #check.
+  let brief ← IO.FS.readFile "sketches/frontier_tracks/track90_alien15c_beyond_moore_2p0733_and_nontree_bijections/BRIEF.md"
+  let [queries, output] := brief.splitOn "\n```text\n" | throwError "Missing signature block"
+  let names := (queries.splitOn "\n#check @").tail.map fun s => (s.takeWhile (· != '\n')).toString.toName
+  unless names.length == 126 && names.getLast? == some cap &&
+      (Std.HashSet.ofList names).size == 126 do throwError "Bad signature list"
+  liftTermElabM do
+    withOptions (fun o => ((o.set `format.width 220).set `format.indent 0).set
+        `pp.deepTerms true |>.set `pp.proofs true |>.set `pp.maxSteps 10000000) do
+      let mut rest := output.toSlice
+      for n in names do
+        let e ← mkConstWithLevelParams n
+        let msg ← addMessageContextFull m!"{e} : {← inferType e}"
+        let line := (← msg.toString) ++ "\n"
+        unless rest.startsWith line do throwError "Signature mismatch {n}"
+        rest := rest.drop line.length
+      unless rest == "```\n".toSlice do throwError "Extra signature text"
+  IO.println "PASS exact printed signatures for 125 components and capstone"
   let locals := env.checked.get.constants.map₂.toList.map Prod.fst
   usedDefinitions env (Std.HashSet.ofList locals) `main

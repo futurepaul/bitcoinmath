@@ -53,8 +53,8 @@ private theorem early_lift (F : Equiv.Perm (Cube n)) (g : Fin m → Word (Cube n
     (by simpa [Fintype.linearCombination_apply] using eq)
   exact Subtype.ext (ha.symm.trans (hab.symm ▸ hb))
 
-/-- A binary top in a small basis. The displayed products have distinct
-supports and at most k+1-d factors outside a common early family. -/
+/-- Only the distinguished product must have unique support. Each product has
+at most k+1-d factors outside a common early family in the small binary basis. -/
 def FilteredTop (F : Equiv.Perm (Cube n)) (k : ℕ) (f : Word (Cube n)) : Prop :=
   ∃ d m t e : ℕ, 1 ≤ d ∧ d ≤ k+1 ∧ m ≤ 2*k ∧ e ≤ k+1 ∧
     ∃ (g : Fin m → Word (Cube n)) (E : Fin e ↪ Fin m) (p : Fin t → Fin d ↪ Fin m)
