@@ -128,13 +128,14 @@ $\mu^TA=0$. Such weights contradict any positive margin. The decoding
 lemmas go both ways, including duplicate slots. Inverting an NPN move
 transports the obstructions as well as the positive certificates.
 
-Three norm lower bounds use $\sum_x\mu_x=2M$ and
-$|(\mu^TA)_j|\le2$, forcing cost at least $M$. The sharp examples are
-0x06bd at 19 for quadratics, 0x0359 at 9 for bent quadratics and 0x0679
-at 7 for the remaining cubic family. In the second example equality
-forces eleven tight equations. The verifier solves them over the rationals
-and finds constant coefficient $3/2$. An additional trade argument rules
-out an XOR of two linear thresholds for 0x0359. Opposite strict labels on
+Three natural-number budget lower bounds use $\sum_x\mu_x=2M$ and
+$|(\mu^TA)_j|\le2$, forcing integer budget $L\ge M$ (and the same LP dual
+forces rational cost at least $M$ in the reduced Walsh basis). The sharp
+examples are 0x06bd at 19 for quadratics, 0x0359 at 9 for bent quadratics and
+0x0679 at 7 for the remaining cubic family. In the second example equality in
+the reduced multilinear Walsh basis forces eleven tight equations. The verifier
+solves them over the rationals and finds constant coefficient $3/2$. An
+additional trade argument rules out an XOR of two linear thresholds for 0x0359. Opposite strict labels on
 two pairs with equal vector sum are impossible for an affine functional.
 The packed test exhausts the two proposed truth tables linked by the XOR.
 
@@ -285,12 +286,12 @@ all 1,152 positive tables and tests both circuits on every input.
 ### 3B. Deterministic CAPP and multilinear degree
 
 An adaptive decision tree may ask any address based on its entire
-transcript. On a path with distinct queried set $S$, complete every other
-entry first with zero and then with one. Induction on the tree shows that
-both completions give the same estimate. Their acceptance probabilities
-differ by $(2^k-|S|)/2^k$. Error at most $\varepsilon$ on both forces
-$|S|\ge\lceil(1-2\varepsilon)2^k\rceil$. At $\varepsilon=1/6$ the bounds
-for $k=4,6,8,9$ are 11, 43, 171 and 342.
+transcript. On any path realized by a fixed oracle with distinct queried set
+$S$, complete every other entry first with zero and then with one. Induction
+on the tree shows that both completions give the same estimate. Their
+acceptance probabilities differ by $(2^k-|S|)/2^k$. Error at most $\varepsilon$
+on both forces $|S|\ge\lceil(1-2\varepsilon)2^k\rceil$. At $\varepsilon=1/6$
+the bounds for $k=4,6,8,9$ are 11, 43, 171 and 342.
 
 A multilinear polynomial is specified by its squarefree coefficients.
 At input $1_S$ its evaluation is the sum over subsets of $S$. Induction

@@ -27,16 +27,19 @@ Both are affine over the binary field and belong to the UAC family.
 
 All 896 bent predicates have $L\le9$, including 0x0359, which cannot be
 written as an XOR of two linear threshold functions. All 512 tables at
-distance one from an affine table are UAC. For XOR of one bit and the AND
-of the other $k-1$ bits, $L=2k-3$. This gives $486(m+1)$ for three bits
-and $1{,}350(m+1)$ for four. The three-bit bound improves on the Track 66
+distance one from an affine table are UAC. For $k\ge2$, the XOR of one bit and
+the AND of the other $k-1$ bits has $L=2k-3$. This gives $486(m+1)$ for three
+bits and $1{,}350(m+1)$ for four. The three-bit bound improves on the Track 66
 schedule $803m+400$ for $m\ge1$.
 
 The integer tables encode **rational** polynomials. Each row stores integer
 numerators and a positive common denominator. $L$ bounds the sum of absolute
-coefficients after normalization to unit margin. For example, at cost nine
-the optimal quadratic for 0x0359 must have constant coefficient $3/2$.
-The replay checks this by exact elimination.
+coefficients after normalization to unit margin. For example, in the reduced
+multilinear Walsh basis at cost nine, the optimal quadratic for 0x0359 must
+have constant coefficient $3/2$ (the unreduced term model permits rewriting a
+constant as $(3/2)z_0^2$ without changing cost or margins). The replay checks
+this reduced-basis uniqueness by exact elimination, while Lean certifies the
+matching natural-number budget floor $L\ge9$ (and $19,7$ for 0x06bd, 0x0679).
 
 ## Quadratic maps over the binary field
 
@@ -50,7 +53,7 @@ suffices. The constants are elementary sufficient bounds.
 The rank and bias calculations give parameter codimensions
 $\binom{m-2r}2$ and $\binom{m-2r+1}2$ on the rank-$2r$ charts. The
 structured results use $2m$ outputs for alternating Toeplitz or Hankel
-and $(w+1)m+1$ for bandwidth $w$. For sums of two wedges on six vertices
+with $m\ge1$, and $(w+1)m+1$ for bandwidth $w$. For sums of two wedges on six vertices
 the six-index Pfaffian separates an explicit point even with 24 input
 and only 15 output bits.
 
@@ -65,8 +68,8 @@ all 65,536 inputs.
 
 Deterministic estimation of the acceptance probability of an arbitrary
 black-box gate to additive error $\varepsilon\in(0,1/2)$ needs at least
-$\lceil(1-2\varepsilon)2^k\rceil$ distinct queries on every path.
-The worst-case multilinear extension degree is $k$. Parity on 16 inputs
+$\lceil(1-2\varepsilon)2^k\rceil$ distinct queries on every path realized by an
+oracle. The worst-case multilinear extension degree is $k$. Parity on 16 inputs
 requires 15 binary gates and can be implemented with two nine-bit oracles.
 
 ## Scope and provenance

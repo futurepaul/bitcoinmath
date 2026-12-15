@@ -64,8 +64,12 @@ tests.
 * The [proof draft](PROOF_DRAFT.md) distinguishes deterministic finite
   choices from an extracted executable or a formal complexity bound.
 * Unit-margin threshold coefficients are rational. Their numerators,
-  denominators and dual weights are integers. The fractional optimum for
-  0x0359 is checked in Python. Lean proves the matching norm bounds.
+  denominators and dual weights are integers. Lean's `sharp_norms` certifies
+  the natural-number budget lower bounds `L ≥ 19`, `9`, and `7` (`L : ℕ`,
+  leaving non-integer rational costs in `(M - 1, M)` outside its exported
+  signature), while the exact rational-cost optimum and unique constant
+  coefficient `3/2` for 0x0359 in the reduced multilinear Walsh basis are
+  checked by exact elimination in Python.
 * The codimension statements count free parameters on rank charts and
   independent linear restrictions on the radical. They do not assert a
   global algebraic dimension theorem or count binary points exactly.
@@ -115,8 +119,8 @@ standalone audit, including private and generated declarations.
 | [Track73Trace.lean](../../../RhoFloor/Frontier/Track73Trace.lean) | 146 | 17 |
 | [Track73Trades.lean](../../../RhoFloor/Frontier/Track73Trades.lean) | 123 | 20 |
 | **Lean subtotal** | **4,259** | **1,020** |
-| [BRIEF.md](BRIEF.md) | 82 | |
-| [PROOF_DRAFT.md](PROOF_DRAFT.md) | 311 | |
+| [BRIEF.md](BRIEF.md) | 85 | |
+| [PROOF_DRAFT.md](PROOF_DRAFT.md) | 312 | |
 | [verify_track73.py](verify_track73.py) | 315 | |
-| [TRACK73_LEAN_STATUS.md](TRACK73_LEAN_STATUS.md) | 122 | |
-| **All 38 files** | **5,089** | |
+| [TRACK73_LEAN_STATUS.md](TRACK73_LEAN_STATUS.md) | 126 | |
+| **All 38 files** | **5,097** | |
