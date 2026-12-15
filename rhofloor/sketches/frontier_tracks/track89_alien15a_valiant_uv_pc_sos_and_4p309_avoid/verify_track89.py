@@ -24,7 +24,7 @@ FROZEN = {
     "probe_alien15a.py": "1caf77786848f04f0732b722fb88bd9e4bf8578762cf91afad857a47e079ccb8",
 }
 DENY = ("sor"+"ry", "ad"+"mit", "ax"+"iom", "native_"+"decide", "un"+"safe",
-        "implemented"+"_by", "ex"+"tern", "max"+"heartbeats", "maxrec"+"depth", "lin"+"ter.")
+        "par"+"tial", "opa"+"que", "implemented"+"_by", "ex"+"tern", "max"+"heartbeats", "maxrec"+"depth", "lin"+"ter.")
 URI = "file" + "://"
 CAP = "track89_master_capstone"
 NS = "RhoFloor.Track89"
@@ -32,17 +32,14 @@ MOD = "RhoFloor.Frontier."
 TOP = "Track89"
 REJECT = Counter()
 
-
 class Failure(ValueError):
     def __init__(self, category, detail):
         super().__init__(f"{category} — {detail}")
         self.category = category
 
-
 def check(ok, category, detail=""):
     if not ok:
         raise Failure(category, detail)
-
 
 def reject(category, test, *args):
     try:
@@ -53,14 +50,11 @@ def reject(category, test, *args):
         return
     raise Failure("control accepted", category)
 
-
 def digest(raw):
     return hashlib.sha256(raw).hexdigest()
 
-
 def frozen(data):
     check({name: digest(raw) for name, raw in data.items()} == FROZEN, "frozen")
-
 
 def hygiene(name, text):
     check(len(text.splitlines()) < 1500, "length", name)
@@ -69,9 +63,8 @@ def hygiene(name, text):
     for token in DENY:
         check(token not in folded, "token", (name, token))
 
-
 @cache
-def blank(text):
+def blank(text, literals=False):
     """Keep offsets and line boundaries. Skip nested comments and quoted regions."""
     chars = list(text)
     depth = i = 0
@@ -104,7 +97,7 @@ def blank(text):
             char = re.compile(r"'(?:[^'\\\n]|\\(?:x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|[^xuU\n]))'")
             lit = char.match(text, i)
             check(lit, "syntax", "character")
-            hide(i, lit.end())
+            hide(i + literals, lit.end())
             i = lit.end()
         elif text[i] == "«":
             end = text.find("»", i+1)
@@ -115,18 +108,16 @@ def blank(text):
             while j < len(text) and text[j] != '"':
                 j += 2 if text[j] == "\\" else 1
             check(j < len(text), "syntax", "string")
-            hide(i, j+1)
+            hide(i + literals, j+1)
             i = j+1
         else:
             i += 1
     check(depth == 0, "syntax", "block")
     return "".join(chars)
 
-
 @cache
 def clean(text):
     return mask_attributes(blank(text))
-
 
 @cache
 def mask_attributes(src):
@@ -148,7 +139,6 @@ def mask_attributes(src):
                 chars[k] = " "
     return "".join(chars)
 
-
 ID = r"(?:«[^»\n]+»|[^\W\d][\w'!?₀-₉]*)"
 NAME = rf"{ID}(?:\.{ID})*"
 MODIFIERS = r"private|public|protected|noncomputable|partial|meta|scoped|local"
@@ -164,7 +154,6 @@ TYPES = {"inductive", "structure"}
 PROOFS = {"theorem", "lemma"}
 DEFS = {"def", "abbrev"}
 
-
 @dataclass(frozen=True)
 class Declaration:
     file: str
@@ -177,18 +166,11 @@ class Declaration:
     mods: tuple
     body: str
 
-    @property
-    def private(self):
-        return "private" in self.mods
-
-
 def canonical(s):
     return s.replace("«", "").replace("»", "")
 
-
 def qualify(ns, name):
     return name[7:] if name.startswith("_root_.") else ".".join(filter(None, (ns, name)))
-
 
 @cache
 def declarations(file, code):
@@ -229,7 +211,6 @@ def declarations(file, code):
                                  name, tuple(m["mods"].split()), body))
     return items
 
-
 def dag(sources):
     edges = {}
     for name, src in sources.items():
@@ -248,32 +229,15 @@ def dag(sources):
     visit(TOP, set())
     return closure
 
-
 def visible(target, caller, closure):
     if target.file == caller.file:
         return target.start < caller.start
-    return not target.private and target.file in closure[caller.file]
-
+    return "private" not in target.mods and target.file in closure[caller.file]
 
 def scopes(caller):
     ns = caller.ns.split(".")
     paths = [".".join(ns[:i]) for i in range(len(ns), -1, -1)]
     return paths + [qualify(scope, op) for op in caller.opens for scope in paths]
-
-
-def balanced_angle(text, start):
-    depth, pos = 0, start
-    while pos < len(text):
-        ch = text[pos]
-        if ch == "⟨":
-            depth += 1
-        elif ch == "⟩":
-            depth -= 1
-            if depth == 0:
-                return text[start+1:pos], pos + 1
-        pos += 1
-    return text[start+1:], len(text)
-
 
 def bracket_depth(prefix):
     depth = 0
@@ -284,14 +248,12 @@ def bracket_depth(prefix):
             depth = max(0, depth - 1)
     return depth
 
-
 def line_indent(text, pos):
     ls = text.rfind("\n", 0, pos) + 1
     i = ls
     while i < len(text) and text[i] in " \t":
         i += 1
     return i - ls
-
 
 def subblock_end(text, pos, strict_less=False):
     """End of a tactic/expression sub-block anchored at `pos`."""
@@ -302,9 +264,9 @@ def subblock_end(text, pos, strict_less=False):
     depth, i = 0, pos
     while i < len(text):
         ch = text[i]
-        if ch in "({[⦃":
+        if ch in "({[⦃⟨":
             depth += 1
-        elif ch in ")}]⦄":
+        elif ch in ")}]⦄⟩":
             if depth == 0 and prefix_depth > 0:
                 return i
             depth = max(0, depth - 1)
@@ -317,27 +279,28 @@ def subblock_end(text, pos, strict_less=False):
             if j < len(text) and text[j] != "\n":
                 next_ind = j - (i + 1)
                 line = text[ls+ind:pos+12]
-                sibling = (next_ind == ind and line.startswith(("|", "case ", "·", "next "))
-                           and text.startswith(("|", "case ", "·", "next "), j))
+                sibling = (next_ind == ind and line.startswith(("|", "case", "·", "next"))
+                           and text.startswith(("|", "case", "·", "next"), j))
                 if sibling or next_ind < ind or (not strict_less and next_ind == ind):
                     return i
         i += 1
     return len(text)
 
+def header_end(text, start, separators):
+    """Find a top-level delimiter, ignoring nested binder groups and patterns."""
+    depth = 0
+    for pos in range(start, len(text)):
+        if text[pos] in "({[⦃⟨":
+            depth += 1
+        elif text[pos] in ")}]⦄⟩":
+            depth = max(0, depth - 1)
+        elif depth == 0 and text.startswith(separators, pos):
+            return pos
+    return len(text)
 
 def signature_end(text, start=0):
-    depth, pos = 0, start
-    while pos < len(text):
-        ch = text[pos]
-        if ch in "({[⦃":
-            depth += 1
-        elif ch in ")}]⦄":
-            depth = max(0, depth - 1)
-        elif ch in (":", "←") and depth == 0:
-            return pos
-        pos += 1
-    return start
-
+    pos = header_end(text, start, (":", "←"))
+    return start if pos == len(text) else pos
 
 @cache
 def binders(variables, body):
@@ -345,12 +308,11 @@ def binders(variables, body):
     combined = variables + body
     vlen = len(variables)
     decl_sig_end = vlen + signature_end(body, 0)
-    names, events = set(), []
+    events = []
 
     def record_binding(pos, ident, ty=None, end=None):
         c = canonical(ident)
         if c and c != "_" and c != "rfl":
-            names.add(c)
             events.append((pos, len(combined) if end is None else end, c, ty))
 
     def scan_untyped_header(text, base, start, end=None):
@@ -368,133 +330,107 @@ def binders(variables, body):
             for b in re.findall(ID, bare):
                 record_binding(base + start, b, None, end)
 
-    # 1. Typed binders: (a b : T), {a b : T}, ⦃a b : T⦄, [a : T].
-    # Only file-level `variable` binders and outer declaration parameters live for the whole body;
-    # every typed binder inside `body` after `decl_sig_end` (have/let params, multi-param lambdas,
-    # inner ∀/∃) is bounded to its local expression or indentation sub-block.
+    # Typed binders: (a b : T), {a b : T}, ⦃a b : T⦄, [a : T].
+    # Bound inner parameters to their expression, outer parameters to the declaration.
     for m in re.finditer(rf"[\(\{{⦃\[]\s*({ID}(?:\s+{ID})*)\s*:(?!=)\s*({NAME})?", combined):
-        prev = combined[max(0, m.start()-200):m.start()]
-        if m.start() >= decl_sig_end and not re.search(
-                r"(?:fun|∀|∃|have|let|suffices)\s*[^\n:=]*?(?:\([^)]*\)\s*)*$", prev):
-            continue
+        end = len(combined)
+        if m.start() >= decl_sig_end:
+            anchor = re.search(rf"(?:\b(?:fun|have|let|suffices)\b|∀|∃)\s*(?:{ID}\s+)*(?:\([^)]*\)\s*)*$",
+                               combined[:m.start()])
+            if not anchor:
+                continue
+            end = subblock_end(combined, anchor.start())
         ty = canonical(m[2]) if m[2] else None
-        end = len(combined) if m.start() < decl_sig_end else subblock_end(combined, m.start())
         for b in re.findall(ID, m[1]):
             record_binding(m.start(), b, ty, end)
 
-    # 2. Inferred-type untyped binders in declaration, have, and let headers (any order!)
+    # Inferred binders of declarations and local functions.
     scan_untyped_header(body, vlen, 0)
     for m in re.finditer(rf"\b(?:have|let)\s+(?:rec\s+)?{ID}\b", body):
         scan_untyped_header(body, vlen, m.end(), subblock_end(combined, vlen + m.start()))
 
-    # 3. let / have explicit type annotations: let x : T := ... (scoped to enclosing block)
+    # The local name outlives its parameters.
     for m in re.finditer(rf"\b(?:let|have)\s+(?:rec\s+)?({ID})\s*:(?!=)\s*({NAME})", combined):
         end = subblock_end(combined, m.start(), strict_less=True)
         record_binding(m.start(), m[1], canonical(m[2]), end)
 
-    # 4. Parenthesized / tuple / angle / bare lambda headers: fun ... =>
-    for m in re.finditer(r"\bfun\b(.*?)=>", combined):
-        header, pos = m[1], m.start()
-        end = subblock_end(combined, pos)
-        def _strip_group(gm):
-            lhs = gm[1].split(":", 1)[0]
-            rhs = gm[1].split(":", 1)[1] if ":" in gm[1] else ""
-            ty_m = re.match(rf"\s*({NAME})", rhs)
-            ty = canonical(ty_m[1]) if ty_m else None
-            for b in re.findall(ID, lhs):
-                record_binding(pos+gm.start(), b, ty, end)
-            return " "
-        rest = re.sub(r"[\(\{⦃]([^()\{\}⦃⦄]*)[\)\}⦄]", _strip_group, header)
-        rest = re.sub(r"⟨([^⟩]*)⟩", lambda gm: (
-            [record_binding(pos+gm.start(), b, None, end) for b in re.findall(ID, gm[1])], " ")[1], rest)
-        for b in re.findall(ID, rest.split(":", 1)[0]):
-            record_binding(pos, b, None, end)
+    # Scan complete binder headers. Indentation delimits tactics, but balanced
+    # groups can span dedented lines. A branch ends sooner than a tactic local.
+    for m in re.finditer(r"\b(?:fun|case|next|intros?|rintro|rcases|cases|induction|rename_i|obtain|have|let)\b|\|", combined):
+        kind, pos = m[0], m.start()
+        if kind != "|" and re.search(r"(?:\bcase|\|)\s*$", combined[:pos]):
+            continue  # A constructor tag such as "case intro" is not a tactic.
+        stop = subblock_end(combined, pos)
+        header = combined[m.end():stop]
+        if kind in ("fun", "case", "next", "|"):
+            arrow = header_end(header, 0, ("=>", "|"))
+            if not header.startswith("=>", arrow):
+                continue
+            header = header[:arrow]
+            rhs = m.end()+arrow+2
+            if kind == "case":
+                header = re.sub(rf"^\s*\.?{NAME}", "", header)
+            if kind == "|":
+                bar = combined.find("|", rhs, stop)
+                if bar >= 0 and "\n" not in combined[rhs:bar]:
+                    stop = bar
+            if kind == "fun" and combined[rhs:].lstrip().startswith("?_"):
+                stop = subblock_end(combined, pos, True)
+        else:
+            if kind in ("rcases", "cases", "induction"):
+                parts = re.split(r"\bwith\b", header, maxsplit=1)
+                if len(parts) != 2:
+                    continue
+                header = parts[1]
+                if header.lstrip().startswith("|"):
+                    continue
+                pos = stop-len(header)-1
+            if kind in ("have", "let") and not header.lstrip().startswith(("⟨", "(")):
+                continue  # Ordinary names and local function parameters are handled separately.
+            header = header[:header_end(header, 0, (":=", "←", "<;", "<|", ";"))]
+            stop = subblock_end(combined, m.start(), True)
+        # The typed events above carry the receiver type and take precedence.
+        header = re.sub(r":[^,)}⦄\]⟩]*", " ", header)
+        for b in re.findall(ID, header):
+            record_binding(pos, b, None, stop)
 
-    # 5. Inline and multiline match patterns: | pat =>
-    for m in re.finditer(r"\|([^|⇒=\n]*?)=>", combined):
-        for b in re.findall(ID, m[1]):
-            record_binding(m.start(), b, None, subblock_end(combined, m.start(), True))
+    for m in re.finditer(r"[∀∃]\s*(?=⟨)", combined):
+        end = header_end(combined, m.end(), (",", "→"))
+        for b in re.findall(ID, combined[m.end():end]):
+            record_binding(m.end(), b, None, subblock_end(combined, m.start(), True))
 
-    # 6. Tactic and expression binders: by_cases, by_contra!, cases h :, if h :,
-    #    generalize e = x, case tag vars =>, choose ... using, ext vars, next vars =>,
-    #    have/let/suffices/set/obtain/intro/rintro/rcases/for, ∑/∏/⨆/⨅, ∀/∃
+    # Remaining tactic and expression binders.
     for pat in (
         rf"(?:∑|∏|⨆|⨅)\s*({ID})",
         rf"\b(?:have|let|suffices|set|by_cases|by_contra!?|for)\s+(?:rec\s+)?({ID})",
         rf"\b(?:cases|if)\s+({ID})\s*:(?!=)",
         rf"\bgeneralize\b[^\n;]*?=\s*({ID})",
-        rf"\bcase\s+(?:_|\.?{NAME})((?:[ \t]+{ID})+)[ \t]*=>",
         rf"\bchoose\s+([^\n]+?)\s+using\b",
-        rf"\bext\s+({ID}(?:[ \t]+{ID})*)",
-        rf"\bnext\s+({ID}(?:[ \t]+{ID})*)\s*=>",
-        rf"(?:\blet\b)\s*\(([^):\n]+)\)\s*:=",
+        rf"\b(?:ext|funext)\s+({ID}(?:[ \t]+{ID})*)",
         r"(?:∀|∃!?)\s*([^:=→\n,∈⦃\(\{]+)",
-        r"\b(?:intro|rintro)\b([^\n;:=]*)",
-        r"\bobtain\b([^\n;]*?)(?::=|$)",
         rf"(?m)^[ \t]+{ID}((?:[ \t]+{ID})+)[ \t]*:=",
     ):
         for m in re.finditer(pat, combined):
             chunk = m[1]
             chunk = re.sub(r":[^,\)\]⟩;]*", " ", chunk)
+            end = subblock_end(combined, m.start(), strict_less=True)
             for b in re.findall(ID, chunk):
-                record_binding(m.start(), b, None, subblock_end(combined, m.start(), True))
-    for m in re.finditer(r"\brcases\b(?:(?!\bwith\b)[\s\S]){0,300}\bwith\s+([^\n;]+)", combined):
-        for b in re.findall(ID, m[1]):
-            record_binding(m.start(), b, None, subblock_end(combined, m.start(), True))
-
-    # 7. Nested angle-bracket destructuring: obtain/rintro/let/fun/∀/∃ ⟨⟨a,b⟩,c⟩
-    for m in re.finditer(r"(?:\bobtain\b|\brintro\b|\blet\b|\bfun\b|[∀∃])\s*", combined):
-        if m.end() < len(combined) and combined[m.end()] == "⟨":
-            inner, _ = balanced_angle(combined, m.end())
-            for b in re.findall(ID, inner):
-                record_binding(m.start(), b, None, subblock_end(combined, m.start(), True))
-    for m in re.finditer(r"⟨([^⟩\n:=]+)⟩\s*:=", combined):
-        for b in re.findall(ID, m[1]):
-            record_binding(m.start(), b, None, subblock_end(combined, m.start(), True))
-
-    # Multiline angle patterns include nested tuples, underscores and type annotations.
-    for m in re.finditer(r"\b(?:have|let|obtain|rintro|rcases|induction|cases)\b\s*", combined):
-        head = m.end()
-        if m[0].strip() in {"rcases", "induction", "cases"}:
-            intro = re.match(r"(?s)(?:(?![;]|\bwith\b).)*?\bwith\s*", combined[head:])
-            if not intro:
-                continue
-            head += intro.end()
-        if m[0].strip() in {"have", "let", "obtain"} and not combined.startswith("⟨", head):
-            continue
-        if combined.startswith("⟨", head):
-            chunk, stop = balanced_angle(combined, head)
-            check(stop > head and combined[stop-1] == "⟩", "syntax", "pattern")
-        else:
-            chunk = re.split(r":|;|\n|=>", combined[head:], maxsplit=1)[0]
-        for ident in re.findall(ID, re.sub(r":[^,⟩)]*", "", chunk)):
-            record_binding(m.start(), ident, None, subblock_end(combined, m.start(), True))
+                record_binding(m.start(), b, None, end)
     events.sort(key=lambda e: (e[0], e[3] is not None))
-    return names, tuple(events)
+    return tuple(events)
 
-
-def receiver_type(events, var, pos):
-    active = None
-    for start, end, name, ty in events:
-        if start >= pos:
-            break
-        if name == var and pos < end:
-            active = ty
-    return active
-
-
-def usage(items, closure):
+def usage(items, closure, root=None):
     pool, fields = {}, set()
     for decl in items:
         pool.setdefault(decl.full, []).append(decl)
         if decl.kind == "structure":
             for f in re.findall(rf"(?m)^\s+({ID})\s*(?::|\()", decl.body):
                 fields.add(decl.full+"."+canonical(f))
-    last = {d.full.rsplit(".", 1)[-1] for d in items if d.kind in DEFS}
-    used = set()
+    last = {d.full.rsplit(".", 1)[-1] for d in items if root or d.kind in DEFS}
+    edges = {d: set() for d in items}
     for caller in items:
         vlen = len(caller.variables)
-        bound, events = binders(caller.variables, caller.body)
+        events = binders(caller.variables, caller.body)
         paths = scopes(caller)
 
         def resolve(name):
@@ -509,6 +445,8 @@ def usage(items, closure):
             return None
 
         for m in TOKEN.finditer(caller.body):
+            if m.start() and caller.body[m.start()-1] == "`":
+                continue  # Quoted names are data.
             token = canonical(m[0])
             if token.rsplit(".", 1)[-1] not in last and token.partition(".")[0] not in last:
                 continue
@@ -534,9 +472,9 @@ def usage(items, closure):
             if not first or (assignment and not in_type):
                 continue
             position = vlen + m.start()
-            if first in bound and any(start <= position < end and var == first
-                                      for start, end, var, _ in events):
-                rty = receiver_type(events, first, vlen + m.start())
+            binding = next((e for e in reversed(events) if e[2] == first and e[0] <= position < e[1]), None)
+            if binding:
+                rty = binding[3]
                 if not dot or not rty or "." in tail:
                     continue
                 owner = resolve(rty)
@@ -548,7 +486,7 @@ def usage(items, closure):
                 target = resolve("_root_."+name)
                 if not target or target.kind not in DEFS:
                     continue
-                if any(d.private != target.private for d in pool[name]):
+                if any(("private" in d.mods) != ("private" in target.mods) for d in pool[name]):
                     continue
                 # Require the declared receiver type in the method signature.
                 signature = target.body.split(":=", 1)[0]
@@ -561,19 +499,28 @@ def usage(items, closure):
                     target = resolve(first)
                 if not target or (not dot and "protected" in target.mods):
                     continue
-            if target.kind in DEFS:
-                used.add(target)
+            if root or target.kind in DEFS:
+                edges[caller].add(target)
+    if root:
+        todo = [d for d in items if d.full == root and d.kind == "def"]
+        check(len(todo) == 1, "audit", root)
+        used = set(todo)
+        while todo:
+            for dep in edges[todo.pop()] - used:
+                used.add(dep)
+                todo.append(dep)
+    else:
+        used = set().union(*edges.values())
     unused = sorted(d.full for d in items if d.kind in DEFS and d not in used)
     check(not unused, "unused", unused)
-
 
 def inspect_sources(sources, audit):
     for file, text in list(sources.items()) + [("Audit", audit)]:
         hygiene(file, text)
     closure = dag(sources)
     items = [d for file, text in sorted(sources.items()) for d in declarations(file, text)]
-    components = [d.full for d in items if d.kind in PROOFS and not d.private and d.file != TOP]
-    top = [d for d in items if d.kind in PROOFS and not d.private and d.file == TOP]
+    components = [d.full for d in items if d.kind in PROOFS and "private" not in d.mods and d.file != TOP]
+    top = [d for d in items if d.kind in PROOFS and "private" not in d.mods and d.file == TOP]
     check(len(top) == 1 and top[0].full == NS+"."+CAP, "umbrella")
     check(all(name.startswith(NS+".") for name in components), "coverage")
     check(len(components) == len(set(components)), "coverage", "duplicate")
@@ -588,9 +535,10 @@ def inspect_sources(sources, audit):
                "dependencies env names", "sourceCompThms.size == expected.size",
                "umbrellaSourceThms == #[capstoneName]", "setExporting false",
                "unless count == "+str(len(sources)), "propext", "Classical.choice", "Quot.sound")
-    markers += ("env.checked.get.constants", "dependencies env #[capstoneName]",
+    markers += ("ci.value? true", "env.checked.get.constants", "dependencies env #[capstoneName]",
                 "unless reached.contains n", "distinct.size", "checkedDefs.insert n",
                 "Lean.declRangeExt.find? env n", "let definitions : Array Name")
+    inspect_audit(audit)
     clean = blank(audit)
     for marker in markers:
         check(marker in clean, "audit", marker)
@@ -602,89 +550,198 @@ def inspect_sources(sources, audit):
           "definitions", "roster")
     return items
 
+@cache
+def inspect_audit(audit):
+    # Preserve literal starts so even an extra string counts as trailing input.
+    pieces = re.split(r"(?m)^run_cmd\s+do\b", blank(audit, literals=True))
+    check(len(pieces) == 2, "audit", "final command")
+    prefix, guard = pieces
+    check(not re.search(r"(?m)^\S", guard), "audit", "extra command")
+    check(re.search(r'unless rest\.allErrors\.isEmpty && input\.atEnd rest\.pos do\s+throwError "\s*\Z',
+                    guard), "audit", "EOF")
+    check(re.search(r'if ci\.isDefinition && !seen\.contains n then\s+throwError "', guard),
+          "audit", "unreachable definition guard")
+    for marker in ("env.checked.get.constants.map₂", "#[`main]", "ci.getUsedConstantsAsSet",
+                   "todo := todo.push dep", "seen := seen.insert n", "for (n, ci) in locals",
+                   "unless seen.contains `main do throwError", "(← getFileMap).source",
+                   "Parser.parseCommand input ctx", "withRef cmd", "(← getRef).getTailPos?",
+                   "Parser.whitespace.run", ".setPos tail"):
+        check(marker in guard, "audit", marker)
+    usage(declarations("Audit", audit[:len(prefix)]), {"Audit": set()}, "main")
 
 def python_inventory(text):
-    """Use CPython's own lexical scopes. Identify declarations by their symbol tables.
-
-    Restore a separate table for PEP 709 inlined comprehensions. A generator has
-    identical name binding, including its outer iterable and assignment expressions.
-    The rewritten tree is only passed to the symbol table builder, never executed.
-    """
+    """Resolve lexical slots in evaluation order without executing the input."""
     tree = ast.parse(text)
     compile(tree, "<inventory>", "exec")
-    for node in list(ast.walk(tree)):
-        for field, value in ast.iter_fields(node):
-            seq = value if isinstance(value, list) else [value]
-            for index, item in enumerate(seq):
-                if isinstance(item, (ast.ListComp, ast.SetComp, ast.DictComp)):
-                    elt = (ast.Tuple([item.key, item.value], ast.Load())
-                           if isinstance(item, ast.DictComp) else item.elt)
-                    new = ast.copy_location(ast.GeneratorExp(elt, item.generators), item)
-                    if isinstance(value, list):
-                        value[index] = new
-                    else:
-                        setattr(node, field, new)
-    source = ast.unparse(tree)
-    root = symtable.symtable(source, "<inventory>", "exec")
-    stmts = (ast.FunctionDef, ast.AsyncFunctionDef)
-    functions = {(node.lineno, node.name) for node in ast.walk(ast.parse(source))
-                 if isinstance(node, stmts)}
-    refs = {node.attr for node in ast.walk(tree)
-            if isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load)}
-    parent, targets, edges, named = {}, {}, {}, {}
-    tables = [root]
-    for table in tables:
-        edges[table] = set()
-        for child in table.get_children():
-            parent[child] = table
-            tables.append(child)
-            key = (child.get_lineno(), child.get_name())
-            if child.get_type().value == "function" and key in functions:
-                owner = table
-                if owner.get_type().value == "type parameters":
-                    owner = parent[owner]
-                named[child] = key
-                if owner.get_type().value == "class":
-                    if key[1] in refs or key[1] in {"__init__", "__new__"}:
-                        edges[owner].add(child)
-                else:
-                    binding = owner.lookup(key[1])
-                    if binding.is_global():
-                        owner = root
-                    elif binding.is_nonlocal():
-                        owner = parent[owner]
-                        while (owner.get_type().value == "class" or
-                               key[1] not in owner.get_identifiers() or
-                               not owner.lookup(key[1]).is_local()):
-                            owner = parent[owner]
-                    targets[owner, key[1]] = child
-            else:
-                edges[table].add(child)
-    check(len(named) == len(functions) and set(named.values()) == functions,
-          "python", "scope inventory")
-    for table in tables:
-        for symbol in table.get_symbols():
-            if not symbol.is_referenced():
-                continue
-            name = symbol.get_name()
-            owner = root if symbol.is_global() else table
-            while owner is not root:
-                if (owner is table or owner.get_type().value != "class") and (
-                        name in owner.get_identifiers() and owner.lookup(name).is_local()):
-                    break
-                owner = parent[owner]
-            if (target := targets.get((owner, name))) is not None:
-                edges[table].add(target)
-    seen, stack = set(), [root]
-    while stack:
-        here = stack.pop()
-        if here not in seen:
-            stack.extend(edges[here])
-            seen.add(here)
-    missing = sorted(key for f, key in named.items() if f not in seen)
-    check(not missing, "python", missing)
-    return len(named)
+    kinds = (ast.FunctionDef, ast.AsyncFunctionDef)
+    comps = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    functions = {n for n in ast.walk(tree) if isinstance(n, kinds)}
+    tables, parent, local, glob = {}, {}, {}, {}
+    todo = [symtable.symtable(text, "<inventory>", "exec")]
+    while todo:
+        table = todo.pop()
+        todo.extend(table.get_children())
+        if table.get_type() == "function":
+            tables[table.get_lineno(), table.get_name()] = table
 
+    # Values are sets of possible function/class identities. Classes own the
+    # same slots through every alias. Only a definite store kills a prior value.
+    unknown = frozenset({None})
+    state, active, seen, pending, visited = {}, set(), set(), [], set()
+
+    def scope(node, env, names=(), globals_=()):
+        parent[node], local[node], glob[node] = env, set(names), set(globals_)
+        return node
+
+    def slot(env, name, store=False):
+        while env != tree:
+            if name in glob[env]:
+                break
+            dynamic = isinstance(env, (ast.ClassDef, *comps)) and (store or (env, name) in state)
+            if name in local[env] or dynamic:
+                return env, name
+            env = parent[env]
+        return tree, name
+
+    def read(values):
+        for fn in values:
+            if isinstance(fn, (*kinds, ast.Lambda)) and fn not in seen:
+                seen.add(fn)
+                pending.append(fn)
+        return values
+
+    def call(fn):
+        if isinstance(fn, ast.ClassDef):
+            for init in read(state.get((fn, "__init__"), unknown)):
+                call(init)
+            return frozenset({fn})
+        if fn in seen and fn not in active:
+            active.add(fn)
+            visited.add(fn)
+            walk(fn.body, fn)
+            active.remove(fn)
+        return unknown
+
+    def alternatives(options, evaluate):
+        """Join both return values and side effects of mutually exclusive paths."""
+        nonlocal state
+        if len(options) == 1:
+            return evaluate(next(iter(options)))
+        before, paths, values = state, [], frozenset()
+        for option in options:
+            state = before.copy()
+            values |= evaluate(option)
+            paths.append(state)
+        keys = set().union(*paths)
+        state = {k: frozenset().union(*(path.get(k, unknown) for path in paths)) for k in keys}
+        return values
+
+    def walk(node, env, value=unknown):
+        if node is None:
+            return unknown
+        if isinstance(node, list):
+            for child in node:
+                walk(child, env)
+                if isinstance(child, (ast.Return, ast.Raise, ast.Break, ast.Continue)):
+                    break
+        elif isinstance(node, (ast.Name, ast.Attribute, ast.AugAssign)):
+            aug = isinstance(node, ast.AugAssign)
+            target = node.target if aug else node
+            load = isinstance(target.ctx, ast.Load)
+            if isinstance(target, ast.Name):
+                keys = [slot(env, target.id, not load)]
+            elif isinstance(target, ast.Attribute):
+                keys = [(owner, target.attr) for owner in walk(target.value, env)]
+            else:
+                walk(target, env)
+                keys = []
+            if load or aug:
+                values = read(frozenset().union(*(state.get(k, unknown) for k in keys)))
+                if load:
+                    return values
+                walk(node.value, env)
+            for k in keys:
+                if k[0] is not None:
+                    state[k] = value if len(keys) == 1 else state.get(k, unknown) | value
+        elif isinstance(node, ast.Call):
+            targets = walk(node.func, env)
+            walk(node.args + node.keywords, env)
+            return alternatives(targets, call)
+        elif isinstance(node, (ast.If, ast.IfExp)):
+            walk(node.test, env)
+            return alternatives([node.body, node.orelse], lambda arm: walk(arm, env))
+        elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
+            rhs = walk(node.value, env)
+            if isinstance(node, ast.AnnAssign):
+                walk(node.annotation, env)
+                if node.value is None:
+                    return unknown
+            if isinstance(node, ast.NamedExpr):
+                while isinstance(env, comps):
+                    env = parent[env]
+            for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
+                walk(target, env, rhs)
+            return rhs
+        elif isinstance(node, comps):
+            scope(node, parent[env] if isinstance(env, ast.ClassDef) else env)
+            for j, gen in enumerate(node.generators):
+                walk(gen.iter, node if j else env)
+                walk(gen.target, node)
+                walk(gen.ifs, node)
+            walk([node.key, node.value] if isinstance(node, ast.DictComp) else node.elt, node)
+        elif isinstance(node, (*kinds, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
+            walk(getattr(node, "decorator_list", []), env)
+            outer = parent[env] if isinstance(env, ast.ClassDef) else env
+            if params := getattr(node, "type_params", []):
+                outer = scope(params[0], outer, (p.name for p in params))
+                walk(params, outer)
+            if isinstance(node, ast.TypeAlias):
+                walk(node.value, outer)
+                walk(node.name, env)
+                return unknown
+            if isinstance(node, ast.ClassDef):
+                walk(node.bases + node.keywords, outer)
+                walk(node.body, scope(node, outer))
+            else:
+                args = node.args
+                walk(args.defaults + args.kw_defaults, env)
+                for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]:
+                    walk(arg, outer)
+                walk(getattr(node, "returns", None), outer)
+                table = tables[node.lineno, getattr(node, "name", "lambda")]
+                scope(node, outer, table.get_locals(), table.get_globals())
+                if isinstance(env, ast.ClassDef) and args.args and args.args[0].arg in {"self", "cls"}:
+                    state[node, args.args[0].arg] = frozenset({env})
+                if isinstance(node, ast.Lambda):
+                    return read(frozenset({node}))
+            state[slot(env, node.name, True)] = frozenset({node})
+        elif isinstance(node, (ast.Import, ast.ImportFrom)):
+            for item in node.names:
+                state[slot(env, item.asname or item.name.split(".")[0], True)] = unknown
+        elif isinstance(node, (ast.For, ast.AsyncFor)):
+            walk(node.iter, env)
+            walk(node.target, env)
+            walk(node.body + node.orelse, env)
+        elif isinstance(node, ast.ExceptHandler):
+            walk(node.type, env)
+            if node.name:
+                state[slot(env, node.name, True)] = unknown
+            walk(node.body, env)
+            if node.name:
+                state[slot(env, node.name, True)] = unknown
+        else:
+            if isinstance(node, (ast.MatchAs, ast.MatchStar, ast.MatchMapping)):
+                if name := node.rest if isinstance(node, ast.MatchMapping) else node.name:
+                    state[slot(env, name, True)] = unknown
+            walk(list(ast.iter_child_nodes(node)), env)
+        return unknown
+
+    walk(tree.body, tree)
+    for fn in pending:  # Follow escaped callables after direct calls and late bindings.
+        if fn not in visited:
+            call(fn)
+    check(functions <= seen, "python", sorted((f.name, f.lineno) for f in functions-seen))
+    return len(functions)
 
 def python_controls():
     lead = "def shadow(): return 0\n"
@@ -749,15 +806,43 @@ def python_controls():
         "def run():\n [x for x in (shadow(),)]\n return 1\nrun()",
         "def run():\n def nested(): return 2\n def sub():\n  nonlocal nested\n  return nested()\n return sub()\nrun()\nshadow()",
     ]
+    reset = "def reset():\n global shadow\n shadow = 0\nr = reset\n"
+    cls = "class C:\n def f(self): pass\n"
+    negative.extend([
+        "shadow = 1\nshadow", "del shadow\nshadow", "import math as shadow\nshadow",
+        "from math import prod as shadow\nshadow", "match 0:\n case shadow: shadow",
+        "try: pass\nexcept Exception as shadow: shadow", reset+"r()\n_ = shadow",
+        "def read(): return shadow\nshadow = 0\nread()",
+    ])
+    failures = ["def prod(): return 0\nfrom math import prod\nprod([1])",
+                "def run():\n def n(): return 0\n n = 3\n return n\nrun()",
+                "def a(): return b()\ndef b(): return a()",
+                "def run():\n def n(): pass\n def reset():\n  nonlocal n\n  n=0\n r=reset\n r()\n return n\nrun()"]
+    for change in ("C.f=1", "D=C; D.f=1", "del C.f", "D=C; del D.f", "if flag: C.f=1\nelse: del C.f"):
+        failures.append(cls+change+"\n_ = C.f")
+    for snippet in failures:
+        reject("python", python_inventory, snippet)
+    positive.append(reset+"maybe = r if flag else print\nmaybe()\nshadow")
+    positive.extend([reset+"_ = shadow\nr()", "shadow()\nshadow=0", "shadow\nimport math as shadow",
+                     "shadow\nmatch 0:\n case shadow: pass", "shadow\ntry: pass\nexcept E as shadow: pass",
+                     "if flag: shadow = 1\nshadow", "def read(): return shadow\nread()\nshadow = 0"])
+    extra = ["def deco(f): return f\n@deco\ndef f(): pass\nf()",
+             "def helper(): pass\nasync def f(x=helper): return x\na=f",
+             "def a(): return b()\ndef b(): return a()\na()",
+             "def run():\n def n(): pass\n n()\n n=3\n return n\nrun()",
+             cls+"if flag: C.f=1\n_ = C.f", cls+"C.f += 1", cls+" def g(self): self.f()\nC().g()",
+             cls+"D=C; saved=D.f; del C.f; saved()",
+             cls+cls.replace("C:", "B:")+"D=C if flag else B\nD.f=1\n_ = C.f\n_ = B.f"]
+    for snippet in extra:
+        python_inventory(snippet)
     for body in negative:
         reject("python", python_inventory, lead+body)
     for body in positive:
         python_inventory(lead+body)
-    return len(positive)
+    return len(positive) + len(extra)
 
 LEAN_HASH = "da0e98a4bb5bad98a3e33f694ee6a0176b9245833ed64e33003002b9f77de538"
-AUDIT_HASH = "ae21126d79c8f5b3124a8dfeeed8e2ff74e743b2dfeb38d75db6ccc1307f2cd6"
-
+AUDIT_HASH = "81a7d8150bc5fad6e91f7ed9a719353def3f6f275618e320dfdbd91ade12ff2c"
 
 def sealed(sources, audit):
     payload = b"".join((k+".lean").encode()+b"\0"+s.encode()+b"\0"
@@ -765,10 +850,8 @@ def sealed(sources, audit):
     check(digest(payload) == LEAN_HASH, "source seal")
     check(digest(audit.encode()) == AUDIT_HASH, "audit seal")
 
-
 def local_usage(text):
     usage(declarations("Fixture", text), {"Fixture": set()})
-
 
 def controls(sources, audit):
     key = "Track89Prices"
@@ -805,6 +888,14 @@ def controls(sources, audit):
     reject("definitions", inspect_sources, sources, audit.replace("\x60"+NS+".Ambient,", ""))
     reject("source seal", sealed, change("-- whitespace"), audit)
     reject("audit seal", sealed, sources, audit+" ")
+    dead = "private def dead : Nat := 23\n"
+    reject("unused", inspect_audit, audit.replace("def main", dead+"private def chain := dead\ndef main"))
+    for tail in (dead, "  #check Nat", '"extra"', "run_cmd do pure ()"):
+        reject("audit", inspect_audit, audit+tail)
+    for marker in ("ci.isDefinition", "Parser.whitespace.run", "getTailPos?", "input.atEnd rest.pos"):
+        reject("audit", inspect_audit, audit.replace(marker, "disabled"))
+    reject("unused", inspect_audit, audit.replace("def main", dead+"def main"))
+    inspect_audit(audit+" /- nested /- ok -/ -/ -- ok\n")
     pre = "@[irreducible] private noncomputable def dead : Nat := 0\n"
     for body in (
         "have ⟨dead, _⟩ := h\n  exact dead",
@@ -825,6 +916,19 @@ def controls(sources, audit):
     ):
         reject("unused", local_usage, pre+"private theorem sample : True := by\n  "+body)
     box = "structure Box where\n  val : Nat\ndef Box.succ (x : Box) := x.val\n"
+    reject("unused", local_usage, pre+"theorem bad : True := by\n  have f\n    (dead : Nat) := dead\n  trivial")
+    reject("unused", local_usage, box+"theorem bad (x : Box) : True := by\n  have f\n    (x : Nat) := x.succ\n  trivial")
+    for header in ("intro\n    x", "intros\n    h\n    x", "case intro\n    x _ =>",
+                   "case\n    succ x =>", "rcases h\n    with ⟨x,\n      _⟩", "rcases h with\n    x",
+                   "obtain\n    ⟨_, x⟩ := h", "have\n    ⟨x, _⟩ := h", "have\n    x : Nat := 1",
+                   "match h with\n  | some\n      x =>", "exact fun\n    x =>"):
+        for defs, args, ref in ((pre, "", "x"), (box, " (x : Box)", "x.succ")):
+            head = defs.replace("def dead", "def x")+"theorem sample"+args+" : True := by\n  "
+            rhs = (" " if header.endswith("=>") else "\n  exact ")+ref
+            reject("unused", local_usage, head+header+rhs)
+            local_usage(head+re.sub(r"\bx\b", "other", header)+rhs)
+    local_usage(box+"theorem good (x : Box) : True := by\n  have h := x.succ\n  intro\n    x\n  trivial")
+    local_usage(pre+"theorem good : True := by\n  intro\n    a\n  exact dead")
     reject("unused", local_usage, box+"private theorem bad (x : Nat) : "
            "x.succ = (fun (x : Box) => Nat.succ x.val) ⟨x⟩ := rfl")
     reject("unused", local_usage, box+"private theorem bad (x : Nat) : True := by\n"
@@ -835,7 +939,6 @@ def controls(sources, audit):
     local_usage(pre+"theorem good : True := by\n  have q (dead : Nat) := dead\n  exact dead")
     local_usage(pre+"theorem good (h : P (dead x)) : True := by trivial")
     local_usage(pre+"theorem good : True := by\n  have a := dead\n  have dead := 1\n  trivial")
-
 
 def bit_row(n, i, j, row, lift):
     side, eq = divmod(row, 3)
@@ -848,7 +951,6 @@ def bit_row(n, i, j, row, lift):
     else:
         row = z+[(k | (a if eq == 1 else b), -s) for k, s in z]
     return [(k | ((1 << lift)//2), s) for k, s in row]
-
 
 def rank_two(sources):
     for n, den, loss in [(3, 9216, Q(295, 1024)), (4, 110592, Q(7, 576))]:
@@ -883,7 +985,6 @@ def rank_two(sources):
         check(sum(table[k]*s for k, s in bit_row(3, i, j, row, 0)) == 0, "simplex")
     print("Rank two    rank 11, 54 rows, exact losses -295/1024 and -7/576")
 
-
 def binary_rank(rows):
     basis = {}
     for row in rows:
@@ -894,7 +995,6 @@ def binary_rank(rows):
                 break
             row ^= basis[i]
     return len(basis)
-
 
 def calculus():
     for r in (2, 3):
@@ -916,7 +1016,6 @@ def calculus():
             ranks.append(rank)
         print(f"Binary PC   n={n}, r={r}, top ranks {ranks}, degree {r+2}")
 
-
 def inverse_pd(matrix):
     n = len(matrix)
     rows = [[Q(v) for v in row]+[Q(i == j) for j in range(n)] for i, row in enumerate(matrix)]
@@ -928,7 +1027,6 @@ def inverse_pd(matrix):
             if j != i:
                 row[:] = [v-row[i]*w for v, w in zip(row, pivot)]
     return [row[n:] for row in rows]
-
 
 def signing():
     rng = Random(1503)
@@ -988,7 +1086,6 @@ def signing():
                   for (u, v), s in zip(gates, signs)), "avoid")
     print(f"Prices      31 signed gates, branches {branches.count(b0)}/{branches.count(b1)}, 0/64 hits")
 
-
 def projective():
     def mul(x, y):
         polynomial = (y if x & 1 else 0) ^ (y << 1 if x & 2 else 0)
@@ -1036,7 +1133,6 @@ def projective():
     print(f"Twin plane  1120 hexagons, {hits} replays, 0/59049 colorings, edges",
           sorted(flags.index(p) for p in pins))
 
-
 def exact_rank(rows):
     basis = {}
     for raw in rows:
@@ -1048,7 +1144,6 @@ def exact_rank(rows):
                     break
                 row[:] = [v-value*w for v, w in zip(row, basis[i])]
     return len(basis)
-
 
 def matched():
     for mux in (True, False):
@@ -1105,7 +1200,6 @@ def matched():
             check(any(output(*(1-2*bool(word & k) for k in (a, x, y, z))) != t
                       for a, x, y, z, t in gates), "truth table")
     print("Matched     2 rank-eight witnesses, 360 lifts, local ranks 8/3/7, 0/1024 hits")
-
 
 def hyperbola(n, r):
     # A spin is 1-2 times a conjunction of at most two independent input bits.
@@ -1167,20 +1261,17 @@ def hyperbola(n, r):
         check(sum(pairs) == Q(3, 2) and 3+Q(9, 4)-5*sum(pairs) == Q(-9, 4), "opposite")
     print(f"Hyperbola   n={n}, r={r}, {len(wires)} wires, {len(changes)} prescribed triples")
 
-
 def bits(x):
     while x:
         least = x & -x
         yield least.bit_length()-1
         x -= least
 
-
 def combine(columns, x):
     result = 0
     for i in bits(x):
         result ^= columns[i]
     return result
-
 
 def eliminate(columns, target=0):
     """Column elimination with preimages, dependencies and a particular solution."""
@@ -1201,7 +1292,6 @@ def eliminate(columns, target=0):
         solution ^= t
         target ^= c
     return [c for c, _ in pivots.values()], dependencies, solution
-
 
 def recover_chart(n, r, diagonal, polar):
     d = 2*n*r
@@ -1299,7 +1389,6 @@ def recover_chart(n, r, diagonal, polar):
     check(rank == r, "flattening")
     return combine(basis, sum(1 << (i*(n+1)) for i in range(n))), sizes
 
-
 def white_box():
     rng = Random(1563)
 
@@ -1338,10 +1427,8 @@ def white_box():
         gates = [((x & m).bit_count() & 1) ^ int((x & 192) == 192) for m in (7, 25, 42, 52)]
         check(sum(gates) % 2 == 0, "P5")
 
-
 def row_radius():
-    for n, r in ((5, 1), (6, 2), (7, 2)):
-        w = n//(r+1)
+    for n, r, w in ((4, 1, 1), (4, 1, 2), (5, 1, 2), (6, 2, 2), (7, 2, 2)):
         blocks = [((1 << w)-1) << (i*w) for i in range(r+1)]
         radius = n
         for rows in it.combinations(range(1, 1 << n), r):
@@ -1349,11 +1436,10 @@ def row_radius():
             dist = max(min((a ^ b).bit_count() for b in span) for a in blocks)
             radius = min(radius, dist)
         check(radius == w, "radius")
-    print("Row errors  exact block radius 2 for (5,1), (6,2), (7,2)")
-
+    print("Row errors  radii 1 and 2 for (4,1) at widths 1 and 2, radius 2 for (5,1), (6,2), (7,2)")
 
 def verify_docs(items):
-    public = [d.full for d in items if d.kind in PROOFS and not d.private and d.file != TOP]
+    public = [d.full for d in items if d.kind in PROOFS and "private" not in d.mods and d.file != TOP]
     for name in ("BRIEF.md", "PROOF_DRAFT.md"):
         raw = (HERE/name).read_text()
         sigs = re.findall(r"(?m)^@?(RhoFloor\.Track89\.[\w']+)\s*:", raw)
@@ -1363,10 +1449,11 @@ def verify_docs(items):
               "05978a0665c66f66b0bfc24ffe8cf2bf1b62da05cf3c9628eec398ce819c423f",
               "signatures", name+" printed type drift")
         check("⋯" not in raw and "…" not in raw, "truncated", name)
-    for path in HERE.iterdir():
-        if path.is_file():
-            check(URI.encode() not in path.read_bytes(), "uri", path.name)
-
+    for path in HERE.rglob("*"):
+        if path.is_file() and path.suffix in {".md", ".py", ".lean"}:
+            raw = path.read_bytes()
+            check(len(raw.splitlines()) < 1500, "length", path.name)
+            check(URI.encode() not in raw.lower(), "uri", path.name)
 
 def main():
     check(sys.version_info >= (3, 14), "python version")
@@ -1379,7 +1466,7 @@ def main():
     positive = python_controls()
     controls(sources, audit)
     verify_docs(items)
-    proofs = sum(d.kind in PROOFS and not d.private and d.file != TOP for d in items)
+    proofs = sum(d.kind in PROOFS and "private" not in d.mods and d.file != TOP for d in items)
     defs = sum(d.kind in DEFS for d in items)
     print(f"Source      {len(sources)} modules, {proofs} leaves, {defs} definitions, {count} Python functions")
     print("SHA-256     frozen 3/3, source", LEAN_HASH)
@@ -1396,7 +1483,6 @@ def main():
     print(f"Controls    {positive} positive Python scopes, {REJECT.total()} expected rejections")
     print("Rejections ", ", ".join(f"{k}={v}" for k, v in sorted(REJECT.items())))
     print("PASS Track 89 independent verification")
-
 
 if __name__ == "__main__":
     main()

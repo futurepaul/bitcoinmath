@@ -16,15 +16,15 @@ private def dependencies (env : Environment) (roots : Array Name) : IO (Std.Hash
     let some ci := consts.find? n | throw (IO.userError s!"Missing constant {n}")
     todo := todo ++ ci.type.getUsedConstants
     match ci with
-    | .defnInfo v => todo := todo ++ v.value.getUsedConstants
-    | .thmInfo v => todo := todo ++ v.value.getUsedConstants
-    | .opaqueInfo v => todo := todo ++ v.value.getUsedConstants
     | .inductInfo v => todo := todo ++ v.ctors.toArray
     | .ctorInfo _ | .recInfo _ | .quotInfo _ => pure ()
     | _ =>
-      unless #[`propext,`Classical.choice,`Quot.sound].contains n do
-        throw (IO.userError s!"Unapproved dependency {n}")
-      base := base.push n
+      if let some body := ci.value? true then
+        todo := todo ++ body.getUsedConstants
+      else
+        unless #[`propext,`Classical.choice,`Quot.sound].contains n do
+          throw (IO.userError s!"Unapproved dependency {n}")
+        base := base.push n
   IO.println s!"Closure {seen.size} constants, assumptions {base.qsort Name.lt}"
   return seen
 
@@ -527,3 +527,35 @@ def main : IO Unit := do
       imports := imports.push ({ module := mod, importAll := true } : Lean.Import)
   let env ← Lean.importModules (imports.qsort fun a b => Name.lt a.module b.module) {} (trustLevel := 0) (level := .private)
   let _ ← audit.toIO { fileName := "Audit.lean", fileMap := default } { env := env }
+
+-- Check the local kernel graph separately from the imported Track 89 modules.
+run_cmd do
+  let env := (← getEnv).setExporting false
+  let locals := env.checked.get.constants.map₂
+  let mut todo := #[`main]
+  let mut seen : Std.HashSet Name := {}
+  while !todo.isEmpty do
+    let n := todo.back!
+    todo := todo.pop
+    if seen.contains n then continue
+    let some ci := locals.find? n | continue
+    seen := seen.insert n
+    for dep in ci.getUsedConstantsAsSet do
+      todo := todo.push dep
+  unless seen.contains `main do throwError "Missing audit entry point"
+  for (n, ci) in locals do
+    if ci.isDefinition && !seen.contains n then
+      throwError "Unreachable audit definition {n}"
+  -- The initial reference is just the keyword. Parse the full command before
+  -- checking its tail with Lean's whitespace and nested comment scanner.
+  let source := (← getFileMap).source
+  let some start := (← getRef).getPos? | throwError "Missing command position"
+  let input := Parser.mkInputContext source (← getFileName)
+  let ctx : Parser.ParserModuleContext := { env, options := ← getOptions }
+  let (cmd, _, msgs) := Parser.parseCommand input ctx { pos := start } {}
+  if msgs.hasErrors then throwError "Cannot parse final audit command"
+  withRef cmd do
+    let some tail := (← getRef).getTailPos? | throwError "Missing command end"
+    let rest := Parser.whitespace.run input ctx (Parser.getTokenTable env) ((Parser.mkParserState source).setPos tail)
+    unless rest.allErrors.isEmpty && input.atEnd rest.pos do
+      throwError "Trailing code after final audit command"

@@ -54,6 +54,12 @@ The source count includes the capstone once. Its 220 leaves cover all component 
 | Track89Twin | 114 | 4 | 1 | 11 | 17 | 5 | 22 |
 | **Total** | **5683** | **221** | **38** | **170** | **765** | **364** | **1129** |
 
+## Audit and verifier checks
+
+The final `run_cmd` in `Audit.lean` follows local kernel dependencies from `main`. All 12 local definitions are reachable, including the four source definitions. The command reparses its full syntax and checks the tail with Lean’s whitespace and comment parser. A successful strict elaboration is silent. Scratch copies rejected an unreachable private definition before the guard and a new declaration after it. The Python verifier rejected both copies after their audit digests were refreshed.
+
+The verifier checks all 49 files against the strict 1,500-line limit. It resolves Python names in statement order, follows direct and aliased calls, and merges conditional stores. The Lean source checks distinguish multiline binders from references and require a path from `main` to every audit definition. These static checks complement the kernel audit. Both documents reproduce the same 220 signatures byte for byte.
+
 ## Reproduction
 
 Run the following in Bash from `/home/futurepaul/dev/bitcoinmath-wt-alien15a/rhofloor`. The resource scope encloses every build and elaboration. The path lookup uses the same Lake environment as the build. The system manager prints its own unit identifier outside the command captures. The child processes returned zero with empty stderr, and strict individual elaboration also had empty stdout. The Python verifier uses only the standard library on Python 3.14.
@@ -218,9 +224,9 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ## Independent verify_track89.py
 
 ```text
-Source      44 modules, 220 leaves, 170 definitions, 72 Python functions
+Source      44 modules, 220 leaves, 170 definitions, 76 Python functions
 SHA-256     frozen 3/3, source da0e98a4bb5bad98a3e33f694ee6a0176b9245833ed64e33003002b9f77de538
-SHA-256     audit ae21126d79c8f5b3124a8dfeeed8e2ff74e743b2dfeb38d75db6ccc1307f2cd6
+SHA-256     audit 81a7d8150bc5fad6e91f7ed9a719353def3f6f275618e320dfdbd91ade12ff2c
 Rank two    rank 11, 54 rows, exact losses -295/1024 and -7/576
 Hyperbola   n=4, r=3, 72 wires, 3328 prescribed triples
 Hyperbola   n=3, r=4, 69 wires, 3546 prescribed triples
@@ -229,11 +235,11 @@ Binary PC   n=4, r=3, top ranks [16, 384, 4280], degree 5
 Recovery    n=3, r=2, corner ranks [6, 3], word 0x140, decoded rank 3
 Recovery    n=4, r=3, corner ranks [12, 8, 4], word 0xc032, decoded rank 4
 Recovery    n=5, r=4, corner ranks [20, 15, 5], word 0xe7a0bd, decoded rank 5
-Row errors  exact block radius 2 for (5,1), (6,2), (7,2)
+Row errors  radii 1 and 2 for (4,1) at widths 1 and 2, radius 2 for (5,1), (6,2), (7,2)
 Prices      31 signed gates, branches 30/1, 0/64 hits
 Twin plane  1120 hexagons, 22156 replays, 0/59049 colorings, edges [1, 7, 27, 30, 45]
 Matched     2 rank-eight witnesses, 360 lifts, local ranks 8/3/7, 0/1024 hits
-Controls    28 positive Python scopes, 102 expected rejections
-Rejections  audit=9, audit seal=1, coverage=14, definitions=1, diagonal=1, frozen=1, imports=2, inventory=1, length=1, python=32, source seal=1, syntax=7, token=10, umbrella=1, unused=19, uri=1
+Controls    45 positive Python scopes, 155 expected rejections
+Rejections  audit=17, audit seal=1, coverage=14, definitions=1, diagonal=1, frozen=1, imports=2, inventory=1, length=1, python=49, source seal=1, syntax=7, token=12, umbrella=1, unused=45, uri=1
 PASS Track 89 independent verification
 ```

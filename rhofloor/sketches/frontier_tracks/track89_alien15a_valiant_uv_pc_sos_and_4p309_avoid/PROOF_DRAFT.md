@@ -1,6 +1,6 @@
 # Track 89 · Proof guide
 
-Every module below gives its argument and the full elaborated statements used by the capstone. The order agrees with the conjunction, so a hypothesis can be checked against the printed type directly. Local structures, inductive rules and auxiliary theorem headers are reproduced from source where they occur. All files use the namespace `RhoFloor.Track89`.
+Every module below gives its argument and the full elaborated statements used by the capstone. The order agrees with the conjunction, so a hypothesis can be checked against the printed type directly. Where present, the Lean block gives the local structures, inductive rules and auxiliary theorem headers. The plain text block gives the capstone statements verbatim. All files use the namespace `RhoFloor.Track89`.
 
 ## Reading order
 
@@ -19,26 +19,17 @@ For the upper bound, the two endpoint prefix factors are the required sign and t
 
 For the matched predicates, degree-four Gram evaluation identifies a quadratic row with the zero vector when its squared norm is zero. The local relations are supplied as vector equations with the spin cancellation law. The reduced parity calculation only needs the two indicated cubic tests. A cycle of distinct groups is indexed by its positions, with shared selectors represented by equal wire names. Producing its prescribed signs takes one pass over the listed groups. Other gates can receive arbitrary targets. The verifier checks both local fibers and the finite rectangle. The Lean statements do not assert a universal density threshold.
 
-For recovery, the finite selection proof requires no known chart as input. Its existence proof uses the promise. The independent implementation solves a linear polar system, splits the two central projections, and in each corner enlarges a commutative subalgebra until a squaring kernel, nontrivial fixed element or twisted Frobenius intertwiner supplies the singular direction. It verifies every rank drop. It then checks the original values on units, all polar coefficients, the radical and the flattened rank. The Lean algebra lemmas justify the chart test given the factorization and the effect of each successful inner-inverse step. The finite runs exercise the separate implementation. They do not certify its general time complexity or every branch of the splitter in the kernel.
+For recovery with `r < n`, finite selection requires the scramble promise and no known chart as input. The independent implementation solves a linear polar system, splits the two central projections, and in each corner enlarges a commutative subalgebra until a squaring kernel, nontrivial fixed element or twisted Frobenius intertwiner supplies the singular direction. It verifies every rank drop. It then checks the original values on units, all polar coefficients, the radical and the flattened rank. The Lean algebra lemmas justify the chart test given the factorization and the effect of each successful inner-inverse step. The finite runs exercise the separate implementation. They do not certify its general time complexity or every branch of the splitter in the kernel.
 
 ## Adjoint
-
 Test the radical against a single U or V matrix unit. For the adjoint equation take two row-supported arguments in different rows. The two sides have disjoint output row supports, so the undesired V component vanishes. The column version removes the other cross map. A test against one opposite matrix unit reads off each entry of a common inner multiplier. Reverse the adjoint equation to recover the second multiplier. Additivity and injectivity of the output chart transport the equality in both directions.
-
-### Private proof headers and section variables
-
 ```lean
 variable {n r : ℕ}
-
 private theorem no_cross (hn : 2 ≤ n) {A B : Input n r → Input n r} (h : Adjoints A B) :
     (∀ Q, (B (0,Q)).1 = 0) ∧ (∀ P, (B (P,0)).2 = 0)
-
-private theorem multiplier (hn : 2 ≤ n) {A B : Input n r → Input n r} (h : Adjoints A B)
-    (h' : Adjoints B A) :
+private theorem multiplier (hn : 2 ≤ n) {A B : Input n r → Input n r} (h : Adjoints A B) (h' : Adjoints B A) :
     ∃ H : Rect r r, (∀ x, (A x).1 = x.1 * H) ∧ (∀ y, (B y).2 = H * y.2)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.beta_comm : ∀ {n r : ℕ} (x y : RhoFloor.Track89.Input n r),
@@ -71,11 +62,7 @@ private theorem multiplier (hn : 2 ≤ n) {A B : Input n r → Input n r} (h : A
 ```
 
 ## Boolean
-
 The subset sum is the Boolean coefficient transform over the two-element field. Additivity is pointwise. Its diagonal coefficient is one, so solving by increasing subset size gives surjectivity. Splitting subsets by membership of a variable proves the two-term coefficient rule. Induction on the input polynomial then bounds the support by total degree, even if powers were present before evaluation.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.coeff_add : ∀ {σ : Type} (f g : Finset σ → RhoFloor.Track89.Bit) (S : Finset σ),
   RhoFloor.Track89.coefficient (f + g) S = RhoFloor.Track89.coefficient f S + RhoFloor.Track89.coefficient g S
@@ -96,11 +83,7 @@ The subset sum is the Boolean coefficient transform over the two-element field. 
 ```
 
 ## Calculus
-
 The syntax uses actual multivariate polynomials. Initial equations and Boolean equations have separate rules. A variable step checks the degree of its operand before multiplication. Induction gives summation and polynomial multipliers within budget. To find a separating column combination, compare the number of full column-image values with the number of restrictions on the chosen rows. Two distinct values with the same restriction have a nonzero difference that vanishes there.
-
-### Local data and rules
-
 ```lean
 inductive PC (F : Polynomial σ → Prop) (d : ℕ) : Polynomial σ → Prop
   | zero : PC F d 0
@@ -108,25 +91,13 @@ inductive PC (F : Polynomial σ → Prop) (d : ℕ) : Polynomial σ → Prop
   | boolean (x : σ) : 2 ≤ d → PC F d (X x ^ 2 + X x)
   | add {p q} : PC F d p → PC F d q → PC F d (p+q)
   | times {p} (x : σ) : PC F d p → p.totalDegree < d → PC F d (p * X x)
-```
-
-### Private proof headers and section variables
-
-```lean
 variable {σ : Type} {d : ℕ}
-
 variable {F : Polynomial σ → Prop} {p : Polynomial σ}
-
 variable {m n r : ℕ}
-
-private theorem pc_power (hp : PC F d p) (x : σ) (e : ℕ)
-    (h : p.totalDegree + e ≤ d) : PC F d (p*X x^e)
-
+private theorem pc_power (hp : PC F d p) (x : σ) (e : ℕ) (h : p.totalDegree + e ≤ d) : PC F d (p*X x^e)
 private theorem pc_term (hp : PC F d p) (s : σ →₀ ℕ) (a : Bit)
     (h : p.totalDegree + s.sum (fun _ n => n) ≤ d) : PC F d (p*monomial s a)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.pc_sum : ∀ {σ : Type} {d : ℕ} {F : RhoFloor.Track89.Polynomial σ → Prop} {I : Type} (s : Finset I)
@@ -146,11 +117,7 @@ private theorem pc_term (hp : PC F d p) (s : σ →₀ ℕ) (a : Bit)
 ```
 
 ## ChainSA
-
 All literal products of length at most three are nonnegative, using the constant literal as padding. The gated rows allow a literal multiplier. On the diagonal, split a product of two zero literals by M and 1−M. The two lifted implications kill the two parts. Off the diagonal, the lifted second product against 1−U is zero because its mask is killed by the first product. The remaining part is squeezed by a diagonal zero and triple nonnegativity. Compose the implications through three distinct indices. Transposition and exchange of the products cover the four input types. The lower bounds on the two complementary diagonal masks sum to two, contradicting normalization.
-
-### Local data and rules
-
 ```lean
 structure LocalLaw (Ω : Type) where
   E : (Ω → ℝ) →ₗ[ℝ] ℝ
@@ -160,8 +127,6 @@ structure LocalLaw (Ω : Type) where
   flip : ∀ {x}, lit x → lit (1-x)
   nn : ∀ {x y z}, lit x → lit y → lit z → 0 ≤ E (x*y*z)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.product_swap : ∀ {Ω : Type} (P : RhoFloor.Track89.LocalLaw Ω) {a b m : Ω → ℝ},
@@ -201,11 +166,7 @@ structure LocalLaw (Ω : Type) where
 ```
 
 ## Coloring
-
 In a loopless list of at most four edges there is a touched vertex with at most two distinct neighbors. After removing the reverse of a chosen edge, the two endpoint incidence sets have intersection of size at most one and union of size at most four. Remove its incident edges, color recursively and use a color absent from its remaining neighborhood. Empty edge sets need no choices beyond a constant coloring.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.small_degree : ∀ {V : Type} [inst : DecidableEq V] (E : Finset (V × V)),
   E.card ≤ 4 →
@@ -220,14 +181,9 @@ In a loopless list of at most four edges there is a touched vertex with at most 
 ```
 
 ## Condition
-
 Choose r+1 independent rows by taking a subframe of a basis of the row span. If every column could be produced by a fixed U, assemble the preimages into V and contradict the product rank bound. On each assignment indicator P the product test replaces the next spin by the sign of the fixed bit product. The tree test contracts the opposite end of the prefix. The two inductions evaluate the same weighted product with different signs. Before contraction the multiplier uses at most r(r+2)+i literals with i below r. Adding two gives at most r²+3r+1. Each indicator has zero mass, so summing the column indicators first and row indicators second contradicts E1=1. StripTests states precisely which prefix multiples and fixed-factor equalities this argument uses.
-
-### Local data and rules
-
 ```lean
-structure StripTests (E : (Ω → ℝ) →ₗ[ℝ] ℝ) (P : Ω → ℝ) (x : ℕ → Bit)
-    (target : Bit) (r : ℕ) where
+structure StripTests (E : (Ω → ℝ) →ₗ[ℝ] ℝ) (P : Ω → ℝ) (x : ℕ → Bit) (target : Bit) (r : ℕ) where
   z : ℕ → Ω → ℝ
   q : ℕ → Ω → ℝ
   input : ℕ → Ω → Bit
@@ -236,11 +192,8 @@ structure StripTests (E : (Ω → ℝ) →ₗ[ℝ] ℝ) (P : Ω → ℝ) (x : �
   fixed : ∀ i < r, ∀ ω, P ω ≠ 0 → input i ω = x i
   product : ∀ i < r, r*(r+2)+i+2 ≤ budget r →
     E (prefixSpin P z i * z i) = E (prefixSpin P z i * fun ω => signBit (input i ω))
-  tree : ∀ i < r, r*(r+2)+i+2 ≤ budget r →
-    E (prefixSpin P z i * q i) = E (prefixSpin P z i * (z i * q (i+1)))
+  tree : ∀ i < r, r*(r+2)+i+2 ≤ budget r → E (prefixSpin P z i * q i) = E (prefixSpin P z i * (z i * q (i+1)))
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.independent_strip : ∀ {n m r : ℕ} (Y : Matrix (Fin m) (Fin n) RhoFloor.Track89.Bit),
@@ -271,11 +224,7 @@ RhoFloor.Track89.sign_sum : ∀ (x : ℕ → RhoFloor.Track89.Bit) (k : ℕ),
 ```
 
 ## Corner
-
-Commutation with the unit at (j,k), read at (i,k), forces zero off-diagonal entries and a common diagonal scalar. Two unequal central binary scalars choose complementary sides. Split the range restriction of a linear map and the inclusion of its range to solve AHA=A. Then AH is idempotent of the same rank. In a one-dimensional inner corner write the projector as abᵀ with bᵀa=1. Bases induced by units P,Q give outer products of their columns and rows. The diagonal sum is T(PQ), whose decoded rank n excludes a preimage.
-
-### Capstone statements
-
+Commutation with the unit at (j,k), read at (i,k), forces zero off-diagonal entries and a common diagonal scalar. Two unequal central binary scalars choose complementary sides. Split the range restriction of a linear map and the inclusion of its range to solve AHA=A. Then AH is idempotent of the same rank. In a one-dimensional inner corner write the projector as abᵀ with bᵀa=1. Bases induced by units P,Q give outer products of their columns and rows. The diagonal sum T(PQ) has decoded rank n, excluding a preimage when `r < n`.
 ```text
 @RhoFloor.Track89.binary_center : ∀ {r : ℕ} (A : RhoFloor.Track89.Rect r r),
   (∀ (B : RhoFloor.Track89.Rect r r), A * B = B * A) → A = 0 ∨ A = 1
@@ -306,11 +255,7 @@ Commutation with the unit at (j,k), read at (i,k), forces zero off-diagonal entr
 ```
 
 ## Cycle
-
-Prescribe + at the first selector of each group and − at a third, with the next selector negative exactly at index zero. The cycle product is −1. The reduced parity test compares the common triple moment against each selector and computes a zero squared distance. The degree-two Gram is the identity on constant and singletons. A point assignment defines a one-dimensional spin Gram. Checking all input signs maps actual hits to the vector rows, hence the prescribed cycle misses every assignment. The construction takes a supplied cyclic order and a spare selector per group.
-
-### Capstone statements
-
+Prescribe + at the first selector of each group and − at a third, with the next selector negative exactly at index zero. The cycle product is −1. The reduced parity test compares the common triple moment against each selector and computes a zero squared distance. The degree-two Gram is the identity on constant and singletons. A point assignment defines a one-dimensional spin Gram. Checking all input signs maps actual hits to the vector rows, hence the prescribed cycle misses every assignment. The supplied cycle must have positive length, distinct adjacent selectors and a spare selector distinct from both in each group.
 ```text
 @RhoFloor.Track89.cycle_avoid : ∀ {W V : Type} [inst : NormedAddCommGroup V] [inst_1 : InnerProductSpace ℝ V]
   [inst_2 : DecidableEq W] (G : RhoFloor.Track89.SpinGram W V) (mux : Bool) {l : ℕ},
@@ -344,20 +289,12 @@ Prescribe + at the first selector of each group and − at a third, with the nex
 ```
 
 ## Degree
-
 A representative has Boolean boundary equal to the desired function at mark zero and zero elsewhere. When the line degree has dropped, filtered descent lowers the representing multiplier degree repeatedly while preserving this boundary. Induct on the actual derivation, normalizing after cancellation and before a subsequent variable step. Below r+2 the multiplier degree stays strictly below r. A representation of 1 would have bound −2 and hence vanish. Together with the minor derivation this gives an IsLeast statement for every target of rank greater than r, with 1 ≤ r.
-
-### Private proof headers and section variables
-
 ```lean
-variable {m n r d : ℕ} {Y : Matrix (Fin m) (Fin n) Bit}
-    {p : Polynomial (Slots m n r)}
-
+variable {m n r d : ℕ} {Y : Matrix (Fin m) (Fin n) Bit} {p : Polynomial (Slots m n r)}
 private theorem initial_rep (hr : 1 ≤ r) (hp : uvSystem r Y p) :
     ∃ f, represents Y p f ∧ low ((p.totalDegree : ℤ)-2) (transformed f)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.degree_normalize : ∀ {m n r : ℕ} {Y : Matrix (Fin m) (Fin n) RhoFloor.Track89.Bit}
@@ -384,24 +321,14 @@ private theorem initial_rep (hr : 1 ≤ r) (hp : uvSystem r Y p) :
 ```
 
 ## Differential
-
 A coefficient has a squarefree slot set and a vector of natural multiplicities on labels. A homogeneous step removes a left/right pair with one color and increases the corresponding multiplicity. A repeated slot cannot be removed twice. Disjoint ordered steps cancel in pairs in characteristic two. This proves square zero together with the support, restriction and shift rules needed for all multiplicities simultaneously.
-
-### Private proof headers and section variables
-
 ```lean
 variable {m n r : ℕ}
-
 variable {C : Finset (Fin r)} {J : Finset (Label m n)} {p q : Chain m n r} {s : ℤ}
-
 private theorem step_comm (a b : Label m n × Fin r) (p : Chain m n r) :
     squareStep a (squareStep b p) = squareStep b (squareStep a p)
-
-private theorem step_square (a : Label m n × Fin r) (p : Chain m n r) :
-    squareStep a (squareStep a p) = 0
+private theorem step_square (a : Label m n × Fin r) (p : Chain m n r) : squareStep a (squareStep a p) = 0
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.atom_card : ∀ {m n r : ℕ} (i : RhoFloor.Track89.Label m n) (k : Fin r),
@@ -436,20 +363,11 @@ private theorem step_square (a : Label m n × Fin r) (p : Chain m n r) :
 ```
 
 ## Dual
-
 Variable i has bit tag 2^(i−1) for i positive, with zero denoting the constant. Union multiplies Boolean monomials. Each product contributes the three quadratic rows ab−c, c(1−a), c(1−b). The second diagonal mask is complemented. A lift is checked before reducing repetitions. The bucket checker partitions by bits, then checks consecutive equal-tag sums. An induction proves its soundness for any real moment function, without any bound on tag size. Addition of zero lifted rows leaves the positive square sum unchanged.
-
-### Private proof headers and section variables
-
 ```lean
-private theorem sweep_sound (E : ℕ → ℝ) (p : Terms) (a c) (h : sweep a c p) :
-    (c:ℝ)*E a + ev E p = 0
-
-private theorem bucket_sound (E : ℕ → ℝ) (k : ℕ) (p : Terms) (h : bucket k p) :
-    ev E p = 0
+private theorem sweep_sound (E : ℕ → ℝ) (p : Terms) (a c) (h : sweep a c p) : (c:ℝ)*E a + ev E p = 0
+private theorem bucket_sound (E : ℕ → ℝ) (k : ℕ) (p : Terms) (h : bucket k p) : ev E p = 0
 ```
-
-### Capstone statements
 
 ```text
 RhoFloor.Track89.zero_sound : ∀ (E : ℕ → ℝ) (p : RhoFloor.Track89.Terms),
@@ -477,11 +395,7 @@ RhoFloor.Track89.ev_append : ∀ (E : ℕ → ℝ) (p q : RhoFloor.Track89.Terms
 ```
 
 ## Dual3
-
 The square list is the expanded three-index certificate with λ=27/16 and k=3/2. The checker verifies every lift at degree three and every affine root against the wire count. Adding 2655 times the constant gives zero after clearing the denominator 9216. Positivity would force a nonnegative value equal to −295/1024.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.negative_3 : ∀ {E : ℕ → ℝ},
   RhoFloor.Track89.wireRows 3 3 E →
@@ -490,11 +404,7 @@ The square list is the expanded three-index certificate with λ=27/16 and k=3/2.
 ```
 
 ## Dual4
-
 The four-index list clears the certificate with L=7/8, β=−35/48 and T=−25/24. Every multiplier is constant. The residual constant 1344 and denominator 110592 give −7/576. Nonnegativity of all roots contradicts that value.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.negative_4 : ∀ {E : ℕ → ℝ},
   RhoFloor.Track89.wireRows 4 2 E →
@@ -503,24 +413,15 @@ The four-index list clears the certificate with L=7/8, β=−35/48 and T=−25/2
 ```
 
 ## Exactness
-
 Induct first on the set of colors, then on the label set. To remove one label, extract a primitive for its shift on every deleted-color face and glue them. Raise that mark to clear the shifted component by a boundary. The remaining slice has zero multiplicity at the removed label, so the smaller-label induction applies. Truncating to this slice commutes with the remaining differential. Integer degree bounds include negative bounds without truncation.
-
-### Private proof headers and section variables
-
 ```lean
-variable {m n r : ℕ} {C : Finset (Fin r)} {J : Finset (Label m n)}
-    {p : Chain m n r} {s : ℤ} {i : Label m n}
-
+variable {m n r : ℕ} {C : Finset (Fin r)} {J : Finset (Label m n)} {p : Chain m n r} {s : ℤ} {i : Label m n}
 private theorem drop_cycle (hi : i ∉ J) (hp : localZero C (diff (insert i J) p))
     (hz : localZero C (shift i p)) : localZero C (diff J p)
-
 private theorem keep_clear (hi : i ∉ J) (hz : localZero C (shift i p)) {v : Chain m n r}
     (h : ∀ j ∈ J, localZero C (shift j (p+diff J v))) :
     ∀ j ∈ insert i J, localZero C (shift j (p+diff (insert i J) (noMark i v)))
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.shift_raise : ∀ {m n r : ℕ} (i : RhoFloor.Track89.Label m n) (p : RhoFloor.Track89.Chain m n r),
@@ -535,11 +436,7 @@ private theorem keep_clear (hi : i ∉ J) (hz : localZero C (shift i p)) {v : Ch
 ```
 
 ## Extension
-
 Two prescriptions on one support share a pair or meet inside an entry. If one value is nonzero the fourth wire has the color of the missing mask. A competing pair touching that wire identifies it with the missing mask by entry privacy. Otherwise the two prescribed pairs coincide. Pair uniqueness settles the sign in both cases. The proof handles zero prescriptions by reversing the comparison. Every changed triple has three different colors, so it preserves every product multiple. The remaining singleton and triple coefficients satisfy the Fourier bound.
-
-### Local data and rules
-
 ```lean
 structure PathLaw (W C I : Type) where
   color : W → C
@@ -549,8 +446,7 @@ structure PathLaw (W C I : Type) where
   mean : W → ℝ
   corr : W → W → ℝ
   old : Set W → ℝ
-  layout : ∀ {a b c s}, gate a b c s →
-    mask a ∧ mask b ∧ mask c ∧ entry a = entry c ∧ entry b = entry c ∧
+  layout : ∀ {a b c s}, gate a b c s → mask a ∧ mask b ∧ mask c ∧ entry a = entry c ∧ entry b = entry c ∧
     color a ≠ color b ∧ color a ≠ color c ∧ color b ≠ color c ∧ s^2 = 1
   privateSlot : ∀ a b, mask a → mask b → entry a = entry b → color a = color b → a = b
   unique : ∀ {a b c s x y z t}, gate a b c s → gate x y z t →
@@ -560,18 +456,9 @@ structure PathLaw (W C I : Type) where
   independent : ∀ a w, mask a → color a ≠ color w → corr a w = 0
   centered : ∀ a b w, mask a → mask b → color a ≠ color b → w ≠ a → w ≠ b → old {a,b,w} = 0
   valid : ∀ c w, mask c → ∀ u v : ℝ, u^2 = 1 → v^2 = 1 → 0 ≤ 1+u*mean w+v*corr c w
-```
-
-### Private proof headers and section variables
-
-```lean
 variable {W C I : Type} (P : PathLaw W C I)
-
-private theorem forced_left (S : Set W) (t u : ℝ) (ht : forced P S t) (hu : forced P S u)
-    (hne : t ≠ 0) : t = u
+private theorem forced_left (S : Set W) (t u : ℝ) (ht : forced P S t) (hu : forced P S u) (hne : t ≠ 0) : t = u
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.forced_consistent : ∀ {W C I : Type} (P : RhoFloor.Track89.PathLaw W C I) (S : Set W) (t u : ℝ),
@@ -599,23 +486,13 @@ private theorem forced_left (S : Set W) (t u : ℝ) (ht : forced P S t) (hu : fo
 ```
 
 ## Extraction
-
 Isolate the coefficient obtained by inserting exactly the two atoms of a label at an omitted color. A step using that color must remove that very pair. All other steps commute with extraction on the deleted face. Thus the shifted chain there is the differential of the extracted chain, with the bound lowered by two.
-
-### Private proof headers and section variables
-
 ```lean
-variable {m n r : ℕ} {C : Finset (Fin r)} {J : Finset (Label m n)}
-    {p : Chain m n r} {s : ℤ} {k : Fin r}
-
-private theorem face_step (i j : Label m n) (k l : Fin r) (p : Chain m n r) (e S)
-    (h : fits (C.erase k) S) :
-    squareStep (j,l) p e (S ∪ atomPair i k) =
-      squareStep (j,l) (extractPair i k p) e S +
+variable {m n r : ℕ} {C : Finset (Fin r)} {J : Finset (Label m n)} {p : Chain m n r} {s : ℤ} {k : Fin r}
+private theorem face_step (i j : Label m n) (k l : Fin r) (p : Chain m n r) (e S) (h : fits (C.erase k) S) :
+    squareStep (j,l) p e (S ∪ atomPair i k) = squareStep (j,l) (extractPair i k p) e S +
       if j = i ∧ l = k then shift i p e S else 0
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.extract_low : ∀ {m n r : ℕ} {p : RhoFloor.Track89.Chain m n r} {s : ℤ}
@@ -635,11 +512,7 @@ private theorem face_step (i j : Label m n) (k l : Fin r) (p : Chain m n r) (e S
 ```
 
 ## Feasible
-
 Start with the true cubic moment and add the difference of the new and old set moments. This symmetric formula cancels the correction on repetitions and on two factors from one block. Distinct triples give exactly the prescribed value. Repeated parity multipliers reduce by the spin-square identities. Unchanged probabilities are averages of products of nonnegative factors. For a changed support put the two fair masks first, use the single nonzero pair budget to bound the signed triple, then transfer to every permutation. The proof gives every sign choice, including repeated-wire marginal tests.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.prescribed : ∀ {n r : ℕ} (Y : Fin n → Fin n → RhoFloor.Track89.Bit)
   (a b c : RhoFloor.Track89.Wire n r),
@@ -672,24 +545,15 @@ Start with the true cubic moment and add the difference of the new and old set m
 ```
 
 ## Filtered
-
 On truth-table functions the boundary uses the actual row plus the current mark modulo two. The two diagonal factors multiply to x(x+1)=0. Distinct orders cancel. After the coefficient transform, terms of degree above s+1 use only the square-zero pair differential. A canceled leading part therefore gives a cycle. Lift its primitive by surjectivity of the transform, add its Boolean boundary and use square zero to keep the represented line unchanged.
-
-### Private proof headers and section variables
-
 ```lean
 variable {m n r : ℕ} {s : ℤ}
-
 variable (Y : Matrix (Fin m) (Fin n) Bit) (p q : Chain m n r)
-
 private theorem pair_symbol (i : Label m n) (k : Fin r) (f : Mono m n r → Bit)
-    (h : ∀ S, s < S.card → coefficient f S = 0)
-    (S : Mono m n r) (hs : s+1 < S.card) :
+    (h : ∀ S, s < S.card → coefficient f S = 0) (S : Mono m n r) (hs : s+1 < S.card) :
     coefficient (fun T => (point T (.inl (i.1,k)) * point T (.inr (k,i.2))) * f T) S =
       if atomPair i k ⊆ S then coefficient f (S \ atomPair i k) else 0
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.bd_add : ∀ {m n r : ℕ} (Y : Matrix (Fin m) (Fin n) RhoFloor.Track89.Bit)
@@ -727,11 +591,7 @@ private theorem pair_symbol (i : Label m n) (k : Fin r) (f : Mono m n r → Bit)
 ```
 
 ## Frame
-
 Embed the disjoint union of the selected row and column labels into r coordinates. Use coordinate projections for the rows. Each column has its prescribed entries in the row positions and a private unit in the column positions. Evaluation on private units gives independence. Average a test over all invertible changes of coordinates, with inverse dual action on the rows. The pairing is unchanged. An isomorphism matching a restriction to another frame reindexes the sum bijectively.
-
-### Local data and rules
-
 ```lean
 structure Frame (r : ℕ) (Y : I → J → Bit) where
   row : I → Dual Bit (Ambient r)
@@ -740,8 +600,6 @@ structure Frame (r : ℕ) (Y : I → J → Bit) where
   cols : LinearIndependent Bit col
   eqn : ∀ i j, row i (col j) = Y i j
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.make_frame : ∀ {r : ℕ} {I J : Type} [inst : Fintype I] [inst_1 : Fintype J]
@@ -764,27 +622,15 @@ RhoFloor.Track89.gl_finite : ∀ (r : ℕ), Finite (RhoFloor.Track89.Changes r)
 ```
 
 ## Gluing
-
 To add a deleted face to a compatible family, compare its primitive to the current one. The difference is a cycle on intersections with previously corrected faces. Smaller-color exactness and projection extend the correction while keeping its differential zero on those faces. Induct on the family of faces. A coefficient of degree below the number of colors omits some color, so agreement on all deletions implies agreement everywhere. The mark weight accounts for the positive components in this relative argument.
-
-### Private proof headers and section variables
-
 ```lean
-variable {m n r : ℕ} {C A : Finset (Fin r)} {J : Finset (Label m n)}
-    {p q : Chain m n r} {s : ℤ}
-
-private theorem trim (hp : low s p) (J : Finset (Label m n)) :
-    ∃ v, low s v ∧ ∀ e S, diff J v e S =
+variable {m n r : ℕ} {C A : Finset (Fin r)} {J : Finset (Label m n)} {p q : Chain m n r} {s : ℤ}
+private theorem trim (hp : low s p) (J : Finset (Label m n)) : ∃ v, low s v ∧ ∀ e S, diff J v e S =
       if weightJ J e = 0 then 0 else diff J p e S
-
-private theorem clean_faces (hsmall : ∀ B ⊆ C, cycleExact m n B)
-    (hs : s+1 < C.card) (hp : low s p) (ha : A ⊆ C)
-    (hz : ∀ k ∈ A, localZero (C.erase k) (diff J p)) :
-    ∃ v, low s v ∧ localZero C (diff J p + diff J v) ∧
+private theorem clean_faces (hsmall : ∀ B ⊆ C, cycleExact m n B) (hs : s+1 < C.card) (hp : low s p) (ha : A ⊆ C)
+    (hz : ∀ k ∈ A, localZero (C.erase k) (diff J p)) : ∃ v, low s v ∧ localZero C (diff J p + diff J v) ∧
       ∀ k ∈ A, ∀ i ∈ J, localZero (C.erase k) (shift i v)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.chain_twice : ∀ {m n r : ℕ} (p : RhoFloor.Track89.Chain m n r), p + p = 0
@@ -825,17 +671,11 @@ private theorem clean_faces (hsmall : ∀ B ⊆ C, cycleExact m n B)
 ```
 
 ## Gram
-
 Distribute each affine square through the coordinate factorization and interchange the finite sums. The result is a sum of nonnegative weighted squares. An integer evaluation scales by a single common denominator. Multiplying the Gram on the two sides by a left inverse and its transpose recovers the diagonal, so its rank equals the number of nonzero weighted columns in the stated full-column case.
-
-### Private proof headers and section variables
-
 ```lean
 private theorem list_sum_swap {α : Type} {d : ℕ} (l : List α) (f : α → Fin d → ℝ) :
     (l.map (fun a => ∑ k, f a k)).sum = ∑ k, (l.map (fun a => f a k)).sum
 ```
-
-### Capstone statements
 
 ```text
 RhoFloor.Track89.scale_ev : ∀ (E : ℕ → ℤ) (d : ℝ) (p : RhoFloor.Track89.Terms),
@@ -853,11 +693,7 @@ RhoFloor.Track89.zDot_real : ∀ (d : ℕ) (g : ℕ → ℕ → ℤ) (w : ℕ �
 ```
 
 ## Hyperbola
-
 Each color carries independent row bits of probability 2/3, column bits of probability 3/4 and fair internal bits. The normalized finite weights factor over the three families. A leaf is the spin of the conjunction, with expectation 1−2(2/3)(3/4)=0. An internal slot reads a separate fair bit. The even interior slots are precisely the shared path positions. Additional unused coordinates in the ambient product have no effect after marginalization.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.seed_normal : ∀ {n : ℕ}, ∑ x, RhoFloor.Track89.seedWeight x = 1
 @RhoFloor.Track89.seed_pos : ∀ {n : ℕ} (x : RhoFloor.Track89.Seed n), 0 ≤ RhoFloor.Track89.seedWeight x
@@ -873,11 +709,7 @@ Each color carries independent row bits of probability 2/3, column bits of proba
 ```
 
 ## Local
-
 Choose a frame on every pair of label subsets of size at most d. Restriction along inclusions uses the projection theorem on arbitrary tests, establishing equality of marginals. A test vanishing whenever the selected pairing is correct vanishes on every term of the average, even after arbitrary multiplication. Adding a whole gate to the multiplier costs one row and one column label. This proves the local averaging rule with 2d ≤ r.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.local_normal : ∀ {n r d : ℕ} (Y : Fin n → Fin n → RhoFloor.Track89.Bit) (hr : 2 * d ≤ r)
   [inst : Fintype (RhoFloor.Track89.Changes r)] (I J : Finset (Fin n)) (hi : I.card ≤ d) (hj : J.card ≤ d)
@@ -907,17 +739,12 @@ Choose a frame on every pair of label subsets of size at most d. Restriction alo
 ```
 
 ## Marginals
-
 The displayed binary pair tables are symmetric, have the correct diagonal and satisfy all four nonnegativity inequalities. Direct substitution gives the complemented and uncomplemented mask rows. EventData provides a second form of the implication argument, using the probability of the first event without the second as the directed distance. Its triangle inequality composes implications. ChainSA derives the contradiction directly from the literal tests.
-
-### Local data and rules
-
 ```lean
 inductive Port (n : ℕ)
   | input (side factor : Bool) (i : Fin n)
   | mask (i j : Fin n)
   deriving DecidableEq
-
 structure EventData (V : Type) where
   mass : V → ℝ
   D : V → V → ℝ
@@ -931,8 +758,6 @@ structure EventData (V : Type) where
   sub : ∀ a b, meet a b ≤ mass b
   mono : ∀ a b c, meet a c ≤ D a b + meet b c
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.sa_pair : ∀ {n : ℕ} (a b : RhoFloor.Track89.Port n),
@@ -975,31 +800,17 @@ structure EventData (V : Type) where
 ```
 
 ## Matched
-
 The inner product is invariant under a common spin multiplier. Hence a zero distance between two signed pair vectors transfers to the corresponding singleton distance. Opposite MUX signs force the sum of the two data vectors to vanish and opposite AND signs force the first data vector to equal the negative constant. The two remaining equations identify the selector vectors up to the product of the output signs. Induct around the ordered cycle. The first unit vector would be its own negative.
-
-### Local data and rules
-
 ```lean
 structure SpinGram (W V : Type) [NormedAddCommGroup V] [InnerProductSpace ℝ V] where
   pair : Option W → Option W → V
   sym : ∀ a b, pair a b = pair b a
   cancel : ∀ a b c, inner ℝ (pair a b) (pair a c) = inner ℝ (pair none b) (pair none c)
   unit : ∀ a b, ‖pair a b‖ = 1
-```
-
-### Private proof headers and section variables
-
-```lean
 variable {W V : Type} [NormedAddCommGroup V] [InnerProductSpace ℝ V] (G : SpinGram W V)
-
-private theorem vanish (v w : V) (s : ℝ) (hs : s^2 = 1)
-    (h : v = s • w) (g : v = (-s) • w) : v = 0
-
+private theorem vanish (v w : V) (s : ℝ) (hs : s^2 = 1) (h : v = s • w) (g : v = (-s) • w) : v = 0
 private theorem twice_cancel {x y : V} (h : (2:ℝ) • x = (2:ℝ) • (y : V)) : x = y
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.gram_sign : ∀ {W V : Type} [inst : NormedAddCommGroup V] [inst_1 : InnerProductSpace ℝ V]
@@ -1041,28 +852,17 @@ private theorem twice_cancel {x y : V} (h : (2:ℝ) • x = (2:ℝ) • (y : V))
 ```
 
 ## Minors
-
 Expand the minor along the newly inserted column. A repeated inner column forces a long minor to vanish. A separating combination of target columns is zero on the current row set and one on an extra row. Multiply these row forms by the complementary minors and sum. The expansion gives the current minor plus larger minors times linear forms. Descend to the empty determinant, retaining the pre-multiplication budget r+2 throughout.
-
-### Private proof headers and section variables
-
 ```lean
 variable {m n r s : ℕ} {σ : Type}
-
 private theorem long_minor (U : Matrix (Fin m) (Fin r) (Polynomial σ))
     (I : Fin s → Fin m) (K : Fin s → Fin r) (h : r < s) : uvMinor U I K = 0
-
-private theorem column_degree (b : Fin n → Bit) (k : Fin r) :
-    (newColumn m r b k).totalDegree ≤ 1
-
+private theorem column_degree (b : Fin n → Bit) (k : Fin r) : (newColumn m r b k).totalDegree ≤ 1
 private theorem form_degree (Y : Matrix (Fin m) (Fin n) Bit) (b : Fin n → Bit) (i : Fin m) :
     (rowForm Y r b i).totalDegree ≤ 2
-
 private theorem derived_form (Y : Matrix (Fin m) (Fin n) Bit) (b : Fin n → Bit) (i : Fin m) :
     PC (uvSystem r Y) (r+2) (rowForm Y r b i)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.minor_degree : ∀ {m r s : ℕ} {σ : Type} (U : Matrix (Fin m) (Fin r) (RhoFloor.Track89.Polynomial σ)),
@@ -1091,11 +891,7 @@ private theorem derived_form (Y : Matrix (Fin m) (Fin n) Bit) (b : Fin n → Bit
 ```
 
 ## Opposite
-
-Two lifted parity substitutions on opposite signs give XᵢXⱼ with moment −E Xₖ for the remaining index. Expand the square at an arbitrary real center using the unit identities. Substituting 3/2 and the prescribed correlations gives −9/4. At center one positivity forces the sum bound. Apply the latter in both directions to rule out homogeneous probabilities with product 1/2. This concerns fixed pair data only. The final inequalities verify the Fourier budget and the 1/6 residual after the two centered contributions.
-
-### Local data and rules
-
+At r = 3 take two entries of opposite sign in the **same row**. Write Xᵢ = aᵢbᵢ for their paired leaf spins. The two lifted parity identities in `RowPair` give XᵢXⱼ with moment −E Xₖ for the remaining index. Expand the square at an arbitrary real center using the unit identities. At center 3/2, the fixed hyperbola correlations E Xᵢ = 1/2 for all three slots give a degree-four square of expectation −9/4. At center one positivity forces the sum bound. Apply the latter in both directions to rule out homogeneous probabilities with product 1/2. This concerns fixed pair data only. The final inequalities verify the Fourier budget and the 1/6 residual after the two centered contributions.
 ```lean
 structure RowPair (Ω : Type) where
   moment : (Ω → ℝ) →ₗ[ℝ] ℝ
@@ -1106,13 +902,9 @@ structure RowPair (Ω : Type) where
   sb : ∀ i, b i * b i = 1
   sign : ℝ
   unit : sign^2 = 1
-  leafA : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
-    moment ((a i*a j)*(b i*b j)) = sign*moment (a k*(b i*b j))
-  leafB : ∀ i j k, i ≠ j → i ≠ k → j ≠ k →
-    moment (a k*(b i*b j)) = -sign*moment (a k*b k)
+  leafA : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → moment ((a i*a j)*(b i*b j)) = sign*moment (a k*(b i*b j))
+  leafB : ∀ i j k, i ≠ j → i ≠ k → j ≠ k → moment (a k*(b i*b j)) = -sign*moment (a k*b k)
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.opposite_pairs : ∀ {Ω : Type} (P : RhoFloor.Track89.RowPair Ω) (i j k : Fin 3),
@@ -1150,11 +942,7 @@ RhoFloor.Track89.hyperbola_pivots : (3 / 4) ^ 2 * (8 / 9) + (2 / 3) ^ 2 * (3 / 4
 ```
 
 ## ParityPC
-
 The four shifted P₅ equations use six linear variables, each twice, and the same quadratic product four times. Each initial row has degree at most two. Three additions give two copies of a common polynomial plus the sum of the target constants. The common polynomial cancels over the binary field and the odd target leaves one. The two real affine tests at the end use all four fiber assignments to check that neither type of local gate imposes a nonzero linear row.
-
-### Capstone statements
-
 ```text
 RhoFloor.Track89.p5_quadratic : ∀ (i j k : Fin 8) (t : RhoFloor.Track89.Bit),
   MvPolynomial.totalDegree (RhoFloor.Track89.p5Equation i j k t) ≤ 2
@@ -1168,11 +956,7 @@ RhoFloor.Track89.parity_affine : ∀ (a b c d s : ℝ),
 ```
 
 ## Path
-
 Each gate uses three consecutive slots starting at an even position. Two distinct common slots force equal starting positions. Entry and the other two slots then determine the last one and the sign. For two fair masks of different colors at least one has a color unused by the remaining factors, so the original cubic expectation is zero. Instantiate the general extension law with this geometry. A leaf reads the Boolean product pointwise. The original affine-square test is nonnegative, and the new law leaves all such entries unchanged.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.path_unique : ∀ {n r : ℕ} {Y : Fin n → Fin n → RhoFloor.Track89.Bit}
   {a b c x y z : RhoFloor.Track89.Wire n r} {s t : ℝ},
@@ -1204,11 +988,7 @@ Each gate uses three consecutive slots starting at an even position. Two distinc
 ```
 
 ## Pins
-
 Add the two target bits on each edge to eliminate its private pin. A coloring that realizes the resulting syndrome lifts by solving one equation for each pin. The syndrome weight is at most the original weight. Conversely placing each positive syndrome edge on one output keeps the weight unchanged. This transfers both inequalities of the exact minimum to the full twin word.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.syndrome_eval : ∀ {A B : Type} (W : RhoFloor.Track89.TwinWord A B) (e : A × B),
   e ∈ RhoFloor.Track89.syndrome W ↔ RhoFloor.Track89.targetBit W e true + RhoFloor.Track89.targetBit W e false = 1
@@ -1221,24 +1001,14 @@ RhoFloor.Track89.twin_projective_weight : ∀ (K : Type) [inst : Field K] [Finit
 ```
 
 ## Plane
-
 Use a noncollinear triple and the three joining lines. Place one positive edge on the hexagon and one incident positive outside edge at each of the four uncovered vertices. The five remaining hexagon incidences force equality of the active colors along a path, contradicting the positive edge joining its endpoints. The plane axioms provide the outside choices. The upper support bound and the four-edge theorem force equality. Instantiating the projective plane over any finite field covers every prime power.
-
-### Private proof headers and section variables
-
 ```lean
 variable {A B : Type}
-
 private theorem other_neighbor (p : A → Prop) [Finite A] (h : 2 < Nat.card {x // p x})
     (a b : A) : ∃ c, p c ∧ c ≠ a ∧ c ≠ b
-
-private theorem force_loop : ∀ a b c d e f : TwinColor,
-    a ≠ 0 → b ≠ 0 → c ≠ 0 → e ≠ 0 → f ≠ 0 →
-    dotTwo a d = 1 → dotTwo b d ≠ 1 → dotTwo b e ≠ 1 →
-    dotTwo c e ≠ 1 → dotTwo c f ≠ 1 → dotTwo a f ≠ 1 → False
+private theorem force_loop : ∀ a b c d e f : TwinColor, a ≠ 0 → b ≠ 0 → c ≠ 0 → e ≠ 0 → f ≠ 0 →
+    dotTwo a d = 1 → dotTwo b d ≠ 1 → dotTwo b e ≠ 1 → dotTwo c e ≠ 1 → dotTwo c f ≠ 1 → dotTwo a f ≠ 1 → False
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.twin_hexagon : ∀ {A B : Type} (R : A → B → Prop) (P : Finset (A × B)) (a b c : A) (d e f : B),
@@ -1268,19 +1038,11 @@ RhoFloor.Track89.projective_minimum : ∀ (K : Type) [inst : Field K] [Finite K]
 ```
 
 ## Polar
-
 In the decoded output choose a matrix unit where the nonzero functional is one. The two families of input unit probes give a submatrix of rank 2r. A P₅ coordinate has a polarization factoring through two coordinates. Selecting any output is a nonzero functional on the whole codomain. In the four-output example every linear variable occurs twice and the product four times. Adding the shifted quadratic equations therefore yields 1 on every odd target.
-
-### Private proof headers and section variables
-
 ```lean
 variable {n r : ℕ}
-
-private theorem unit_detect (H : Rect n n →ₗ[Bit] Bit) (h : H ≠ 0) :
-    ∃ i j, H (single i j 1) = 1
+private theorem unit_detect (H : Rect n n →ₗ[Bit] Bit) (h : H ≠ 0) : ∃ i j, H (single i j 1) = 1
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.unit_probe : ∀ {n r : ℕ} (i j : Fin n) (k l : Fin r),
@@ -1317,11 +1079,7 @@ RhoFloor.Track89.p5_odd : ∀ (x : Fin 8 → RhoFloor.Track89.Bit) (y : Fin 4 �
 ```
 
 ## Prices
-
 Use p=41/125 and split leverage at 23/100. For b=11/10 or 2p, clear each positive denominator in the two directional bounds. A completed square or comparison with the split endpoint controls each quadratic. The rational ceiling on the 1/10000 grid costs less than one step at every leverage. Margins one and three give the same loss. The final strict rational inequality absorbs both rounding and initialization at the threshold.
-
-### Capstone statements
-
 ```text
 RhoFloor.Track89.grid_bounds : ∀ (x : ℚ), x ≤ RhoFloor.Track89.grid x ∧ RhoFloor.Track89.grid x < x + 1 / 10000
 RhoFloor.Track89.branch_bounds : ∀ (q : ℚ),
@@ -1356,19 +1114,12 @@ RhoFloor.Track89.branch_bounds : ∀ (q : ℚ),
 ```
 
 ## Radius
-
-A dependence among r+1 selected rows of U also annihilates the corresponding product rows. On its nonempty support, all target blocks must be covered by the union of the row errors. Disjointness gives the matching lower count. Erasing the last block gives the upper construction. For arbitrary targets keep the initial columns and approximate each remaining row by its closer constant bit. The rank-one specialization and the single-entry identity bound follow separately.
-
-### Private proof headers and section variables
-
+A dependence among r+1 selected rows of U also annihilates the corresponding product rows. On its nonempty support, all target blocks must be covered by the union of the row errors. For pairwise disjoint row supports of equal width w the lower bound is w. If every other row is zero or repeats a selected row, erase the last block and its copies to attain w. For `r < n`, the square design exists for every (r+1)w ≤ n. The maximal equal block width w = ⌊n/(r+1)⌋ gives `floor_design`. For n = 4 and r = 1 the singleton design diag(1,1,0,0) has radius 1, whereas the maximal width is 2. For arbitrary targets keep the initial columns and approximate each remaining row by its closer constant bit. The rank-one specialization and the single-entry identity bound follow separately.
 ```lean
 variable {I : Type} {r n w s : ℕ}
-
 private theorem majority (Y : Fin n → Bit) (r : ℕ) (h : r < n) :
     ∃ b : Bit, (univ.filter (fun j : Fin n => r ≤ j.val ∧ Y j ≠ b)).card ≤ (n-r)/2
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.uv_rank : ∀ {I : Type} {r n : ℕ} (U : Matrix I (Fin r) RhoFloor.Track89.Bit)
@@ -1396,11 +1147,7 @@ private theorem majority (Y : Fin n → Bit) (r : ℕ) (h : r < n) :
 ```
 
 ## Recovery
-
-The projected polar tensor has the oriented product formula. Adding a nonzero linear map preserves the polar tensor and fails the diagonal test. For a candidate factorization, a common kernel vector belongs to the polar radical, so the combined input map is injective and hence invertible. The chart image of the identity has decoded rank n. The deterministic specification orders all verified output words and proves existence and uniqueness of the first one. The independent program constructs a chart by linear systems and tests diagonal values and the flattened rank.
-
-### Capstone statements
-
+The projected polar tensor has the oriented product formula. Adding a nonzero linear map preserves the polar tensor and fails the diagonal test. For a candidate factorization, a common kernel vector belongs to the polar radical, so the combined input map is injective and hence invertible. For `r < n` the verified chart image T(I) has decoded rank n and is avoided. At r = n the identity chart is hit by U = V = I. Under the scramble promise and `r < n`, the deterministic specification orders all verified output words and proves existence and uniqueness of the first one. The independent program constructs a chart by linear systems and tests diagonal values and the flattened rank.
 ```text
 @RhoFloor.Track89.oriented_product : ∀ {n r : ℕ}
   (L : RhoFloor.Track89.Input n r ≃ₗ[RhoFloor.Track89.Bit] RhoFloor.Track89.Input n r)
@@ -1444,11 +1191,7 @@ The projected polar tensor has the oriented product formula. Adding a nonzero li
 ```
 
 ## Rectangle
-
 In the MUX witness the two data vectors in each group are opposite. In the AND witness one data vector is the negative constant. The remaining directions give eight independent coordinates, verified by selecting an identity submatrix. Cubic moments include the exceptional AND term −2tᵢtⱼ. Kernel evaluation checks each of three rows times the constant and nine singletons for all six gates and both predicates. At degree four the two columns force contradictory signs between selectors zero and one.
-
-### Capstone statements
-
 ```text
 RhoFloor.Track89.rectangle_gram : ∀ (mux : Bool),
   (RhoFloor.Track89.rectGram mux).PosSemidef ∧ (RhoFloor.Track89.rectGram mux).rank = 8
@@ -1463,11 +1206,7 @@ RhoFloor.Track89.rectangle_lifts : ∀ (mux : Bool) (i : Fin 3) (k : Fin 2) (l :
 ```
 
 ## Restriction
-
 Relabel a squarefree bit mask by taking the union of images of its set bits. Relabeling commutes with union. The explicit index map places the four row and column inputs and sixteen masks in the upper left block of any larger instance. Both unlifted rows and affine squares pull back, yielding the obstruction for every n at least four.
-
-### Capstone statements
-
 ```text
 RhoFloor.Track89.relabel_or : ∀ (f : ℕ → ℕ) (a b k : ℕ),
   RhoFloor.Track89.relabel f (a ||| b) k = RhoFloor.Track89.relabel f a k ||| RhoFloor.Track89.relabel f b k
@@ -1483,53 +1222,25 @@ RhoFloor.Track89.refute_larger : ∀ (n : ℕ), 4 ≤ n → ¬RhoFloor.Track89.p
 ```
 
 ## Schur
-
 Evaluate the rank-two update on two vectors and complete the square to prove positivity. Write the inverse correction on the span of the two updated directions, verify its inverse identity and control the signed trace numerators by the two price inequalities. The denominator is positive for both signs. At least one sign has nonincreasing weighted trace against the remaining positive semidefinite cost. All entries and comparisons are rational.
-
-### Private proof headers and section variables
-
 ```lean
 variable {ι : Type} [Fintype ι] [DecidableEq ι] {S D : Mat ι} {u v : Vec ι}
-
-private theorem denom_pos (hs : S.PosDef) (hu : u ≠ 0) {a b c : ℚ}
-    (h : (c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ u) < b)
-    (ht : (updateForm S u v a b c).PosDef) :
-    0 < denom (u ⬝ᵥ S⁻¹ *ᵥ u) (u ⬝ᵥ S⁻¹ *ᵥ v) (v ⬝ᵥ S⁻¹ *ᵥ v) a b c
-
-private theorem scalar_elim (g j f a b c x y X Y : ℚ)
-    (hx : x = X + g*(a*X-c*Y)+j*(b*Y-c*X))
-    (hy : y = Y + j*(a*X-c*Y)+f*(b*Y-c*X)) :
-    denom g j f a b c * (x*(a*X-c*Y)+y*(b*Y-c*X)) =
-    (a-(c^2-a*b)*f)*x^2 + (b-(c^2-a*b)*g)*y^2 +
-    2*((c^2-a*b)*j-c)*x*y
-
-private theorem update_inverse (hs : S.PosDef) {a b c : ℚ}
-    (ht : (updateForm S u v a b c).PosDef) (z : Vec ι) :
-    let g := u ⬝ᵥ S⁻¹ *ᵥ u
-    let f := v ⬝ᵥ S⁻¹ *ᵥ v
-    let j := u ⬝ᵥ S⁻¹ *ᵥ v
-    let x := u ⬝ᵥ S⁻¹ *ᵥ z
-    let y := v ⬝ᵥ S⁻¹ *ᵥ z
-    denom g j f a b c * (z ⬝ᵥ S⁻¹ *ᵥ z - z ⬝ᵥ (updateForm S u v a b c)⁻¹ *ᵥ z) =
-      (a-(c^2-a*b)*f)*x^2 + (b-(c^2-a*b)*g)*y^2 +
-      2*((c^2-a*b)*j-c)*x*y
-
-private theorem inverse_trace (hs : S.PosDef) (hd : D.PosSemidef)
-    (hu : u ≠ 0) {a b c : ℚ}
-    (hg : (c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ u) < b)
-    (hf : (c^2-a*b)*(v ⬝ᵥ S⁻¹ *ᵥ v) ≤ a)
-    (ht : (updateForm S u v a b c).PosDef)
-    (hcross : 0 ≤ ((c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ v)-c) *
-      (D * vecMulVec (S⁻¹ *ᵥ u) (S⁻¹ *ᵥ v)).trace) :
-    phi D (updateForm S u v a b c) ≤ phi D S
-
-private theorem cheap_update (hs : S.PosDef) (hd : D.PosSemidef)
-    {a b c : ℚ} (hb : 0 < b) (h : c^2 ≤ a*b)
-    (ht : (updateForm S u v a b c).PosDef) :
-    phi D (updateForm S u v a b c) ≤ phi D S
+private theorem denom_pos (hs : S.PosDef) (hu : u ≠ 0) {a b c : ℚ} (h : (c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ u) < b)
+    (ht : (updateForm S u v a b c).PosDef) : 0 < denom (u ⬝ᵥ S⁻¹ *ᵥ u) (u ⬝ᵥ S⁻¹ *ᵥ v) (v ⬝ᵥ S⁻¹ *ᵥ v) a b c
+private theorem scalar_elim (g j f a b c x y X Y : ℚ) (hx : x = X + g*(a*X-c*Y)+j*(b*Y-c*X))
+    (hy : y = Y + j*(a*X-c*Y)+f*(b*Y-c*X)) : denom g j f a b c * (x*(a*X-c*Y)+y*(b*Y-c*X)) =
+    (a-(c^2-a*b)*f)*x^2 + (b-(c^2-a*b)*g)*y^2 + 2*((c^2-a*b)*j-c)*x*y
+private theorem update_inverse (hs : S.PosDef) {a b c : ℚ} (ht : (updateForm S u v a b c).PosDef) (z : Vec ι) :
+    let g := u ⬝ᵥ S⁻¹ *ᵥ u let f := v ⬝ᵥ S⁻¹ *ᵥ v let j := u ⬝ᵥ S⁻¹ *ᵥ v let x := u ⬝ᵥ S⁻¹ *ᵥ z
+    let y := v ⬝ᵥ S⁻¹ *ᵥ z denom g j f a b c * (z ⬝ᵥ S⁻¹ *ᵥ z - z ⬝ᵥ (updateForm S u v a b c)⁻¹ *ᵥ z) =
+      (a-(c^2-a*b)*f)*x^2 + (b-(c^2-a*b)*g)*y^2 + 2*((c^2-a*b)*j-c)*x*y
+private theorem inverse_trace (hs : S.PosDef) (hd : D.PosSemidef) (hu : u ≠ 0) {a b c : ℚ}
+    (hg : (c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ u) < b) (hf : (c^2-a*b)*(v ⬝ᵥ S⁻¹ *ᵥ v) ≤ a)
+    (ht : (updateForm S u v a b c).PosDef) (hcross : 0 ≤ ((c^2-a*b)*(u ⬝ᵥ S⁻¹ *ᵥ v)-c) *
+      (D * vecMulVec (S⁻¹ *ᵥ u) (S⁻¹ *ᵥ v)).trace) : phi D (updateForm S u v a b c) ≤ phi D S
+private theorem cheap_update (hs : S.PosDef) (hd : D.PosSemidef) {a b c : ℚ} (hb : 0 < b) (h : c^2 ≤ a*b)
+    (ht : (updateForm S u v a b c).PosDef) : phi D (updateForm S u v a b c) ≤ phi D S
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.update_eval : ∀ {ι : Type} [inst : Fintype ι] (S : RhoFloor.Track73.Mat ι)
@@ -1559,34 +1270,20 @@ private theorem cheap_update (hs : S.PosDef) (hd : D.PosSemidef)
 ```
 
 ## Signing
-
 Initialize with the sum of gate costs plus a positive diagonal grid term. Charge each consumed gate by its inverse-form leverage and apply the sign choice to the remaining costs. The trace budget telescopes. Any hit would make the final positive form negative by the common loss bound. The signed gate substitution checks every literal orientation and allows repeated slots. For the mixed bound either the signed projection has enough gates or the additional projection has more outputs than inputs. The last theorem specializes to six variables and 31 gates.
-
-### Private proof headers and section variables
-
 ```lean
 variable {ι J X : Type} [Fintype ι] [DecidableEq ι]
-
 private theorem gate_psd (u v : Vec ι) : (gateCost u v).PosSemidef
-
 private theorem gate_phi (S : Mat ι) (u v : Vec ι) :
     phi (gateCost u v) S = u ⬝ᵥ S⁻¹ *ᵥ u + pinPrice*(v ⬝ᵥ S⁻¹ *ᵥ v)
-
-private theorem hit_change (S : Mat ι) (u v z : Vec ι) {q s : ℚ}
-    (hq : 0 < q) (hs : s^2 = 1) (hu : (u ⬝ᵥ z)^2 = 1)
-    (ht : s*(u ⬝ᵥ z)*(v ⬝ᵥ z) = 1 ∨ s*(u ⬝ᵥ z)*(v ⬝ᵥ z) = 3) :
-    let b := tailPrice q
-    let a := grid (optimum b q)
+private theorem hit_change (S : Mat ι) (u v z : Vec ι) {q s : ℚ} (hq : 0 < q) (hs : s^2 = 1) (hu : (u ⬝ᵥ z)^2 = 1)
+    (ht : s*(u ⬝ᵥ z)*(v ⬝ᵥ z) = 1 ∨ s*(u ⬝ᵥ z)*(v ⬝ᵥ z) = 3) : let b := tailPrice q let a := grid (optimum b q)
     z ⬝ᵥ updateForm S u v a b (s*(2*(pinPrice+b))) *ᵥ z + z ⬝ᵥ gateCost u v *ᵥ z ≤
       z ⬝ᵥ S *ᵥ z + 943/100*q - (2189/1000-1/10000)
-
 private theorem gate_margin (a b c p q t : Bool) :
-    let z := sign ((((a ^^ p) && (b ^^ q)) ^^ (c ^^ t))) * (sign t*sign c) *
-      (1+sign p*sign a+sign q*sign b)
+    let z := sign ((((a ^^ p) && (b ^^ q)) ^^ (c ^^ t))) * (sign t*sign c) * (1+sign p*sign a+sign q*sign b)
     z = 1 ∨ z = 3
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.price_signing : ∀ {ι J X : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] (G : X → J → Bool)
@@ -1628,11 +1325,7 @@ RhoFloor.Track89.six_inputs : ∀ (a b c : Fin 31 → Fin 6) (p q t : Fin 31 →
 ```
 
 ## Simplex
-
 The 22 rows include the constant. The eleven integer coordinates and positive diagonal weights have denominator 18432. A second integer matrix times the first is 192 times the identity. Kernel evaluation checks all tag pairs and all 54 product constraints. The left inverse proves exact rank eleven. The four-index obstruction separates the two first-degree behaviors at the same inner rank.
-
-### Capstone statements
-
 ```text
 RhoFloor.Track89.simplex_pair : ∀ (a b : ℕ),
   a ≤ 21 →
@@ -1650,11 +1343,7 @@ RhoFloor.Track89.no_rank_only : RhoFloor.Track89.passesTwo 3 ∧ ¬RhoFloor.Trac
 ```
 
 ## Tensor
-
 Finite sums of products over independent colors factor by distributivity. A singleton evaluation leaves only its own color. A centered factor on an isolated color kills a triple. To bound the Fourier coefficients average the product of two nonnegative signed factors and use fairness to remove one linear term. Affine positivity follows by summing nonnegative weighted squares.
-
-### Capstone statements
-
 ```text
 @RhoFloor.Track89.average_nonneg : ∀ {X : Type} [inst : Fintype X] (p f : X → ℝ),
   (∀ (x : X), 0 ≤ p x) → (∀ (x : X), 0 ≤ f x) → 0 ≤ RhoFloor.Track89.average p f
@@ -1688,19 +1377,11 @@ Finite sums of products over independent colors factor by distributivity. A sing
 ```
 
 ## Transvection
-
 Separate each of two vectors outside a subspace by a functional on the quotient. If neither functional is one on both, add them over the binary field. The transvection by their difference maps the first vector to the second, fixes the subspace and preserves all covectors agreeing on them. Apply this step to successively larger subsets of a frame. Match the covectors first on the dual space, transport back by evaluation and then match the columns while preserving all row evaluations.
-
-### Private proof headers and section variables
-
 ```lean
 variable {I J X : Type} [AddCommGroup X] [Module Bit X]
-
-private theorem separates (S : Submodule Bit X) (x : X) (hx : x ∉ S) :
-    ∃ f : Dual Bit X, f x = 1 ∧ ∀ z ∈ S, f z = 0
+private theorem separates (S : Submodule Bit X) (x : X) (hx : x ∉ S) : ∃ f : Dual Bit X, f x = 1 ∧ ∀ z ∈ S, f z = 0
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.move_vector : ∀ {X : Type} [inst : AddCommGroup X] [inst_1 : Module RhoFloor.Track89.Bit X]
@@ -1727,21 +1408,13 @@ private theorem separates (S : Submodule Bit X) (x : X) (hx : x ∉ S) :
 ```
 
 ## Twin
-
 On active endpoints define a left flag by zero or two gray steps and a right flag by one more gray step. A failure of propagation along gray edges would require five distinct positives in a graph without four-cycles. A positive edge cannot have equal flags by the same incidence restriction. Three-color the graph of unequal flags, encode the nonzero binary pairs on one side and swap their coordinates on the other. Inactive endpoints receive zero.
-
-### Private proof headers and section variables
-
 ```lean
 variable {A B : Type} (R : A → B → Prop) (P : Finset (A × B))
-
 private theorem five_needed {a c e : A} {b d f : B}
-    (h : noFour R) (pos : ∀ z ∈ P, R z.1 z.2) (hp : (a,f) ∈ P) (hf : R a f)
-    (ha : gray R P a b) (hc : gray R P c b)
+    (h : noFour R) (pos : ∀ z ∈ P, R z.1 z.2) (hp : (a,f) ∈ P) (hf : R a f) (ha : gray R P a b) (hc : gray R P c b)
     (hd : gray R P c d) (he : gray R P e d) (hne : ¬flagL R P e a) : 5 ≤ P.card
 ```
-
-### Capstone statements
 
 ```text
 @RhoFloor.Track89.gray_flag : ∀ {A B : Type} (R : A → B → Prop) (P : Finset (A × B)),
