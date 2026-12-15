@@ -12,7 +12,8 @@
 * The targeted build and all 19 strict library checks succeeded. Each strict library invocation produced empty stdout and no Lean diagnostics. The standalone audit elaborates with the same strict flags.
 * The kernel audit imports all module data with private bodies and zero trust. It checks module membership, each ledger row, canonical types and values, and the distinct name count. It compares every conjunction leaf with the complete component type and requires a direct constant proof. The dependency walker traverses every library declaration, including generated helpers. The separate reachability walks start at the capstone and at the audit's main function.
 * The final elaborator command parses the term after the keyword through the end of the file, independently reparses the entire command and checks its end position, then checks the standalone definitions. Temporary tests with an unused preceding definition, an appended declaration and an appended command all failed as intended.
-* The independent verifier adapts the Track 86 source scanners. It includes sequential rebinding, class aliases, balanced and indented Lean scopes, character literals, receiver shadowing, and positive and negative controls. It also checks the signatures in both documents. It neither executes the blueprint nor invokes Lean. Its count of 103 non-entry definitions includes 95 library definitions and 8 audit helpers. The audit reachability count of 9 includes main.
+* The independent verifier adapts the Track 86 source scanners. It tracks Python rebinding through comprehensions, guarded patterns, exception handlers, calls that overwrite globals, and destructured aliases. The Lean scanner accounts for nested binder patterns, tactic arms, character literals and receiver shadowing. Both scanners have positive and negative controls. The count of 103 non-entry definitions includes 95 library definitions and 8 audit helpers. The audit reachability count of 9 includes main.
+* The verifier checks signature names and order and compares the documents against the recorded signatures using SHA-256. It hashes the exact contents of six fenced blocks, including their final newlines. These are the two Lean drivers and two outputs in [BRIEF.md](BRIEF.md) and the public and private signatures in [PROOF_DRAFT.md](PROOF_DRAFT.md). It neither executes the blueprint nor invokes Lean.
 * The finite replays and the kernel results are separate. The model qualifications and the hypotheses for each theorem are recorded in [BRIEF.md](BRIEF.md) and [PROOF_DRAFT.md](PROOF_DRAFT.md).
 
 ## Library inventory
@@ -139,8 +140,8 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 0, hashes 2/2, 19 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 138 public components plus capstone, 103 non-entry definitions and abbreviations, unused 0
-PASS 201 category-checked negative controls
-PASS signatures 138 public, 29 private, expanded capstone
+PASS signatures 138 public, 29 private, expanded capstone, 6/6 SHA-256 blocks
+PASS 236 category-checked negative controls
 PASS B2 all 172, 363 XOR + 180 AND <= 71N, failure 0x15
 PASS B3 all 988, 459 XOR + 198 AND <= 89N, failure 0x55
 PASS N=9 spatial identity and radius all 262144 words
