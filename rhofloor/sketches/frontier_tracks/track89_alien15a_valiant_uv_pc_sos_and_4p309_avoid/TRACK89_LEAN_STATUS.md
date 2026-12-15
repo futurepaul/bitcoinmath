@@ -224,7 +224,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ## Independent verify_track89.py
 
 ```text
-Source      44 modules, 220 leaves, 170 definitions, 76 Python functions
+Source      44 modules, 220 leaves, 170 definitions, 78 Python functions
 SHA-256     frozen 3/3, source da0e98a4bb5bad98a3e33f694ee6a0176b9245833ed64e33003002b9f77de538
 SHA-256     audit 81a7d8150bc5fad6e91f7ed9a719353def3f6f275618e320dfdbd91ade12ff2c
 Rank two    rank 11, 54 rows, exact losses -295/1024 and -7/576
@@ -239,7 +239,7 @@ Row errors  radii 1 and 2 for (4,1) at widths 1 and 2, radius 2 for (5,1), (6,2)
 Prices      31 signed gates, branches 30/1, 0/64 hits
 Twin plane  1120 hexagons, 22156 replays, 0/59049 colorings, edges [1, 7, 27, 30, 45]
 Matched     2 rank-eight witnesses, 360 lifts, local ranks 8/3/7, 0/1024 hits
-Controls    45 positive Python scopes, 155 expected rejections
-Rejections  audit=17, audit seal=1, coverage=14, definitions=1, diagonal=1, frozen=1, imports=2, inventory=1, length=1, python=49, source seal=1, syntax=7, token=12, umbrella=1, unused=45, uri=1
+Controls    45 positive Python scopes, 158 expected rejections
+Rejections  audit=17, audit seal=1, coverage=14, definitions=1, diagonal=1, frozen=1, imports=2, inventory=1, length=1, python=52, source seal=1, syntax=7, token=12, umbrella=1, unused=45, uri=1
 PASS Track 89 independent verification
 ```

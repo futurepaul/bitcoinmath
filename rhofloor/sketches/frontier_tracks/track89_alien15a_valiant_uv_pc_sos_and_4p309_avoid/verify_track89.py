@@ -637,6 +637,14 @@ def python_inventory(text):
         return values
 
     def walk(node, env, value=unknown):
+        def unpack(expr):
+            if isinstance(expr, (ast.Tuple, ast.List)) and not any(isinstance(e, ast.Starred) for e in expr.elts):
+                return [unpack(e) for e in expr.elts]
+            return walk(expr, env)
+        def bind(target, val):
+            if isinstance(target, (ast.Tuple, ast.List)) and isinstance(val, list) and len(target.elts) == len(val) and not any(isinstance(e, ast.Starred) for e in target.elts):
+                for t, v in zip(target.elts, val): bind(t, v)
+            else: walk(target, env, unknown if isinstance(val, list) else val)
         if node is None:
             return unknown
         if isinstance(node, list):
@@ -671,7 +679,7 @@ def python_inventory(text):
             walk(node.test, env)
             return alternatives([node.body, node.orelse], lambda arm: walk(arm, env))
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
-            rhs = walk(node.value, env)
+            rhs = unpack(node.value) if node.value is not None else unknown
             if isinstance(node, ast.AnnAssign):
                 walk(node.annotation, env)
                 if node.value is None:
@@ -680,8 +688,8 @@ def python_inventory(text):
                 while isinstance(env, comps):
                     env = parent[env]
             for target in node.targets if isinstance(node, ast.Assign) else [node.target]:
-                walk(target, env, rhs)
-            return rhs
+                bind(target, rhs)
+            return unknown if isinstance(rhs, list) else rhs
         elif isinstance(node, comps):
             scope(node, parent[env] if isinstance(env, ast.ClassDef) else env)
             for j, gen in enumerate(node.generators):
@@ -818,7 +826,7 @@ def python_controls():
                 "def run():\n def n(): return 0\n n = 3\n return n\nrun()",
                 "def a(): return b()\ndef b(): return a()",
                 "def run():\n def n(): pass\n def reset():\n  nonlocal n\n  n=0\n r=reset\n r()\n return n\nrun()"]
-    for change in ("C.f=1", "D=C; D.f=1", "del C.f", "D=C; del D.f", "if flag: C.f=1\nelse: del C.f"):
+    for change in ("C.f=1", "D=C; D.f=1", "D,=(C,); D.f=1", "[D,_]=[C,1]; D.f=1", "(E,(D,))=(1,(C,)); D.f=1", "del C.f", "D=C; del D.f", "if flag: C.f=1\nelse: del C.f"):
         failures.append(cls+change+"\n_ = C.f")
     for snippet in failures:
         reject("python", python_inventory, snippet)
