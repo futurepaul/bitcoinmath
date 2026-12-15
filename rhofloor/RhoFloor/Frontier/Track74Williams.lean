@@ -87,7 +87,8 @@ theorem simulate_eq {V : Verifier d W} {L : Language} {A : Estimate d W}
     rw [ite_eq_left ⟨w,by linarith [(abs_lt.mp (ha _ (V.check n x w))).1]⟩,hx]
 
 /-- Containment supplies easy witnesses for yes instances. Soundness,
-the actual simulation's time bound and hierarchy separation are separate inputs. -/
+fast-class membership of the simulated language (any implementation-specific
+runtime argument stays outside this module) and hierarchy separation are separate inputs. -/
 theorem williams_transfer {source target fast : Set Language} {L : Language}
     {V : Verifier d W} {A : Estimate d W} (hierarchy : L ∉ fast)
     (easy : source ⊆ target → Complete V L) (no : Sound V L)
