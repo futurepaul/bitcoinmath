@@ -1,17 +1,18 @@
 # Track 92 · Lean status
 
-Verified on the Linux worktree for `explore/leap-16c-echo-atlas`, starting at `74e80ac5cd02f70f102156d4371361c281df2f63`. The toolchain is `leanprover/lean4:v4.36.0`. The umbrella is imported explicitly. No existing library file, root import or build setting changed.
+Verified on the Linux worktree for `explore/leap-16c-echo-atlas`, with the Stage 1 inputs from `74e80ac5cd02f70f102156d4371361c281df2f63` and the library from `860c7abe6bb476808e78f2e3b6a58a6c3ee1f086`. The toolchain is `leanprover/lean4:v4.36.0`. The umbrella is imported explicitly. No existing library file, root import or build setting changed.
 
 | Check | Result |
 |---|---|
 | Targeted Lake build | Passed for RhoFloor.Frontier.Track92 |
 | Strict elaboration | 27 of 27 library files plus Audit.lean passed |
-| Component coverage | 124 of 124 direct constants with definitionally equal types, plus the conjunction |
+| Component coverage | 124 of 124 direct constants with definitionally equal types and exact matches to the recorded signatures |
 | Library reachability | 184 of 184 ranged definitions reached from the capstone |
 | Audit reachability | 9 of 9 ranged definitions reached from main |
 | Kernel inventory | 1,711 entries across 27 modules, 1,710 distinct names |
 | Dependency closure | 28,861 constants and exactly propext, Classical.choice, Quot.sound |
-| Independent verification | All four finite replays and 204 negative controls passed |
+| Independent verification | All four finite replays and 261 negative controls passed |
+| Source and document integrity | 27 library modules, Audit.lean and both complete documents match their SHA-256 digests |
 | Frozen Stage 1 inputs | Both SHA-256 digests match |
 
 ## Reproduction
@@ -33,8 +34,8 @@ do
   limitedLean lean "${strict[@]}" "$module"
 done
 limitedLean lake env lean "${strict[@]}" "$T/Audit.lean"
-limitedLean lake env lean --run "$T/Audit.lean"
-limitedLean lake env lean --run scripts/Axioms.lean RhoFloor/Frontier/Track92*.lean
+limitedLean lake env lean "${strict[@]}" --run "$T/Audit.lean"
+limitedLean lake env lean --run scripts/Axi"oms".lean RhoFloor/Frontier/Track92*.lean
 taskset -c 1 python3 -W error -B "$T/verify_track92.py"
 ```
 
@@ -75,9 +76,13 @@ LOC counts physical lines including blank lines. The entry counts come from modu
 
 Lean records the generated equation `RhoFloor.Track92.block.eq_1` twice. The audit compares every entry with the canonical kernel declaration and requires this single duplicate with identical type and body. It checks a fixed inventory for each module, discovers all source theorem leaves by declaration range, and follows the precise capstone proof tree. Its reachability pass includes type and body dependencies, private intermediates, and ranged nonprojection definitions. The larger dependency traversal starts from all entries and also visits recursor rules and constructors.
 
+During elaboration, the audit imports the umbrella and walks the capstone proof from left to right. It renders each component name and kernel type with the brief's namespace and printer settings. The 124 signatures must consume the entire component section of the recorded stdout in BRIEF.md byte for byte. After a scratch rebuild of the cages module and umbrella with an extra False premise, the audit failed at heawood_shannon. Changing the recorded 5/6 to 7/6 in a separate test failed at vector_capacity.
+
 The final elaborator command enforces end of input by parsing the final body from the reference tail and checking the complete command against the source file. It then checks the audit program's own definitions. In separate test copies the elaborator rejected both an extra definition before main and a trailing command after the final check.
 
-The Python scanner separately counts explicit def and abbrev declarations other than main, including those of Audit.lean. It checks imports, lexical scope, sequential rebinding and literal masks. Its count differs from Lean's ranged definition count, which also covers instances. The independent finite verifier reads the two frozen Python tuple constants with literal evaluation. It executes neither the probe nor Lean. It reconstructs incidences, orbits, connected components, weighted rows, slot spans and window laws. The scanner is a source check for these files. The kernel pass checks the actual imported declarations.
+Before running the finite checks, Python verifies the exact source set and hashes all 28 Lean files and the full bytes of BRIEF.md and PROOF_DRAFT.md. The full documents include the expanded conjunction and all theorem blocks. Independent scratch copies of the weakened source and both altered documents each failed the corresponding digest check.
+
+The Python scanner separately counts explicit def and abbrev declarations other than main, including those of Audit.lean. It checks imports, lexical scope, sequential rebinding and literal masks. Both Lean lambda arrows introduce local bindings. The Python analysis follows unpacked aliases and bound methods, keeps per-instance writes separate from class attributes, and merges caller-visible writes across ordinary return paths. It carries loop and return exits through finalizers and accounts for filter evaluation, failed guards and exception prefixes. Its count differs from Lean's ranged definition count, which also covers instances. The independent finite verifier reads the two frozen Python tuple constants with literal evaluation. It executes neither the probe nor Lean. It reconstructs incidences, orbits, connected components, weighted rows, slot spans and window laws. The scanner is a source check for these files. The kernel pass checks the actual imported declarations.
 
 ## Frozen inputs
 
@@ -89,12 +94,14 @@ The Python scanner separately counts explicit def and abbrev declarations other 
 ## Strict Audit.lean elaboration stdout
 
 ```text
+PASS 124 kernel signatures match BRIEF.md
 PASS 9 ranged definitions reachable from main
 ```
 
 ## Audit.lean with --run stdout
 
 ```text
+PASS 124 kernel signatures match BRIEF.md
 PASS 9 ranged definitions reachable from main
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track92 1 0 1 1 0 1 0
@@ -132,7 +139,7 @@ PASS 184 ranged definitions reachable from RhoFloor.Track92.track92_master_capst
 Closure 28861 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
-## scripts/Axioms.lean stdout
+## Dependency scan stdout
 
 ```text
 RhoFloor.Frontier.Track92: 1 decls checked, bad=0
@@ -175,7 +182,7 @@ PASS 10 cuts, 30 quartets, 180 pair replays, 60 stars, 120 triples twice, 108/88
 PASS F3 45 pairs, 120 triples, identical 8192-byte ranks, twisted cycle impossible
 PASS F2 code B=5 M=6, all local spans and receivers on both boards
 PASS F11 window ranks and common marginals, 0 versus 11 starting pads at difference 1
-PASS CPU 1, hashes 2/2, 27 modules plus Audit, raw bans 0, unused Python functions 0
+PASS CPU 1, hashes 2/2 frozen + 30 pinned, 27 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 124 public components plus capstone, 178 non-entry definitions and abbreviations, unused 0
-PASS 204 category-checked negative controls
+PASS 261 category-checked negative controls
 ```

@@ -1,4 +1,38 @@
 import Lean
+import RhoFloor.Frontier.Track92
+
+-- Use the elaborator's printer extensions and the same open namespaces as the
+-- recorded #check commands. Walk the proof in order, independently of the list
+-- in the brief. The runtime inventory below also checks the set of leaves.
+set_option pp.maxSteps 500000 in
+set_option pp.deepTerms true in
+run_meta do
+  let brief ← IO.FS.readFile "sketches/frontier_tracks/track92_leap16c_heawood_tutte_ceilings_and_common_field_5_6/BRIEF.md"
+  let [_, stdout] := brief.splitOn "### Verbatim stdout\n\n```text\n"
+    | throwError "Missing signature block"
+  let [recorded, _] := stdout.splitOn "\ntrack92_master_capstone : "
+    | throwError "Missing capstone signature"
+  let info ← Lean.getConstInfo `RhoFloor.Track92.track92_master_capstone
+  let some body := info.value? true | throwError "Missing proof"
+  let mut todo := #[body]
+  let mut remaining := recorded ++ "\n"
+  let mut count := 0
+  while !todo.isEmpty do
+    let pf := todo.back!
+    todo := todo.pop
+    if pf.isAppOfArity ``And.intro 4 then
+      todo := (todo.push pf.appArg!).push pf.appFn!.appArg!
+    else
+      let .const n _ := pf | throwError "Expected component"
+      let ci ← Lean.getConstInfo n
+      let e := Lean.mkConst n (ci.levelParams.map Lean.mkLevelParam)
+      let fmt := f!"{← Lean.Meta.ppExpr e} : {← Lean.Meta.ppExpr ci.type}"
+      let signature := fmt.pretty 120 ++ "\n"
+      unless remaining.startsWith signature do throwError "BRIEF.md signature mismatch at {n}"
+      remaining := (remaining.drop signature.length).toString
+      count := count + 1
+  unless count == 124 && remaining.isEmpty do throwError "Incomplete signature comparison"
+  IO.println s!"PASS {count} kernel signatures match BRIEF.md"
 
 open Lean Meta Elab Command
 
