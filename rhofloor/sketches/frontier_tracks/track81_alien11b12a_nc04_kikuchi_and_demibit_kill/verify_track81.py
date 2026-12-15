@@ -29,6 +29,17 @@ DECL = re.compile(
     r"(?:(namespace|end)[ \t]+(" + NAME + r")"
     r"|(theorem|lemma|def|abbrev|structure|inductive|instance)\s+(" + NAME + r"))"
 )
+KEYWORDS = {
+    "by", "fun", "let", "have", "show", "from", "at", "with", "using", "only", "in", "do",
+    "if", "then", "else", "match", "where", "return", "mut", "for", "while", "unless",
+    "continue", "pure", "rw", "rwa", "simp", "simpa", "dsimp", "exact", "exact_mod_cast",
+    "apply", "refine", "intro", "rintro", "obtain", "choose", "cases", "induction", "next",
+    "subst", "specialize", "unfold", "change", "funext", "congr", "ext", "rcases", "decide",
+    "kernel", "ring", "omega", "linarith", "nlinarith", "positivity", "norm_num", "field_simp",
+    "push_cast", "classical", "trivial", "rfl", "calc", "true", "false", "none", "some",
+    "Type", "Prop", "Sort", "Nat", "Int", "Bool", "Unit", "List", "Fin", "Option", "Finset",
+    "Fintype", "Function", "ℕ", "ℚ", "ℤ", "_", "by_cases",
+}
 POINTS = range(16)
 MASK = 65535
 CARDS = [1, 4, 6, 4, 1]
@@ -78,6 +89,25 @@ def clean(text):
     return "".join(out)
 
 
+def angle_groups(text, trigger_re):
+    out = []
+    for match in re.finditer(trigger_re, text):
+        pos = match.end()
+        if pos < len(text) and text[pos] == "⟨":
+            depth = 0
+            start = pos + 1
+            while pos < len(text):
+                if text[pos] == "⟨":
+                    depth += 1
+                elif text[pos] == "⟩":
+                    depth -= 1
+                    if depth == 0:
+                        out.append(text[start:pos])
+                        break
+                pos += 1
+    return out
+
+
 def extract_typed(text):
     typed = {}
     for names_s, head_ty in re.findall(
@@ -89,39 +119,52 @@ def extract_typed(text):
     return typed
 
 
-def local_binders(part, file_vars):
+def local_binders(part, file_vars, kind):
     body = re.sub(r"(?m)^[ \t]*(?:variable|open|omit|attribute|noncomputable\s+section|section|end)\b[^\n]*$", "", part)
     bound = set(file_vars)
     typed = extract_typed(body)
     bound.update(typed)
+    if kind == "structure":
+        body = re.sub(r"(?m)^[ \t]+(?:" + IDENT + r"[ \t]+)*" + IDENT + r"[ \t]*:", " :", body)
+    for grp in re.findall(r"[\(\{]\s*(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*:", body):
+        bound.update(re.findall(IDENT, grp))
     for m in re.finditer(r"(?:\A|\b(?:have|let)\s+" + IDENT + r")([^:←]*):", body):
         for grp in re.findall(r"[\(\{]\s*(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*[\)\}]", m.group(1)):
             bound.update(re.findall(IDENT, grp))
-    for grp in re.findall(r"(?:\bfun\b|[∀∃])\s+(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*(?:=>|[,:])", body):
+    for grp in re.findall(r"(?:\bfun\b|[∀∃])\s+(" + IDENT + r"(?:\s+" + IDENT + r")*)\s*(?:=>|[,:<≤∈])", body):
         bound.update(re.findall(IDENT, grp))
-    for grp in re.findall(r"(?:\bfun\b|[∀∃])\s*⟨([^⟩]+)⟩", body):
+    for grp in angle_groups(body, r"(?:\bfun\b|[∀∃]|\bobtain\b|\brintro\b|\blet\b)\s*"):
         bound.update(re.findall(IDENT, grp))
     for grp in re.findall(r"[∑∏]\s*(" + IDENT + r")(?:\s*∈|\s*,)", body):
         bound.add(grp)
-    for name in re.findall(r"\b(?:let\s+mut|let|have|for)\s+(" + IDENT + r")\b", body):
+    for name in re.findall(r"\b(?:let\s+mut|let|have|for|by_cases)\s+(" + IDENT + r")\b", body):
         bound.add(name)
+    for grp in re.findall(r"\b(?:let|have)\s+" + IDENT + r"((?:[ \t]+" + IDENT + r")+)[ \t]*:=", body):
+        bound.update(re.findall(IDENT, grp))
     for grp in re.findall(r"\blet\s+\.?" + NAME + r"((?:[ \t]+" + IDENT + r")+)[ \t]*(?::=|←)", body):
+        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"(?:\bfun\b|\blet\b)\s*\(([^):]+)\)", body):
         bound.update(re.findall(IDENT, grp))
     for grp in re.findall(r"\bchoose\s+(" + IDENT + r"(?:\s+" + IDENT + r")*)\s+using\b", body):
         bound.update(re.findall(IDENT, grp))
-    for grp in re.findall(r"\b(?:intro|next)\s+(" + IDENT + r"(?:[ \t]+" + IDENT + r")*)", body):
+    for grp in re.findall(r"\b(?:intro|rintro|next)\s+(" + IDENT + r"(?:[ \t]+" + IDENT + r")*)", body):
         bound.update(re.findall(IDENT, grp))
-    for grp in re.findall(r"\b(?:obtain|rintro)\s*⟨([^⟩]+)⟩", body):
+    for grp in re.findall(r"\brcases\b[^\n]*?\bwith\s+([^\n;]+)", body):
         bound.update(re.findall(IDENT, grp))
-    for grp in re.findall(r"(?m)^[ \t]*\|\s*\.?" + NAME + r"((?:[ \t]+" + IDENT + r")+)[ \t]*=>", body):
-        bound.update(re.findall(IDENT, grp))
+    for grp in re.findall(r"(?m)^[ \t]*\|([^=\n]+)=>", body):
+        pat = re.sub(r"^\s*\.?" + NAME + r"(?=[ \t])", "", grp)
+        bound.update(re.findall(IDENT, pat))
     bound.discard("_")
-    return body, bound, typed
+    cleaned = re.sub(r"(?m)^[ \t]+(?:" + IDENT + r"[ \t]+)*" + IDENT + r"(?=[ \t]*:=)", " ", body)
+    cleaned = re.sub(r"(?<![.\w'₀-₉])" + IDENT + r"(?=[ \t]*:=)", " ", cleaned)
+    cleaned = re.sub(r"[+↓]" + IDENT, " ", cleaned)
+    cleaned = re.sub(r"\bs!", " ", cleaned)
+    return cleaned, bound, typed
 
 
 def inventory(files):
     names, defs, bodies, umbrella = [], [], [], []
-    parsed, imports, type_fields = {}, {}, {}
+    parsed, imports, type_fields, def_tokens = {}, {}, {}, {"univ"}
     for filename, raw in files.items():
         check(len(raw.splitlines()) < 1500 and URI not in raw.lower(), filename)
         check(not any(s in raw.lower() for s in FORBIDDEN), filename)
@@ -142,8 +185,13 @@ def inventory(files):
             elif kind in ("structure", "inductive"):
                 full = ".".join(prefix[1:] + [name]) if (prefix and prefix[0] == "RhoFloor.Track81") else name
                 stop = hits[idx + 1].start() if idx + 1 < len(hits) else len(text)
-                fields = set(re.findall(r"(?m)^[ \t]+(" + IDENT + r")\s*:", text[match.end():stop])) if kind == "structure" else set()
+                fields = set()
+                if kind == "structure":
+                    for grp in re.findall(r"(?m)^[ \t]+((?:" + IDENT + r"[ \t]+)*" + IDENT + r")[ \t]*:", text[match.end():stop]):
+                        fields.update(re.findall(IDENT, grp))
                 type_fields[full] = fields
+            elif kind in ("def", "abbrev"):
+                def_tokens.add(name.split(".")[-1])
 
     def can_see(other_file, src_file):
         if other_file == src_file or other_file == "Audit.lean":
@@ -198,16 +246,20 @@ def inventory(files):
             prior_vars = set()
             for vline in re.findall(r"(?m)^[ \t]*variable\b[^\n]*$", text[:match.start()]):
                 prior_vars.update(extract_typed(vline))
-            body, bound, typed = local_binders(part, prior_vars)
-            tokens = set(re.findall(r"(?<![.\w'₀-₉])" + IDENT, body)) - bound
-            qualified = set(re.findall(r"(?<![.\w'₀-₉])" + QUAL, body))
-            bodies.append((filename, ns, tokens, qualified, typed))
+            cleaned, bound, typed = local_binders(part, prior_vars, kind)
+            tokens = {t for t in re.findall(r"(?<![.\w'₀-₉])" + IDENT, cleaned)
+                      if not t.isdigit()} - bound - KEYWORDS
+            all_quals = set(re.findall(r"(?<![.\w'₀-₉])" + QUAL, cleaned))
+            non_ns = bound | def_tokens | (tokens - set(type_fields))
+            expr_quals = {q for q in all_quals if q.split(".")[0] not in non_ns}
+            dot_calls = {q for q in all_quals if q.split(".")[0] in bound}
+            bodies.append((filename, ns, tokens, expr_quals, dot_calls, typed))
         check(thm_hits == len(re.findall(r"\b(?:theorem|lemma)\b", text)),
               f"unrecognized theorem/lemma in {filename}")
         check(def_hits == len(re.findall(r"\b(?:def|abbrev)\b", text)),
               f"unrecognized def/abbrev in {filename}")
     # Enforce declaration-order & import-DAG visibility, scope-checked unqualified calls,
-    # local-binder exclusion, and receiver-typed dot-notation on declared Track 81 types.
+    # local-binder/named-arg/value-receiver exclusion, and receiver-typed dot-notation.
     public_defs = {full for full, hidden, _, _, _ in defs if not hidden}
     unused = []
     for full, hidden, src_file, own, sig_types in defs:
@@ -226,14 +278,14 @@ def inventory(files):
         if eff_ns:
             valid_quals.add(full)
         referenced = False
-        for i, (other_file, client_ns, tokens, qualified, typed) in enumerate(bodies):
+        for i, (other_file, client_ns, tokens, expr_quals, dot_calls, typed) in enumerate(bodies):
             if other_file == src_file:
                 if i <= own:
                     continue
             else:
                 if hidden or not can_see(other_file, src_file):
                     continue
-            if not (hidden and full in public_defs) and not valid_quals.isdisjoint(qualified):
+            if not (hidden and full in public_defs) and not valid_quals.isdisjoint(expr_quals):
                 referenced = True
                 break
             if token in tokens and (not eff_ns or client_ns[:len(eff_ns)] == eff_ns):
@@ -241,7 +293,7 @@ def inventory(files):
                 break
             if is_method and any(
                 q.split(".")[-1] == token and owner_type in typed.get(q.split(".")[0], ())
-                for q in qualified
+                for q in dot_calls
             ):
                 referenced = True
                 break
@@ -484,6 +536,19 @@ def controls_rejected(files, data, facts):
         "namespace Probe\nprivate def evaluate : Nat := 1\nend Probe\n",
         "private def Scale.hn : Nat := 1\n",
         "private def Scale.budget : Nat := 1\n",
+        "private def R : Nat := 1\n",
+        "private def g.budget : Nat := 1\n",
+        "private def g.hn : Nat := 1\n",
+        "private def g.power : Nat := 1\n",
+        "private def r.den : Nat := 1\n",
+        "private def r.hard : Nat := 1\n",
+        "private def cubic.zip : Nat := 1\n",
+        "private def univ.toList : Nat := 1\n",
+        "private def h : Nat := 1\n",
+        "private def hc : Nat := 1\n",
+        "private def hm : Nat := 1\n",
+        "private def only : Nat := 1\n",
+        "private def kernel : Nat := 1\n",
     ]:
         top_cubic = cubic.replace("open Finset\n", "open Finset\n" + snippet, 1)
         tests.append((inventory, (dict(files, **{"Track81Cubic.lean": top_cubic}),), "unused declarations"))
