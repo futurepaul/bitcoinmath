@@ -64,7 +64,6 @@ track84_run() {
 }
 d=sketches/frontier_tracks/track84_alien13b_reversibility_2x_bijection_and_nonsharing
 track84_run lake build RhoFloor.Frontier.Track84
-track84_run lake build
 track84_path="$(track84_run lake env printenv LEAN_PATH)"
 for f in RhoFloor/Frontier/Track84*.lean "$d/Audit.lean"; do
   track84_run env LEAN_PATH="$track84_path" lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$f"
@@ -75,6 +74,13 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 1 pytho
 sha256sum sketches/blueprints/alien_hunter_13b/{ALIEN_HUNT_13B.md,REVERSIBILITY_PROOFS_13B.md,probe_alien13b.py}
 git diff --check
 git diff --cached --check
+```
+
+The separate repository default build stopped during the existing `RhoFloor.ConcreteCircuitPush7` module. A direct retry of that module with aggressive memory reclamation also stopped. Systemd reported `Result=oom-kill` and `MemoryPeak=8589934592` for both runs. The default build remains incomplete under the required 8 GiB cap. Neither run changes the successful result for the Track 84 target. To reproduce these two attempts, run each command separately using the wrapper above.
+
+```bash
+track84_run lake build
+track84_run env MIMALLOC_PURGE_DELAY=0 MIMALLOC_PURGE_DECOMMITS=1 MIMALLOC_ARENA_RESERVE=32 lake build RhoFloor.ConcreteCircuitPush7
 ```
 
 To regenerate the printed signatures, use the same wrapper and the proof roster from the umbrella.
