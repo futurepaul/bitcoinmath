@@ -40,8 +40,9 @@ private def isGeneratedHelper (n : Name) : Bool :=
     s == "below" || s == "ibelow" || s == "recOn"
   | _ => false
 
-private def audit : MetaM Unit := do
-  let env := (← getEnv).setExporting false
+/-- Use the same renderer as the published transcript. A fresh frontend loads
+the notation extensions that the private kernel import does not initialize. -/
+private def checkSignatures (capstone : Name) : IO (Array Name) := do
   let expected : Array Name := #[
     `RhoFloor.Track94.interpolation_ceiling,
     `RhoFloor.Track94.log_ceiling,
@@ -158,6 +159,23 @@ private def audit : MetaM Unit := do
     `RhoFloor.Track94.grade5_certificate,
     `RhoFloor.Track94.grade_counts,
     `RhoFloor.Track94.sixteen_bias]
+  let brief ← IO.FS.readFile "sketches/frontier_tracks/track94_seam17a_seven_thirds_uniform_and_polykey_3n/BRIEF.md"
+  let [prose, block] := brief.splitOn "```lean\n" | throw (IO.userError "Missing unique signature block")
+  let [pinned, ""] := block.splitOn "```\n" | throw (IO.userError "Malformed signature block")
+  unless prose.contains s!"`{capstone}`" do throw (IO.userError "Missing capstone name")
+  let queries := expected.toList.map fun n => s!"#check @{n}\n"
+  let script := "import RhoFloor.Frontier.Track94\n" ++ String.join queries
+  let rendered ← IO.Process.run {
+    cmd := "lean"
+    args := #["-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true", "--stdin"]
+  } (some script)
+  unless rendered == pinned do
+    throw (IO.userError "Kernel signature transcript differs from BRIEF.md")
+  IO.println s!"PASS {expected.size} exact component signatures from BRIEF.md"
+  return expected
+
+private def audit (expected : Array Name) (capstoneName : Name) : MetaM Unit := do
+  let env := (← getEnv).setExporting false
   let definitions : Array Name := #[
     `RhoFloor.Track94.Hits,
     `RhoFloor.Track94.onesAt,
@@ -216,7 +234,7 @@ private def audit : MetaM Unit := do
       let ci := dt.constants[i]!
       unless ci.name == n do throwError "Inconsistent kernel name {n}"
       distinct := distinct.insert n
-      if let .defnInfo _ := ci then
+      if ci matches .defnInfo _ | .opaqueInfo _ then
         if (Lean.declRangeExt.find? env n).isSome && (env.getProjectionFnInfo? n).isNone then
           unless definitions.contains n do throwError "Unexpected source definition {n}"
           foundDefs := foundDefs.insert n
@@ -239,7 +257,6 @@ private def audit : MetaM Unit := do
     hidden := hidden+priv
     IO.println s!"{m} {total-priv} public {priv} private {total} total"
   unless count == 28 do throwError "Module count mismatch"
-  let capstoneName := `RhoFloor.Track94.track94_master_capstone
   unless umbrellaSourceThms == #[capstoneName] do
     throwError "Unexpected umbrella public source theorems {umbrellaSourceThms}"
   let mut expectedSet : Std.HashSet Name := {}
@@ -263,7 +280,7 @@ private def audit : MetaM Unit := do
   let reached ← dependencies env #[capstoneName]
   let mut totalDefs := 0
   for n in names do
-    if let .defnInfo _ := (← getConstInfo n) then
+    if (← getConstInfo n) matches .defnInfo _ | .opaqueInfo _ then
       totalDefs := totalDefs + 1
       unless reached.contains n do throwError "Unreachable kernel definition {n}"
   IO.println s!"PASS capstone reaches all {totalDefs} kernel definitions"
@@ -274,6 +291,7 @@ private def audit : MetaM Unit := do
   IO.println s!"PASS capstone reaches {foundDefs.size}/{definitions.size} source definitions and abbreviations"
   do
     let cap ← getConstInfo capstoneName
+    unless cap.levelParams.isEmpty do throwError "Unexpected capstone universe parameters"
     let some body := cap.value? true | throwError "Missing proof body"
     let mut ty := cap.type
     let mut pf := body
@@ -289,12 +307,16 @@ private def audit : MetaM Unit := do
         witness := pf.appFn!.appArg!
         ty := ty.appArg!
         pf := pf.appArg!
+      -- The brief specifies the capstone by ordered conjunction of its leaves.
+      unless Expr.equal actual (← getConstInfo n).type do throwError "Noncanonical conjunct for {n}"
       let wanted ← inferType (← mkConstWithFreshMVarLevels n)
       unless ← isDefEq actual wanted do throwError "Type mismatch for {n}"
       unless witness.isConstOf n do throwError "Wrong proof for {n}"
-    IO.println s!"PASS isDefEq and proof constants {expected.size}/{expected.size}"
+    IO.println s!"PASS exact capstone conjuncts, isDefEq and proof constants {expected.size}/{expected.size}"
 
 def main : IO Unit := do
+  let capstoneName := `RhoFloor.Track94.track94_master_capstone
+  let expected ← checkSignatures capstoneName
   Lean.initSearchPath (← Lean.findSysroot)
   let mut imports := #[]
   for entry in ← System.FilePath.readDir "RhoFloor/Frontier" do
@@ -302,7 +324,7 @@ def main : IO Unit := do
       let mod := Name.str `RhoFloor.Frontier (entry.fileName.dropEnd 5).toString
       imports := imports.push ({ module := mod, importAll := true } : Lean.Import)
   let env ← Lean.importModules (imports.qsort fun a b => Name.lt a.module b.module) {} (trustLevel := 0) (level := .private)
-  let _ ← audit.toIO { fileName := "Audit.lean", fileMap := default } { env := env }
+  let _ ← (audit expected capstoneName).toIO { fileName := "Audit.lean", fileMap := default } { env := env }
 
 run_cmd do
   let env := (← getEnv).setExporting false
@@ -321,7 +343,7 @@ run_cmd do
   let mut reached := 0
   let mut explicitDefs := 0
   for (n, ci) in locals do
-    if let .defnInfo _ := ci then
+    if ci matches .defnInfo _ | .opaqueInfo _ then
       if (Lean.declRangeExt.find? env n).isSome then explicitDefs := explicitDefs + 1
       if seen.contains n then reached := reached + 1
       else throwError "Unreachable audit definition {n}"
@@ -338,4 +360,13 @@ run_cmd do
     let rest := Parser.whitespace.run input ctx (Parser.getTokenTable env) ((Parser.mkParserState source).setPos tail)
     unless rest.allErrors.isEmpty && input.atEnd rest.pos do
       throwError "Trailing code after final audit command"
+    -- Release the private import before --run invokes main in this process.
+    -- The prefix ends immediately before this command, so the child runs once.
+    let before := String.Pos.Raw.extract source 0 start
+    let result ← IO.Process.output {
+      cmd := "lean"
+      args := #["-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true", "--stdin"]
+    } (some (before ++ "run_cmd do main\n"))
+    unless result.exitCode == 0 do throwError "{result.stdout}{result.stderr}"
+    IO.print result.stdout
     IO.println s!"PASS main reaches {reached}/{count} audit definitions ({explicitDefs} source)"

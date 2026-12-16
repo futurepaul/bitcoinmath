@@ -1,67 +1,80 @@
 # Track 94 · Lean verification record
 
-The base is `7ee040929b07abe4031213a3c082638d8aff7aba` on
-`explore/seam-17a-blind-perm-toward-3n-and-beyond`. The two Stage 1 files
-are unchanged. The targeted build, strict elaboration, two foundation checks,
-eight intentional rejections, frozen probe and independent replay passed.
+Stage 2B revises `03a7f4320894eb5f66e68e7d8147b02ebdef6cde` on
+`explore/seam-17a-blind-perm-toward-3n-and-beyond`. All 28 library modules
+and both Stage 1 files remain unchanged. The targeted build, strict checks,
+foundation audit, frozen probe and independent replays passed.
 
-The [capstone](../../../RhoFloor/Frontier/Track94.lean) contains 115 finite
-component statements. The [audit](Audit.lean) checks their types and direct
-proof constants, traverses compiled dependencies, and checks its own definitions
-and final source position. See the [proof draft](PROOF_DRAFT.md) for the
-remaining paper arguments, including asymptotics, uniform table search,
-and the derivation of the matching statistics for the specified key generator.
+Both strict elaboration and `--run` compare fresh Lean output for all 115
+component types byte for byte with the [brief](BRIEF.md). The brief names the
+[capstone](../../../RhoFloor/Frontier/Track94.lean) and gives its leaves in
+order. The [audit](Audit.lean) checks each conjunct against the corresponding
+kernel type, including binder names and annotations, then checks definitional
+equality and the direct proof constant. It checks reachability for definitions
+and opaque declarations in the library and in the audit itself. The strict
+command runs the private import in a child process to release its memory
+before `--run` repeats the check. This accounts for the two reports in that run.
+
+The [verifier](verify_track94.py) pins individual SHA-256 digests for the
+library modules, audit, brief, [proof draft](PROOF_DRAFT.md), Stage 1 inputs
+and this record. Its source inventory is a static check of the patterns used
+here. The kernel dependency traversal checks the compiled Lean declarations.
+The proof draft covers the remaining paper arguments, including asymptotics,
+uniform table search and the matching statistics for the specified key generator.
 
 ## Reproduction
 
-Run the following Bash commands from the worktree root. Only the targeted
-module is built. All Lean processes, including the inner Bash loops, run in the
-same restricted environment as their parent Lake command. Python uses the
-standard library. The inventory fixtures include Python 3.12 syntax.
+Run the following Bash commands from the worktree root. The code uses the
+Python standard library and requires Python 3.12 or later for the inventory
+fixtures. Each process inherits the resource limits of its wrapper. The scratch
+directory holds the mutation copies and logs. The library tests rebuild the
+changed module and the umbrella there, with the scratch imports first.
 
-The blocks below contain the unedited stdout of the final verification commands,
-with byte counts and SHA-256 digests. They include the final newline when present.
-An empty block has zero bytes. The per-file strict checks produced no output.
-Systemd scope names go to stderr. For the negative tests the driver checks the
-expected diagnostics in a scratch file and emits a summary for each mode.
-The build transcript is for a warm cache. A cold build can print additional
-progress lines. The scratch scripts and signature queries are regenerated below.
+Each block records the captured stdout, its byte count and its SHA-256 digest,
+including the final newline when present. An empty block has zero bytes.
+Systemd scope names go to stderr. The rejection drivers check the diagnostics
+before printing summaries. A cold build can print additional progress lines.
 
 ```bash
 cd rhofloor
 set -euo pipefail
-p=sketches/frontier_tracks/track94_seam17a_seven_thirds_uniform_and_polykey_3n
+export LC_ALL=C
+export T=sketches/frontier_tracks/track94_seam17a_seven_thirds_uniform_and_polykey_3n
+D=$(mktemp -d /tmp/track94-XXXXXXXX)
+export D
+trap 'rm -rf -- "$D"' EXIT
 w=(systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 2 env LEAN_NUM_THREADS=1)
 strict=(-DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true)
-mkdir -p .lake/t94
+cat > "$D/base.sh" <<'SH'
+set -euo pipefail
 export LC_ALL=C
-"${w[@]}" lake env lean --version > .lake/t94/version.out
-taskset -c 2 python3 -W error -B --version > .lake/t94/pyversion.out
-sha256sum sketches/blueprints/seam_17a_blind_perm_3n/{SEAM_REPORT.md,probe_seam17a.py} > .lake/t94/frozen.out
-taskset -c 2 python3 -W error -B sketches/blueprints/seam_17a_blind_perm_3n/probe_seam17a.py > .lake/t94/probe.out
+lean --version > "$D/version.out"
+python3 -W error -B --version > "$D/pyversion.out"
+sha256sum sketches/blueprints/seam_17a_blind_perm_3n/{SEAM_REPORT.md,probe_seam17a.py} > "$D/frozen.out"
+python3 -W error -B sketches/blueprints/seam_17a_blind_perm_3n/probe_seam17a.py > "$D/probe.out"
 {
   printf 'import RhoFloor.Frontier.Track94\n'
   sed -nE 's/^theorem ([a-zA-Z0-9_]+).*/#check @RhoFloor.Track94.\1/p' RhoFloor/Frontier/Track94?*.lean
-} > .lake/Types94.lean
-"${w[@]}" lake build RhoFloor.Frontier.Track94 > .lake/t94/build.out
-: > .lake/t94/modules.out
-cat > .lake/t94/check.sh <<'SH'
-  set -euo pipefail
-  p=$1
-  shift
-  mods=()
-  for f in RhoFloor/Frontier/Track94*.lean; do
-    lean "$@" "$f" >> .lake/t94/modules.out
-    mod=${f%.lean}
-    mods+=("${mod//\//.}")
-  done
-  lean "$@" "$p/Audit.lean" > .lake/t94/strict.out
-  lean "$@" --run "$p/Audit.lean" > .lake/t94/audit.out
-  lean "$@" --run scripts/Axioms.lean "${mods[@]}" > .lake/t94/foundations.out
-  lean "$@" .lake/Types94.lean > .lake/t94/types.out
+} > "$D/Types94.lean"
+strict=(-DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true)
+: > "$D/modules.out"
+mods=()
+for f in RhoFloor/Frontier/Track94*.lean; do
+  lean "${strict[@]}" "$f" >> "$D/modules.out"
+  mod=${f%.lean}
+  mods+=("${mod//\//.}")
+done
+lean "${strict[@]}" --run scripts/Axioms.lean "${mods[@]}" > "$D/foundations.out"
+lean "${strict[@]}" "$D/Types94.lean" > "$D/types.out"
 SH
-"${w[@]}" lake env bash .lake/t94/check.sh "$p" "${strict[@]}"
-cat > .lake/t94/negative.sh <<'SH'
+cat > "$D/audit.sh" <<'SH'
+set -euo pipefail
+export LC_ALL=C
+strict=(-DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true)
+lean "${strict[@]}" "$T/Audit.lean" > "$D/strict.out"
+lean "${strict[@]}" --run "$T/Audit.lean" > "$D/audit.out"
+SH
+cat > "$D/negative.sh" <<'SH'
 set -euo pipefail
 p=$1
 shift
@@ -69,21 +82,92 @@ for mode in strict run; do
   flags=()
   if [[ $mode == run ]]; then flags=(--run); fi
   for tail in 'def trailingDead := 1' 'private def dead : Nat := 23' '#eval 1'; do
-    cat "$p/Audit.lean" > .lake/t94/Tail.lean
-    printf '\n%s\n' "$tail" >> .lake/t94/Tail.lean
-    if lean "$@" "${flags[@]}" .lake/t94/Tail.lean >.lake/t94/rejection 2>&1; then exit 1; fi
-    grep -q 'Trailing code after final audit command' .lake/t94/rejection
+    cat "$p/Audit.lean" > "$D/Tail.lean"
+    printf '\n%s\n' "$tail" >> "$D/Tail.lean"
+    if lean "$@" "${flags[@]}" "$D/Tail.lean" >"$D/rejection" 2>&1; then exit 1; fi
+    grep -q 'Trailing code after final audit command' "$D/rejection"
   done
-  sed '/^run_cmd do/i private def dead : Nat := 23' "$p/Audit.lean" > .lake/t94/Tail.lean
-  if lean "$@" "${flags[@]}" .lake/t94/Tail.lean >.lake/t94/rejection 2>&1; then exit 1; fi
-  grep -q 'Unreachable audit definition' .lake/t94/rejection
-  echo "PASS $mode rejected three trailing commands and one unreachable definition"
+  sed '/^run_cmd do/i private def dead : Nat := 23' "$p/Audit.lean" > "$D/Tail.lean"
+  if lean "$@" "${flags[@]}" "$D/Tail.lean" >"$D/rejection" 2>&1; then exit 1; fi
+  grep -q 'Unreachable audit definition' "$D/rejection"
+  sed '/^run_cmd do/i private opaque dead : Nat := 23' "$p/Audit.lean" > "$D/Tail.lean"
+  if lean "$@" "${flags[@]}" "$D/Tail.lean" >"$D/rejection" 2>&1; then exit 1; fi
+  grep -q 'Unreachable audit definition' "$D/rejection"
+  echo "PASS $mode rejected three trailing commands and unreachable def and opaque"
 done
 SH
-"${w[@]}" lake env bash .lake/t94/negative.sh "$p" "${strict[@]}" > .lake/t94/negative.out
-taskset -c 2 python3 -W error -B "$p/verify_track94.py" > .lake/t94/python.out
-git diff --check > .lake/t94/diff.out
-git diff --cached --check > .lake/t94/staged.out
+cat > "$D/mutations.sh" <<'SH'
+set -euo pipefail
+strict=(-DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true)
+for mutation in signature opaque; do
+  root="$D/$mutation"
+  mkdir -p "$root"
+  cp -as "$PWD/.lake/build/lib/lean/RhoFloor" "$root/"
+  (
+    export LEAN_PATH="$root:$LEAN_PATH"
+    for stem in Track94Uniform Track94; do
+      base=RhoFloor/Frontier/$stem
+      find "$root/RhoFloor/Frontier" -type l -name "$stem.*" -delete
+      if [[ $stem == Track94Uniform && $mutation == signature ]]; then
+        sed 's/theorem actual_uniform_bound /theorem actual_uniform_bound (_absurd : False) /' "$base.lean" > "$root/$base.lean"
+      elif [[ $stem == Track94Uniform ]]; then
+        sed '/^theorem actual_uniform_bound /i private opaque dead : Nat := 23' "$base.lean" > "$root/$base.lean"
+      else
+        cp "$base.lean" "$root/$base.lean"
+      fi
+      lean "${strict[@]}" -R "$root" -o "$root/$base.olean" "$root/$base.lean"
+    done
+    for mode in strict run; do
+      flags=()
+      if [[ $mode == run ]]; then flags=(--run); fi
+      log="$root/$mode.log"
+      if lean "${strict[@]}" "${flags[@]}" "$T/Audit.lean" > "$log" 2>&1; then exit 1; fi
+      if [[ $mutation == signature ]]; then
+        grep -q 'Kernel signature transcript differs from BRIEF.md' "$log"
+      else
+        grep -Eq 'Unexpected source definition .*dead|Unreachable kernel definition .*dead' "$log"
+      fi
+      echo "PASS $mode rejected library $mutation mutation"
+    done
+  )
+done
+SH
+cat > "$D/files.sh" <<'SH'
+set -euo pipefail
+copy="$D/files"
+front=RhoFloor/Frontier
+blue=sketches/blueprints/seam_17a_blind_perm_3n
+mkdir -p "$copy/$T" "$copy/$front" "$copy/$blue"
+cp "$T"/* "$copy/$T/"
+cp "$front"/Track94*.lean "$copy/$front/"
+cp "$blue"/{probe_seam17a.py,SEAM_REPORT.md} "$copy/$blue/"
+check_rejection() {
+  if python3 -W error -B "$copy/$T/verify_track94.py" > "$D/rejection" 2>&1; then exit 1; fi
+  grep -Fq "Failure: $1" "$D/rejection"
+  echo "PASS verifier rejected $2"
+}
+for doc in BRIEF.md PROOF_DRAFT.md; do
+  sed '0,/7\/3/s//8\/3/' "$T/$doc" > "$copy/$T/$doc"
+  check_rejection "document drift — $doc" "$doc prose mutation"
+  cp "$T/$doc" "$copy/$T/$doc"
+done
+sed '/^run_cmd do/i private opaque dead : Nat := 23' "$T/Audit.lean" > "$copy/$T/Audit.lean"
+check_rejection "unused — ['dead']" "audit opaque mutation"
+cp "$T/Audit.lean" "$copy/$T/Audit.lean"
+src="$front/Track94Uniform.lean"
+sed '/^theorem actual_uniform_bound /i private opaque dead : Nat := 23' "$src" > "$copy/$src"
+check_rejection "unused — ['RhoFloor.Track94.dead']" "library opaque mutation"
+SH
+"${w[@]}" lake build RhoFloor.Frontier.Track94 > "$D/build.out"
+"${w[@]}" lake env bash "$D/base.sh"
+"${w[@]}" lake env bash "$D/audit.sh"
+"${w[@]}" lake env bash "$D/negative.sh" "$T" "${strict[@]}" > "$D/negative.out"
+"${w[@]}" lake env bash "$D/mutations.sh" > "$D/library.out"
+"${w[@]}" bash "$D/files.sh" > "$D/files.out"
+"${w[@]}" python3 -W error -B "$T/verify_track94.py" > "$D/python.out"
+git diff --check > "$D/diff.out"
+git diff --cached --check > "$D/staged.out"
+sha256sum "$D"/*.out
 ```
 
 ## Lean version
@@ -141,18 +225,10 @@ Build completed successfully (18423 jobs).
 
 ## Strict audit elaboration
 
-`strict.out` · 53 bytes · SHA-256 `dab7cb523d0381c317288786545f5a2078e37aa3b2b016e62dbc9ddede282689`
+`strict.out` · 2303 bytes · SHA-256 `70df55fb1de6e0bd9ada0ea1cebb8de97d51ced2b887460613a302c8dccaa770`
 
 ```text
-PASS main reaches 14/14 audit definitions (4 source)
-```
-
-## Audit run at trust level zero
-
-`audit.out` · 2227 bytes · SHA-256 `601051724f912e266f6b5b9dcc3ada6c998f949c5b9e993f07df79e94b6e48c7`
-
-```text
-PASS main reaches 14/14 audit definitions (4 source)
+PASS 115 exact component signatures from BRIEF.md
 RhoFloor.Frontier.Track94Logs 5 public 9 private 14 total
 RhoFloor.Frontier.Track94Entropy 6 public 9 private 15 total
 RhoFloor.Frontier.Track94Ceilings 7 public 1 private 8 total
@@ -188,7 +264,90 @@ Closure 44993 constants, assumptions #[propext, Classical.choice, Quot.sound]
 Closure 44967 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS capstone reaches all 38 kernel definitions
 PASS capstone reaches 38/38 source definitions and abbreviations
-PASS isDefEq and proof constants 115/115
+PASS exact capstone conjuncts, isDefEq and proof constants 115/115
+PASS main reaches 19/19 audit definitions (5 source)
+```
+
+## Audit run at trust level zero
+
+`audit.out` · 4553 bytes · SHA-256 `65d1312899d71dbcee3c79f36342bc7f507107475f239c366c508dd20123538f`
+
+```text
+PASS 115 exact component signatures from BRIEF.md
+RhoFloor.Frontier.Track94Logs 5 public 9 private 14 total
+RhoFloor.Frontier.Track94Entropy 6 public 9 private 15 total
+RhoFloor.Frontier.Track94Ceilings 7 public 1 private 8 total
+RhoFloor.Frontier.Track94Geometry 1 public 6 private 7 total
+RhoFloor.Frontier.Track94Chain 5 public 3 private 8 total
+RhoFloor.Frontier.Track94Dual 12 public 10 private 22 total
+RhoFloor.Frontier.Track94Charts 6 public 0 private 6 total
+RhoFloor.Frontier.Track94Dimension 3 public 1 private 4 total
+RhoFloor.Frontier.Track94Hybrid 6 public 3 private 9 total
+RhoFloor.Frontier.Track94Example 7 public 2 private 9 total
+RhoFloor.Frontier.Track94Feistel 16 public 5 private 21 total
+RhoFloor.Frontier.Track94Orientation 10 public 3 private 13 total
+RhoFloor.Frontier.Track94Fourier 4 public 2 private 6 total
+RhoFloor.Frontier.Track94Global 10 public 7 private 17 total
+RhoFloor.Frontier.Track94Keys 8 public 5 private 13 total
+RhoFloor.Frontier.Track94Matching 6 public 1 private 7 total
+RhoFloor.Frontier.Track94Rates 3 public 4 private 7 total
+RhoFloor.Frontier.Track94Masks 6 public 3 private 9 total
+RhoFloor.Frontier.Track94Involution 13 public 7 private 20 total
+RhoFloor.Frontier.Track94Moments 3 public 3 private 6 total
+RhoFloor.Frontier.Track94Sampling 6 public 5 private 11 total
+RhoFloor.Frontier.Track94Simplex 8 public 5 private 13 total
+RhoFloor.Frontier.Track94Tower 7 public 1 private 8 total
+RhoFloor.Frontier.Track94Transcript 3 public 0 private 3 total
+RhoFloor.Frontier.Track94Uniform 4 public 3 private 7 total
+RhoFloor.Frontier.Track94Volume 3 public 3 private 6 total
+RhoFloor.Frontier.Track94Witness 11 public 4 private 15 total
+RhoFloor.Frontier.Track94 1 public 0 private 1 total
+PASS 28 modules 285 module entries 180 public 105 private
+PASS completeness 115 component source theorems + 1 capstone = 116, 26 generated helpers
+PASS 285 distinct kernel names
+Closure 44993 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 44967 constants, assumptions #[propext, Classical.choice, Quot.sound]
+PASS capstone reaches all 38 kernel definitions
+PASS capstone reaches 38/38 source definitions and abbreviations
+PASS exact capstone conjuncts, isDefEq and proof constants 115/115
+PASS main reaches 19/19 audit definitions (5 source)
+PASS 115 exact component signatures from BRIEF.md
+RhoFloor.Frontier.Track94Logs 5 public 9 private 14 total
+RhoFloor.Frontier.Track94Entropy 6 public 9 private 15 total
+RhoFloor.Frontier.Track94Ceilings 7 public 1 private 8 total
+RhoFloor.Frontier.Track94Geometry 1 public 6 private 7 total
+RhoFloor.Frontier.Track94Chain 5 public 3 private 8 total
+RhoFloor.Frontier.Track94Dual 12 public 10 private 22 total
+RhoFloor.Frontier.Track94Charts 6 public 0 private 6 total
+RhoFloor.Frontier.Track94Dimension 3 public 1 private 4 total
+RhoFloor.Frontier.Track94Hybrid 6 public 3 private 9 total
+RhoFloor.Frontier.Track94Example 7 public 2 private 9 total
+RhoFloor.Frontier.Track94Feistel 16 public 5 private 21 total
+RhoFloor.Frontier.Track94Orientation 10 public 3 private 13 total
+RhoFloor.Frontier.Track94Fourier 4 public 2 private 6 total
+RhoFloor.Frontier.Track94Global 10 public 7 private 17 total
+RhoFloor.Frontier.Track94Keys 8 public 5 private 13 total
+RhoFloor.Frontier.Track94Matching 6 public 1 private 7 total
+RhoFloor.Frontier.Track94Rates 3 public 4 private 7 total
+RhoFloor.Frontier.Track94Masks 6 public 3 private 9 total
+RhoFloor.Frontier.Track94Involution 13 public 7 private 20 total
+RhoFloor.Frontier.Track94Moments 3 public 3 private 6 total
+RhoFloor.Frontier.Track94Sampling 6 public 5 private 11 total
+RhoFloor.Frontier.Track94Simplex 8 public 5 private 13 total
+RhoFloor.Frontier.Track94Tower 7 public 1 private 8 total
+RhoFloor.Frontier.Track94Transcript 3 public 0 private 3 total
+RhoFloor.Frontier.Track94Uniform 4 public 3 private 7 total
+RhoFloor.Frontier.Track94Volume 3 public 3 private 6 total
+RhoFloor.Frontier.Track94Witness 11 public 4 private 15 total
+RhoFloor.Frontier.Track94 1 public 0 private 1 total
+PASS 28 modules 285 module entries 180 public 105 private
+PASS completeness 115 component source theorems + 1 capstone = 116, 26 generated helpers
+PASS 285 distinct kernel names
+Closure 44993 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 44967 constants, assumptions #[propext, Classical.choice, Quot.sound]
+PASS capstone reaches all 38 kernel definitions
+PASS capstone reaches 38/38 source definitions and abbreviations
+PASS exact capstone conjuncts, isDefEq and proof constants 115/115
 ```
 
 ## Repository foundation check
@@ -230,22 +389,44 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ## Rejection tests in both modes
 
-`negative.out` · 149 bytes · SHA-256 `d85e16812ba53a218475ee947b1adf7743b8e0fdcd13ea20c2a84a40da9edde9`
+`negative.out` · 149 bytes · SHA-256 `a775f2f0c7f8e9a99c8c6bb2897001b3aec3ef904959acd8296c04d2ce23c0cb`
 
 ```text
-PASS strict rejected three trailing commands and one unreachable definition
-PASS run rejected three trailing commands and one unreachable definition
+PASS strict rejected three trailing commands and unreachable def and opaque
+PASS run rejected three trailing commands and unreachable def and opaque
+```
+
+## Compiled library mutations in both modes
+
+`library.out` · 180 bytes · SHA-256 `509aa3bb15c4948127970bdc356568e6601cc650faa0e520931f767a460ce7b5`
+
+```text
+PASS strict rejected library signature mutation
+PASS run rejected library signature mutation
+PASS strict rejected library opaque mutation
+PASS run rejected library opaque mutation
+```
+
+## Verifier checks on modified file copies
+
+`files.out` · 192 bytes · SHA-256 `52a95b82b6b8f95549649cfc8c73ac2c5872aaf9c0c9e8cdcdeb27abaf1e44e8`
+
+```text
+PASS verifier rejected BRIEF.md prose mutation
+PASS verifier rejected PROOF_DRAFT.md prose mutation
+PASS verifier rejected audit opaque mutation
+PASS verifier rejected library opaque mutation
 ```
 
 ## Source checks and independent replay
 
-`python.out` · 781 bytes · SHA-256 `5e5781bbb067cefbf2c9d28397d960c08c7706d1a3d9acb6cf216c0b0e979459`
+`python.out` · 808 bytes · SHA-256 `693ae6b20a99fe5dbe0fb7faf4efe3e7e16080cee2a2680ca29c57ad30a011e6`
 
 ```text
-PASS 2 frozen files, 28 modules, source and audit seals
-PASS 115 capstone leaves, 56 reachable Python functions
+PASS 2 frozen files, 28 modules, audit and 2 documents sealed
+PASS 115 capstone leaves, 60 reachable Python functions
 PASS exact signature transcript 9156779664071c69899885313fd09742c7f9ad599141c47a0ebc8662386f1aa1
-PASS 123 mutation controls {'audit': 4, 'audit drift': 1, 'coverage': 9, 'frozen': 2, 'length': 1, 'python': 58, 'source drift': 1, 'syntax': 6, 'token': 10, 'unused': 30, 'uri': 1}
+PASS 172 mutation controls {'audit': 4, 'audit drift': 1, 'coverage': 9, 'document drift': 2, 'frozen': 2, 'length': 1, 'python': 91, 'source drift': 1, 'syntax': 6, 'token': 10, 'unused': 44, 'uri': 1}
 PASS rational ceilings, split threshold, simplex, paired optimum and 7380 tilted sums
 PASS 5-bit ranks 6, 26, 32 and 10-bit ranks 36, 276, 676, 255 subsets, 4096 draws
 PASS unequal means, normalization, 256 rank deficits, 4096 affine charts

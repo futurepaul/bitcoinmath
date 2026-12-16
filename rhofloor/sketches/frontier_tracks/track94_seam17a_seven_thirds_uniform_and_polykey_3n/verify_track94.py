@@ -27,10 +27,43 @@ CAP = "track94_master_capstone"
 NS = "RhoFloor.Track94"
 MOD = "RhoFloor.Frontier."
 TOP = "Track94"
-LEAN_HASH = "ba560499a711b41f166ba459e77dd1756cf7b6140aa1b5d8532ff72ce5943d65"
-AUDIT_HASH = "dad7d4eb979551d948b9e1d4dd9d7a49763262a5e9481ce684e459aac6e8d198"
+LIBRARY = {
+    "Track94": "b828fb6bb49895d48466ed699ebd7ff79ce344f59eace4f5f8a9a2d6c25cbdf6",
+    "Track94Ceilings": "f55ef6520e14af8067b4ef7b1b98f7954c4c6827a93d01e3f7545b2eac599869",
+    "Track94Chain": "f6783fec02c87a7b33d54b26bdc2b628099698b7b1e6938b036afc702cb23d58",
+    "Track94Charts": "838558b83ebba37a2604aefd801878b3765034b1ddb64fa9a46ca932d32342b7",
+    "Track94Dimension": "2c0631cdd97bed86f37f23fe664a1a75767b329a2b5fbe281c79eaf393249821",
+    "Track94Dual": "6a3253d6c3c4b44e2d92aa0a577609e95bd98ff83c1b8d7814274fe1dcf7e605",
+    "Track94Entropy": "0adc962687c753fd8a0fdffb8921f16cdf8a930265ab6c3412d190f733125c29",
+    "Track94Example": "8691374058188320897bd76ba07b56e15d523e645465e9815edf5cb73bb590ff",
+    "Track94Feistel": "d592ddab871ec3fc5000984f935142c6b3d3cd0bacbc501fef6ab7207b61ef4c",
+    "Track94Fourier": "9d626e92f7b0e87b5eb081bac5e8042f40022886c0121224d7c32d2db17d9930",
+    "Track94Geometry": "82be7cf6591363ae451c639bf0acbd9f346e6c1840cce6d5dbfbaeefac938674",
+    "Track94Global": "282c032c4055909795721f04f823dfca34697a093fa1f1136e9e6eb7d2c177e5",
+    "Track94Hybrid": "6aa1f9368bc96e5b938327974cad3da65ef65ab42f72a7b01406289b486a946f",
+    "Track94Involution": "ac5cb2c9f4d1d84e624e9e2f421c769babc3e81033b39091fcc14222dafaacae",
+    "Track94Keys": "f03c18519c069bfbb143baf10c6b3f5eabc1c1217ed7a1d1071c775c6ace0402",
+    "Track94Logs": "f3beaa6c2720d9495d4adf4fd6c2cf643edd9293ea1ae0d4d24b92ec681bc5c1",
+    "Track94Masks": "7153e2cbea3f5575292d34fd7c768596c08acd5407391835e6c80ef4f6af458c",
+    "Track94Matching": "febfc95bfe36a05214c628b63d3a5abef672f83abfc202a3ec11ec87eee542ad",
+    "Track94Moments": "370421bcfbe7cc8b98811b378998eb079c524260b05d29a72df08c27c77c0c96",
+    "Track94Orientation": "c9d721d72e06c4f223a245d85f579be500c8ff4bde1a00e7b3468b656a5bd8a3",
+    "Track94Rates": "000501ab441201b46f97481696b2bc09c89dfe0791ed698e38107e0d02bc87b4",
+    "Track94Sampling": "df56fe94d26ef9b65b1934395169ec76d7e3e3f2a4a82cd15f4318df4195600a",
+    "Track94Simplex": "5003ff8f6bf80a68f74ef799879cd6e9d3c6163a307a0463e8889be2a7765282",
+    "Track94Tower": "895fca7afbff77d2a5a0900de62facf2cd62a8327925b223df7762c0f39a9d98",
+    "Track94Transcript": "72a41c9baf5914a76fbdf1f34842e2d09a75d8e0e92f837f00034b454f049c2e",
+    "Track94Uniform": "f6685df39b32267ae8d314e1abb21e1f8aa3b8391cf20a8a653d2b8e1ab3d792",
+    "Track94Volume": "508d005af9b322b52cbd39b731510a22d9d58aed5487a02a3398942b6c8f057b",
+    "Track94Witness": "01e7471c5fe2efbea062c08c6c2a29580abc0d072fe6441c1062053621bcac99",
+}
+DOCUMENTS = {
+    "BRIEF.md": "75e94aa9ccddfe93c6476c8086c04936d5a7452852dfcda2d6f73304deee226e",
+    "PROOF_DRAFT.md": "50ed01249993dcafc8c0593d808aeae86a4004df35ea0d70d7fe21c77dbe2eed",
+}
+AUDIT_HASH = "0f290f0e65a850b4a8a77f81e5bd9d03f6befd14b7ae9933144b1998051ff5f4"
 TYPES_HASH = "9156779664071c69899885313fd09742c7f9ad599141c47a0ebc8662386f1aa1"
-STATUS_HASH = "96fe7d214c230339b9c1c9a7a68e5c44cbc24b573ca5410f9481f94b303528c9"
+STATUS_HASH = "9f62a14c2987f0b4430d28d99abf9e5cbc0754c97c6ed5be90a1875ef33bde56"
 REJECT = Counter()
 
 
@@ -146,17 +179,18 @@ def mask_attributes(src):
 ID = r"(?:«[^»\n]+»|[^\W\d][\w'!?₀-₉]*)"
 NAME = rf"{ID}(?:\.{ID})*"
 MODIFIERS = r"private|public|protected|noncomputable|partial|meta|scoped|local"
+COMMAND = r"theorem|lemma|def|abbrev|opaque|inductive|structure"
 DECL = re.compile(
     rf"(?m)^[ \t]*(?:@\[\s*\]\s*)*"
     rf"(?P<mods>(?:(?:{MODIFIERS})\s+)*)"
-    rf"(?P<kind>theorem|lemma|def|abbrev|inductive|structure)\s+(?P<id>{NAME})")
+    rf"(?P<kind>{COMMAND})\s+(?P<id>{NAME})")
 SCOPE = re.compile(rf"(?m)^[ \t]*(?:(?:noncomputable|public)[ \t]+)?"
                    rf"(namespace|section|end|open|variable)\b(?:[ \t]+({NAME}))?[^\n]*")
 IMPORT = re.compile(rf"(?m)^[ \t]*(?:public[ \t]+)?import[ \t]+({NAME})")
 TOKEN = re.compile(rf"(?<![\w'!?])\.?{NAME}")
 TYPES = {"inductive", "structure"}
 PROOFS = {"theorem", "lemma"}
-DEFS = {"def", "abbrev"}
+DEFS = {"def", "abbrev", "opaque"}
 
 
 @dataclass(frozen=True)
@@ -189,7 +223,7 @@ def declarations(file, code):
     src = blank(code)
     normalized = mask_attributes(src)
     found = list(DECL.finditer(normalized))
-    check(not re.search(r"(?m)^\s*(?:macro|elab|syntax|opaque|alias|instance|class|example|run_cmd|#)\b",
+    check(not re.search(r"(?m)^\s*(?:macro|elab|syntax|alias|instance|class|example|run_cmd|#)\b",
                         normalized), "inventory", "unrecognized command")
     for kinds in (PROOFS, DEFS, TYPES):
         count = len(re.findall(r"\b(?:" + "|".join(sorted(kinds)) + r")\b", src))
@@ -375,11 +409,11 @@ def binders(variables, body):
         stop = subblock_end(combined, pos)
         header = combined[m.end():stop]
         if kind in ("fun", "case", "next", "|"):
-            arrow = header_end(header, 0, ("=>", "|"))
-            if not header.startswith("=>", arrow):
+            arrow = header_end(header, 0, ("=>", "↦", "|"))
+            if not header.startswith(("=>", "↦"), arrow):
                 continue
+            rhs = m.end()+arrow+(1 if header[arrow] == "↦" else 2)
             header = header[:arrow]
-            rhs = m.end()+arrow+2
             if kind == "case":
                 header = re.sub(rf"^\s*\.?{NAME}", "", header)
             if kind == "|":
@@ -395,10 +429,13 @@ def binders(variables, body):
                     continue
                 header = parts[1]
                 pos = stop-len(header)
-            if kind in ("have", "let") and not header.lstrip().startswith(("⟨", "(")):
+            if kind in ("have", "let") and not header.lstrip().startswith(("⟨", "(", ".")):
                 continue  # Ordinary names and local function parameters are handled separately.
             header = header[:header_end(header, 0, (":=", "←", "<;", "<|", ";"))]
             stop = subblock_end(combined, m.start(), True)
+            if kind == "let" and re.search(r"\bif\s*$", combined[:m.start()]):
+                stop = min(stop, header_end(combined, m.end(), (" else ", "\nelse ")))
+        header = re.sub(rf"(?<![\w'!?])\.{NAME}", " ", header)
         # The typed events above carry the receiver type and take precedence.
         header = re.sub(r":[^,)}⦄\]⟩]*", " ", header)
         for b in re.findall(ID, header):
@@ -646,7 +683,7 @@ def python_inventory(text):
             return token
         return member
 
-    def visit(fn, args=()):
+    def visit(fn, args=(), keywords=()):
         if fn in methods:
             fn, receiver = methods[fn]
             args = (receiver, *args)
@@ -657,8 +694,16 @@ def python_inventory(text):
             names = frame["names"].copy()
             params = fn.args.posonlyargs + fn.args.args
             names.update((p.arg, arg) for p, arg in zip(params, args))
-            walk(fn.body, dict(frame, names=names))
+            names.update(keywords)
+            local = dict(frame, names=names)
+            if isinstance(fn, ast.Lambda):
+                result = walk(fn.body, local)
+            else:
+                exits = block(fn.body, local)
+                returned = {x[1] for x in exits if isinstance(x, tuple)}
+                result = returned.pop() if len(returned) == 1 else None
             active.remove(fn)
+            return result
 
     def nested(env):
         while env["kind"] == "class":
@@ -671,6 +716,87 @@ def python_inventory(text):
             walk(node.type_params, env)
         return env
 
+    def block(stmts, env):
+        """Only fallthrough reaches the next statement. Keep abrupt exits for enclosing suites."""
+        exits = {"next"}
+        for stmt in stmts:
+            if "next" not in exits:
+                break
+            exits.remove("next")
+            exits.update(step(stmt, env))
+        return exits
+
+    def may_raise(expr):
+        # Preserve a possible handler path for operations whose result is unknown.
+        return {"raise"} if expr and any(isinstance(n, (ast.Call, ast.Attribute, ast.Subscript,
+                                ast.BinOp, ast.Await)) for n in ast.walk(expr)) else set()
+
+    def step(stmt, env):
+        if isinstance(stmt, ast.Return):
+            return {("return", walk(stmt.value, env))} | may_raise(stmt.value)
+        if isinstance(stmt, ast.Raise):
+            walk(stmt, env)
+            return {"raise"}
+        if isinstance(stmt, (ast.Break, ast.Continue)):
+            return {"break" if isinstance(stmt, ast.Break) else "continue"}
+        if isinstance(stmt, (ast.If, ast.While, ast.For, ast.AsyncFor)):
+            truth = None
+            test = stmt.test if isinstance(stmt, (ast.If, ast.While)) else stmt.iter
+            errors = may_raise(test)
+            if isinstance(stmt, (ast.If, ast.While)):
+                walk(stmt.test, env)
+                if isinstance(stmt.test, ast.Constant):
+                    truth = bool(stmt.test.value)
+            else:
+                walk(stmt.iter, env)
+                if isinstance(stmt.iter, (ast.List, ast.Tuple, ast.Set)):
+                    truth = bool(stmt.iter.elts)
+                if truth is not False:
+                    walk(stmt.target, env)
+            body = block(stmt.body, env) if truth is not False else set()
+            exhausted = isinstance(stmt, (ast.For, ast.AsyncFor)) and body & {"next", "continue"}
+            other = block(stmt.orelse, env) if truth is not True or exhausted else set()
+            if isinstance(stmt, ast.If):
+                return body | other | errors
+            if "break" in body:
+                other.add("next")
+            return (body - {"break", "continue", "next"}) | other | errors
+        if isinstance(stmt, (ast.Try, ast.TryStar)):
+            exits = block(stmt.body, env)
+            normal = "next" in exits
+            exits.discard("next")
+            if "raise" in exits:
+                if any(h.type is None for h in stmt.handlers):
+                    exits.remove("raise")
+                for handler in stmt.handlers:
+                    walk(handler.type, env)
+                    bind(env, handler.name)
+                    exits.update(block(handler.body, env))
+                    bind(env, handler.name)
+            if normal:
+                exits.update(block(stmt.orelse, env))
+            if stmt.finalbody and exits:
+                final = block(stmt.finalbody, env)
+                exits = (exits if "next" in final else set()) | (final - {"next"})
+            return exits
+        if isinstance(stmt, (ast.With, ast.AsyncWith)):
+            walk(stmt.items, env)
+            return block(stmt.body, env)
+        if isinstance(stmt, ast.Match):
+            walk(stmt.subject, env)
+            exits = set()
+            for case in stmt.cases:
+                walk(case.pattern, env)
+                walk(case.guard, env)
+                exits.update(block(case.body, env))
+                if isinstance(case.pattern, ast.MatchAs) and not case.pattern.pattern and not case.guard:
+                    return exits
+            return exits | {"next"}
+        walk(stmt, env)
+        if isinstance(stmt, (ast.Expr, ast.Assign, ast.AnnAssign, ast.AugAssign)):
+            return {"next"} | may_raise(stmt.value)
+        return {"next"}
+
     def walk(node, env, value=None):
         if node is None:
             return
@@ -681,12 +807,24 @@ def python_inventory(text):
             if isinstance(node.ctx, ast.Load):
                 return load(mapping(env, node.id).get(node.id))
             bind(env, node.id, value)
+        elif isinstance(node, ast.IfExp) and isinstance(node.test, ast.Constant):
+            return walk(node.body if node.test.value else node.orelse, env)
         elif isinstance(node, (ast.Tuple, ast.List)):
             if isinstance(node.ctx, ast.Load):
                 return tuple(walk(item, env) for item in node.elts)
-            parts = value if isinstance(value, tuple) and len(value) == len(node.elts) else [None]*len(node.elts)
+            size = len(node.elts)
+            parts = [None]*size
+            if isinstance(value, tuple):
+                star = next((i for i, e in enumerate(node.elts) if isinstance(e, ast.Starred)), None)
+                if star is not None and len(value) >= size-1:
+                    stop = len(value) - (size-star-1)
+                    parts = (*value[:star], value[star:stop], *value[stop:])
+                elif len(value) == size:
+                    parts = value
             for target, item in zip(node.elts, parts, strict=True):
                 walk(target, env, item)
+        elif isinstance(node, ast.Starred):
+            walk(node.value, env, value)
         elif isinstance(node, ast.Attribute):
             obj = walk(node.value, env)
             if isinstance(node.ctx, ast.Load):
@@ -699,16 +837,16 @@ def python_inventory(text):
         elif isinstance(node, ast.Call):
             fn = walk(node.func, env)
             supplied = tuple(walk(a, env) for a in node.args)
-            walk(node.keywords, env)
+            keywords = {kw.arg: walk(kw.value, env) for kw in node.keywords}
             if fn in classes:
                 obj = object()
                 instances[obj] = fn
                 attributes[obj] = {}
-                visit(lookup(obj, "__init__"), supplied)
+                visit(lookup(obj, "__init__"), supplied, keywords)
                 return obj
             if fn in instances:
                 fn = lookup(fn, "__call__")
-            visit(fn, supplied)
+            return visit(fn, supplied, keywords)
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             rhs = walk(node.value, env)
             if isinstance(node, ast.AnnAssign):
@@ -733,13 +871,18 @@ def python_inventory(text):
             if named:
                 walk(node.decorator_list, env)
             args = node.args
-            walk(args.defaults + args.kw_defaults, env)
+            positional = args.posonlyargs + args.args
+            defaults = {a.arg: walk(v, env) for a, v in zip(positional[len(positional)-len(args.defaults):],
+                                                             args.defaults, strict=True)}
+            defaults.update((a.arg, walk(v, env)) for a, v in zip(args.kwonlyargs, args.kw_defaults, strict=True)
+                            if v is not None)
             params = generics(node, env) if named else env
             table = tables[node.lineno, node.name if named else "lambda"]
             inner = scope(nested(params), "function", dict.fromkeys(table.get_locals()))
             inner.update(glob=table.get_globals(), outer=table.get_nonlocals())
             if env["kind"] == "class" and args.args and args.args[0].arg in ("self", "cls"):
                 inner["names"][args.args[0].arg] = env["owner"]
+            inner["names"].update(defaults)
             closures[node] = inner
             for arg in [*args.posonlyargs, *args.args, args.vararg, *args.kwonlyargs, args.kwarg]:
                 if arg:
@@ -756,7 +899,7 @@ def python_inventory(text):
             params = generics(node, env)
             walk(node.bases + node.keywords, params)
             classes[node] = {}
-            walk(node.body, dict(scope(params, "class", classes[node]), owner=node))
+            block(node.body, dict(scope(params, "class", classes[node]), owner=node))
             bind(env, node.name, node)
         elif isinstance(node, (ast.Global, ast.Nonlocal)):
             key = "glob" if isinstance(node, ast.Global) else "outer"
@@ -767,15 +910,6 @@ def python_inventory(text):
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             for item in node.names:
                 bind(env, item.asname or item.name.split(".")[0])
-        elif isinstance(node, (ast.For, ast.AsyncFor)):
-            walk(node.iter, env)
-            walk(node.target, env)
-            walk(node.body + node.orelse, env)
-        elif isinstance(node, ast.ExceptHandler):
-            walk(node.type, env)
-            bind(env, node.name)
-            walk(node.body, env)
-            bind(env, node.name)
         else:
             if isinstance(node, (ast.MatchAs, ast.MatchStar, ast.MatchMapping)):
                 bind(env, node.rest if isinstance(node, ast.MatchMapping) else node.name)
@@ -784,7 +918,7 @@ def python_inventory(text):
             for child in ast.iter_child_nodes(node):
                 walk(child, env)
 
-    walk(tree, root)
+    block(tree.body, root)
     for fn in pending:  # Includes functions passed as values and late-bound mutual recursion.
         if fn not in visited:
             visit(fn)
@@ -832,8 +966,25 @@ def scope_controls():
     python_inventory(seed+"mask()")
     dead = "def dead(): pass\n"
     cls = "class C:\n def dead(self): pass\n"
+    for body in ("if False: dead()", "if 0: dead()", "while False: dead()",
+                 "if True: pass\n else: dead()", "return\n dead()", "raise E\n dead()",
+                 "for i in [1]:\n  break\n  dead()", "while True:\n  continue\n  dead()",
+                 "try: return\n finally: pass\n dead()", "try: raise E\n except E: return\n dead()",
+                 "try: pass\n except: return\n else: raise E\n finally: pass\n dead()",
+                 "try: pass\n finally:\n  raise E\n  dead()", "try: return\n except: dead()",
+                 "try: pass\n except: pass\n else: return\n dead()", "0 if True else dead()",
+                 "try: raise E\n except:\n  return\n  dead()\n finally: pass",
+                 "try: pass\n except: pass\n else:\n  return\n  dead()\n finally: pass",
+                 "for i in [1]: break\n else: dead()", "for i in []: dead()",
+                 "while True:\n  try: break\n  finally: pass\n  dead()",
+                 "while True:\n  try: continue\n  finally: pass\n  dead()"):
+        reject("python", python_inventory, dead+"def f():\n "+body+"\nf()")
+    python_inventory(dead+"try: pass\nexcept E as dead: pass\ndead()")
+    python_inventory(dead+"def f():\n try: return op()\n except: dead()\nf()")
+    for end in ("return", "raise E", "break", "continue"):
+        python_inventory(dead+f"def f():\n while True:\n  try: {end}\n  finally: dead()\nf()")
     for stmt in ("dead = 1", "del dead", "def dead(): pass", "class dead: pass", "import math as dead",
-                 "match 0:\n case dead: pass", "try: pass\nexcept E as dead: pass",
+                 "match 0:\n case dead: pass", "try: raise E\nexcept E as dead: pass",
                  "for dead in [0]: pass", "with ctx as dead: pass", "(dead := 1)",
                  "def reset():\n global dead\n dead = 0\nr = reset\nr()"):
         reject("python", python_inventory, dead+stmt+"\ndead\n")
@@ -859,15 +1010,22 @@ def scope_controls():
 
 
 def sealed(sources, audit):
-    raw = b"".join((name+".lean").encode()+b"\0"+text.encode()+b"\0"
-                   for name, text in sorted(sources.items()))
-    check(digest(raw) == LEAN_HASH, "source drift")
+    check(sources.keys() == LIBRARY.keys(), "source drift", "module roster")
+    for name, text in sources.items():
+        check(digest(text.encode()) == LIBRARY[name], "source drift", name)
     check(digest(audit.encode()) == AUDIT_HASH, "audit drift")
+
+
+def document(name, raw):
+    check(digest(raw) == DOCUMENTS[name], "document drift", name)
 
 
 def controls(sources, audit, data):
     for name, raw in data.items():
         reject("frozen", frozen, {**data, name: raw+b" "})
+    for name in DOCUMENTS:
+        raw = (HERE/name).read_bytes()
+        reject("document drift", document, name, raw.replace(b"7/3", b"8/3", 1))
     for token in DENY:
         reject("token", hygiene, "fixture", "/- "+token.upper()+" -/")
     reject("uri", hygiene, "fixture", "-- "+URI+"tmp")
@@ -876,7 +1034,9 @@ def controls(sources, audit, data):
     check("lemma" not in blank('/- outer /- lemma -/ -/ "lemma \\"x\\"" -- lemma'),
           "syntax", "comment/string")
     cls = "class C:\n def dead(self): pass\n"
-    for stmt in ("D, = (C,); D.dead = 1", "[D] = [C]; D.dead = 1",
+    for stmt in ("D, *_ = (C,); D.dead = 1", "*_, D = (C,); D.dead = 1",
+                 "_, *mid, D = (1, 2, C); D.dead = 1", "(_, (*_, D)), *_ = ((0, (C,)),); D.dead = 1",
+                 "D, = (C,); D.dead = 1", "[D] = [C]; D.dead = 1",
                  "C, D = 1, C; D.dead = 1", "D, = [C]; del D.dead", "D = C; D.dead = 1"):
         reject("python", python_inventory, cls+"A = C\n"+stmt+"\n_ = A.dead")
     for stmt in ("C.dead = 1; C().dead()", "obj = C(); C.dead = 1; obj.dead()",
@@ -891,6 +1051,11 @@ def controls(sources, audit, data):
                  " def __call__(self): self.live()\nobj = C(); obj()",
                  " def __init__(self): self.a = 0\n def __call__(self): self.live()\nC()()"):
         python_inventory(live+stmt)
+    for code in ("def f(x): x.live()\nf(x=C())", "def f(x=C()): x.live()\nf()",
+                 "def g(x): return x\ng(C()).live()", "def f(*, x=C()): x.live()\nf()"):
+        python_inventory(live+code)
+        reject("python", python_inventory, live+"C.live = 0\n"+code)
+        reject("python", python_inventory, live+code.replace(".live()", ""))
     scope_controls()
     key = "Track94Dual"
     src = sources[key]
@@ -904,6 +1069,17 @@ def controls(sources, audit, data):
                   "@[simp]\npublic\nlemma\n «multi word» : True := trivial"):
         reject("coverage", inspect_sources, {**sources, key: src+"\n"+extra}, audit)
     demo = "structure Demo where\n  x : Nat\ndef Demo.run (x : Demo) := x.x\n"
+    reject("unused", inspect_audit, audit.replace("run_cmd do", "private opaque dead : Nat := 23\nrun_cmd do", 1))
+    edit("def onesAt ", "private opaque dead : Nat := 23\ndef onesAt ")
+    for expr in ("(fun dead ↦ (fun _ : Nat => trivial) REF) 0",
+                 "(if let .some dead := some 1 then REF else 0)",
+                 "(let .some dead := some 1 | 0; REF)", "(match x with | .some dead => REF | _ => 0)",
+                 "(fun | .some dead ↦ REF | _ => 0)", "(fun (.some dead) => REF)"):
+        for pre, binder, ref in (("private def dead := 1\n", "", "dead"), (demo, "(dead : Demo)", "dead.run")):
+            body = pre+"private lemma client "+binder+" : True := "+expr.replace("REF", ref)
+            reject("unused", usage, declarations(key, body), {key: set()})
+            live_body = pre+"private lemma client "+binder+" : True := "+expr.replace("dead", "other").replace("REF", ref)
+            usage(declarations(key, live_body), {key: set()})
     for header in ("intro\n    dead", "intros\n    dead", "let\n    dead := 0",
                    "rcases h with ⟨\n    dead, _⟩", "exact fun (\n    dead : Nat) =>",
                    "case succ\n    _ dead =>", "match h with\n  | some\n    dead =>"):
@@ -1198,14 +1374,16 @@ def main():
             check(len(body.splitlines()) < (1460 if path.suffix == ".py" else 1500), "length", path.name)
             check(URI not in body.casefold(), "uri", path.name)
     public = [d.full for d in items if d.kind in PROOFS and not d.private and d.file != TOP]
-    for file in ("BRIEF.md", "PROOF_DRAFT.md"):
-        doc = (HERE/file).read_bytes().decode()
+    for file in DOCUMENTS:
+        raw = (HERE/file).read_bytes()
+        document(file, raw)
+        doc = raw.decode()
         printed = re.findall(r"(?m)^@?(RhoFloor\.Track94\.[\w]+)\s*:", doc)
         check(printed == public, "types", file)
         blocks = re.findall(r"```lean\n(.*?)```", doc, re.S)
         check(len(blocks) == 1 and digest(blocks[0].encode()) == TYPES_HASH, "signatures", file)
         check(doc.count(TYPES_HASH) == 1, "signature digest", file)
-    print(f"PASS {len(data)} frozen files, {len(sources)} modules, source and audit seals")
+    print(f"PASS {len(data)} frozen files, {len(sources)} modules, audit and {len(DOCUMENTS)} documents sealed")
     print(f"PASS {len(public)} capstone leaves, {functions} reachable Python functions")
     print("PASS exact signature transcript", TYPES_HASH)
     controls(sources, audit, data)
