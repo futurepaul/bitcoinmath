@@ -47,6 +47,26 @@ bound. Fortnow Problem 6.1 remains open.
 * P3-2 normalizes positive-mass fibers only. Zero-mass fibers contribute
   zero.
 
+## Stage 2B verifier coverage
+
+* P2-1 decodes the composition and errors from the sorted values used
+  for sublist sums. For each composition an independent stable sort and
+  linear scan check the complete ordered sequence of weights, errors,
+  indexed values and first-passage lengths.
+* P2-2 pins 21 distinct SHA-256 hashes in family order and reads the
+  payload back from disk before each of the 63 Lean invocations. A
+  separate control substitutes the theorem tail for the assumption tail
+  and requires rejection before Lean runs.
+* P3-1 records each coin and address while counting posterior worlds
+  and checks their exact sequence for all 44 cases.
+* P3-2 checks the exact rectangle cells, prefix positions and adjacent
+  pairs visited. A one-part composition has zero adjacent pairs. The
+  ancestor and forbidden-word checks also verify their full sequences.
+* P3-3 checks symlink, reserved-name, sibling and mutation replay order
+  with multiplicity. The 11 additional replay controls cover aliased
+  values, a wrong passage length, duplicated addresses, three empty
+  loops and five changes of order.
+
 ## Reproduction
 
 From the Lean v4.36.0 project root with the locked dependencies, run
@@ -110,6 +130,7 @@ The controls exited zero with empty process stderr.
 ```text
 Inventory | 23 sealed additions, canonical header, 2 frozen inputs, CPU 2, 8 GiB, no swap
 Rules | 5 invalid CPU reports and 3 noncanonical audit schedules rejected
+Coverage | 11 value, address, inner loop and order mutations rejected
 Disk | 9 symlinks, 4 reserved names, 12 siblings, orphan rejected
 Replay | 63 distinct loop mutations, 2 seed aliases, mask 2576 and out-of-range weight rejected
 Controls | 21 mutation families, 3 clean audits, 63 live rejects, 15 transcript rejects

@@ -43,10 +43,10 @@ PINS = {
     LIB + "Track120Weights.lean": "d2ae6b587089b9b63c6b6c7f84fdaa074a15262b162817c4a26875272524b77e",
     TRACK + "Audit.lean": "26a1253376ce387b794c4ab0bf4e9c5abeab48643b364cc5b1f4870da45bbfd4",
     TRACK + "TRACK120_BRIEF.md": "dc77c67a00e3debe6f87f2077367c8d709978ab0b2443ee2c77f9facc5c6d653",
-    TRACK + "TRACK120_LEAN_STATUS.md": "36619a1e398800837e797ebee1dffaea701c0ccba086753e7d28c586172c9a4a",
+    TRACK + "TRACK120_LEAN_STATUS.md": "cc9d069ea6358724785db77901db6b9442b0c840020032208e1fffc4453b9960",
     TRACK + "TRACK120_PROOF_DRAFT.md": "8e423f790952dd2435b8eae478640ddb3227ea0bb3c26f18905e02aa287059cd",
 }
-SELF = "a51ca09e8e57835705c87e7ef47290aa8ad99eabcc0972e0fab9356e12ab5a25"
+SELF = "1c0d5d91e51c58dd874c7cecc1d3e04f292a77a503976c4a90ca329eb21ddcc0"
 VERIFIER = TRACK + "verify_track120.py"
 MASTER = LIB + "Track120.lean"
 AUDIT = TRACK + "Audit.lean"
@@ -65,7 +65,9 @@ def digest(data):
 
 
 def clean_lean(data):
-    return not any(word in data.decode().lower() for word in FORBIDDEN) and b"#exit" not in data
+    source = data.decode().lower()
+    checked = [word for word in FORBIDDEN if word not in source]
+    return len(checked) == 10 and tuple(checked) == FORBIDDEN and b"#exit" not in data
 
 
 def sealed_source(data):
@@ -118,6 +120,38 @@ def strict():
     check_modes(audits)
     print(f"Lean | targeted build, {len(checked)} strict modules, {len(audits)} sealed audits")
     print(result.stdout.decode(), end="")
+
+
+# Independent pins for the bytes Lean must see, in execution order.
+AUDIT_PAYLOADS = {
+    "pre-guard": "f3e4b0e959a6c80eabf6d596dadf00b4ae1c4669e9278cc5f7d122f106c38826",
+    "pre-guard-main": "2a299f575e60318960bf7c1b62b34a81856e7a6eb48870e934f138f37a4478b4",
+    "before-main": "60235c4b767b46d2d2ed4cd92d12b040fc55445f43c7f51c2467ec64356b341d",
+    "before-guard": "df3de27c10bca36e378b93ad9bcfd20bde6a4502f70a09ab7dcce6279063485b",
+    "interposed": "0789d9e87d44c3901ffae241e3aecddba6d9cc4ab706b93656db7087fe772f1b",
+    "extra": "8a755a015414084cbb05582324a509bccf8ae69b75694a9ab078841a463162be",
+    "tail": "47729ccb65f42dee4f1b5109077d7e1b7dddfe7a98abd4703d3f3745a26d2585",
+    "tail-command": "db74c679791f84324fd75d57db7424a3fd0e7f29269329764f50570ec556e3e3",
+    "tail-assumption": "fbc73738546716f6b31de50a6590ce1164c77f91c442c9462f41e3a56b50d8e5",
+    "outside": "c956f5c6048f560a520456742b1f410493655857a5c6f6f70d1d3bb0d555ebf0",
+    "public-import": "e5d447fbc5145b234974e2d07742753c2492d33eaaec5490f6f4498fd52bf0f5",
+    "private-import": "50832db1332d6b0288655733a77a0c45ddb7869c50796dfd98d638424b51f206",
+    "missing": "f78d551e676ada98d4ea8fb5a5e8b60706b155035f018b44c30dbff36d4a45db",
+    "signature": "cf730e9342739ec8c88a9b9c71a077cb1ed19ab7ff54b56aea5144b213fa68e5",
+    "type": "7c8bdb5cb0a9fb89469a09742b9e3e2cfa367d4a62c771e6bd1ee10ece9f53b2",
+    "proof": "7dffe2e101864ac5ece3233d835f484d82c6bcba072a4851a608e53e98ab8d49",
+    "master": "d5bf19424ca27d5a383bbe8b0f6f58b540484ae8fd73a27836b51a992eba5042",
+    "inventory": "439aba5c4445d34cafebf8f93e2384262068063684af0c42081915b41ef44ea8",
+    "seal": "bad33a572b813ec9c14e1c7f686f17a801b576871e6c2737466cac8e8aea6548",
+    "local-assumption": "3d26d5497b03802d7be06902bd1396c806bf57877199a24546deb61eca0e1b2d",
+    "local-opaque": "d7a81cc089d83410a3eea57e6c8fe2536f09b3569cc51c4f2269f5f87c86e774",
+}
+
+
+def check_payload(path, key):
+    raw = path.read_bytes()
+    assert digest(raw) == AUDIT_PAYLOADS[key], ("audit payload", key)
+    return raw
 
 
 def audit_controls():
@@ -182,7 +216,17 @@ def main (args : List String) : IO Unit := do
             new = p.stdout.decode().strip()
             assert seal != new
             mutations[tag] = (data.replace(seal, new), "Unexpected local declaration stray")
-        assert len(mutations) == 21 and len({d for d, _ in mutations.values()}) == 21
+        assert len(AUDIT_PAYLOADS) == len(set(AUDIT_PAYLOADS.values())) == 21
+        assert [(key, digest(text.encode())) for key, (text, _) in mutations.items()] == list(AUDIT_PAYLOADS.items())
+        # These tails have the same Lean diagnostic. The disk check must distinguish them.
+        path.write_bytes(mutations["tail"][0].encode())
+        try:
+            check_payload(path, "tail-assumption")
+        except AssertionError as exc:
+            assert exc.args == (("audit payload", "tail-assumption"),)
+        else:
+            raise AssertionError("accepted duplicate tail")
+
         clean = rejected = edited_rejected = 0
         completed, passed, transcripts = [], [], []
         corrupt = (TRANSCRIPT[:-1], TRANSCRIPT + b"\n", TRANSCRIPT.replace(b"\n", b"\r\n"),
@@ -199,6 +243,7 @@ def main (args : List String) : IO Unit := do
             for key, (text, expected) in mutations.items():
                 raw = text.encode()
                 path.write_bytes(raw)
+                raw = check_payload(path, key)
                 test = process(cmd, env=env)
                 assert not sealed_source(raw), key
                 assert not audit_pass(raw, test) and not audit_pass(raw, good), key
@@ -221,11 +266,11 @@ def main (args : List String) : IO Unit := do
                 completed.append((audit_mode(test, path), key))
                 rejected += 1
             assert families == 21
-            assert len(outsiders) == len(set(outsiders)) == 3 and set(outsiders) == {
+            assert outsiders == [
                 ("outside", b"RhoFloor.Track120.extra"),
                 ("public-import", b"RhoFloor.Track120.foreign"),
                 ("private-import", b"_private.Stray120.0.RhoFloor.Track120.foreign"),
-            }, ("outsider coverage", outsiders)
+            ], ("outsider coverage", outsiders)
             for edited in corrupt:
                 fake_result = subprocess.CompletedProcess(cmd, 0, edited, b"")
                 assert not audit_pass(src.encode(), fake_result)
@@ -234,7 +279,7 @@ def main (args : List String) : IO Unit := do
     check_modes(passed)
     assert len(set(corrupt)) == 5
     assert transcripts == list(it.product(EXPECTED_MODES, corrupt))
-    assert completed == list(it.product(EXPECTED_MODES, mutations))
+    assert completed == list(it.product(EXPECTED_MODES, AUDIT_PAYLOADS))
     assert (clean, rejected, edited_rejected) == (3, 63, 15)
     print(f"Controls | {families} mutation families, {clean} clean audits, "
           f"{rejected} live rejects, {edited_rejected} transcript rejects")
@@ -274,9 +319,17 @@ DIRECTORIES = ("", "RhoFloor", LIB, "sketches", "sketches/frontier_tracks", TRAC
                "sketches/blueprints", PAPER)
 
 
+def check_ancestors(path):
+    checked = []
+    for parent in path.parents:
+        assert not parent.is_symlink(), parent
+        checked.append(parent)
+    assert checked and checked == list(path.parents), "ancestor sequence"
+
+
 def check_paths():
     assert BASE.name == "rhofloor"
-    assert all(not p.is_symlink() for p in Path(__file__).absolute().parents)
+    check_ancestors(Path(__file__).absolute())
     directories = []
     for rel in DIRECTORIES:
         d = BASE / rel
@@ -300,7 +353,7 @@ def inventory():
     for rel in [*allowed, *FROZEN]:
         path = BASE / rel
         assert path.is_file() and not path.is_symlink() and path == path.resolve(strict=True), rel
-        assert all(not p.is_symlink() for p in path.parents if BASE in p.parents)
+        check_ancestors(path)
         paths.append(path.relative_to(BASE).as_posix())
     assert len(paths) == 25 and set(paths) == allowed | set(FROZEN)
     manifest = [p.relative_to(BASE).as_posix() for p in walk(BASE / TRACK)]
@@ -413,7 +466,11 @@ def catalog():
     for key in range(256):
         x, y = divmod(key, 16)
         mask = sum(y << (4*j) for j in (0, 1, 2, 3) if bit(x, j))
-        assert all(bit(mask, j) == bit(x, j//4)*bit(y, j%4) for j in range(16))
+        cells = []
+        for j in range(16):
+            assert bit(mask, j) == bit(x, j//4)*bit(y, j%4)
+            cells.append(j)
+        assert cells == list(range(4*4)), "catalog cells"
         entries[mask] = x, y
         done.append(16*x+y)
     assert done == [16*x+y for x in range(16) for y in range(16)], "catalog sequence"
@@ -580,8 +637,25 @@ def prefix_case(weights, noise, eps_denom):
     q = [a*(eps_denom//8)+e for a, e in zip(weights, noise, strict=True)]
     order = sorted(range(k), key=lambda i: (-q[i], i))
     vals = [q[i] for i in order]
-    assert all(vals[i] > 0 and vals[i] >= eps_denom >> (8*k+1) for i in range(k))
-    assert all((-q[i], i) < (-q[j], j) for i, j in zip(order, order[1:]))
+    positions = []
+    for i in range(k):
+        assert vals[i] > 0 and vals[i] >= eps_denom >> (8*k+1)
+        positions.append(i)
+    assert positions == list(range(len(weights))), "prefix positions"
+    adjacent = []
+    for i, j in zip(order, order[1:]):
+        assert (-q[i], i) < (-q[j], j)
+        adjacent.append((i, j))
+    assert adjacent == list(it.pairwise(order)) and len(adjacent) == k-1, "prefix neighbors"
+
+    # Decode the actual sorted values back to input coordinates. The shift
+    # makes errors -1, 0, 1 the three remainders 0, 1, 2.
+    scale = eps_denom // 8
+    ranked = tuple(zip(order, vals, strict=True))
+    decoded = [divmod(value+1, scale) for _, value in sorted(ranked)]
+    actual = tuple(part for part, _ in decoded)
+    used = tuple(rem-1 for _, rem in decoded)
+    assert (actual, used) == (weights, noise), "consumed prefix values"
     totals, passed, stops, done = [0], [False], [], []
     for subset in range(1, 1 << k):
         assert subset == len(totals), "sublist order"
@@ -598,7 +672,19 @@ def prefix_case(weights, noise, eps_denom):
         done.append(parent+(1 << last))
     assert done == list(range(1, 2**k)), "sublist sequence"
     assert len(stops) == 1
-    return len(done), tuple((q[i]-noise[i])*8//eps_denom for i in range(k)), tuple(q[i]-weights[i]*(eps_denom//8) for i in range(k))
+    return len(done), (actual, used, ranked, stops[0].bit_length())
+
+
+def expected_prefix(weights, noise, denom):
+    # Independent stable ranking and linear scan of just the full prefixes.
+    scaled = [w * (denom // 8) + e for w, e in zip(weights, noise, strict=True)]
+    ranked = tuple(sorted(enumerate(scaled), key=lambda pair: pair[1], reverse=True))
+    remaining = denom
+    for length, (_, value) in enumerate(ranked, 1):
+        remaining -= value
+        if remaining * 2 <= value:
+            return weights, noise, ranked, length
+    raise AssertionError("missing first passage")
 
 
 def prefixes():
@@ -611,15 +697,21 @@ def prefixes():
             assert len(weights) == k and sum(weights) == 8 and min(weights) >= 1
             # A proper prefix has at least 1/8 left, and last weight < 1.
             assert k == 1 or max(weights) < 8
-            seeds = []
+            seeds, cases_used = [], []
+            denom = 1 << (8*k+13)
             for seed in range(3**k):
                 noise = tuple(seed//3**j % 3 - 1 for j in range(k))
-                examined, actual, used = prefix_case(weights, noise, 1 << (8*k+13))
-                assert actual == weights and all(e in (-1, 0, 1) for e in used)
+                examined, case = prefix_case(weights, noise, denom)
+                actual, used, _, _ = case
+                cases_used.append(case)
                 assert examined == 2**k-1
                 sublists += examined
                 seeds.append(sum((e+1)*3**j for j, e in enumerate(used)))
             assert seeds == list(range(pow(3, k))), "noise sequence"
+            # Product varies the last coordinate fastest, seed varies the first.
+            expected = tuple(expected_prefix(weights, rev[::-1], denom)
+                             for rev in it.product((-1, 0, 1), repeat=k))
+            assert tuple(cases_used) == expected, ("prefix identities", weights)
             cases += len(seeds)
             comp.append(tuple(it.accumulate(actual))[:-1])
         assert comp == list(it.combinations((1, 2, 3, 4, 5, 6, 7), k-1)), "composition sequence"
@@ -665,8 +757,13 @@ def projections():
         probes = []
         for a in range(m+1):
             worlds = [(coin, i) for coin, i in it.product((0, 1), range(m)) if not coin or i >= a]
-            assert len(worlds) == 2*m-a
-            p = Q(sum(c == 0 for c, _ in worlds), len(worlds))
+            addresses, zeros = [], 0
+            for coin, index in worlds:
+                zeros += coin == 0
+                addresses.append((coin, index))
+            expected = [(0, j) for j in range(m)] + [(1, j) for j in range(a, m)]
+            assert addresses == expected and len(addresses) == 2*m-a, "posterior addresses"
+            p = Q(zeros, len(addresses))
             assert p == 1/(2-Q(a, m)) and (2*a > m or p <= Q(2, 3))
             probes.append(2*m-len(worlds))
         assert probes == list(range(0, m+1)), "probe sequence"
@@ -682,7 +779,7 @@ def reseal(text):
     return text.replace(line, 'SELF = "' + digest(zero.encode()) + '"')
 
 
-def disk_controls():
+def disk_suite(extra=None):
     # Use a complete isolated tree. Never mutate the live checkout or the paper.
     with TemporaryDirectory(prefix="track120-") as root:
         base = Path(root) / "rhofloor"
@@ -714,11 +811,11 @@ def disk_controls():
             path.unlink()
             target.rename(path)
             symlinks.append(path.relative_to(base))
-        assert len(symlinks) == len(set(symlinks)) == 9 and set(symlinks) == {
+        assert symlinks == [
             Path("."), Path("RhoFloor"), Path("RhoFloor/Frontier"), Path("sketches"),
             Path("sketches/frontier_tracks"), Path(TRACK), Path("sketches/blueprints"),
             Path(PAPER), Path(TRACK) / "verify_track120.py",
-        }, ("symlink coverage", symlinks)
+        ], ("symlink coverage", symlinks)
         guarded = ("Track1200.lean", "Track1200Payload.lean", "Track120Stray.lean", "Track120.bak")
         checked = []
         for name in guarded:
@@ -727,9 +824,9 @@ def disk_controls():
             reject()
             bad.unlink()
             checked.append(bad.name)
-        assert len(checked) == len(set(checked)) == 4 and set(checked) == {
+        assert checked == [
             "Track1200.lean", "Track1200Payload.lean", "Track120Stray.lean", "Track120.bak",
-        }, ("reserved-name coverage", checked)
+        ], ("reserved-name coverage", checked)
         siblings = []
         for sibling in (109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 211):
             master = base / LIB / f"Track{sibling}.lean"
@@ -739,9 +836,9 @@ def disk_controls():
             assert master.is_file() and example.is_file()
             clean()
             siblings.append((master.name, example.name))
-        assert len(siblings) == len(set(siblings)) == 12 and set(siblings) == {
+        assert siblings == [
             (f"Track{n}.lean", f"Track{n}Example.lean") for n in (*range(109, 120), 211)
-        }, ("sibling coverage", siblings)
+        ], ("sibling coverage", siblings)
         orphan = base / LIB / "Track212NoMaster.lean"
         orphan.touch()
         reject()
@@ -806,8 +903,9 @@ def disk_controls():
             "projections": (("assignment", "range(8)"), ("row", "range(3)"), ("seed", "range(64)"),
                             ("m", "range(1, 9)"), ("a", "range(m+1)")),
         }
-        assert set(runs) == {(fn, v, expr, edit) for fn, pairs in expected.items()
-                             for v, expr in pairs for edit in ("[]", "items[1:]+items[:1]", "items[:-1]+items[:1]")}
+        canonical = [(fn, v, expr, edit) for fn, pairs in expected.items()
+                     for v, expr in pairs for edit in ("[]", "items[1:]+items[:1]", "items[:-1]+items[:1]")]
+        assert runs == canonical, "mutation order"
         bad_rect = edited("contractions", "RECTS = " + "((4353,", "RECTS = ((2576,")
         assert b"('non-rectangle', 2576)" in bad_rect
         assert b"noise sequence" in edited("prefixes", "noise = " + "tuple(seed//",
@@ -815,10 +913,45 @@ def disk_controls():
         assert b"projection identity" in edited("projections", "actual = " + "projected(seed)",
                                                  "actual = projected(seed % 63)")
         assert b"local range" in edited("contractions", "got, r = " + "dyadic(n)", "got, r = " + "dyadic(n) if n != 3 else (3, 2)")
+        if extra is not None:
+            extra(edited)
         script.write_text(original)
         clean()
     print(f"Disk | {len(symlinks)} symlinks, {len(checked)} reserved names, 12 siblings, orphan rejected")
     print(f"Replay | {len(runs)} distinct loop mutations, 2 seed aliases, mask 2576 and out-of-range weight rejected")
+
+
+def coverage_controls(edited):
+    # Replay disk_suite without this callback so order mutations cannot recurse.
+    tests = (
+        ("prefixes", "vals = " + "[q[i] for i in order]",
+         "vals = [q[weights.index(weights[i])] for i in order]", "consumed prefix values"),
+        ("prefixes", "ranked, " + "stops[0].bit_length()", "ranked, 0", "prefix identities"),
+        ("projections", "worlds = " + "[(coin, i)", "worlds = [(coin, i if coin else 0)", "posterior addresses"),
+        ("contractions", "for j in " + "range(16):", "for j in range(0):", "catalog cells"),
+        ("prefixes", "for i in " + "range(k):", "for i in range(0):", "prefix positions"),
+        ("prefixes", "zip(order, " + "order[1:])", "zip(order, order[:0])", "prefix neighbors"),
+        ("disk_suite", "for rel in " + "(*DIRECTORIES, VERIFIER):",
+         "for rel in reversed((*DIRECTORIES, VERIFIER)):", "symlink coverage"),
+        ("disk_suite", "for name in " + "guarded:", "for name in reversed(guarded):", "reserved-name coverage"),
+        ("disk_suite", "for sibling in " + "(109, 110,", "for sibling in (110, 109,", "sibling coverage"),
+        ("disk_suite", "for function, var, values in " + "tests:",
+         "for function, var, values in reversed(tests):", "mutation order"),
+        ("disk_suite", "for change in " + "changes:", "for change in reversed(changes):", "mutation order"),
+    )
+    rejected = []
+    for function, old, new, reason in tests:
+        error = edited(function, old, new)
+        assert reason.encode() in error.splitlines()[-1], error
+        rejected.append(reason)
+    assert rejected == ["consumed prefix values", "prefix identities", "posterior addresses",
+                        "catalog cells", "prefix positions", "prefix neighbors", "symlink coverage",
+                        "reserved-name coverage", "sibling coverage", "mutation order", "mutation order"]
+    print(f"Coverage | {len(rejected)} value, address, inner loop and order mutations rejected")
+
+
+def disk_controls():
+    disk_suite(coverage_controls)
 
 
 def rule_controls():
