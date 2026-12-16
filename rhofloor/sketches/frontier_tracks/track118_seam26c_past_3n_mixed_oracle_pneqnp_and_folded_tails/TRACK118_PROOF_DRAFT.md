@@ -523,8 +523,11 @@ $\lceil\lceil\log T\rceil^{11/10}\rceil\lceil\log\log T\rceil$
 covers all blocks by increasing $B$. Unroll the solver and generators
 as in section 2. `conditional_count` records the corresponding
 solver interface and `dense_three` transfers simultaneous failure
-to dense ordinary scales. `long_increment` and `one_sided_singleton`
-give the step factor and final integer zero. Merge a short remainder
+to dense ordinary scales. For $X=16(b+1)$, `long_increment` requires
+$q\ge\lceil 3\log_2 X\rceil=\lceil\log_2(X^3)\rceil$.
+Thus $X^3\le 2^q$ and $X^{100}\le (X^3)^{49}\le 2^{49q}$,
+giving the step factor $2^{0.49q}$. `one_sided_singleton` gives
+the final integer zero. Merge a short remainder
 into the last step, trying every child. This produces a singleton for
 the unrestricted price and hence every bare class at that price.
 The ordinary solver is a hypothesis. This argument gives no unconditional

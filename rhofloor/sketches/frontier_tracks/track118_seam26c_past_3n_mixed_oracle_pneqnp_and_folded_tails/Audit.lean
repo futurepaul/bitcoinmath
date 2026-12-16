@@ -30,7 +30,7 @@ private def inventory : Array (Name × Nat × Nat × UInt64) := #[
   (`RhoFloor.Frontier.Track118Mass, 22, 11, 8271169199044861102),
   (`RhoFloor.Frontier.Track118Toeplitz, 24, 10, 3660452702658203495),
   (`RhoFloor.Frontier.Track118Shifts, 31, 11, 1419704230871922583),
-  (`RhoFloor.Frontier.Track118Counting, 19, 10, 12374412280155960010),
+  (`RhoFloor.Frontier.Track118Counting, 18, 9, 16403172155094755167),
   (`RhoFloor.Frontier.Track118Cover, 40, 12, 2206741048793244792)]
 
 private def pins : Array (Name × UInt64 × UInt64 × UInt64) := #[
@@ -182,7 +182,7 @@ private def pins : Array (Name × UInt64 × UInt64 × UInt64) := #[
   (`RhoFloor.Track118.estimate_factor, 1987844731405012247, 2906440252019449589, 1029790221),
   (`RhoFloor.Track118.three_calls, 14368258903990504868, 16339495554304874350, 1035081811),
   (`RhoFloor.Track118.conditional_count, 14991574536384876501, 13792278452192084375, 597177186),
-  (`RhoFloor.Track118.long_increment, 14644583385043949712, 7014972655302180995, 2752682523),
+  (`RhoFloor.Track118.long_increment, 3539557503943661629, 4613899869083811108, 2646916159),
   (`RhoFloor.Track118.one_sided_singleton, 6799263032909787162, 4037179348135420072, 1840066569),
   (`RhoFloor.Track118.dense_three, 10413728233123356799, 13109919395054597956, 2706468317),
   (`RhoFloor.Track118.collision_image, 5120197451039761301, 10887894645733428893, 1068776734),
@@ -231,14 +231,14 @@ private def dependencies (printText : Bool) (env : Environment) (roots : Array N
         throw (IO.userError s!"Unapproved dependency {n}")
       base := base.push n
   unless base.size == 3 do throw (IO.userError "Missing standard assumption")
-  let target := if roots == #[cap] then 32953 else 33060
+  let target := if roots == #[cap] then 32952 else 33059
   unless seen.size == target do throw (IO.userError "Closure size changed")
   if printText then IO.println s!"Closure {seen.size} constants, assumptions {base.qsort Name.lt}"
 
 private def checkProof (printText : Bool) (env : Environment) (source : Std.HashSet Name) : MetaM Unit := do
   let some ci := env.checked.get.constants.find? cap | throwError "Missing master"
   let some body := ci.value? true | throwError "Missing master body"
-  unless hash ci.type == 4045277089 && hash body == 1326774914 do throwError "Master changed"
+  unless hash ci.type == 992427086 && hash body == 1098237032 do throwError "Master changed"
   let doc ← IO.FS.readFile "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_BRIEF.md"
   let [_, tail] := doc.splitOn "## Ordered signatures\n\n```text\n" | throwError "Missing signatures"
   let [block, _] := tail.splitOn "\n```" | throwError "Signature terminator"
@@ -306,8 +306,8 @@ private def audit (printText : Bool) : MetaM Unit := do
     match ci with
     | .defnInfo _ | .thmInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ | .quotInfo _ => pure ()
     | _ => throwError "Unexpected local declaration {n}"
-  unless mods.size == 20 && numPrivate == 235 &&
-      roots.size == 619 && names.size == 619 && names.contains cap do
+  unless mods.size == 20 && numPrivate == 234 &&
+      roots.size == 618 && names.size == 618 && names.contains cap do
     throwError "Unexpected kernel inventory {roots.size} / {names.size}"
   if printText then IO.println s!"PASS {mods.size} modules, {names.size} declarations ({numPrivate} private)"
   checkProof printText env source
@@ -336,7 +336,7 @@ run_cmd do
   let (_, state, errs) := Parser.parseCommand input ctx { pos } {}
   unless !errs.hasErrors && input.atEnd state.pos do throwError "Trailing command"
   let _ ← (audit true).toIO { fileName := "Audit.lean", fileMap := default } { env := env }
-  let stamp : UInt64 := 7999723539183697101
+  let stamp : UInt64 := 15459609428068887806
   let [front, tailText] := source.splitOn ("let stamp " ++ ": UInt64 := ")
     | throwError "Invalid source marker"
   let digest := hash (front ++ (tailText.dropWhile Char.isDigit).toString)

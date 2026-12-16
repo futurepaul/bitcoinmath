@@ -84,11 +84,15 @@ theorem conditional_count (sat : Language) (P : Algorithm) (T j b C : ℕ)
     (fun k hk y => sound k hk ((h k hk).mp y))
     (fun k hk n => (h k hk).mpr (complete k hk n))
 
-theorem long_increment (b q : ℕ) (long : 3*Nat.clog 2 (16*(b+1)) ≤ q) :
+theorem long_increment (b q : ℕ) (long : Nat.clog 2 ((16*(b+1))^3) ≤ q) :
     (16*(b+1))^100 ≤ 2^(49*q) := by
-  apply (Nat.pow_le_pow_left (Nat.le_pow_clog (by decide : 1 < 2) (16*(b+1))) _).trans
-  rw [← pow_mul]
-  exact Nat.pow_le_pow_right (by decide) (by omega)
+  have cube : (16*(b+1))^3 ≤ 2^q :=
+    (Nat.le_pow_clog (by decide : 1 < 2) _).trans (Nat.pow_le_pow_right (by decide) long)
+  calc
+    _ ≤ (16*(b+1))^(3*49) := Nat.pow_le_pow_right (by positivity) (by decide)
+    _ = ((16*(b+1))^3)^49 := pow_mul _ _ _
+    _ ≤ (2^q)^49 := Nat.pow_le_pow_left cube _
+    _ = _ := by rw [← pow_mul, Nat.mul_comm q]
 
 theorem one_sided_singleton (C b M : ℕ) (shrink : C^100*2^(51*M) ≤ (2^b)^100)
     (room : 2*b ≤ M) (nonempty : 0 < M) : C = 0 := by

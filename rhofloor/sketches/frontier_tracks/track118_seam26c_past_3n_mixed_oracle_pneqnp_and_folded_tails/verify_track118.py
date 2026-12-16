@@ -28,7 +28,7 @@ FROZEN = {
 PINS = {
     "RhoFloor/Frontier/Track118.lean": "86cd55ad68ef134ba4bed0a0fe6990e026fbf28918e63f21314e1b1a6acef245",
     "RhoFloor/Frontier/Track118Bootstrap.lean": "e69ba903743a7e5af82b29cff208686377b89202b09e968cf71e54476ac26219",
-    "RhoFloor/Frontier/Track118Counting.lean": "7667bc08f9ace47b4573d140e73a359a572dd908abcb150bc6641f88f6d61196",
+    "RhoFloor/Frontier/Track118Counting.lean": "85ca4bf17bd10b36d9082c40bd47d59f51f2de7f8baf1ff0f72fc998d0df9b09",
     "RhoFloor/Frontier/Track118Cover.lean": "31848dc99da10c942c3a16d23114cbedcec9766bd951b45f4eae2ed590757d72",
     "RhoFloor/Frontier/Track118Fallback.lean": "ce2adbc7dfd94884805c9b8005637ebb6c76fafe011f410b66b613a99473d2a3",
     "RhoFloor/Frontier/Track118Frontier.lean": "8ca624311249dabab032f68433af333f1ff8175413b677d5fba63f16ac59649a",
@@ -46,22 +46,22 @@ PINS = {
     "RhoFloor/Frontier/Track118Suffix.lean": "559695d1467fca4920b000f53a29a4816caa81089d8c3061184c006fb61ddb0c",
     "RhoFloor/Frontier/Track118Support.lean": "6ef212be395c2781ff069c525b8305823774c00419cf2bef5cece85ad125fcf1",
     "RhoFloor/Frontier/Track118Toeplitz.lean": "1396c2592548210ac8b048535a133f1b53c08414b1bca21927df7eddc61f7a6f",
-    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/Audit.lean": "b4e2556af62597bd24a58f40391ede9b720ecadea0e0b07d4f38aff38338ea61",
-    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_BRIEF.md": "1e1556b02c5aaacf8760ccce3ee3e94cda768d1cf9415544a8a0e4c4ce94eb38",
-    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_LEAN_STATUS.md": "15b28b99bf91c4f81504b0e6b698b5919ae0fa6cb126c28bae19453f5269eec5",
-    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_PROOF_DRAFT.md": "0f2eae9fba8a2116f6afc838b56f2adac4a2b93cd2af5e97922d1602746fad0d",
+    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/Audit.lean": "2ab68d3846d71fff4ef8ccf835980d4ba17baa8eced7576b2150d02e73e016f3",
+    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_BRIEF.md": "9b557d2a17e6d327d1cf7007d668edefe644f4d5251a68e05c9572275997c560",
+    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_LEAN_STATUS.md": "53caa0509007fa0c3c2d8311e5c62fd0ae57d9e4f0059ff4ff46fdf6374c6c42",
+    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_PROOF_DRAFT.md": "d823e31d00a7767495ce56ef1081ffc6022c183ae138f0424d0ef8a56f0d6103",
 }
-SELF = "77448f4941d2add20618574b9824d39f761bc33ee0c8c8d944f8fdcffedb58e8"
+SELF = "abdbf61137494cff0ab6ccf23ddab059074bf8a3718926f54d1d7c134bb766a6"
 VERIFIER = TRACK + "verify_track118.py"
 MASTER = LIB + "Track118.lean"
 AUDIT = TRACK + "Audit.lean"
 LEAN = ["lake", "env", "lean", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"]
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
-TRANSCRIPT = b"""PASS 20 modules, 619 declarations (235 private)
+TRANSCRIPT = b"""PASS 20 modules, 618 declarations (234 private)
 PASS 166 ordered signatures, kernel types, body hashes and direct proofs
-Closure 33060 constants, assumptions #[propext, Classical.choice, Quot.sound]
-Closure 32953 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 33059 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 32952 constants, assumptions #[propext, Classical.choice, Quot.sound]
 """
 
 
@@ -195,7 +195,7 @@ def audit_controls():
             "interposed": (src.replace(guard, b"theorem extra : True := True.intro\n"+guard), b"Interposed command"),
             "tail": (src+b"#check Nat\n", b"Final body"),
             "tail-assumption": (src+b"axiom stray : False\n", b"Final body"),
-            "closure": (src.replace(b"32953", b"5"), b"Closure size changed"),
+            "closure": (src.replace(b"32952", b"5"), b"Closure size changed"),
             "seal": (src.replace(stamp, b"1"), b"Audit source seal"),
         }
         exits = {
@@ -438,15 +438,14 @@ def contracted(edges, mask):
     assert len(lifted - used) <= len(quotient) <= len(lifted - used) + 1
     assert len(edges) - len(used | lifted) == (
         mask.bit_count() - len(used) + len(fresh) - len(quotient) + int(-1 in quotient))
-    return mask
+    return edges, mask
 
 
 def graph(edges):
     seen = []
     for mask in range(1 << len(edges)):
         seen.append(contracted(edges, mask))
-    assert seen == list(range(2**len(edges))), "graph mask sequence"
-    return edges, len(seen)
+    return seen
 
 
 def graphs():
@@ -455,15 +454,19 @@ def graphs():
     for count in range(1, 7):
         for edges in it.combinations_with_replacement(pairs, count):
             completed.append(graph(edges))
-    expected = [(edges, 2**n) for n in (1, 2, 3, 4, 5, 6) for edges in
+    expected = [[(edges, mask) for mask in range(2**n)] for n in (1, 2, 3, 4, 5, 6) for edges in
                 it.combinations_with_replacement(((0,0),(0,1),(0,2),(1,1),(1,2),(2,2)), n)]
-    assert completed == expected and len(completed) == 923, "graph domain"
-    assert sum(size for _, size in completed) == 40192
+    assert len(completed) == 923, "graph domain"
+    assert completed == expected, "graph mask sequence"
+    assert sum(map(len, completed)) == 40192
 
 
 def slice_case(seed):
     # Four descriptions, eight candidate words. Run all three prefix decisions.
-    image = {(x << 1) | (seed >> x & 1) for x in range(4)}
+    pairs = {x: (x << 1) | (seed >> x & 1) for x in range(4)}
+    expected = [(i, 2*i + (seed // 2**i) % 2) for i in (0, 1, 2, 3)]
+    assert list(pairs.items()) == expected, "oracle image pairs"
+    image = set(pairs.values())
     missing = set(range(8)) - image
     steps, pref = [], 0
     for bit in (2, 1, 0):
@@ -597,16 +600,27 @@ def frontier():
     assert len(ran) == 1008, "moment domain"
 
 
+def products(x, j):
+    rising = math.prod(range(x,x+j))
+    next_value = math.prod(range(x+1,x+j+1))
+    return x, j, rising, next_value
+
+
 def fallback():
     ran = []
     for D in (8,16,32):
         for x in range(D+1):
             for j in range(1,8):
-                rising = math.prod(range(x,x+j))
-                next_value = math.prod(range(x+1,x+j+1))
+                start, length, rising, next_value = products(x, j)
+                assert (start, length) == (x, j), "product arguments"
+                # Reverse each interval to count ordered selections. At x=0
+                # the first product contains zero and perm(j-1, j) is zero.
+                assert rising == math.perm(x+j-1, j), "rising product"
+                assert next_value == math.perm(x+j, j), "successor product"
+                assert next_value > rising and (next_value == 1) == (x == 0 and j == 1)
                 weight = min(D,2*x)
                 assert (D-weight)*rising+weight*next_value <= (D+2*j)*rising
-                ran.append((D,x,j))
+                ran.append((D,start,length))
     assert ran == [(d,i,k+1) for d in [8,16,32] for i in range(1+d) for k in range(7)], "rising domain"
     assert len(ran) == 413, "rising domain"
 
@@ -783,7 +797,16 @@ def disk_controls():
         }
         mutant("graphs", "contracted(edges, mask))", "contracted(edges, mask % ((1 << len(edges))-1)))",
                "graph mask sequence")
+        mutant("graphs", "def contracted(edges, mask):",
+               "def contracted(edges, mask):\n    edges = ((0,0),)*len(edges)", "graph mask sequence")
         mutant("slices", "slice_case(oracle))", "slice_case(oracle % 15))", "oracle sequence")
+        mutant("slices", "for x in range(4)}", "for x in range(0)}", "oracle image pairs")
+        mutant("slices", "for x in range(4)}", "for x in range(3)}", "oracle image pairs")
+        mutant("slices", "(x << 1) | (seed >> x & 1)", "seed >> x & 1", "oracle image pairs")
+        mutant("slices", "(seed >> x & 1)", "(1 - (seed >> x & 1))", "oracle image pairs")
+        mutant("fallback", "products(x, j)\n", "products(x, 1)\n", "product arguments")
+        mutant("fallback", "math.prod(range(x,x+j))", "math.prod(range(0))", "rising product")
+        mutant("fallback", "math.prod(range(x+1,x+j+1))", "math.prod(range(0))", "successor product")
         mutant("toeplitz", "        columns = [sum", "        seed %= (1 << (3+k))-1\n        columns = [sum",
                "Toeplitz seeds")
         mutant("generating", "u = floor + int(floor*floor*S < numerator)", "u = floor", "initial ceiling")
@@ -791,7 +814,7 @@ def disk_controls():
                "graph mask sequence")
         mutant("toeplitz", "for seed in range(1 << (3+k)):", "for seed in [*range(1 << (3+k)), 0]:",
                "Toeplitz seeds")
-        assert len(mutated_digests) == len(set(mutated_digests)) == 22, "distinct resealed replay mutations"
+        assert len(mutated_digests) == len(set(mutated_digests)) == 30, "distinct resealed replay mutations"
 
         modes_line = next(line for line in original.splitlines() if line.startswith("MODES = "))
         script.write_text(reseal(original.replace(modes_line, "MODES = (LEAN, LEAN, LEAN)")))

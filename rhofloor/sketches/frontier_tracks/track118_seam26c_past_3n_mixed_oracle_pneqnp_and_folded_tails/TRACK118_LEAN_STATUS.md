@@ -1,6 +1,6 @@
 # Track 118 · Lean status
 
-The immediate parent is the frozen Stage 1 commit
+The baseline for the 25 additions is the frozen Stage 1 commit
 `db5a01a3a316593d59ab84cca040ab3c83e62a77`. The pre-Stage-1 base is
 `cd5f345cbc8439162ed4c465ac9b5f529ca1aa98`. The branch is
 `explore/seam-26c-mixed-oracle-past-3n-once-paid-cuts-and-rare-folded-counting`.
@@ -49,7 +49,9 @@ gives the mathematical arguments and identifies the following boundaries.
   and Fourier shift calculation, the bit budget and solver polarities.
   Implementing field arithmetic and compiling the three solver calls
   within the stated runtime remain paper obligations.
-  Theorem 8 assumes the indicated ordinary solver.
+  Theorem 8 assumes the indicated ordinary solver. For $X=16(b+1)$
+  the step bound uses $\lceil\log_2(X^3)\rceil$. At $N=1000$ and
+  $s=5000$, this gives $b=150013$ and permits $q=64$.
 
 ## Referee corrections
 
@@ -80,11 +82,14 @@ normalized verifier digest with the single `SELF` value zeroed. The
 committed bytes are the trust anchor. Paths must agree with strict
 resolution including every ancestor. The verifier checks the reserved
 prefix, sibling masters, the exact import header and the identities
-and multiplicities of executed cases. It compares the actual argument
+and multiplicities of executed cases. It checks all four description
+and output pairs per oracle, the ordered graph and mask pairs returned
+by contraction, and both products at each fallback step against
+independent permutation counts. It compares the actual argument
 vectors of all three audit invocations against an independent sequence.
 
 The audit begins with a command guard. Acceptance also requires the
-external SHA-256 `b4e2556af62597bd24a58f40391ede9b720ecadea0e0b07d4f38aff38338ea61`,
+external SHA-256 `2ab68d3846d71fff4ef8ccf835980d4ba17baa8eced7576b2150d02e73e016f3`,
 the source token check, exit zero, empty stderr and byte-exact output.
 This also covers an early exit before any in-file guard can execute.
 The audit checks local declaration kinds and namespaces including
@@ -118,7 +123,7 @@ run_track118 python3 -W error -B "$d/verify_track118.py" --audit-controls
 The targeted build and all strict elaborations passed without warnings.
 The three audit invocations produced identical output. Both consecutive
 standard runs exited zero with empty stderr and the following identical
-stdout, SHA-256 `f03d5fb3fa512c7b140c4b5e16b01d75c84712f3890b1744286cbd4b7c2cb50a`.
+stdout, SHA-256 `d6fc626842fb96a82f20221ea3520cd771a289a792292c3024aa8654bbceaa29`.
 
 ~~~text
 Inventory | 25 sealed additions, canonical header, 2 frozen inputs, CPU 0, 8 GiB, no swap
@@ -127,22 +132,22 @@ Independent | 1008 frontier moments, 413 rising products, 32 output names, 256 p
 Frozen probe | exact stdout SHA-256 and 17 anchored records
 Affine reuse | 571 of 1198 realizations, 1697 affine gate IDs, zero nonlinear crossings
 Lean | targeted build, 20 strict modules, three sealed audit modes
-PASS 20 modules, 619 declarations (235 private)
+PASS 20 modules, 618 declarations (234 private)
 PASS 166 ordered signatures, kernel types, body hashes and direct proofs
-Closure 33060 constants, assumptions #[propext, Classical.choice, Quot.sound]
-Closure 32953 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 33059 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 32952 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS Track 118 verification
 ~~~
 
 The controls exited zero with empty stderr and the following stdout,
-SHA-256 `89a85125d1135aae8bc45f46938c6d2cae60377f1f7ccb4ced67b4943a001cf9`.
+SHA-256 `6313b854ad6af27f64cbed5e4a8c812cfb2b9900de3a8453cd92e2390a647958`.
 
 ~~~text
 Inventory | 25 sealed additions, canonical header, 2 frozen inputs, CPU 0, 8 GiB, no swap
 Independent | 923 graphs, 40192 masks, 16 slices, 3600 Toeplitz seeds, 25897 generating transitions
 Independent | 1008 frontier moments, 413 rising products, 32 output names, 256 parity rows
 Disk controls | 12 links, 4 reserved names, 11 siblings, orphan rejected
-Replay controls | 22 distinct resealed mutations, duplicate modes rejected twice
+Replay controls | 30 distinct resealed mutations, duplicate modes rejected twice
 Audit controls | 3 positives, 29 hostile sources, 18 bad process transcripts rejected
 PASS Track 118 controls
 ~~~
