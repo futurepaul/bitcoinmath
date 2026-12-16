@@ -65,16 +65,15 @@ def ExistsCount (counts : Set Counter) (bound : Counter → Prop) : Set Language
 def LinearCount (a : Counter) := ∃ c : ℕ, ∀ x, a x ≤ c*(x.1+1)
 def Unambiguous (a : Counter) := ∀ x, a x ≤ 1
 def PolyCount (a : Counter) := ∃ k : ℕ, ∀ x, a x ≤ (x.1+2)^k
-def Deterministic (counts : Set Counter) : Set Language :=
-  {L | (fun x => (L x).toNat) ∈ counts}
 
-theorem exact_chain (counts : Set Counter) (bit rat alg real : Set (Input → ℝ))
+theorem exact_chain (counts : Set Counter) (det : Set Language) (bit rat alg real : Set (Input → ℝ))
+    (realize : ∀ L ∈ det, (fun x => (L x).toNat) ∈ counts)
     (unit : ∀ a ∈ counts, Unambiguous a → (fun x => (a x:ℝ)) ∈ bit)
     (u : bit ⊆ rat) (v : rat ⊆ alg) (w : alg ⊆ real)
     (specialize : ∀ f ∈ real, (∀ x, f x = 0 ∨ f x = 1) → ∃ g ∈ alg, ∀ x, f x = g x)
     (thin : ∀ f ∈ real, (∀ x, f x = 0 ∨ f x = 1) →
       ∃ a ∈ counts, LinearCount a ∧ ∀ x, f x = 1 ↔ 0 < a x) :
-    Deterministic counts ⊆ ExistsCount counts Unambiguous ∧
+    det ⊆ ExistsCount counts Unambiguous ∧
     ExistsCount counts Unambiguous ⊆ Exact bit ∧ Exact bit ⊆ Exact rat ∧
     Exact rat ⊆ Exact alg ∧ Exact alg = Exact real ∧
     Exact real ⊆ ExistsCount counts LinearCount ∧
@@ -86,7 +85,10 @@ theorem exact_chain (counts : Set Counter) (bit rat alg real : Set (Input → �
     exact ⟨_,inc h,e⟩
   refine ⟨?_,?_,lift _ _ u,lift _ _ v,Set.Subset.antisymm (lift _ _ w) ?_,?_,?_⟩
   · intro L h
-    exact ⟨_,h,fun x => by change (L x).toNat ≤ 1; cases L x <;> decide,fun x => by cases L x <;> decide⟩
+    refine ⟨_,realize L h,fun x => ?_,fun x => ?_⟩
+    · change (L x).toNat ≤ 1
+      cases L x <;> decide
+    · cases L x <;> decide
   · rintro L ⟨a,h,b,e⟩
     refine ⟨_,unit _ h b,fun x => ?_⟩
     have be := b x

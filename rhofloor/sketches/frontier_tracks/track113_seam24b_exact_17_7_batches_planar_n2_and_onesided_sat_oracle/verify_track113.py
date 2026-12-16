@@ -38,7 +38,7 @@ PINS = {
     LIB + "Track113Mixtures.lean": "583e76bd9cd26f5c066645a8b3dddfce4c9355181101a7d5ab27aec81a3c31d2",
     LIB + "Track113Moments.lean": "e3293c030f5924a7ece162dcd1532426bc0d9a8fe8ecb96b9a101d0992e48225",
     LIB + "Track113Oracle.lean": "ea84efbb2ad08377ba14f387e016f703aa176c771dcb257f482145aece310cd1",
-    LIB + "Track113Paths.lean": "f3c5c19a14863ccec65204c66f44347b9014f5a743bbb7bee004faafb8342566",
+    LIB + "Track113Paths.lean": "a7b2f61d898bcae1c90d51d9f941c2cf0163eff6f30330d8dd838d03c566fd7c",
     LIB + "Track113Planar.lean": "7bab3b9952b6c98db3bde5a0d15c509b9986df7d006d8f48f1d4e336110ecb1a",
     LIB + "Track113Ranks.lean": "e756fa7f4446d1ea4a41489f0177b85f068fc5c564271daa84f2b4151d02f9a8",
     LIB + "Track113Rational.lean": "83d85936af562ac325689839305e193eda185f77eda192eb9919ed8368a0a796",
@@ -46,23 +46,23 @@ PINS = {
     LIB + "Track113Suppression.lean": "6e18ea3c4a5f7dcf6917593488c5217bd5f339fdbb6610afd672220456cb188a",
     LIB + "Track113Tables.lean": "b1736a5a414c383cd45d71e61bfe00bb4c622ada9a5c634fd0b45f259f18f739",
     LIB + "Track113Thinning.lean": "d40f4542321a162ca1a3fe02353e3b780d38f40dabf62a393ede8a5cffbe4389",
-    LIB + "Track113Width.lean": "63ecf6ae48d0b3a49e38daa667416663d81d2c3d7ffc0846ba0885331fb13874",
-    TRACK + "Audit.lean": "2eb6133d0c025689f75a56e744d2a32996e8e49eb6d0cd29f8a3dd6b1c566f25",
-    TRACK + "TRACK113_BRIEF.md": "5331651135322434ecd72c9b1cd2c8e36469b8c6332170ba0b02e4175b8cea29",
-    TRACK + "TRACK113_LEAN_STATUS.md": "1ef0d7beda8b26547f4861774362a4511880642c7d69ff79a4ca82a47ac5a0ef",
-    TRACK + "TRACK113_PROOF_DRAFT.md": "65d5f7a46aabc0abcae7a985f92d28ff00d9901a63797e6bca2d5eb84a13b253",
+    LIB + "Track113Width.lean": "b167c1dfcea615d98ced95a7b8bf417c5a9116ac3774d82c38d74415999cf533",
+    TRACK + "Audit.lean": "a402acfa41245ddf857ffa7ad8c5cd812f7aa463c899afc5f795359ddf80f612",
+    TRACK + "TRACK113_BRIEF.md": "76f2c66f7581d031b6007630459817bcc7cbd044141453b4223adac633f8db3e",
+    TRACK + "TRACK113_LEAN_STATUS.md": "7a8eb05e1b7be1028d5041db78829c5f3f4bc494560563da9a2a1e2bfc98ee21",
+    TRACK + "TRACK113_PROOF_DRAFT.md": "478684435d08a7d06cd2455a16c807745e38e7034e7cf05cc7cc3ab1ae002979",
 }
-SELF = "edf9caa9ccbfef5bbbaaae4b8d172379f6c2ee219668a41fc56834cabf9a4300"
+SELF = "5de23a51a918de0c6f4f32479cd704f48125bb8d38a2a98f0116693a1284c454"
 VERIFIER = TRACK + "verify_track113.py"
 MASTER = LIB + "Track113.lean"
 AUDIT = TRACK + "Audit.lean"
 LEAN = ["lake", "env", "lean", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"]
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
-TRANSCRIPT = b"""PASS 23 modules, 872 declarations (311 private)
+TRANSCRIPT = b"""PASS 23 modules, 871 declarations (311 private)
 PASS 230 ordered signatures, kernel types, body hashes and direct proofs
-Closure 39917 constants, assumptions #[propext, Classical.choice, Quot.sound]
-Closure 39806 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 39916 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 39805 constants, assumptions #[propext, Classical.choice, Quot.sound]
 """
 
 
@@ -90,14 +90,17 @@ def process(cmd, **kwargs):
 def strict():
     build = process(["lake", "build", "RhoFloor.Frontier.Track113"])
     assert build.returncode == 0 and b"warning:" not in build.stdout + build.stderr, build
+    modules = 0
     for stem in [*ORDER, ""]:
         p = process([*LEAN, LIB + "Track113" + stem + ".lean"])
         assert p.returncode == 0 and not p.stderr and not p.stdout, p
+        modules += 1
+    assert modules == 23
     a = (BASE / AUDIT).read_bytes()
     p = process([*LEAN, AUDIT])
     assert audit_pass(a, p), p
-    print("Lean | targeted build, 23 strict modules and strict audit")
-    print(TRANSCRIPT.decode(), end="")
+    print(f"Lean | targeted build, {modules} strict modules and strict audit")
+    print(p.stdout.decode(), end="")
 
 
 def audit_controls():
@@ -126,7 +129,7 @@ def audit_controls():
         "signature": (src.replace(row, row.replace("11111692837482804666", "13")), "Signature mismatch"),
         "type": (src.replace(row, row.replace("2461002030678191325", "7")), "Kernel type or proof"),
         "proof": (src.replace(row, row.replace("2012239096", "23")), "Kernel type or proof"),
-        "master": (src.replace("4200431044", "5"), "Master changed"),
+        "master": (src.replace("1159052688", "5"), "Master changed"),
         "inventory": (src.replace("7959250372363323378", "5"), "Module inventory"),
         "seal": (src.replace(main, "-- insert\n" + main), "Audit preamble changed"),
     }
@@ -156,11 +159,14 @@ def main (args : List String) : IO Unit := do
             assert seal != new
             mutations[tag] = (data.replace(seal, new), "Unexpected local declaration stray")
         assert len(mutations) == 20 and len({d for d, _ in mutations.values()}) == 20
+        clean = rejected = edited_rejected = 0
         for mode in ([], ["--run"]):
             cmd = [*LEAN, *mode, str(path)]
             path.write_text(src)
             good = process(cmd, env=env)
             assert audit_pass(src.encode(), good), good
+            clean += 1
+            families = 0
             for key, (text, expected) in mutations.items():
                 raw = text.encode()
                 path.write_bytes(raw)
@@ -178,10 +184,16 @@ def main (args : List String) : IO Unit := do
                         assert test.returncode == 0 and not test.stderr, test
                 else:
                     assert test.returncode != 0 and expected.encode() in test.stdout + test.stderr, (key, test)
+                families += 1
+                rejected += 1
+            assert families == 20
             for edited in (TRANSCRIPT[:-1], TRANSCRIPT + b"\n", TRANSCRIPT.replace(b"\n", b"\r\n"),
                            TRANSCRIPT * 2, b""):
                 assert not audit_pass(src.encode(), subprocess.CompletedProcess(cmd, 0, edited, b""))
-    print("Controls | 20 mutation families, 2 clean audits, 40 live rejects, 10 transcript rejects")
+                edited_rejected += 1
+    assert (clean, rejected, edited_rejected) == (2, 40, 10)
+    print(f"Controls | {families} mutation families, {clean} clean audits, "
+          f"{rejected} live rejects, {edited_rejected} transcript rejects")
 
 
 def walk(root):
@@ -206,6 +218,13 @@ def valid_header(data):
     return data.startswith(expected_header() + b"@[expose] public section\n")
 
 
+def sibling_master(rel):
+    other = re.fullmatch(r"RhoFloor/Frontier/Track([1-9][0-9]*)([A-Za-z][A-Za-z0-9_]*)?\.lean", rel)
+    if other and not other[1].startswith("113") and int(other[1]) > 105:
+        return BASE / LIB / ("Track" + other[1] + ".lean")
+    return None
+
+
 def inventory():
     docs = {TRACK + name for name in ("Audit.lean", "verify_track113.py", "TRACK113_BRIEF.md",
                                       "TRACK113_PROOF_DRAFT.md", "TRACK113_LEAN_STATUS.md")}
@@ -220,6 +239,7 @@ def inventory():
     manifest = [p.relative_to(BASE).as_posix() for p in walk(BASE / TRACK)]
     assert len(manifest) == len(docs) and set(manifest) == docs, manifest
     sealed = {Path(rel).name for rel in allowed}
+    assert sibling_master(LIB + "Track1130.lean") is None
     prior, found = [], set()
     for item in walk(BASE / LIB):
         rel = item.relative_to(BASE).as_posix()
@@ -227,18 +247,18 @@ def inventory():
             assert item.is_file() and rel not in found
             found.add(rel)
             continue
-        assert item.name not in sealed and not item.name.startswith("Track113."), rel
+        assert item.name not in sealed and not item.name.startswith("Track113"), rel
         if item.is_dir():
             assert rel in {LIB + "Track" + n for n in ("28", "38", "43", "51")}, rel
             continue
-        extra = re.fullmatch(r"RhoFloor/Frontier/Track([1-9][0-9]*)([A-Za-z][A-Za-z0-9_]*)?\.lean", rel)
-        if extra and int(extra[1]) > 105 and int(extra[1]) != 113:
-            assert (BASE / LIB / ("Track" + extra[1] + ".lean")).is_file(), rel
+        if master := sibling_master(rel):
+            assert master.is_file(), rel
         else:
             prior.append(rel)
     assert found == modules
     assert digest("".join(r + "\n" for r in sorted(prior)).encode()) == (
         "81a1d9d54f7b7a9a3d93a97786fd7e1352d7a8cf81e67b0e51c4f75f04a1887c")
+    additions = inputs = 0
     for rel, pin in (PINS | FROZEN | {VERIFIER: SELF}).items():
         data = (BASE / rel).read_bytes()
         if rel == VERIFIER:
@@ -250,11 +270,14 @@ def inventory():
         assert b"file" + b"://" not in data and b"/ho" + b"me/" not in data
         if rel.endswith(".lean"):
             assert clean_lean(data), rel
+        additions += rel in allowed
+        inputs += rel in FROZEN
+    assert (additions, inputs) == (28, 2)
     head = (BASE / MASTER).read_bytes()
     assert valid_header(head)
     assert not valid_header(head.replace(b"Track113Cycle", b"Track113Tables", 1))
     assert not valid_header(head.replace(b"module\n", b"module\n-- extra\n", 1))
-    print("Inventory | 28 sealed additions, canonical header, 2 frozen inputs, CPU 1, 8 GiB, no swap")
+    print(f"Inventory | {additions} sealed additions, canonical header, {inputs} frozen inputs, CPU 1, 8 GiB, no swap")
 
 
 def limits():
@@ -272,18 +295,24 @@ def probe_counts(out):
         (rb"^hidden addresses: (\d+) computations, (\d+) conditional fibers, (\d+) with exceptions, (\d+) affected$",
          (288, 20, 88, 88)),
     ]
-    return all(len(matches := re.findall(pat, out, re.M)) == 1 and tuple(map(int, matches[0])) == want
-               for pat, want in checks)
+    records = 0
+    for pat, want in checks:
+        matches = re.findall(pat, out, re.M)
+        if len(matches) != 1 or tuple(map(int, matches[0])) != want:
+            return 0
+        records += 1
+    return records
 
 
 def frozen():
     p = process(["python3", "-W", "error", "-B", PAPER + "probe_seam24b.py"], preexec_fn=limits)
     assert p.returncode == 0 and not p.stderr, p
-    assert probe_counts(p.stdout)
+    records = probe_counts(p.stdout)
+    assert records == 7
     assert digest(p.stdout) == "6b48d07eeb814b2648124a6f382ca3ac55d95ee130f284d1ee3e6023aad94855"
     for n in [b"8776", b"2624", b"2772", b"2122", b"288"]:
         assert not probe_counts(p.stdout.replace(n, b"1" + n))
-    print("Frozen probe | exact stdout SHA-256 and 7 anchored records")
+    print(f"Frozen probe | exact stdout SHA-256 and {records} anchored records")
 
 
 B = range(2)
@@ -360,7 +389,8 @@ def gadgets():
     tree = [[(1, 1), (1, 0), (1, 0), (0, 1)], [(0, 1), (1, 0), (1, 0), (1, -1)]]
     configs = {F: [(9, 4, 9, 2), (12, 1, 2, 9), (3, 9, 6, 8)],
                G: [(2, 9, 9, 4), (2, 4, 9, 4), (9, 2, 13, 11)]}
-    sliced = 0
+    entries = triples = sliced = 0
+    ranks = []
     for m, settings in configs.items():
         l, mid, r = map(halves, settings)
         for i, (a, b, c, d) in enumerate(it.product(B, repeat=4)):
@@ -371,21 +401,25 @@ def gadgets():
                 z = dot(tree[0][2*a+b], tree[1][2*c+d])
             unit = dot(l[2*a+b], [dot(row, r[2*(d if m == F else c)+(c if m == F else d)]) for row in mid])
             assert unit == m >> i & 1 and z == (-1 if m == G and i == 15 else unit)
+            entries += 1
         views = []
         for x, y in it.permutations(range(4), 2):
             view = flat(m, [x, y] + sorted(set(range(4)) - {x, y}))
             assert {(0, 1), (1, 0)} <= set(zip(view[:8], view[8:]))
             clique([view[r:r+4] for r in range(0, 16, 4)], 3)
             views.append(view)
+            triples += 1
         if m == F:
-            assert [rank4(v) for v in views[:3]] == [4, 4, 3]
+            ranks = [rank4(v) for v in views[:3]]
         for u, v, phi in it.product(views, views, P):
             t = [[product_value(u[8*a+4*c+i], v[8*phi[a]+4*d+j])
                   for i, j in it.product(range(4), repeat=2)] for a, c, d in it.product(B, repeat=3)]
             clique(t, 5)
             sliced += 1
-    assert sliced == 1152 and product_value(0, None) is None
-    print("Gadgets | 32 signed and 32 positive entries, ranks 4/4/3, 24 triples, 1152 promised slices")
+    assert (entries, triples, sliced) == (32, 24, 1152) and product_value(0, None) is None
+    assert ranks == [4, 4, 3]
+    print(f"Gadgets | {entries} signed and {entries} positive entries, ranks {'/'.join(map(str, ranks))}, "
+          f"{triples} triples, {sliced} promised slices")
 
 
 def cycles():
@@ -397,23 +431,29 @@ def cycles():
     for mask, order in it.product((F, G, G | (1 << 15)), it.permutations(range(4))):
         target = flat(mask, order)
         targets.add(tuple(sum((target[4*i+j] or 0) << i for i in range(4)) for j in range(4)))
-    tries = 0
+    tested = tries = 0
     for half in parts:
         pre = [[] for _ in range(16)]
         for m in range(16):
             pre[sum(1 << i for i, a in enumerate(half) if a & m)].append(m)
+        patterns = 0
         for pattern in targets:
             for other in it.product(*(pre[x] for x in pattern)):
                 assert other not in parts
                 tries += 1
-    assert (len(rectangles), len(parts), len(targets), tries) == (226, 8776, 24, 2896)
-    print("Cycles | 8776 halves, 24 targets including both fillings, 2896 rejected preimages")
+            patterns += 1
+        assert patterns == len(targets) == 24
+        tested += 1
+    assert len(rectangles) == 226 and tested == len(parts) == 8776 and tries == 2896
+    print(f"Cycles | {tested} halves, {patterns} targets including both fillings, {tries} rejected preimages")
 
 
 def arms():
+    returns = permutations = feasible = arm_entries = 0
     for x, z in P:
         assert sum((x == i == j)*(i == j == z) for i, j in P) == (x == z)
-    feasible = 0
+        returns += 1
+    assert returns == 4
     for p in it.permutations(range(4)):
         cells = {(2*(p[r]//2) + r//2, 2*(r%2) + p[r]%2) for r in range(4)}
         rect = set()
@@ -422,20 +462,23 @@ def arms():
             cols = {j for j in range(4) if all((i, j) in cells for i in rows)}
             rect.add(frozenset(it.product(rows, cols)))
         if any(a | b == cells for a, b in it.product(rect, repeat=2)):
-            feasible += 1
             for a, z in P:
                 assert len([b for b in B if p[2*a+b]%2 == z]) == 1
-    assert feasible == 12
-    count = relay = split = 0
+                arm_entries += 1
+            feasible += 1
+        permutations += 1
+    assert (feasible, permutations, arm_entries) == (12, 24, 48)
+    count = relay = split = split_matrices = 0
     for m0, m1 in it.product(range(16), repeat=2):
-        count += 1
         mats = [{(c, w) for c, w in P if m >> (2*c+w) & 1} for m in (m0, m1)]
         if any(len({w for c, w in m}) < 2 for m in mats):
             for m in mats:
                 cols = {w for c, w in m}
                 if len(cols) < 2:
                     assert set(it.product({c for c, w in m}, cols)) == m
+                    split_matrices += 1
             split += 1
+            count += 1
             continue
         for outside, active in it.product(range(4), repeat=2):
             reachable = [sum(1 << c for c in B if any((c, w) in m and outside >> w & 1 for w in B))
@@ -448,7 +491,8 @@ def arms():
                 eligible = prefix & active
                 assert bool(eligible & reachable[0]) == (bool(eligible) and bool(active & reachable[0]))
                 relay += 1
-    assert (count, split, relay) == (256, 175, 2772)
+        count += 1
+    assert (count, split, split_matrices, relay) == (256, 175, 224, 2772)
     def legal(a, b, c, e):
         return b == c == e or a == b and c == e
     colorings = 0
@@ -457,7 +501,9 @@ def arms():
             assert a == b == c == d == e
         colorings += 1
     assert colorings == 3125
-    print("Centers | I2 return, 256 relay pairs, 2772 active tests, 12/24 feasible arms, 3125 colorings")
+    print(f"Centers | {returns} I2 return entries, {count} relay pairs, {relay} active tests, "
+          f"{split_matrices} split matrices, {feasible}/{permutations} feasible arms, "
+          f"{arm_entries} arm entries, {colorings} colorings")
 
 
 def five_cycle():
@@ -476,9 +522,8 @@ def five_cycle():
         planes.append(masks)
     labels = [tuple(w >> i & 1 for i in range(5)) for w in target]
     possible = [(1 << i, (1 << ((i-1)%5)) | (1 << ((i+1)%5))) for i in range(5)]
-    total = covering = 0
+    total = covering = survivors = 0
     for a, b, c, d, e in it.product(*planes):
-        total += 1
         forced = []
         valid = 0
         for i, j, k, l, h in labels:
@@ -489,29 +534,37 @@ def five_cycle():
             if not fiber & (fiber-1):
                 forced.append(fiber.bit_length()-1)
         else:
-            covering += 1
-            assert any((x ^ y) & bit and not (x ^ y) & adj and not valid >> (x ^ bit) & 1
+            flip = any((x ^ y) & bit and not (x ^ y) & adj and not valid >> (x ^ bit) & 1
                        for x, y in it.permutations(forced, 2) for bit, adj in possible)
-    assert total == 537824 and covering == 2624
-    print("Joint CI | 537824 maps, 2624 covering, 0 surviving the forced flip")
+            survivors += not flip
+            covering += 1
+        total += 1
+    assert (total, covering, survivors) == (537824, 2624, 0)
+    print(f"Joint CI | {total} maps, {covering} covering, {survivors} surviving the forced flip")
 
 
 def planar():
+    swaps = steps = budgets = pivots = 0
     for a, b, u, v in it.product(B, repeat=4):
         count = sum((p == a)*(q == a ^ b)*(r == p ^ q)*(s == q)*(u == r)*(v == r ^ s)
                     for p, q, r, s in it.product(B, repeat=4))
         assert count == (u == b and v == a)
+        swaps += 1
     for k in range(2, 513):
         assert 5*(k//2)-4+5*((k+1)//2)-4+4 == 5*k-4
+        steps += 1
     assert Q(1, 100)**2 + Q(2, 1000) + Q(1, 10**6) <= Q(1, 100)
     assert (Q(8, 5)-Q(4, 50)-1)**2 > Q(9, 50)
     assert Q(5*3*3, 100) < 1
     for level in range(100):
         assert sum((j+1)**2 << (level-j) for j in range(level+1)) < 12 << level
+        budgets += 1
     for u, v, w, z in it.product(range(10), repeat=4):
         a, b, c, d = u*w, u*z, v*w, v*z
         assert 2*a+b+c-5*(abs(b-a)+abs(c-a)) <= 4*min(a, d)
-    print("Planar | 16 swap entries, 511 zig-zag steps, 100 tree budgets, 10000 pivot squares")
+        pivots += 1
+    assert (swaps, steps, budgets, pivots) == (16, 511, 100, 10000)
+    print(f"Planar | {swaps} swap entries, {steps} zig-zag steps, {budgets} tree budgets, {pivots} pivot squares")
 
 
 def golden():
@@ -531,9 +584,11 @@ def golden():
              ([0, 4], [3, 5], [t, one], [one]*2),
              ([0, 1], [5, 6], [one]*2, [ct, one]),
              ([1, 5], [5, 1], [t, one], [one]*2)]
+    panels = cells = ones = overlaps = 0
     for label, (rows, cols, left, right) in enumerate(boxes):
         for (i, x), (j, y) in it.product(zip(rows, left, strict=True), zip(cols, right, strict=True)):
             entries[i, j].append((label, prod(x, y)))
+        panels += 1
     assert len(entries) == 22
     assert {p for p, vs in entries.items() if len(vs) == 2} == {
         (0, 1), (0, 2), (1, 2), (1, 0), (0, 3), (0, 5), (1, 5), (1, 1)}
@@ -542,13 +597,18 @@ def golden():
         assert len(block) <= 2
         assert (sum(a for _, (a, b) in block), sum(b for _, (a, b) in block)) == (int(bool(block)), 0)
         assert sum(a+Q(b, 2) for _, (a, b) in block) == int(bool(block))
+        cells += 1
+        ones += bool(block)
+        overlaps += len(block) == 2
+    assert (panels, cells, ones, overlaps) == (7, 64, 22, 8)
     assert Q(1, 2)**2 + Q(1, 2) != 1
-    print("Scalars | 7 rank-one boxes, 64 cells, 22 private-or-shared ones, 8 overlaps")
+    print(f"Scalars | {panels} rank-one boxes, {cells} cells, {ones} private-or-shared ones, {overlaps} overlaps")
 
 
 def ladders():
     # Variables are formal t_i and complements. Each occurrence uses its
     # own coordinate, also where two occurrences share an original row.
+    layouts = eisenstein = denominators = 0
     for k in range(1, 13):
         for pin in (0, k):
             cells = defaultdict(list)
@@ -589,15 +649,25 @@ def ladders():
             assert sum(len(e) == 2 for e in cells.values()) == 9*k+5
             assert all(e == [one] or e == [half, half] or (len(e) == 2 and sum(e) == 0)
                        for e in cells.values())
+            layouts += 1
+        # Coefficients of X^(2^k) - 2 in ascending order. Apply Eisenstein at 2.
+        coeff = [-2] + [0]*((1 << k)-1) + [1]
+        assert len(coeff)-1 == 2**k and coeff[-1] == 1 and coeff[-1] % 2 != 0
+        assert all(c == 0 for c in coeff[1:-1]) and all(c % 2 == 0 for c in coeff[:-1])
+        assert coeff[0] == -2 and coeff[0] % 4 != 0
+        eisenstein += 1
         t = Q(1, 2)
         for _ in range(k):
             t *= t
         assert t.denominator == 1 << (1 << k)
-    print("Ladders | 24 disjoint layouts, degree and denominator checks through k=12")
+        denominators += 1
+    assert (layouts, eisenstein, denominators) == (24, 12, 12)
+    print(f"Ladders | {layouts} disjoint layouts, {eisenstein} Eisenstein polynomials, "
+          f"{denominators} denominator checks")
 
 
 def census_checks():
-    cases = 0
+    cases = drifts = 0
     for q in range(4):
         for vector in it.product(B, repeat=q):
             yes = frozenset(i for i, bit in enumerate(vector) if bit)
@@ -613,6 +683,7 @@ def census_checks():
                     tickets = sum((D+drift)*int(f) for f in flags)
                     assert abs(Q(tickets, D)-sum(flags)) <= Q(1, 10) < Q(1, 2)
                     assert round(Q(tickets, D))%2 == accepts(yes)
+                    drifts += 1
                 cases += 1
     differences = 0
     for values in it.product(B, repeat=8):
@@ -624,8 +695,8 @@ def census_checks():
             assert sum(math.comb(i, j)*v for j, v in enumerate(coeff)) == expected
             assert abs(coeff[i]) <= 2**i
             differences += 1
-    assert (cases, differences) == (2122, 2048)
-    print("Census | 2122 postprocessors and answer sets, 2048 finite differences")
+    assert (cases, drifts, differences) == (2122, 4244, 2048)
+    print(f"Census | {cases} postprocessors and answer sets, {drifts} drifts, {differences} finite differences")
 
 
 def oracle_checks():
@@ -668,13 +739,15 @@ def oracle_checks():
             matched += bool(listed)
             aborted += simulate(i, a, set()) is None
             checked += 1
+    verified_fibers = 0
     for (_, _, state), offsets in fibers.items():
         assert sorted(offsets) == list(it.product(B, repeat=state.count(None)))
-    assert (checked, len(fibers), matched, aborted) == (288, 20, 88, 88)
+        verified_fibers += 1
+    assert (checked, verified_fibers, matched, aborted) == (288, 20, 88, 88)
 
     # Select the other k-1 rows without replacement. Check suppression
     # probabilities by direct counting, including the exact hypergeometric law.
-    tests = 0
+    tests = moments = 0
     for M in range(4, 13):
         for k in range(1, M+1):
             samples = list(it.combinations(range(1, M), k-1))
@@ -688,7 +761,10 @@ def oracle_checks():
     for k in range(1, 65):
         moment = sum(math.comb(k, j)*Q(1, 3)**j*Q(2, 3)**(k-j)*Q(1, 2)**j for j in range(k+1))
         assert moment == Q(5, 6)**k and 2**k*moment**8 < 1
-    print("Oracle | 288 paths, 20 fibers, 88 aborts, %d suppression samples, 64 moments" % tests)
+        moments += 1
+    assert (tests, moments) == (636, 64)
+    print(f"Oracle | {checked} paths, {verified_fibers} fibers, {aborted} aborts, "
+          f"{tests} suppression samples, {moments} moments")
 
 
 def main():

@@ -65,7 +65,7 @@ theorem minor_bits (r : ℕ) :
 
 -- Agreement on a nonsingular system of saved columns extends to every column
 -- in the span. This avoids reconstructing complex entries.
-theorem recover_column (A : Matrix I I ℤ) (b v u : I → ℤ) (d : ℤ)
+theorem recover_column {R : Type} [CommRing R] (A : Matrix I I R) (b v u : I → R) (d : R)
     (solve : A *ᵥ u = d • b) :
     (v ᵥ* A) ⬝ᵥ u = d * (v ⬝ᵥ b) := by
   rw [← dotProduct_mulVec,solve,dotProduct_smul,smul_eq_mul]

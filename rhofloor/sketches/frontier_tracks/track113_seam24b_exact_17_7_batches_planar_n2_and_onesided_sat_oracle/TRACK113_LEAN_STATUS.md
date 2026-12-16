@@ -2,7 +2,7 @@
 
 **Partial formalization.** The [master theorem](../../../RhoFloor/Frontier/Track113.lean)
 combines 230 public theorems in 22 library submodules. Including the master,
-23 modules contain 872 kernel declarations, 311 private. The [brief](TRACK113_BRIEF.md)
+23 modules contain 871 kernel declarations, 311 private. The [brief](TRACK113_BRIEF.md)
 contains every checked signature. The [proof draft](TRACK113_PROOF_DRAFT.md)
 explains the interface assumptions. The audit counts the whole library and
 then the closure of the master separately. Audit infrastructure is outside
@@ -45,6 +45,28 @@ Even this version has [PH-collapse consequences](https://eccc.weizmann.ac.il/rep
 The unique address in this construction supplies only a decision witness.
 The oracle argument does not settle the infinite-PH problem.
 
+### Stage 3 corrections to the formalization
+
+The revision starts from `29a5112d1693d4c5db3193bc4c981621dd8676fe`.
+The capstone still uses all 230 theorems directly. Removing one definition
+accounts for the change from 872 to 871 declarations.
+
+- **P2-1.** The replays count completed checks and assert their totals before
+  printing. In isolated copies with refreshed self hashes, shortening the
+  return, zig-zag, tree, pivot, ladder or moment loop failed its count check.
+- **P2-2.** The 23 listed modules exhaust the `Track113` prefix. A permanent
+  control rejects `Track1130.lean` as a sibling. A disk test rejected that
+  file and accepted `Track109.lean` with `Track109Helper.lean`.
+- **P2-3.** `exact_chain` takes an independent deterministic class and a
+  realization hypothesis. A strict Lean example with all counters and only
+  the constantly false deterministic language proved strict inclusion.
+- **P3-1.** `recover_column` works over a commutative ring. Strict Lean
+  examples checked the determinant $-2$ minor with rational half coefficients
+  and the complex specialization.
+- **P3-2.** For $1\le k\le12$ the ladder replay checks the degree and every
+  coefficient of $X^{2^k}-2$ against Eisenstein's criterion at two. It also
+  checks both pin layouts and the reduced denominator for each $k$.
+
 ## Scope by pillar
 
 | Area | Kernel-checked results | Remaining paper or interface obligations |
@@ -80,7 +102,10 @@ run_track113 python3 -W error -B "$track/verify_track113.py" --audit-controls
 
 The only build target is `lake build RhoFloor.Frontier.Track113`.
 All 24 Lean files are checked with `lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true`.
-The wrapper's unit announcement is outside the captured process streams.
+Strict elaboration, plain `--run` and strict `--run` of the audit produced
+the same four lines with empty stderr. Both standard verifier runs and the
+control run exited zero with empty stderr. The wrapper's unit announcement
+is outside the captured process streams.
 
 The [verifier](verify_track113.py) enumerates the entire local track,
 validates POSIX paths, checks file types and seals the 28 additions.
@@ -106,25 +131,25 @@ transcript edits in each mode supply ten additional negative controls.
 
 ### Standard stdout, identical on runs one and two
 
-SHA-256 `e1a435441e8597494d6c0dc8d7329a13e44eff588af983a9734d3b1922878d3b`
+SHA-256 `c6dde114f299d2a914d62d04558608205251c772fc870b240e9271360135d26d`
 
 ```text
 Inventory | 28 sealed additions, canonical header, 2 frozen inputs, CPU 1, 8 GiB, no swap
 Frozen probe | exact stdout SHA-256 and 7 anchored records
 Gadgets | 32 signed and 32 positive entries, ranks 4/4/3, 24 triples, 1152 promised slices
 Cycles | 8776 halves, 24 targets including both fillings, 2896 rejected preimages
-Centers | I2 return, 256 relay pairs, 2772 active tests, 12/24 feasible arms, 3125 colorings
+Centers | 4 I2 return entries, 256 relay pairs, 2772 active tests, 224 split matrices, 12/24 feasible arms, 48 arm entries, 3125 colorings
 Joint CI | 537824 maps, 2624 covering, 0 surviving the forced flip
 Planar | 16 swap entries, 511 zig-zag steps, 100 tree budgets, 10000 pivot squares
 Scalars | 7 rank-one boxes, 64 cells, 22 private-or-shared ones, 8 overlaps
-Ladders | 24 disjoint layouts, degree and denominator checks through k=12
-Census | 2122 postprocessors and answer sets, 2048 finite differences
+Ladders | 24 disjoint layouts, 12 Eisenstein polynomials, 12 denominator checks
+Census | 2122 postprocessors and answer sets, 4244 drifts, 2048 finite differences
 Oracle | 288 paths, 20 fibers, 88 aborts, 636 suppression samples, 64 moments
 Lean | targeted build, 23 strict modules and strict audit
-PASS 23 modules, 872 declarations (311 private)
+PASS 23 modules, 871 declarations (311 private)
 PASS 230 ordered signatures, kernel types, body hashes and direct proofs
-Closure 39917 constants, assumptions #[propext, Classical.choice, Quot.sound]
-Closure 39806 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 39916 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 39805 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS Track 113
 ```
 

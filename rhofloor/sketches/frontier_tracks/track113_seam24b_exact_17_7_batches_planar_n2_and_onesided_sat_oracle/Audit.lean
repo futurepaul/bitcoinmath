@@ -32,7 +32,7 @@ private def inventory : Array (Name × Nat × Nat × UInt64) := #[
   (`RhoFloor.Frontier.Track113Rational, 22, 7, 16061301160920852618),
   (`RhoFloor.Frontier.Track113Differences, 12, 5, 17573069601332121396),
   (`RhoFloor.Frontier.Track113Census, 43, 15, 6001879387658523750),
-  (`RhoFloor.Frontier.Track113Paths, 27, 3, 18200192142252057190),
+  (`RhoFloor.Frontier.Track113Paths, 26, 3, 12241230578613818430),
   (`RhoFloor.Frontier.Track113Oracle, 97, 14, 14551944538522575542),
   (`RhoFloor.Frontier.Track113Suppression, 33, 6, 5151441164353699520)]
 
@@ -103,7 +103,7 @@ private def pins : Array (Name × UInt64 × UInt64 × UInt64) := #[
   (`RhoFloor.Track113.integer_cramer, 15227084964137911430, 12383120642902539350, 926313155),
   (`RhoFloor.Track113.boolean_minor, 17513341465440066667, 2979109671514194783, 2217982213),
   (`RhoFloor.Track113.minor_bits, 18269417437506703536, 16170767340507033166, 2733482968),
-  (`RhoFloor.Track113.recover_column, 2289952633484125906, 5993664851459077419, 3441674811),
+  (`RhoFloor.Track113.recover_column, 1688151778038658224, 7862630697168306189, 222446682),
   (`RhoFloor.Track113.bilinear_update, 12423450669497643710, 14915136581910332931, 947206843),
   (`RhoFloor.Track113.total_width, 10772013615339864981, 10658323565457135971, 2529481235),
   (`RhoFloor.Track113.undirected_swap, 17498612311215682210, 14294519037756814664, 3135873172),
@@ -233,7 +233,7 @@ private def pins : Array (Name × UInt64 × UInt64 × UInt64) := #[
   (`RhoFloor.Track113.path_form, 16096676156663397621, 4875990320719555967, 246739205),
   (`RhoFloor.Track113.path_compile, 1768759601477244628, 16515118980887877847, 2369421929),
   (`RhoFloor.Track113.clear_denominators, 12576557511947507633, 497712332652685327, 3670355545),
-  (`RhoFloor.Track113.exact_chain, 8989074920077275886, 15824088757751659477, 3857010241),
+  (`RhoFloor.Track113.exact_chain, 11080134058080562291, 17598991223474942517, 105458969),
   (`RhoFloor.Track113.linear_poly, 4025119868291349127, 12472670197680956388, 3959427488),
   (`RhoFloor.Track113.sat_membership, 2765241992014331737, 12423906691385796746, 2724101802),
   (`RhoFloor.Track113.sampler_to_census, 17853429188750871112, 304702051209904554, 3354180473),
@@ -303,7 +303,7 @@ private def dependencies (printText : Bool) (env : Environment) (roots : Array N
 private def checkProof (printText : Bool) (env : Environment) (source : Std.HashSet Name) : MetaM Unit := do
   let some ci := env.checked.get.constants.find? cap | throwError "Missing master"
   let some body := ci.value? true | throwError "Missing master body"
-  unless hash ci.type == 4200431044 && hash body == 1451085398 do throwError "Master changed"
+  unless hash ci.type == 1159052688 && hash body == 269704965 do throwError "Master changed"
   let doc ← IO.FS.readFile "sketches/frontier_tracks/track113_seam24b_exact_17_7_batches_planar_n2_and_onesided_sat_oracle/TRACK113_BRIEF.md"
   let [_, tail] := doc.splitOn "## Ordered signatures\n\n```text\n" | throwError "Missing signatures"
   let [block, _] := tail.splitOn "\n```" | throwError "Signature terminator"
@@ -371,7 +371,7 @@ private def audit (printText : Bool) : MetaM Unit := do
     match ci with
     | .defnInfo _ | .thmInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ | .quotInfo _ => pure ()
     | _ => throwError "Unexpected local declaration {n}"
-  unless roots.size == 872 && names.size == 872 && names.contains cap do
+  unless roots.size == 871 && names.size == 871 && names.contains cap do
     throwError "Unexpected kernel inventory {roots.size} / {names.size}"
   if printText then IO.println s!"PASS {mods.size} modules, {names.size} declarations ({numPrivate} private)"
   checkProof printText env source
@@ -400,5 +400,5 @@ run_cmd do
   let (_, state, errs) := Parser.parseCommand input ctx { pos } {}
   unless !errs.hasErrors && input.atEnd state.pos do throwError "Trailing command"
   let _ ← (audit true).toIO { fileName := "Audit.lean", fileMap := default } { env := env }
-  unless hash (String.Pos.Raw.extract source 0 pos) == 3398052978912709046 do
+  unless hash (String.Pos.Raw.extract source 0 pos) == 6086814564634311923 do
     throwError "Audit preamble changed"

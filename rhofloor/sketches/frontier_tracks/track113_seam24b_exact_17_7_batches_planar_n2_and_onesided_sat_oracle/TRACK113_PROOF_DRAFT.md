@@ -121,8 +121,12 @@ $R=2^{3(\max(w,1)+1)}$ given this factorization.
 Select a nonsingular rank minor with Boolean entries. Cramer's rule uses one
 nonzero integer determinant and numerators of absolute value at most $r!$.
 The minor bits and cofactor arithmetic depend only on $r$, even if the
-original complex scalars have unbounded height. `recover_column` extends
-the equations to the column span. `bilinear_update` expands one child,
+original complex scalars have unbounded height. `recover_column` works over
+any commutative ring. After casting $Au=db$ to $\mathbb Q$ or $\mathbb C$,
+it gives $(v^T A)u=d(v^T b)$ for every coefficient vector $v$ in that
+field. For example, the Boolean minor with rows $(1,1,0),(1,0,1),(0,1,1)$
+has determinant $-2$. The row $(1,1,1)$ uses coefficients
+$(1/2,1/2,1/2)$. `bilinear_update` expands one child,
 then the other, with the product denominator. With a polynomial gate
 bill per node and at most $2n$ nodes, `total_width` gives
 $n\,2^{1+3(\max(w,1)+1)c}$. Finding the terminal tree and compiling the
@@ -206,10 +210,14 @@ The code parameters, placement, and component estimates are hypotheses.
 
 `path_form` disables paths containing a zero before replacing zero entries
 by a positive dummy. The surviving product selects one local row per site,
-giving (12). `path_compile` adds a unique trace. `exact_chain` composes
-the inclusions in (13) for sets of realizations and counts with the given
-closure, specialization and thinning operations. Real-to-algebraic
-specialization by real closed fields is a separate paper argument.
+giving (12). `path_compile` adds a unique trace. In (13), `exact_chain`
+takes the deterministic language class `det` independently of the available
+counts. The `realize` hypothesis supplies the indicator count for each
+$L\in\mathrm{det}$. That count is at most one and is positive exactly on
+$L$, proving the first inclusion. No converse is assumed. The remaining
+steps use the given unit-weight, closure, specialization and thinning
+hypotheses. Real-to-algebraic specialization by real closed fields is a
+separate paper argument.
 
 `contributions` embeds each of the seven boxes in the actual eight by eight
 table, transposing C and F. `all_cells` checks the complete list of 22
