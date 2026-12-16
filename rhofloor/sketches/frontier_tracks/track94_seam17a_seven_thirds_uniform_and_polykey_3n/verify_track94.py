@@ -63,7 +63,7 @@ DOCUMENTS = {
 }
 AUDIT_HASH = "0f290f0e65a850b4a8a77f81e5bd9d03f6befd14b7ae9933144b1998051ff5f4"
 TYPES_HASH = "9156779664071c69899885313fd09742c7f9ad599141c47a0ebc8662386f1aa1"
-STATUS_HASH = "9f62a14c2987f0b4430d28d99abf9e5cbc0754c97c6ed5be90a1875ef33bde56"
+STATUS_HASH = "059283650be540214d0cba84157b396aa45f9f550b9831128e5bbe2224f9e074"
 REJECT = Counter()
 
 
@@ -726,10 +726,35 @@ def python_inventory(text):
             exits.update(step(stmt, env))
         return exits
 
+    def const_truth(node):
+        return bool(node.value) if isinstance(node, ast.Constant) else None
+
+    def evaluated_children(node):
+        if isinstance(node, ast.BoolOp):
+            stop = isinstance(node.op, ast.Or)
+            for operand in node.values:
+                yield operand
+                if const_truth(operand) is stop:
+                    break
+        elif isinstance(node, ast.IfExp):
+            yield node.test
+            truth = const_truth(node.test)
+            if truth is not False:
+                yield node.body
+            if truth is not True:
+                yield node.orelse
+        else:
+            yield from ast.iter_child_nodes(node)
+
     def may_raise(expr):
-        # Preserve a possible handler path for operations whose result is unknown.
-        return {"raise"} if expr and any(isinstance(n, (ast.Call, ast.Attribute, ast.Subscript,
-                                ast.BinOp, ast.Await)) for n in ast.walk(expr)) else set()
+        # Only evaluated operations can make an exception handler reachable.
+        todo = [expr] if expr is not None else []
+        while todo:
+            node = todo.pop()
+            if isinstance(node, (ast.Call, ast.Attribute, ast.Subscript, ast.BinOp, ast.Await)):
+                return {"raise"}
+            todo.extend(evaluated_children(node))
+        return set()
 
     def step(stmt, env):
         if isinstance(stmt, ast.Return):
@@ -745,8 +770,7 @@ def python_inventory(text):
             errors = may_raise(test)
             if isinstance(stmt, (ast.If, ast.While)):
                 walk(stmt.test, env)
-                if isinstance(stmt.test, ast.Constant):
-                    truth = bool(stmt.test.value)
+                truth = const_truth(stmt.test)
             else:
                 walk(stmt.iter, env)
                 if isinstance(stmt.iter, (ast.List, ast.Tuple, ast.Set)):
@@ -807,8 +831,11 @@ def python_inventory(text):
             if isinstance(node.ctx, ast.Load):
                 return load(mapping(env, node.id).get(node.id))
             bind(env, node.id, value)
-        elif isinstance(node, ast.IfExp) and isinstance(node.test, ast.Constant):
-            return walk(node.body if node.test.value else node.orelse, env)
+        elif isinstance(node, (ast.BoolOp, ast.IfExp)):
+            for child in evaluated_children(node):
+                result = walk(child, env)
+            if isinstance(node, ast.IfExp) and const_truth(node.test) is not None:
+                return result
         elif isinstance(node, (ast.Tuple, ast.List)):
             if isinstance(node.ctx, ast.Load):
                 return tuple(walk(item, env) for item in node.elts)
@@ -967,6 +994,10 @@ def scope_controls():
     dead = "def dead(): pass\n"
     cls = "class C:\n def dead(self): pass\n"
     for body in ("if False: dead()", "if 0: dead()", "while False: dead()",
+                 "False and dead()", "True or dead()", "0 and dead()", "1 or dead()",
+                 "x and False and dead()", "x or True or dead()",
+                 "1 if True else dead()", "dead() if False else 1",
+                 "try: False and op()\n except: dead()", "try: 1 if True else op()\n except: dead()",
                  "if True: pass\n else: dead()", "return\n dead()", "raise E\n dead()",
                  "for i in [1]:\n  break\n  dead()", "while True:\n  continue\n  dead()",
                  "try: return\n finally: pass\n dead()", "try: raise E\n except E: return\n dead()",
@@ -979,6 +1010,10 @@ def scope_controls():
                  "while True:\n  try: break\n  finally: pass\n  dead()",
                  "while True:\n  try: continue\n  finally: pass\n  dead()"):
         reject("python", python_inventory, dead+"def f():\n "+body+"\nf()")
+    for expr in ("True and live()", "False or live()", "live() if True else 0", "0 if False else live()",
+                 "live() and False", "live() or True", "x and live()", "x or live()",
+                 "live() if x else 0", "0 if x else live()", "1 if live() else 0"):
+        python_inventory("def live(): pass\n"+expr)
     python_inventory(dead+"try: pass\nexcept E as dead: pass\ndead()")
     python_inventory(dead+"def f():\n try: return op()\n except: dead()\nf()")
     for end in ("return", "raise E", "break", "continue"):

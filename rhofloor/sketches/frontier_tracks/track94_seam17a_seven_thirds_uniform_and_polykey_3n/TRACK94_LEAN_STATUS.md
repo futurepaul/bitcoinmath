@@ -420,13 +420,13 @@ PASS verifier rejected library opaque mutation
 
 ## Source checks and independent replay
 
-`python.out` · 808 bytes · SHA-256 `693ae6b20a99fe5dbe0fb7faf4efe3e7e16080cee2a2680ca29c57ad30a011e6`
+`python.out` · 809 bytes · SHA-256 `978143cdad55a9603792ce42445045c5d5e252208f55e71c35a409017c659888`
 
 ```text
 PASS 2 frozen files, 28 modules, audit and 2 documents sealed
-PASS 115 capstone leaves, 60 reachable Python functions
+PASS 115 capstone leaves, 62 reachable Python functions
 PASS exact signature transcript 9156779664071c69899885313fd09742c7f9ad599141c47a0ebc8662386f1aa1
-PASS 172 mutation controls {'audit': 4, 'audit drift': 1, 'coverage': 9, 'document drift': 2, 'frozen': 2, 'length': 1, 'python': 91, 'source drift': 1, 'syntax': 6, 'token': 10, 'unused': 44, 'uri': 1}
+PASS 182 mutation controls {'audit': 4, 'audit drift': 1, 'coverage': 9, 'document drift': 2, 'frozen': 2, 'length': 1, 'python': 101, 'source drift': 1, 'syntax': 6, 'token': 10, 'unused': 44, 'uri': 1}
 PASS rational ceilings, split threshold, simplex, paired optimum and 7380 tilted sums
 PASS 5-bit ranks 6, 26, 32 and 10-bit ranks 36, 276, 676, 255 subsets, 4096 draws
 PASS unequal means, normalization, 256 rank deficits, 4096 affine charts
