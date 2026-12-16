@@ -13,30 +13,50 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 2 env L
 The verifier elaborates every module with `-DautoImplicit=false`,
 `-DrelaxedAutoImplicit=false` and `-DwarningAsError=true`. It runs Audit.lean
 as a module and with `--run`. The extra runtime pass imports private
-declarations at trust level zero. The audit traverses the complete module
-pool, including the compiler's tagged eliminators for the three inductive
-families. The direct components and explicit kernel type hashes are checked
-against the [signature record](BRIEF.md).
+declarations at trust level zero. The audit independently enumerates kernel
+names in `RhoFloor.Track110` after removing private prefixes. All 500 names
+must belong to the 34 audited modules. The foundation traversal starts from
+that complete namespace. The direct components and explicit kernel type
+hashes are checked against the [signature record](BRIEF.md).
 
-Eight isolated mutations test the local and imported opaque declarations,
-a prefix edit, two commands inserted after main, two trailing commands
-and a change from natural to real powers in `low_example`. Both audit modes
-must reject every mutation. The separate foundation query is
+The first command after imports checks the entire audit source. The final
+command checks the parser position and end of input. The executable compares
+the file with the validated source before importing modules. Both audit modes
+reject eleven isolated mutations. These cover local and imported opaque
+declarations, a prefix edit, two commands inserted after main, two trailing
+commands, real powers in `low_example`, a namespace declaration from an
+unlisted module and early exits before main and before the final command.
+The separate foundation query is
 `#print axioms RhoFloor.Track110.track110_master_capstone`.
+
+For positive lengths, `unary_gap` reserves $\lceil\log_2 m\rceil$ via
+`Nat.clog 2 m`. Lean checks valid instances at lengths 15 and 16. At
+$m=N=16$ and $ε=3/8$, cost 10 and overhead 3 satisfy the first two bounds
+but fail the reserve, and $13>16-4$. Scanner controls cover binding sites,
+nested match arms, integer expressions, eager comprehensions, aliases and
+decorator replacements. The probe counts for `all one`, `all two` and
+`random` must be 4096, 16384 and 2500 before the verifier reports their sum.
 
 The sealed inventory uses POSIX paths relative to the Lean project.
 The verifier normalizes only its own digest field to 64 zeroes.
+The [verifier](verify_track110.py) records all 40 source digests and
+the unchanged SHA-256 digests of the two Stage 1 inputs.
 Stage 1 is executed unchanged with a 1 GiB address-space cap and niceness 10.
 Its timing and memory output are checked for completion and omitted from the
 deterministic report. The two verifier runs have empty stderr inside the
 scope. The scope launcher writes its own transient unit ID outside the capture.
+
+| Frozen input | SHA-256 |
+| --- | --- |
+| `SEAM_REPORT.md` | `55da1f858929f8ecc367fe1db6ed0ef1aef559c1029db0b953b1bd52d38bd154` |
+| `probe_seam23a.py` | `8ff774ad4050690e2537c3913f3e779d2c17920a7f03a02787d007dd44671b90` |
 
 ### Module audit
 
 ```text
 PASS 200 kernel signatures match BRIEF.md and explicit type hashes
 PASS direct proof constants and isDefEq 200/200
-PASS 37 kernel definitions reachable from main
+PASS 39 kernel definitions reachable from main
 PASS 200 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track110 1 0 1 1 0 1 0
@@ -73,11 +93,12 @@ RhoFloor.Frontier.Track110Unary 19 7 26 12 0 14 7
 RhoFloor.Frontier.Track110Walsh 10 7 17 5 0 7 7
 RhoFloor.Frontier.Track110Weights 21 2 23 4 0 7 2
 RhoFloor.Frontier.Track110Width 6 3 9 5 0 6 3
+PASS 500/500 namespace declarations, 0 outsiders
 PASS 34 modules 500 entries 351 public 149 private, 500 distinct kernel names
 PASS 200 source components + 1 capstone, 0 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 200/200
 PASS 65 kernel definitions reachable from RhoFloor.Track110.track110_master_capstone
-Closure 30100 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30105 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ### Standalone audit
@@ -85,7 +106,7 @@ Closure 30100 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```text
 PASS 200 kernel signatures match BRIEF.md and explicit type hashes
 PASS direct proof constants and isDefEq 200/200
-PASS 37 kernel definitions reachable from main
+PASS 39 kernel definitions reachable from main
 PASS 200 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track110 1 0 1 1 0 1 0
@@ -122,11 +143,12 @@ RhoFloor.Frontier.Track110Unary 19 7 26 12 0 14 7
 RhoFloor.Frontier.Track110Walsh 10 7 17 5 0 7 7
 RhoFloor.Frontier.Track110Weights 21 2 23 4 0 7 2
 RhoFloor.Frontier.Track110Width 6 3 9 5 0 6 3
+PASS 500/500 namespace declarations, 0 outsiders
 PASS 34 modules 500 entries 351 public 149 private, 500 distinct kernel names
 PASS 200 source components + 1 capstone, 0 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 200/200
 PASS 65 kernel definitions reachable from RhoFloor.Track110.track110_master_capstone
-Closure 30100 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30105 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 200 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track110 1 0 1 1 0 1 0
@@ -163,35 +185,38 @@ RhoFloor.Frontier.Track110Unary 19 7 26 12 0 14 7
 RhoFloor.Frontier.Track110Walsh 10 7 17 5 0 7 7
 RhoFloor.Frontier.Track110Weights 21 2 23 4 0 7 2
 RhoFloor.Frontier.Track110Width 6 3 9 5 0 6 3
+PASS 500/500 namespace declarations, 0 outsiders
 PASS 34 modules 500 entries 351 public 149 private, 500 distinct kernel names
 PASS 200 source components + 1 capstone, 0 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 200/200
 PASS 65 kernel definitions reachable from RhoFloor.Track110.track110_master_capstone
-Closure 30100 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30105 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ### Verifier run 1
 
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 40 sealed files
-PASS 200 direct components, 66 non-entry definitions and 60 reachable Python functions
-PASS 691 scanner controls and live counterparts, 44 path and hash controls
+PASS 200 direct components, 67 non-entry definitions and 64 reachable Python functions
+PASS 760 scanner controls and live counterparts, 44 path and hash controls
 PASS 9610 unary projections, both obstructions, 401 cutoff checks and exact savings
 PASS 4800 genuine joint affine images, 220 off-diagonal splices, 11 query branches
 PASS unmodified frozen probe on CPU 2, all eight groups including 22980 translated pairs
+PASS zeroed translated pair counts rejected
 PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations
-PASS 8 isolated Lean mutations rejected in both modes
+PASS 11 isolated Lean mutations rejected in both modes and binary ceiling examples checked
 ```
 
 ### Verifier run 2
 
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 40 sealed files
-PASS 200 direct components, 66 non-entry definitions and 60 reachable Python functions
-PASS 691 scanner controls and live counterparts, 44 path and hash controls
+PASS 200 direct components, 67 non-entry definitions and 64 reachable Python functions
+PASS 760 scanner controls and live counterparts, 44 path and hash controls
 PASS 9610 unary projections, both obstructions, 401 cutoff checks and exact savings
 PASS 4800 genuine joint affine images, 220 off-diagonal splices, 11 query branches
 PASS unmodified frozen probe on CPU 2, all eight groups including 22980 translated pairs
+PASS zeroed translated pair counts rejected
 PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations
-PASS 8 isolated Lean mutations rejected in both modes
+PASS 11 isolated Lean mutations rejected in both modes and binary ceiling examples checked
 ```

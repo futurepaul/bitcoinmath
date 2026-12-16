@@ -51,18 +51,18 @@ DIGESTS = {
     "RhoFloor/Frontier/Track110Splice.lean": "7a753fbf65c4f00a34135f33d02896bba01f44513b9c55f144986c9208f5a9d3",
     "RhoFloor/Frontier/Track110Splits.lean": "4bb35a844e12d5763cbb95c4a6ef4313017afc223ead200a786864bb13f1ff3c",
     "RhoFloor/Frontier/Track110Trace.lean": "ed93bf1230e660f97b76e16d37d25b32aa844942445bef85ae6ca65ed7cdc4b2",
-    "RhoFloor/Frontier/Track110Transfer.lean": "e95eebe7af268740b3117ae9113d82c2df479220d3b0555dc983da857f12ba05",
+    "RhoFloor/Frontier/Track110Transfer.lean": "916779a52fc7e84fb2f97cef0f8967f2e2c684fbb9a04483f31a4525596dbd06",
     "RhoFloor/Frontier/Track110Transform.lean": "011de970e221ee42775751284aee429be38ea05a65256514a0476f26b9b75d06",
     "RhoFloor/Frontier/Track110Unary.lean": "498032d64611449d1d8a3d649d3544794ab22190ee1568164f6af41f0b09f158",
     "RhoFloor/Frontier/Track110Walsh.lean": "4f2a6a4a5fcb30ed47feb7debdfed07056757d9c925857a8ea96e2cb71f0f20d",
     "RhoFloor/Frontier/Track110Weights.lean": "e6a87cc87c3b5de3bfb6a0c16995716431ed1e240957e3a1a9f0161da310e4f5",
     "RhoFloor/Frontier/Track110Width.lean": "8cc13b244af86bcdeb1cc0948154496b3d74f86fef23728730f84dd59ea75c1b",
-    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/Audit.lean": "27c5d374a2d93d6ecf072af897721efe7a3e1569c793d301bc8dd20ba33bf507",
-    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/BRIEF.md": "5de8f7a34555b2b76d607249ff08a05afff5d06142d6cbd03cdf83d7ff9b49d8",
+    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/Audit.lean": "58483c019ec5b259d33bafe8d04ba699e012ba0fb84dad4841d31cb164afdd86",
+    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/BRIEF.md": "ff2b7c1d573f539a10b77895f2691be84f3e108a11fd42b71900b3b88d72c048",
     "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/PROOF_DRAFT.md": "abd064210aa57952b0754441f59901b693c5b69da74a216fa6a4824dd1c92722",
-    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/TRACK110_LEAN_STATUS.md": "6ed3cd1da022ed499a970460eefffb2710a39035ac493570390a619ed68cb90b",
-    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/scan_track110.py": "84219b2a036ca5d1c2ac8e2409c19cb404c14bb4f0cee115b2bb6bb211617a60",
-    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/verify_track110.py": "d291ceb430c58fec2fc119d16d58aae2d31d18b013f22a822447a5bcee1b5fd7",
+    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/TRACK110_LEAN_STATUS.md": "a7b746213c8b892446740369b3dc9b655a4cf0c100b913945d3172d2d75f500c",
+    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/scan_track110.py": "79f7c78110d676358cbdbfe67e11a1114c15808d659fecc27fe06cbf78a87c69",
+    "sketches/frontier_tracks/track110_seam23a_paired_mc_past_1n_toward_3n/verify_track110.py": "134a4663799e16be55d3c380d7be666c74c3b0a4483f67e57593350f4127e410",
 }
 
 def read_sources(root):
@@ -116,6 +116,19 @@ def inventory_controls(raw, data):
     return len(raw)+len(data)+2
 
 
+def translated_pairs(line):
+    match = re.fullmatch(r"circuits Counter\(\{(.+)\}\)", line)
+    check(match, "circuits counter format")
+    counts = {}
+    for field in match[1].split(", "):
+        entry = re.fullmatch(r"'([^']+)': (0|[1-9][0-9]*)", field)
+        check(entry and entry[1] not in counts, "circuits counter entry")
+        counts[entry[1]] = int(entry[2])
+    c_one, c_two, c_rand = (counts.get(k) for k in ("all one", "all two", "random"))
+    check((c_one, c_two, c_rand) == (4096, 16384, 2500), "translated pair counts")
+    return c_one + c_two + c_rand
+
+
 def frozen():
     # The probe checks its own flags, niceness and address-space limit.
     probe = STAGE/"probe_seam23a.py"
@@ -128,7 +141,16 @@ def frozen():
     lines = proc.stdout.splitlines()
     check(not proc.returncode and not proc.stderr and len(lines) == len(stages) and
           all(line.startswith(tag) for line, tag in zip(lines, stages)), proc.stderr+proc.stdout)
-    print("PASS unmodified frozen probe on CPU 2, all eight groups including 22980 translated pairs")
+    total = translated_pairs(lines[3])
+    tampered = re.sub(r"('(?:all one|all two|random)': )[0-9]+", r"\g<1>0", lines[3])
+    try:
+        translated_pairs(tampered)
+    except ValueError as err:
+        check(str(err) == "translated pair counts", "counter mutation failure")
+    else:
+        raise AssertionError("zero translated pair counts accepted")
+    print(f"PASS unmodified frozen probe on CPU 2, all eight groups including {total} translated pairs")
+    print("PASS zeroed translated pair counts rejected")
 
 
 def affine_splices():
@@ -234,7 +256,9 @@ def kernel(files):
     lean = ["lean", *flags]
     for file in sorted(set(files) - {AUDIT}):
         check(not run([*lean,ROOT/file],env), "unexpected elaborator output")
+    mutations = 0
     def audits(path, env, why=""):
+        nonlocal mutations
         for mode in ([], ["--run"]):
             out = run([*lean,*mode,path],env,why)
             if not why:
@@ -242,6 +266,7 @@ def kernel(files):
                       out.count("assumptions #[propext, Classical.choice, Quot.sound]") == 1+len(mode),
                       "foundation audit")
                 check(out == recorded("Standalone audit" if mode else "Module audit"), "audit transcript")
+        if why: mutations += 1
     audits(ROOT/AUDIT,env)
     print("PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations")
     with TemporaryDirectory(prefix="track110-") as temp:
@@ -249,7 +274,10 @@ def kernel(files):
         path = scratch/Path(AUDIT).name
         audit = files[AUDIT]
         marker = "run_cmd do"
+        early = "axiom RhoFloor.Track110.spareAssumption : False\nset_option warningAsError false\n#exit\n"
         for altered, why in [
+            (audit.replace("def main :", early+"def main :"), "Audit text changed"),
+            (audit.replace(marker, early+marker), "Audit text changed"),
             (audit.replace("def main :", "private opaque spare : Nat := 0\ndef main :"), "Opaque local declaration"),
             (audit.replace("private def typePins", "#check Nat\nprivate def typePins"), "Audit text changed"),
             (audit.replace(marker,"#eval 1\n"+marker), "Unexpected command after main"),
@@ -260,6 +288,20 @@ def kernel(files):
             audits(path,env,why)
         path.write_text("import RhoFloor.Frontier.Track110\n#print axioms "+PRE+"."+CAP+"\n")
         check(run([*lean,path], env).strip().endswith("[propext, Classical.choice, Quot.sound]"), "foundations")
+        path.write_text("""import RhoFloor.Frontier.Track110
+open RhoFloor.Track110
+example : (10 : ℝ) ≤ (1-3/8)*16 ∧ (16:ℝ)-16+3 ≤ 3/8*16/2 ∧
+    ¬ 2*(Nat.clog 2 16 : ℝ) ≤ 3/8*16 ∧ (16:ℝ)-Nat.clog 2 16 < 10+3 := by
+  rw [show Nat.clog 2 16 = 4 by decide]
+  norm_num
+example : (8 : ℝ)+4 ≤ (16:ℝ)-Nat.clog 2 16 :=
+  unary_gap 16 16 4 8 (1/2) (by decide) (by norm_num) (by norm_num)
+    (by rw [show Nat.clog 2 16 = 4 by decide]; norm_num)
+example : (8 : ℝ)+3 ≤ (15:ℝ)-Nat.clog 2 15 :=
+  unary_gap 15 16 3 8 (1/2) (by decide) (by norm_num) (by norm_num)
+    (by rw [show Nat.clog 2 15 = 4 by decide]; norm_num)
+""")
+        check(not run([*lean,path],env), "binary ceiling examples")
         sandbox = scratch/LIB
         sandbox.mkdir(parents=True)
         # Shadow just the two rebuilt modules. Other imports stay read-only.
@@ -279,7 +321,10 @@ def kernel(files):
         build(name,files[name])
         build(MASTER,files[MASTER]+"\nprivate opaque extra : Nat := 1\n")
         audits(ROOT/AUDIT,shadow,"Opaque declaration")
-    print("PASS 8 isolated Lean mutations rejected in both modes")
+        build(LIB+"Outsider.lean", "module\npublic axiom RhoFloor.Track110.spareAssumption : False\n")
+        build(MASTER,files[MASTER].replace("module\n","module\npublic import RhoFloor.Frontier.Outsider\n",1))
+        audits(ROOT/AUDIT,shadow,"Outside module inventory RhoFloor.Track110.spareAssumption")
+    print(f"PASS {mutations} isolated Lean mutations rejected in both modes and binary ceiling examples checked")
 
 
 def main():

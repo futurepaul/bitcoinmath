@@ -28,9 +28,9 @@ theorem verifier_clock (c : ℝ) (hc : 0 ≤ c) (small : c < 2106926607/21064800
   rw [max_le_iff]
   constructor <;> linarith
 
-theorem unary_gap (m N overhead cost ε : ℝ) (cap : cost ≤ (1-ε)*N)
-    (padding : (N-m)+overhead ≤ ε*N/2) (reserve : 2*Real.log m ≤ ε*N) :
-    cost+overhead ≤ m-Real.log m := by linarith
+theorem unary_gap (m : ℕ) (N overhead cost ε : ℝ) (_hm : 0 < m) (cap : cost ≤ (1-ε)*N)
+    (padding : (N-m)+overhead ≤ ε*N/2) (reserve : 2*(Nat.clog 2 m : ℝ) ≤ ε*N) :
+    cost+overhead ≤ (m : ℝ)-Nat.clog 2 m := by linarith
 
 /-- The simulation interface is for the one fixed verifier, with the very same
 description in every summand. The hierarchy rules out eventual agreement. -/

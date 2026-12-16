@@ -676,8 +676,10 @@ RhoFloor.Track110.verifier_clock : ∀ (c : ℝ),
   0 ≤ c →
     c < 2106926607 / 2106480000 →
       ∃ ε, 0 < ε ∧ ∀ (n s : ℕ), s ≤ ⌊c * ↑n⌋₊ → max (2321 * ↑s / 2837) (2106480000 * ↑s / 2106926607) ≤ (1 - ε) * ↑n
-RhoFloor.Track110.unary_gap : ∀ (m N overhead cost ε : ℝ),
-  cost ≤ (1 - ε) * N → N - m + overhead ≤ ε * N / 2 → 2 * Real.log m ≤ ε * N → cost + overhead ≤ m - Real.log m
+RhoFloor.Track110.unary_gap : ∀ (m : ℕ) (N overhead cost ε : ℝ),
+  0 < m →
+    cost ≤ (1 - ε) * N →
+      N - ↑m + overhead ≤ ε * N / 2 → 2 * ↑(Nat.clog 2 m) ≤ ε * N → cost + overhead ≤ ↑m - ↑(Nat.clog 2 m)
 RhoFloor.Track110.hierarchy_transfer : ∀ (C : ℕ → Type) (size : (n : ℕ) → C n → ℕ)
   (eval : (n : ℕ) → C n → RhoFloor.Track105.Cube n → RhoFloor.Track105.Bit) (ENP : Set RhoFloor.Track110.Language),
   ∀ W ∈ ENP,

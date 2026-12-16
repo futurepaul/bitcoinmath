@@ -1,6 +1,23 @@
 import Lean
 import RhoFloor.Frontier.Track110
 
+-- Validate the whole input in the first command after imports. Keep the
+-- checked bytes so the executable can require the very same source at runtime.
+private def checkedSource : String := by_elab
+  let source := (← Lean.getFileMap).source
+  let stamp : UInt64 := 17335793081698751566
+  let [preamble, rest] := source.splitOn ("let stamp " ++ ": UInt64 := ")
+    | throwError "Bad integrity marker"
+  let canonical := preamble ++ (rest.dropWhile Char.isDigit).toString
+  unless hash canonical == stamp do
+    Lean.logError m!"Audit text changed {hash canonical}"
+    return Lean.mkStrLit ""
+  for token in ["#" ++ "exit", "ax" ++ "iom", "set_" ++ "option"] do
+    if source.contains token then throwError "Unexpected audit token {token}"
+  unless source.endsWith "fileMap := default } { env := env }\n" do
+    throwError "Missing final audit command"
+  return Lean.mkStrLit source
+
 -- Audit traversal and dual signature checks adapted from Tracks 97, 101, 102 105, 107 and 108.
 -- Ordered direct components. Pins include the rendered length, ordinary text,
 -- fully explicit text and the complete constructor representation of the type.
@@ -172,7 +189,7 @@ private def typePins : Array (Lean.Name × Nat × UInt64 × UInt64 × UInt64) :=
   (`RhoFloor.Track110.triangular_substitution, 609, 12426516781998699768, 3033659671234638773, 2776339352552199695),
   (`RhoFloor.Track110.one_raw_form, 320, 16823293294286349856, 6042074379699723071, 18349436669694094177),
   (`RhoFloor.Track110.verifier_clock, 207, 14998906496650037620, 15696696344575992438, 13617808156777474002),
-  (`RhoFloor.Track110.unary_gap, 171, 3919632893369065585, 15391871764203964642, 18214380697475762501),
+  (`RhoFloor.Track110.unary_gap, 207, 4061991696210275856, 16216244226014936648, 3261483960809959595),
   (`RhoFloor.Track110.hierarchy_transfer, 1169, 15748493403471056872, 9838169201918585235, 13596453034452269732),
   (`RhoFloor.Track110.binary_inverse, 207, 14393543538115566794, 14903458844300422062, 10841056146775190627),
   (`RhoFloor.Track110.unary_inverse, 182, 4473322014262130985, 926129415840157642, 8829305575479673239),
@@ -393,7 +410,7 @@ private def moduleSizes : Array (Name × Array Nat) := #[
 private def audit (mods : Array Name) : MetaM Unit := do
   signatures false
   let env := (← getEnv).setExporting false
-  let mut roots : Array Name := #[]
+  let mut entries := 0
   let mut distinctNames : Std.HashSet Name := {}
   let mut repeats : Std.HashMap Name Nat := {}
   let consts := env.checked.get.constants
@@ -445,12 +462,20 @@ private def audit (mods : Array Name) : MetaM Unit := do
     let num := (data.constNames.filter isPrivateName).size
     unless row == (m, #[total-num,num,total,pub,priv,pub+gen,hiddenInfo]) do
       throwError "Module inventory changed at {m}"
-    roots := roots ++ data.constNames
+    entries := entries + total
     hidden := hidden + num
     hiddenThms := hiddenThms + priv
     helpers := helpers + gen
     IO.println s!"{m} {total-num} {num} {total} {pub} {priv} {pub+gen} {hiddenInfo}"
-  unless roots.size == 500 && distinctNames.size == 500 do throwError "Kernel inventory changed"
+  unless entries == 500 && distinctNames.size == 500 do throwError "Kernel inventory changed"
+  -- Name.isPrefixOf includes equality. Check the namespace independently of module ownership.
+  let mut roots : Array Name := #[]
+  for (n, _) in consts do
+    if (`RhoFloor.Track110).isPrefixOf (Lean.privateToUserName n) then
+      unless distinctNames.contains n do throwError "Outside module inventory {n}"
+      roots := roots.push n
+  unless roots.size == 500 do throwError "Namespace inventory changed"
+  IO.println s!"PASS {roots.size}/{distinctNames.size} namespace declarations, 0 outsiders"
   unless capSeen && expected.size == 200 do throwError "Unexpected component count"
   for m in env.header.moduleNames do
     if m.toString.startsWith umbrella.toString && !mods.contains m then
@@ -473,6 +498,8 @@ private def moduleList : IO (Array Name) := do
   return mods
 
 def main : IO Unit := do
+  let path : String := by_elab return Lean.mkStrLit (← Lean.getFileName)
+  unless (← IO.FS.readFile path) == checkedSource do throw (IO.userError "Audit text changed")
   let mods ← moduleList
   let imports := mods.map fun m => ({ module := m, importAll := true } : Lean.Import)
   let env ← Lean.importModules imports {} (trustLevel := 0) (level := .private)
@@ -486,10 +513,6 @@ run_cmd do
   let some tail := (← getRef).getTailPos? | throwError "Missing audit tail"
   let source := (← getFileMap).source
   let suffix := (tail.extract source source.rawEndPos)
-  let stamp : UInt64 := 17086378047190703749
-  let [preamble, rest] := source.splitOn ("let stamp " ++ ": UInt64 := ")
-    | throwError "Bad integrity marker"
-  let canonical := preamble ++ (rest.dropWhile Char.isDigit).toString
   let env ← getEnv
   let [before, _] := source.splitOn ("def " ++ "main : IO Unit") | throwError "Expected one main"
   let inputMain := Parser.mkInputContext source (← getFileName)
@@ -506,7 +529,7 @@ run_cmd do
   let entries := env.checked.get.constants.map₂.toList
   for (n, ci) in entries do
     if let .opaqueInfo _ := ci then throwError "Opaque local declaration {n}"
-  unless hash canonical == stamp do throwError "Audit text changed {hash canonical}"
+  unless source == checkedSource do throwError "Audit text changed"
   liftTermElabM do
     signatures true
     leaves (Std.HashSet.ofArray (typePins.map Prod.fst))

@@ -3,6 +3,7 @@
 Input is trusted project syntax, never executed for analysis. See BRIEF.md for limits.
 """
 import ast
+import builtins
 import operator as op
 import re
 from collections import Counter, namedtuple
@@ -111,7 +112,7 @@ def flatten(name):
 
 OPEN, CLOSE = "({[⦃⟨", ")}]⦄⟩"
 
-DELIMITER = re.compile(r"«[^»]*»|:=|=>|<;>|\|\|| in |\b(?:where|if|then|else)\b|[({\[⦃⟨)}\]⦄⟩:←|↦∀∃∑∏,;\n]")
+DELIMITER = re.compile(r"«[^»]*»|:=|=>|<;>|\|\|| in |\b(?:where|if|then|else|match)\b|[({\[⦃⟨)}\]⦄⟩:←|↦∀∃∑∏,;\n]")
 
 @lru_cache(maxsize=384)
 def head_end(text):
@@ -123,6 +124,7 @@ def subblock_end(text, pos, strict_less=False, stops=(), start=None, term=False,
     if not strict_less and re.match(r"(?:let|have)\b", text[pos:]):
         indent = len(line)
     depth = nested = quantifiers = 0
+    matches = []
     for token in DELIMITER.finditer(text, pos if start is None else start):
         i, c = token.start(), token[0]
         if c in OPEN:
@@ -144,6 +146,19 @@ def subblock_end(text, pos, strict_less=False, stops=(), start=None, term=False,
             # Local declarations inside it still respect their own indentation.
             if nested or (arm and not strict_less):
                 continue
+            # A nested match owns its first bar and subsequent bars at that
+            # column. A dedent returns to the enclosing alternatives.
+            if c == "match":
+                matches.append(None)
+            elif c == "|" and matches:
+                prefix = text[text.rfind("\n", 0, i)+1:i]
+                if matches[-1] is None:
+                    matches[-1] = len(prefix)
+                elif not prefix.strip():
+                    while matches and matches[-1] is not None and len(prefix) < matches[-1]:
+                        matches.pop()
+                if matches:
+                    continue
             quantifiers += term and c in "∀∃∑∏"
             if c == "," and quantifiers:
                 quantifiers -= 1
@@ -168,7 +183,18 @@ def subblock_end(text, pos, strict_less=False, stops=(), start=None, term=False,
 def binders(body, prior):
     """Each binding has a start, a scope end and an optional known receiver type."""
     events = [(-1, len(body), var, ty) for var, ty in prior.items()]
-    sites = set()
+    sites, arms, brackets = set(), [], []
+    # Named arguments and record labels are stores. A result type can also
+    # end in a name followed by :=, including on a continuation line.
+    for token in DELIMITER.finditer(body):
+        if token[0] in OPEN:
+            brackets.append(token[0])
+        elif token[0] in CLOSE and brackets:
+            brackets.pop()
+        elif token[0] == ":=" and brackets:
+            label = re.search(r"(?m)(?:^|[({,]|\bwith)\s*(" + NAME + r")\s*\Z", body[:token.start()])
+            if label and (brackets[-1] == "{" or label[0].startswith("(")):
+                sites.add(label.start(1))
     def record(pos, name, ty, end, start=None):
         if name != "_" and name not in KEYWORDS:
             sites.add(pos)
@@ -223,7 +249,10 @@ def binders(body, prior):
         arrow = subblock_end(body, m.start(), stops=(*arrows, "|", ":="), start=m.end(), term=term)
         if body.startswith(arrows, arrow):
             start = arrow + (1 if body[arrow] == "↦" else 2)
-            end = subblock_end(body, m.start(), stops=("|", ",") if term else ("|",), start=start, term=term)
+            end = subblock_end(body, m.start(), strict_less=m[0] == "|",
+                               stops=("|", ",") if term else ("|",), start=start, term=term)
+            if m[0] == "|":
+                arms.append((start, end))
             pattern(m.end(), arrow, end)
     for m in re.finditer(r"\b(?:r?cases|intro|intros|rintro|rename_i|funext|ext|next)\b", body):
         if re.search(r"(?:\bcase|\|)\s*$", body[:m.start()]):  # constructor tag such as case intro
@@ -255,6 +284,10 @@ def binders(body, prior):
             hi = re.compile(r"[∈≤≥<>]").search(body, m.end(), comma)
             end = subblock_end(body, m.start(), start=comma+1, stops=(",",), term=True)
             pattern(m.end(), hi.start() if hi else comma, end)
+    # Locals introduced inside an alternative cannot escape to its sibling.
+    for lo, hi in arms:
+        events = [(start, min(end, hi) if lo <= start < hi else end, name, ty)
+                  for start, end, name, ty in events]
     events.sort(key=lambda event: event[0])
     return events, sites
 
@@ -331,7 +364,7 @@ def references(ns, kind, part, prior, available, fields):
             continue
         pos = m.start()
         left, right = body[:pos].rstrip(), body[m.end():]
-        if pos in sites or left.endswith(("`", "+↓")) or re.match(r"\s*(?::=|←)", right):
+        if pos in sites or left.endswith(("`", "+↓")) or re.match(r"\s*←", right):
             continue
         if kind == "structure" and re.match(r"\s*:(?!=)", right):
             continue
@@ -497,6 +530,7 @@ def python_inventory(source):
     cache, transfers = {}, []
     unknown, absent = frozenset([None]), object()
     descriptors = {k: frozenset([k]) for k in ("classmethod", "staticmethod")}
+    builtin_values = {k: frozenset([("builtin", k)]) for k, v in vars(builtins).items() if callable(v)} | descriptors
     def join(*paths):
         return {key: frozenset().union(*(p.get(key, {absent} if isinstance(key[0], (tuple, ast.ClassDef)) else unknown) for p in paths))
                 for key in set().union(*paths)}
@@ -510,6 +544,14 @@ def python_inventory(source):
                  ast.BitAnd: op.and_, ast.BitXor: op.xor, ast.Eq: op.eq, ast.NotEq: op.ne, ast.Lt: op.lt,
                  ast.LtE: op.le, ast.Gt: op.gt, ast.GtE: op.ge, ast.Is: op.is_, ast.IsNot: op.is_not,
                  ast.In: lambda a, b: a in b, ast.NotIn: lambda a, b: a not in b}
+    def binary(kind, a, b):
+        if absent in (a, b) or isinstance(kind, ast.Mod) and isinstance(a, (str, bytes)): return absent
+        if isinstance(kind, (ast.Pow, ast.LShift)) and b > 1024: return absent
+        if isinstance(kind, ast.Mult) and any(isinstance(v, (str, bytes, tuple, list)) for v in (a, b)):
+            seq, n = (b, a) if isinstance(a, int) else (a, b)
+            if not isinstance(n, int) or len(seq)*n > 4096: return absent
+        value = operators[type(kind)](a, b)
+        return absent if isinstance(value, int) and value.bit_length() > 65536 else value
     @lru_cache(None)
     def constant(x):
         # Only built-in literals and primitive operations. Never execute candidate code.
@@ -542,14 +584,7 @@ def python_inventory(source):
                     return absent if None in x.keys else dict(zip(items[:len(x.keys)], items[len(x.keys):]))
                 return {ast.Tuple: tuple, ast.List: list, ast.Set: set}[type(x)](items)
             if isinstance(x, ast.BinOp):
-                a, b = constant(x.left), constant(x.right)
-                if absent in (a, b) or isinstance(x.op, ast.Mod) and isinstance(a, (str, bytes)): return absent
-                if isinstance(x.op, (ast.Pow, ast.LShift)) and b > 1024: return absent
-                if isinstance(x.op, ast.Mult) and any(isinstance(v, (str, bytes, tuple, list)) for v in (a, b)):
-                    seq, n = (b, a) if isinstance(a, int) else (a, b)
-                    if not isinstance(n, int) or len(seq)*n > 4096: return absent
-                value = operators[type(x.op)](a, b)
-                return absent if isinstance(value, int) and value.bit_length() > 65536 else value
+                return binary(x.op, constant(x.left), constant(x.right))
             if isinstance(x, ast.Compare):
                 a = constant(x.left)
                 for kind, part in zip(x.ops, x.comparators):
@@ -572,7 +607,7 @@ def python_inventory(source):
         if isinstance(expr, (ast.List, ast.Set, ast.Tuple)) and any(not isinstance(e, ast.Starred) for e in expr.elts):
             return True
         tests = {v if isinstance(v, bool) else True if isinstance(v, (*functions, ast.ClassDef, ast.Lambda))
-                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "truth", "bound", "closure", "decorated")
+                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "set", "dict", "index", "truth", "bound", "closure", "decorated", "builtin")
                  else None for v in values}
         return tests.pop() if len(tests) == 1 else None
     def flag_key(stmt):
@@ -623,7 +658,7 @@ def python_inventory(source):
                     tails = [t[1:] if t[0] is head else t for t in tails if t]
                 else: yield tuple(order)
     def attribute(owner, name, state):
-        if owner == "builtins": return descriptors.get(name, unknown)
+        if owner == "builtins": return builtin_values.get(name, unknown)
         parent = isinstance(owner, tuple) and owner[0] == "super"
         receiver = owner[2] if parent else owner
         instance = isinstance(receiver, tuple) and receiver[0] == "inst"
@@ -648,7 +683,7 @@ def python_inventory(source):
         # Widen recursive containers at their construction site to keep loops finite.
         groups = dict(items).values() if kind == "dict" else (items,) if kind == "await" else items
         sites = frozenset().union(*(v[2] for group in groups for v in group
-                                    if isinstance(v, tuple) and v[0] in ("seq", "dict", "await")))
+                                    if isinstance(v, tuple) and v[0] in ("seq", "set", "dict", "await")))
         return unknown if site in sites else frozenset([(kind, items, sites | {site})])
     def invoke(values, state, site=None, args=(), keywords=()):
         paths, results = [], set()
@@ -721,7 +756,7 @@ def python_inventory(source):
                 result.add(("seq", v[1][i], v[2]))
             elif isinstance(v, tuple) and v[0] == "seq" and isinstance(i, int) and -len(v[1]) <= i < len(v[1]):
                 result.update(v[1][i])
-            elif isinstance(v, tuple) and v[0] == "dict" and isinstance(i, str):
+            elif isinstance(v, tuple) and v[0] == "dict" and i is not absent:
                 result.update(dict(v[1]).get(i, unknown))
             else: result.update(unknown)
         return frozenset(result)
@@ -745,37 +780,36 @@ def python_inventory(source):
                 return value == literal
     def scalar(value):
         # A known truth value need not be a Boolean comparison operand.
-        if isinstance(value, bool): return frozenset([value])
-        if type(value) in (int, slice): return frozenset([("index", value)])
+        if isinstance(value, (bool, *functions, ast.ClassDef, ast.Lambda)): return frozenset([value])
+        if value is None or type(value) in (int, float, slice, str, bytes): return frozenset([("index", value)])
         return frozenset([("truth", bool(value))])
+    def atom(v):
+        if isinstance(v, (bool, *functions, ast.ClassDef, ast.Lambda)): return v
+        return v[1] if isinstance(v, tuple) and v[0] == "index" else absent
+    def collection(node, rows):
+        # Keep iteration keys distinct from subscript values. Later equal keys
+        # overwrite the value without changing the first key's position.
+        mapping = isinstance(node, (ast.Dict, ast.DictComp))
+        items = {}
+        for keys, value in rows:
+            key = atom(next(iter(keys))) if len(keys) == 1 else absent
+            if key is absent:
+                if len(rows) == 1: return pack("set", node, (keys,))
+                return frozenset([("truth", True)])
+            items[key] = value
+        if mapping: return pack("dict", node, tuple(items.items()))
+        return pack("set", node, tuple(map(scalar, set(items))))
     def condition(expr, state):
         # Evaluate explicit calls, but testing a callable never runs its body.
         return truth(expr, step(expr, state, alias=True))
     def iteration_info(expr, state):
         """Return known nonemptiness, bounded elements, and a fallback element."""
-        # Evaluate the iterable once. Dict values can have effects even when keys repeat.
-        mapping = isinstance(expr, ast.Dict)
-        keys = expr.keys if mapping else expr.elts if isinstance(expr, ast.Set) else None
-        if keys is not None and all(k is not None and not isinstance(k, ast.Starred) for k in keys):
-            items = []
-            for i, key in enumerate(keys):
-                items.append(step(key, state))
-                if mapping: step(expr.values[i], state)
-            if len(items) <= 1: return bool(items), items, unknown
-            unique = {}
-            try:
-                for key, item in zip(keys, items):
-                    unique.setdefault(constant(key), item)
-            except TypeError: return True, None, unknown  # unhashable literal
-            if absent not in unique and len(unique) <= 256:
-                order = unique if mapping else set(unique)
-                return True, tuple(unique[k] for k in order), unknown
-            return True, None, unknown
         values = step(expr, state)
         v = next(iter(values)) if len(values) == 1 else None
-        if isinstance(v, tuple) and v[0] == "seq":
-            if len(v[1]) <= 256: return bool(v[1]), v[1], unknown
-            return True, None, frozenset().union(*v[1])
+        if isinstance(v, tuple) and v[0] in ("seq", "set", "dict"):
+            items = tuple(scalar(k) for k, _ in v[1]) if v[0] == "dict" else v[1]
+            if len(items) <= 256: return bool(items), items, unknown
+            return True, None, frozenset().union(*items)
         if isinstance(r := constant(expr), (range, str, bytes)) and not r[256:]:
             return bool(r), tuple(map(scalar, r)), unknown
         return truth(expr, values), None, unknown
@@ -837,7 +871,7 @@ def python_inventory(source):
             key = slot(node.id)
             if isinstance(key[0], ast.ClassDef) and key not in state:
                 key = tree, node.id  # class bodies can fall back to globals before a store
-            return read(state.get(key, descriptors.get(node.id, unknown) if key[0] is None else unknown))
+            return read(state.get(key, builtin_values.get(node.id, unknown) if key[0] is None else unknown))
         elif isinstance(node, (ast.Tuple, ast.List)):
             # Expand starred subexpressions in order, including computed sequences.
             paths = [()]
@@ -849,25 +883,36 @@ def python_inventory(source):
                 else: tails = [(step(item, state, alias),)]
                 paths = [p + t for p in paths for t in tails]
             return frozenset().union(*(pack("seq", node, p) for p in paths)) or unknown
-        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
-            # Preserve element identities, and widen repeated loop sites as in pack.
+        elif isinstance(node, ast.UnaryOp):
+            values = [atom(v) for v in step(node.operand, state)]
+            if all(isinstance(v, int) for v in values):
+                return frozenset().union(*(scalar(operators[type(node.op)](v)) for v in values))
+        elif isinstance(node, ast.BinOp):
             left, right = step(node.left, state, alias), step(node.right, state, alias)
-            if isinstance(node.op, ast.Mult):
-                count = constant(node.left)
-                left, right = (right, [count]) if isinstance(count, int) else (left, [constant(node.right)])
+            if len(left)*len(right) > 256: return unknown
             result = set()
             for a, b in product(left, right):
+                x, y = atom(a), atom(b)
+                if isinstance(x, int) and isinstance(y, int):
+                    try: value = binary(node.op, x, y)
+                    except (ArithmeticError, ValueError, TypeError, KeyError): value = absent
+                    result.update(scalar(value) if isinstance(value, (int, float)) else unknown)
+                    continue
+                if isinstance(node.op, ast.Mult) and isinstance(x, int): a, y = b, x
                 if isinstance(a, tuple) and a[0] == "seq" and node not in a[2]:
-                    if isinstance(b, int) and len(a[1])*b <= 4096:
-                        result.update(pack("seq", node, a[1]*max(0, b)))
-                    elif isinstance(b, tuple) and b[0] == "seq" and node not in b[2] and len(a[1])+len(b[1]) <= 4096:
+                    if isinstance(node.op, ast.Mult) and isinstance(y, int) and len(a[1])*y <= 4096:
+                        result.update(pack("seq", node, a[1]*max(0, y) if a[1] else ()))
+                        continue
+                    if (isinstance(node.op, ast.Add) and isinstance(b, tuple) and b[0] == "seq"
+                            and node not in b[2] and len(a[1])+len(b[1]) <= 4096):
                         result.update(pack("seq", node, a[1]+b[1]))
+                        continue
+                result.update(unknown)
             return frozenset(result) or unknown
         elif isinstance(node, ast.Subscript):
             values = step(node.value, state, True)
             indices = step(node.slice, state)
-            return read(frozenset().union(*(element(values, i[1] if isinstance(i, tuple) and i[0] == "index"
-                                                    else constant(node.slice)) for i in indices)))
+            return read(frozenset().union(*(element(values, atom(i)) for i in indices)))
         elif isinstance(node, ast.Attribute):
             owners = step(node.value, state)
             return read(frozenset().union(*(attribute(obj, node.attr, state) for obj in owners)))
@@ -906,8 +951,10 @@ def python_inventory(source):
                     except (TypeError, ValueError, OverflowError):
                         pass
             return invoke(callee, state, node, args, named)
-        elif isinstance(node, ast.Dict) and all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in node.keys):
-            return pack("dict", node, tuple((k.value, step(v, state)) for k, v in zip(node.keys, node.values)))
+        elif isinstance(node, ast.Dict) and None not in node.keys:
+            return collection(node, [(step(k, state, alias), step(v, state, alias)) for k, v in zip(node.keys, node.values)])
+        elif isinstance(node, ast.Set) and not any(isinstance(k, ast.Starred) for k in node.elts):
+            return collection(node, [(step(k, state, alias), unknown) for k in node.elts])
         elif isinstance(node, ast.Await):
             return frozenset().union(*(v[1] for v in step(node.value, state) if isinstance(v, tuple) and v[0] == "await")) or unknown
         elif isinstance(node, ast.Return): state[stack[-1], None] = step(node.value, state, alias=bool(pending))
@@ -964,7 +1011,7 @@ def python_inventory(source):
                 value = unknown
                 if isinstance(node, ast.Import) and item.name == "builtins": value = frozenset(["builtins"])
                 if isinstance(node, ast.ImportFrom) and node.module == "builtins" and not node.level:
-                    value = descriptors.get(item.name, unknown)
+                    value = builtin_values.get(item.name, unknown)
                 state[slot(item.asname or item.name.split(".")[0])] = value
         elif isinstance(node, (ast.If, ast.IfExp)):
             test, paths, values = condition(node.test, state), [], set()
@@ -1084,11 +1131,13 @@ def python_inventory(source):
             else: paths.append(state)
             return merge(*paths)
         elif isinstance(node, comps):
-            body = [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]
+            rows, exact = [], not isinstance(node, ast.GeneratorExp)
             def generate(depth):
+                nonlocal exact
                 gen = node.generators[depth]
                 populated, sequence, target = iteration_info(gen.iter, state)
                 if populated is False: return
+                if sequence is None or gen.is_async: exact = False
                 optional = state.copy() if populated is None or isinstance(node, ast.GeneratorExp) else None
                 for item in (sequence if sequence is not None else (target,)):
                     store(gen.target, item)
@@ -1096,15 +1145,24 @@ def python_inventory(source):
                     skips = []
                     for cond in gen.ifs:
                         test = condition(cond, state)
-                        if test is None: skips.append(state.copy())
+                        if test is None:
+                            exact = False
+                            skips.append(state.copy())
                         if test is False: break
                     else:
                         if depth+1 < len(node.generators): generate(depth+1)
-                        else: block(body, state)
+                        else:
+                            if isinstance(node, ast.DictComp):
+                                row = step(node.key, state, alias), step(node.value, state, alias)
+                            else: row = step(node.elt, state, alias), unknown
+                            if len(rows) == 256: exact = False
+                            if exact: rows.append(row)
                     if skips: merge(state, *skips)
                 if optional is not None: merge(state, optional)
             generate(0)
-            return unknown
+            if not exact: return unknown
+            if isinstance(node, ast.ListComp): return pack("seq", node, tuple(k for k, _ in rows))
+            return collection(node, rows)
         else:
             if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name: state[slot(node.name)] = unknown
             if isinstance(node, ast.MatchMapping) and node.rest: state[slot(node.rest)] = unknown
@@ -1208,6 +1266,11 @@ def controls(files):
     python_inventory(decorator + "@C()\n" + dead + "dead()")
     call = "def check(): return dead()\ncheck()"
     replace = "def replace(f): return lambda: 0\n"
+    for name in ("int bool str float bytes list tuple dict set frozenset object range len abs sum min max "
+                 "sorted reversed enumerate zip map filter any all repr hash id type print").split():
+        reject(dead + f"def replace(f): return {name}\n@replace\n" + call)
+    python_inventory(dead + "def replace(int): return int\n@replace\n" + call)
+    python_inventory(dead + "def int(): return dead()\ndef replace(f): return int\n@replace\ndef run(): pass\nrun()")
     reject(dead + replace + "@replace\n" + call)
     reject(dead + "def other(): return 0\ndef replace(f): return other\n@replace\n" + call)
     python_inventory(dead + "def other(): return dead()\ndef replace(f): return other\n@replace\n" +
@@ -1252,17 +1315,31 @@ def controls(files):
                      "[dead() for i in {} for j in [i] if j]"):
             reject(dead + code.format(zero))
             python_inventory(dead + code.format(live))
-    for rhs in ("i=-1; D=(0,C)[i]", "sl=slice(-1,None); D,=(0,C)[sl]", "i=-1; D,=(0,C)[i:]"):
+    for rhs in ("i=-1; D=(0,C)[i]", "sl=slice(-1,None); D,=(0,C)[sl]", "i=-1; D,=(0,C)[i:]",
+                "i=0; D=(C,)[i+0]", "n=2; D=((n-1)*(C,))[n-2]", "D=[x for x in [C]][0]",
+                "D={i:C for i in range(1)}[0]"):
         python_inventory(cls+rhs+"\nD().dead()")
         reject(cls+rhs+"\nD.dead=1\n_ = C.dead")
         for kw in ("global","nonlocal"):
             src = dead+f"def reset():\n    {kw} dead\n    dead=1\nC=reset\n"+rhs+"\nD()\n_ = dead"
             reject(src if kw=="global" else "def outer():\n"+indent(src,"    ")+"\nouter()")
-    for start in ("r = range(0)", "k = 0\nr = range(k)", "r = range(3,3)", "r = range(1)[1:]"):
+    for start in ("r = range(0)", "k = 0\nr = range(k)", "r = range(3,3)", "r = range(1)[1:]",
+                  "n=1; r=range(n-1)", "n=1; r=[1]*(n-1)"):
         for body in ("for i in r: dead()", "[dead() for i in r]", "{i:dead() for i in r}",
                      "any(dead() for i in r)", "if r: dead()"):
             reject(dead + start + "\n" + body)
             python_inventory(dead + "r = range(1)\n" + body)
+    for expr in ("n-1 > 0", "[i for i in range(n-1)]", "{i for i in range(n) if i}", "{i:i for i in range(n-1)}"):
+        reject(dead + f"n=1\nif {expr}: dead()")
+        python_inventory(dead + f"n=2\nif {expr}: dead()")
+    for expr in ("{0}", "{0:1}", "[i for i in range(1)]", "{i for i in range(1)}", "{i:1 for i in range(1)}"):
+        body = "\n[dead() for i in xs if i]"
+        reject(dead + "xs=" + expr + body)
+        python_inventory(dead + "xs=" + expr.replace("0", "1").replace("range(1)", "range(2)") + body)
+    reject(dead + "if [i for i in range(0)]: dead()")
+    python_inventory(dead + "if [i for i in source if flag]: dead()")
+    python_inventory(cls + "xs={C, C}\nfor D in xs: D().dead()")
+    python_inventory(cls + "xs={C:0}\nfor D in xs: D().dead()")
     for body in ("for i in r:\n    if i: dead()", "[dead() for i in r if i]", "[i and dead() for i in r]"):
         reject(dead + "k=1\nr=range(k)\n" + body)
         python_inventory(dead + "k=2\nr=range(k)\n" + body)
@@ -1292,6 +1369,20 @@ def controls(files):
     for kind in ("def","opaque","private opaque","private def","@[inline] public\nnoncomputable def","private abbrev"):
         mutation(kind+" «dead» : Nat := dead")
     decl = "private def dead := 0\n"
+    lean_case({a: pre + decl + "theorem t : 0 = dead := rfl"})
+    lean_case({a: pre + decl + "def f : Nat := dead\ntheorem t : 0 = f := rfl"})
+    mutation(decl + "structure Box where\n  dead : Nat\ntheorem t : ({ dead := 0 } : Box) = ⟨0⟩ := rfl")
+    nested = ("match some 1 with\n    | some dead =>\n      match some 2 with\n"
+              "      | some i => dead + i\n      | none => dead\n    | none => ")
+    for term in (nested, " ".join(nested.split()) + " "):
+        mutation(decl + "theorem t : (" + term + "0) = 3 := rfl")
+    lean_case({a: pre + decl + "theorem t : (" + nested + "dead) = 3 := rfl"})
+    for binder in ("let", "have"):
+        for sep in ("; ", "\n      "):
+            term = f"theorem t : (match some 1 with\n    | some x =>\n      {binder} dead := x{sep}dead\n    | none => "
+            mutation(decl + term + "0) = 1 := rfl")
+            lean_case({a: pre + decl + term + "dead) = 1 := rfl"})
+        lean_case({a: pre + decl + f"theorem t : (match none with | some x => {binder} dead := x; dead | none => dead) = 0 := rfl"})
     for tail in ("#check dead", "#eval dead", "#print dead", "#reduce dead", "#guard dead = 0",
                  "#guard_msgs in\n#check dead", "#synth Inhabited (Fin dead)", "  #check dead"):
         mutation(decl + "theorem ok3 : True := trivial\n" + tail)
