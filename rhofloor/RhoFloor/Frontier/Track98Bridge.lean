@@ -65,7 +65,7 @@ theorem from_doubling {A X : Type} [LinearOrder A] [LinearOrder X] [Fintype A] [
     (family _).injective (by rw [apply_symm_apply,inv _ _])⟩
 
 /-- A fully instantiated conversion, including both finite bijections and a genuine
-missing doubled word. The constant generator emits seven zero suffix bits. -/
+missing doubled word. The constant generator emits seven copies of the constant suffix bit c.2. -/
 theorem conversion_model :
     ∃ (dom : Bits 7 ≃ Bits (8-1)) (cod : Bits 7 × Bool ≃ Bits 8)
       (C : Bits 7 → Bits 7 × Bool) (y : Bits 7 × List Bool),

@@ -14,16 +14,17 @@ During development both modes rejected a rebuilt component with an added false p
 
 The capstone includes `selector_E_witness`. At a=1 and m=36 the literal budget gives N=4096 and d=32. A separate Lean check inspected the witness proof for the application of `selector_E` and derived d≤m from `padding_rate` for a≥1, m≥27 and m≥3a. A separate Python run checked 15,454 padding pairs and traced all 76 unassigned paths to 32 and all eight assigned pairs, including 115→0.
 
-The verifier includes 400 negative controls. It checks constant conditions and short circuits, computed aliases on both sides of starred targets, base method calls, callable decorators and Lean binder scopes across line breaks and nested branches. The following SHA-256 values cover the changed sources and guides. The last row records the verifier itself.
+The verifier includes 493 negative controls. It checks constant conditions and short circuits, computed loops and aliases, signed indices and slices, C3 method resolution, decorated receivers and Lean binder scopes across infix continuations and nested branches. The following SHA-256 values cover the changed sources and guides. The last row records the verifier itself.
 
 | File | SHA-256 |
 |---|---|
 | `Track98.lean` | `0442701cc43e82982fa9f60c9a701604b7dfcdc794b6f321dac190169315c1fd` |
+| `Track98Bridge.lean` | `2266de391dd4346cded1c3120f6ee1f2619bbecbc0db18aaff0f7cb8cdedf68a` |
 | `Track98Tree.lean` | `08723c1454d233d9825d32acea29580ef140cde0ab6030fa1fda83f0b055cca3` |
 | `Audit.lean` | `384b6f64181cc5973d225a23e502cc7ff00986d1675d473664c5c8f7c2870751` |
 | `BRIEF.md` | `bc34228ef919db8f43025e696740e3f7c6df637bbbbb2a3d8b209b2aea39df11` |
 | `PROOF_DRAFT.md` | `d396606a4d4ca3204e97aca05f82dc44da6393168ff5f86274654a8e9c7ddd38` |
-| `verify_track98.py` | `5aca64aa08828b24a0807c01b5b1ae100305045807bf47d91829174a298da668` |
+| `verify_track98.py` | `bff11fef91ea7b0e1a36e0ae43e690afdfcd580e2417824a3cd84315354acbff` |
 
 ## Reproduction
 
@@ -176,5 +177,5 @@ PASS 1024 conditioned label trials and all 64 joint fiber masses
 PASS rational entropy bracket, proper-flat costs and inversion parity
 PASS CPU 0, hashes 2/2 frozen + 19 pinned, 16 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 97 public components plus capstone, 48 non-entry definitions and abbreviations, unused 0
-PASS 400 category-checked negative controls
+PASS 493 category-checked negative controls
 ```
