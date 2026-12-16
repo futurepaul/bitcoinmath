@@ -3,6 +3,7 @@
 The replay is independent of Lean and the probe."""
 import ast
 import dis
+import operator
 import os
 import re
 from collections import Counter, namedtuple
@@ -159,51 +160,41 @@ OPEN, CLOSE = "({[⦃⟨", ")}]⦄⟩"
 
 @lru_cache(maxsize=384)
 def head_end(text):
-    depth = 0
-    for m in re.finditer(r"«[^»]*»|:=|[\(\{\[⦃⟨\)\}\]⦄⟩:←|]|\bwhere\b", text):
-        t = m[0]
-        if t in OPEN:
-            depth += 1
-        elif t in CLOSE:
-            depth -= 1
-        elif depth == 0 and not t.startswith("«"):
-            return m.start()
-    return len(text)
+    return subblock_end(text, 0, True, (":=", ":", "←", "|", "where"))
 
 def subblock_end(text, pos, strict_less=False, stops=(), start=None):
     """Bound a tactic or expression by its brackets, separators and indentation."""
     line = text[text.rfind("\n", 0, pos)+1:pos]
     indent = len(line) - len(line.lstrip())
-    depth = 0
-    for i in range(pos if start is None else start, len(text)):
-        c = text[i]
-        if c in OPEN:
-            depth += 1
-        elif c in CLOSE:
-            if not depth:
+    depth = nested = lets = 0
+    tokens = re.compile(r"«[^»]*»|\w+'*|\n[ \t]*|:=|=>|<;>|\S")
+    for m in tokens.finditer(text, pos if start is None else start):
+        i, c = m.start(), m[0]
+        if c in CLOSE and not depth:
+            return i
+        depth += (c in OPEN) - (c in CLOSE)
+        if depth:
+            continue
+        if c == "if":
+            nested += 1
+        elif c == "else" and nested:
+            nested -= 1
+        elif not nested and c == "let" and "else" in stops:
+            lets += 1
+        elif not nested and lets and c in (":=", ";", "in"):
+            lets -= c != ":="
+        elif not nested and (c in stops or not strict_less and c in (";", "in")):
+            return i
+        elif not nested and c.startswith("\n") and len(c)-1 < indent + (not strict_less):
+            # A required operand may start even to the left of its header.
+            if not (re.match(r"(?:\n|↦|=>|,|then\b|else\b)", text[m.end():])
+                    or re.search(r"(?:[↦,λ=∧∨→↔]|[∀∃∑∏]!?|=>|\b(?:fun|then|else|let))\s*$", text[:i])):
                 return i
-            depth -= 1
-        elif not depth:
-            if text.startswith(stops, i) or (not strict_less and (c == ";" or text.startswith(" in ", i))):
-                return i
-            if c == "\n":
-                j = i + 1
-                while j < len(text) and text[j] in " \t":
-                    j += 1
-                if j < len(text) and text[j] != "\n":
-                    following = j-i-1
-                    # A required operand or branch may align with its header.
-                    if following == indent and (re.match(r"(?:↦|=>|then\b|else\b)", text[j:])
-                            or re.search(r"(?:[↦,λ]|=>|:=|\b(?:fun|then|else|let))\s*$", text[:i])):
-                        continue
-                    if following < indent or (following == indent and not strict_less):
-                        return i
     return len(text)
 
 def binders(body, prior):
     """Each binding has a start, a scope end and an optional known receiver type."""
-    events = [(-1, len(body), var, ty) for var, ty in prior.items()]
-    sites = set()
+    events, sites = [(-1, len(body), var, ty) for var, ty in prior.items()], set()
 
     def record(pos, name, ty, end, start=None):
         if name != "_" and name not in KEYWORDS:
@@ -258,7 +249,8 @@ def binders(body, prior):
     for m in re.finditer(r"(?:\bfun\b|λ|\bcase\s+\.?" + NAME + r"|\|)", body):
         arrow = subblock_end(body, m.start(), stops=(*arrows, "|", ":="), start=m.end())
         if body.startswith(arrows, arrow):
-            end = subblock_end(body, m.start(), stops=("|",) if m[0] == "|" else (), start=arrow + (1 if body[arrow] == "↦" else 2))
+            end = subblock_end(body, m.start(), stops=("|",) if m[0] == "|" else (":=", "else"),
+                               start=arrow + (1 if body[arrow] == "↦" else 2))
             pattern(m.end(), arrow, end)
     for m in re.finditer(r"\b(?:r?cases|intro|intros|rintro|rename_i|funext|ext|next)\b", body):
         if re.search(r"(?:\bcase|\|)\s*$", body[:m.start()]):  # constructor tag such as case intro
@@ -284,23 +276,18 @@ def binders(body, prior):
         r"[∀∃∑∏]!?\s*(" + GROUP + r")\s*(?:,|:|∈|≤|≥|<|>)",
     ):
         for m in re.finditer(pat, body):
-            pattern(m.start(1), m.end(1), subblock_end(body, m.start(), m[0][0] not in "∀∃∑∏"))
+            term = m[0].startswith("if") or m[0][0] in "∀∃∑∏"
+            pattern(m.start(1), m.end(1), subblock_end(body, m.start(), not term, (":=", "else") if term else ()))
     for m in re.finditer(r"[∀∃]!?\s*(?=[({⦃⟨])", body):
         comma = subblock_end(body, m.start(), stops=(",",))
         if body.startswith(",", comma):
-            pattern(m.end(), comma, subblock_end(body, m.start()))
+            pattern(m.end(), comma, subblock_end(body, m.start(), stops=(":=", "else"), start=comma))
     events.sort(key=lambda event: event[0])
     return events, sites
 
 def receiver_type(events, var, pos):
     # None is a real shadow with unknown type. False means no binding at all.
-    active = False
-    for start, end, name, ty in events:
-        if start > pos:
-            break
-        if name == var and pos < end:
-            active = ty
-    return active
+    return next((ty for start, end, name, ty in reversed(events) if name == var and start <= pos < end), False)
 
 def parse(files):
     entries, imports, fields = [], {}, {}
@@ -463,7 +450,7 @@ def python_inventory(source):
     functions = (ast.FunctionDef, ast.AsyncFunctionDef)
     comps = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
     local, glob, nonlocal_names = {}, {}, {}
-    declarations, stacks, headers, generators = [], {}, {}, set()
+    declarations, stacks, headers, generators, mros = [], {}, {}, set(), {}
 
     def scope(key, names=()):
         local[key], glob[key], nonlocal_names[key] = set(names), set(), set()
@@ -471,8 +458,7 @@ def python_inventory(source):
 
     def visit(node, stack):
         stacks[node] = stack
-        current = stack[-1]
-        bound = local[current]
+        current, bound = stack[-1], local[stack[-1]]
         if isinstance(node, (ast.Yield, ast.YieldFrom)):
             generators.add(current)
 
@@ -486,11 +472,9 @@ def python_inventory(source):
             headers[node] = []
             if isinstance(node, functions):
                 declarations.append(node)
-            if isinstance(node, ast.TypeAlias):
-                bound.add(node.name.id)
-            elif not isinstance(node, ast.Lambda):
-                bound.add(node.name)
-                for item in node.decorator_list:
+            if not isinstance(node, ast.Lambda):
+                bound.add(node.name.id if isinstance(node, ast.TypeAlias) else node.name)
+                for item in getattr(node, "decorator_list", ()):
                     walk(item)
             # PEP 695 names cover bounds, defaults, annotations and body, excluding decorators.
             outer = stack
@@ -500,8 +484,7 @@ def python_inventory(source):
                     walk(param.bound if isinstance(param, ast.TypeVar) else None, outer)
                     walk(param.default_value, outer)
             if isinstance(node, ast.TypeAlias):
-                walk(node.value, outer)
-                return
+                return walk(node.value, outer)
             inner = outer + (scope(node),)
             if isinstance(node, ast.ClassDef):
                 for item in (*node.bases, *node.keywords):
@@ -512,9 +495,8 @@ def python_inventory(source):
                     if arg is not None:
                         local[node].add(arg.arg)
                         walk(arg.annotation, outer)
-                for item in (*args.defaults, *args.kw_defaults):
+                for item in (*args.defaults, *args.kw_defaults, getattr(node, "returns", None)):
                     walk(item, outer)
-                walk(getattr(node, "returns", None), outer)
             for stmt in [node.body] if isinstance(node, ast.Lambda) else node.body:
                 walk(stmt, inner)
             return
@@ -522,9 +504,8 @@ def python_inventory(source):
             inner = stack + (scope(node),)
             for i, gen in enumerate(node.generators):
                 walk(gen.iter, inner if i else stack)
-                walk(gen.target, inner)
-                for cond in gen.ifs:
-                    walk(cond, inner)
+                for child in (gen.target, *gen.ifs):
+                    walk(child, inner)
             for item in [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]:
                 walk(item, inner)
             return
@@ -536,10 +517,8 @@ def python_inventory(source):
             return
         if isinstance(node, ast.Name) and not isinstance(node.ctx, ast.Load):
             bound.add(node.id)
-        elif isinstance(node, ast.Global):
-            glob[current].update(node.names)
-        elif isinstance(node, ast.Nonlocal):
-            nonlocal_names[current].update(node.names)
+        elif isinstance(node, (ast.Global, ast.Nonlocal)):
+            (glob if isinstance(node, ast.Global) else nonlocal_names)[current].update(node.names)
         elif isinstance(node, (ast.Import, ast.ImportFrom)):
             bound.update(a.asname or a.name.split(".")[0] for a in node.names)
         elif isinstance(node, (ast.ExceptHandler, ast.MatchAs, ast.MatchStar)) and node.name:
@@ -573,28 +552,69 @@ def python_inventory(source):
         del transfers[start:]
         return result
 
+    comparisons = {ast.Eq: operator.eq, ast.NotEq: operator.ne, ast.Lt: operator.lt, ast.LtE: operator.le,
+                   ast.Gt: operator.gt, ast.GtE: operator.ge, ast.Is: operator.is_, ast.IsNot: operator.is_not,
+                   ast.In: lambda a,b: a in b, ast.NotIn: lambda a,b: a not in b}
+    def comparison(expr, state=None):
+        left, result = expr.left, True
+        if state is not None:
+            step(left, state)
+        for op, right in zip(expr.ops, expr.comparators):
+            if state is not None:
+                step(right, state)
+            a, b = constant(left), constant(right)
+            try:
+                if a is absent or b is absent:
+                    result = absent
+                elif not comparisons[type(op)](a, b):
+                    return False
+            except TypeError:
+                return absent
+            left = right
+        return result
+
+    @lru_cache(None)
+    def constant(expr):
+        # Inspect literals and compiler-folded values without executing source code.
+        if isinstance(expr, ast.Compare):
+            return comparison(expr)
+        if isinstance(expr, ast.UnaryOp) and isinstance(expr.op, ast.Not):
+            return absent if (t := truth(expr.operand)) is None else not t
+        if isinstance(expr, ast.IfExp):
+            return absent if (t := truth(expr.test)) is None else constant(expr.body if t else expr.orelse)
+        if isinstance(expr, ast.BoolOp):
+            for item in expr.values:
+                if (t := truth(item)) is None or t == isinstance(expr.op, ast.Or):
+                    break
+            return absent if t is None else constant(item)
+        try:
+            if isinstance(expr, (ast.UnaryOp, ast.BinOp)):
+                ops = list(dis.get_instructions(compile(ast.Expression(expr), "", "eval")))
+                if [op.opname for op in ops[1:]] in (["RETURN_CONST"], ["LOAD_CONST", "RETURN_VALUE"], ["LOAD_SMALL_INT", "RETURN_VALUE"]):
+                    return ops[1].argval
+            return ast.literal_eval(expr)
+        except (ValueError, TypeError, SyntaxError):
+            return absent
+
     @lru_cache(None)
     def truth(expr):
-        # Inspect constant folding without executing any user expression.
-        if isinstance(expr, ast.Constant):
-            return bool(expr.value)
-        if isinstance(expr, (ast.UnaryOp, ast.BinOp, ast.BoolOp, ast.IfExp)):
-            try:
-                ops = list(dis.get_instructions(compile(ast.Expression(expr), "", "eval")))
-            except SyntaxError:
-                return None
-            if len(ops) == 2 and ops[1].opname == "RETURN_CONST":
-                return bool(ops[1].argval)
-            if len(ops) == 3 and ops[1].opname in ("LOAD_CONST", "LOAD_SMALL_INT") and ops[2].opname == "RETURN_VALUE":
-                return bool(ops[1].argval)
-        return None
+        if isinstance(expr, ast.BoolOp):
+            stop, tests = isinstance(expr.op, ast.Or), set(map(truth, expr.values))
+            return stop if stop in tests else None if None in tests else not stop
+        if isinstance(expr, ast.IfExp):
+            if (t := truth(expr.test)) is not None:
+                return truth(expr.body if t else expr.orelse)
+            return truth(expr.body) if truth(expr.body) == truth(expr.orelse) else None
+        if literal_items(expr):
+            return True
+        return None if (v := constant(expr)) is absent else bool(v)
 
     def block(items, state, errors=None):
         for item in items:
             if errors is not None:
                 pure = isinstance(item, (ast.Pass, ast.Global, ast.Nonlocal, ast.Break, ast.Continue))
-                pure |= isinstance(item, ast.Return) and (item.value is None or truth(item.value) is not None)
-                pure |= isinstance(item, ast.Assign) and truth(item.value) is not None and all(
+                pure |= isinstance(item, ast.Return) and (item.value is None or constant(item.value) is not absent)
+                pure |= isinstance(item, ast.Assign) and constant(item.value) is not absent and all(
                     isinstance(t, ast.Name) for t in item.targets)
                 if not pure:
                     errors.append(state.copy())
@@ -605,19 +625,29 @@ def python_inventory(source):
                 return False
         return True
 
+    def linearize(cls, bases):
+        # C3 merge preserves override order, including diamonds.
+        order, pending = [cls], [mros[b] for b in bases] + [bases]
+        while head := next((p[0] for p in pending if p and all(p[0] not in q[1:] for q in pending)), None):
+            order.append(head)
+            pending = [p[1:] if p[0] == head else p for p in pending if p]
+        return order
+
     def attribute(owner, name, state):
+        start = None
+        if isinstance(owner, tuple) and owner[0] == "super":
+            _, start, owner = owner
         instance = isinstance(owner, tuple) and owner[0] == "inst"
         cls = owner[1] if instance else owner
-        if not isinstance(cls, ast.ClassDef):
-            return unknown
-        values = state.get((cls, name))
-        if values is None:
-            values = frozenset().union(*(attribute(b, name, state) for b in state.get((cls, None), ()))) or unknown
+        order = mros.get(cls, ())
+        if start is not None:
+            order = order[order.index(start)+1:] if start in order else ()
+        values = next((state[c, name] for c in order if (c, name) in state), unknown)
         if not instance:
             return values
         methods = frozenset(("bound", fn, owner) if isinstance(fn, functions) and not fn.decorator_list else fn
                             for fn in values)
-        shadow = state.get((owner, name), frozenset([absent]))
+        shadow = state.get((owner, name), frozenset([absent])) if start is None else {absent}
         return (shadow - {absent}) | methods if absent in shadow else shadow
 
     def pack(kind, site, items):
@@ -682,18 +712,21 @@ def python_inventory(source):
     def literal_items(expr):
         return isinstance(expr, (ast.Tuple, ast.List, ast.Set)) and any(not isinstance(e, ast.Starred) for e in expr.elts)
 
+    def sequence(values, site=None):
+        v = next(iter(values)) if len(values) == 1 else None
+        return v[1] if isinstance(v, tuple) and v[0] == "seq" and site not in v[2] else None
+
     def element(values, i):
-        result = set()
-        for v in values:
-            if isinstance(v, tuple) and v[0] == "seq" and isinstance(i, slice):
-                result.add(("seq", v[1][i], v[2]))
-            elif isinstance(v, tuple) and v[0] == "seq" and isinstance(i, int) and -len(v[1]) <= i < len(v[1]):
-                result.update(v[1][i])
-            elif isinstance(v, tuple) and v[0] == "dict" and isinstance(i, str):
-                result.update(dict(v[1]).get(i, unknown))
-            else:
-                result.update(unknown)
-        return frozenset(result)
+        def get(v):
+            if isinstance(v, tuple) and v[0] == "seq":
+                if isinstance(i, slice):
+                    return {("seq", v[1][i], v[2])}
+                if isinstance(i, int) and -len(v[1]) <= i < len(v[1]):
+                    return v[1][i]
+            if isinstance(v, tuple) and v[0] == "dict" and isinstance(i, str):
+                return dict(v[1]).get(i, unknown)
+            return unknown
+        return frozenset().union(*(get(v) for v in values))
 
     def step(node, state, alias=False):
         if node is None:
@@ -729,6 +762,13 @@ def python_inventory(source):
             state.update(result)
             return unknown if paths else None
 
+        def expand(items, as_alias=False):
+            groups = [sequence(step(x.value, state, as_alias), node) if isinstance(x, ast.Starred)
+                      else (step(x, state, as_alias),) for x in items]
+            if None in groups and not isinstance(node, ast.Call):
+                return None
+            return tuple(v for group in groups for v in ((unknown,) if group is None else group))
+
         def read(values):
             reached.update(v[1] if isinstance(v, tuple) and v[0] == "bound" else v for v in values)
             if not alias:
@@ -736,41 +776,45 @@ def python_inventory(source):
                         or isinstance(v, tuple) and v[0] == "bound"], state.copy())
             return values
 
-        if isinstance(node, ast.Name):
-            if isinstance(node.ctx, ast.Load):
-                key = slot(node.id)
-                if isinstance(key[0], ast.ClassDef) and key not in state:
-                    key = tree, node.id  # class bodies can fall back to globals before a store
-                return read(state.get(key, unknown))
+        if isinstance(node, (ast.Name, ast.Tuple, ast.List, ast.Attribute)) and not isinstance(node.ctx, ast.Load):
             store(node)
+        elif isinstance(node, ast.Name):
+            key = slot(node.id)
+            if isinstance(key[0], ast.ClassDef) and key not in state:
+                key = tree, node.id  # class bodies fall back to globals before a store
+            return read(state.get(key, unknown))
         elif isinstance(node, (ast.Tuple, ast.List)):
-            if isinstance(node.ctx, ast.Load):
-                items = tuple(step(x, state, alias) for x in node.elts)
-                return pack("seq", node, items)
-            store(node)
+            return pack("seq", node, items) if (items := expand(node.elts, alias)) is not None else unknown
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, (ast.Add, ast.Mult)):
+            a, b = (sequence(step(x, state, alias), node) for x in (node.left, node.right))
+            if isinstance(node.op, ast.Add):
+                return pack("seq", node, a+b) if a is not None and b is not None else unknown
+            items, n = (a, constant(node.right)) if a is not None else (b, constant(node.left))
+            if items is not None and isinstance(n, int) and n * len(items) <= 4096:
+                return pack("seq", node, items * max(0, n) if items else ())
+        elif isinstance(node, ast.Compare):
+            comparison(node, state)
         elif isinstance(node, ast.Subscript) and isinstance(node.slice, ast.Constant) and type(node.slice.value) in (int, str):
             return read(element(step(node.value, state, True), node.slice.value))
         elif isinstance(node, ast.Attribute):
-            if isinstance(node.ctx, ast.Load):
-                owners = step(node.value, state)
-                return read(frozenset().union(*(attribute(obj, node.attr, state) for obj in owners)))
-            store(node)
+            owners = step(node.value, state)
+            return read(frozenset().union(*(attribute(obj, node.attr, state) for obj in owners)))
         elif isinstance(node, ast.Call):
             callee = step(node.func, state, alias=True)
-            args, named = [], {}
-            for arg in node.args:
-                if isinstance(arg, ast.Starred):
-                    for v in step(arg.value, state):
-                        args.extend(v[1] if isinstance(v, tuple) and v[0] == "seq" else [unknown])
-                else:
-                    args.append(step(arg, state))
+            args, named = expand(node.args), {}
             for kw in node.keywords:
+                values = step(kw.value, state)
                 if kw.arg is None:
-                    for v in step(kw.value, state):
-                        if isinstance(v, tuple) and v[0] == "dict":
-                            named.update(v[1])
+                    named.update(pair for v in values if isinstance(v, tuple) and v[0] == "dict" for pair in v[1])
                 else:
-                    named[kw.arg] = step(kw.value, state)
+                    named[kw.arg] = values
+            if isinstance(node.func, ast.Name) and node.func.id == "super" and slot("super")[0] is None:
+                fn = stack[-1]
+                if not args and isinstance(fn, functions) and (params := fn.args.posonlyargs + fn.args.args):
+                    args = [[next((c for c in reversed(stack) if isinstance(c, ast.ClassDef)), None)],
+                            state.get((fn, params[0].arg), unknown)]
+                if len(args) == 2:
+                    return frozenset(("super", c, obj) for c in args[0] for obj in args[1] if isinstance(c, ast.ClassDef)) or unknown
             return invoke(callee, state, node, args, named)
         elif isinstance(node, ast.Dict) and all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in node.keys):
             return pack("dict", node, tuple((k.value, step(v, state)) for k, v in zip(node.keys, node.values)))
@@ -792,9 +836,11 @@ def python_inventory(source):
                         state[("defaults", node), p.arg] = header[default]
                 if isinstance(node, ast.Lambda):
                     return read(frozenset([node]))
-            if isinstance(node, ast.ClassDef):
-                state[node, None] = frozenset().union(*(header[b] for b in node.bases))
+            else:
+                mros[node] = linearize(node, [c for b in node.bases for c in header[b] if isinstance(c, ast.ClassDef)])
                 block(node.body, state)
+            for deco in reversed(node.decorator_list):
+                invoke([v for v in header[deco] if isinstance(v, tuple) and v[0] == "inst"], state, deco, [unknown])
             state[slot(node.name)] = frozenset([node])
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -835,10 +881,11 @@ def python_inventory(source):
             stop, paths, values = isinstance(node.op, ast.Or), [], set()
             for item in node.values:
                 value = step(item, state, alias)
-                if truth(item) in (None, stop) or item is node.values[-1]:
+                t = bool(items) if (items := sequence(value)) is not None else truth(item)
+                if t in (None, stop) or item is node.values[-1]:
                     paths.append(state.copy())
                     values.update(value)
-                if truth(item) is stop:
+                if t is stop:
                     break
             merge(*paths)
             return frozenset(values)
@@ -964,14 +1011,21 @@ def python_controls(cases):
         cases.append((python_inventory, (source,), "unused Python function ['dead']"))
 
     cls = "class C:\n    def dead(self): pass\n"
-    for expr in ["if False: dead()", "while False: dead()", "if True: pass\nelse: dead()", "False and dead()", "True or dead()",
+    python_inventory("def live(): pass\nif not (False and True): live()")
+    for expr in ["if not (True or False): dead()", "(not (True or False)) and dead()", "(not (False and True)) or dead()",
+                 "dead() if not (True if [] == [] else False) else 1", "if not ((1,) and 1 <= 2 != 3): dead()",
+                 "if False: dead()", "while False: dead()", "if True: pass\nelse: dead()", "False and dead()", "True or dead()",
                  "flag and False and dead()", "flag or True or dead()", "1 if True else dead()", "dead() if False else 1"]:
         reject(dead + expr)
     for jump in ("return", "raise ValueError", "continue", "break"):
         for body in (jump, "try: " + jump + "\nfinally: pass"):
             reject(dead + "def run():\n    while True:\n" + indent(body, "        ") + "\n        dead()\nrun()")
     unpack = ["D, *_ = (C,)", "*_, D = (C,)", "_, *mid, D = (1, 2, C)", "(*_, (D, *tail)) = (1, (C,))"]
+    unpack += ["D, = " + rhs for rhs in ("(C,) + ()", "() + (C,)", "(C,) * 1", "1 * (C,)", "(C,) or ()",
+                                         "() or (C,)", "(1,) and (C,)", "(*(C,),)")]
+    unpack += ["*_, D = (1, C)", "D, *_ = (C, 1)", "[_, (D,)] = [1, [C] + []]"]
     for assignment in unpack:
+        python_inventory(cls + assignment + "\nD.dead(None)")
         reject(cls + assignment + "\nD.dead = 1; _ = C.dead")
     for code in ["def run(x): x.f()\nrun(C())", "def run(x): x.f()\nrun(x=C())",
                  "def run(x=C()): x.f()\nrun()", "def run(*a): a[0].f()\nrun(*(C(),))",
@@ -995,6 +1049,15 @@ def python_controls(cases):
         python_inventory("class C:\n    def f(self): pass\n" + code)
     python_inventory("class C:\n    def __new__(cls): pass\n    def __init__(self): self.helper()\n"
                      "    def helper(self): pass\n    def __call__(self): pass\nC()()")
+    base = "class B:\n    def live(self): pass\n"
+    for receiver in ("super()", "super(C, self)"):
+        call = f"class M(B): pass\nclass C(M):\n    def run(self): {receiver}.live()\nC().run()"
+        python_inventory(base + call)
+        reject(base + "    def dead(self): pass\n" + call)
+    for deco in ("@C()", "alias = C\n@alias()"):
+        body = "    def __call__(self, f): return f\n" + deco + "\ndef f(): pass\nf()"
+        python_inventory("class C:\n" + body)
+        reject(cls + body)
     for scope_name in ("global", "nonlocal"):
         def reset(body, call="reset()"):
             src = dead + f"def reset():\n    {scope_name} dead\n" + indent(body, "    ") + "\n" + call + "\n_ = dead"
@@ -1162,7 +1225,10 @@ def controls(files, data, raw):
               (a, "def univ.toList := 0\nprivate theorem use := univ.toList", "unused declarations ['univ.toList']"),
               (MASTER, "\n" + pre + "lemma more : True := trivial", "capstone declaration")]
     method = "structure Box where\n  field : Nat\ndef Box.dead (s : Box) := s.field\n"
-    for term in ["∃! dead : Nat,\n    dead = 0", "∃! (dead : Nat),\n    dead = 0",
+    for term in ["∃! dead : Nat,\n  dead = 0", "∃\n  dead : Nat,\n  dead = 0", "∀\n    (dead : Nat),\n  dead = 0",
+                 "fun\n  dead =>\n  dead", "if let .some dead := some 1 then if False then 0 else dead else 0",
+                 "if let .some dead := some 1 then if let some x := y then x else dead else 0",
+                 "∃! dead : Nat,\n    dead = 0", "∃! (dead : Nat),\n    dead = 0",
                  "fun dead ↦\n    dead", "fun\n    dead ↦ dead", "fun dead\n    ↦ dead",
                  "if let .some dead := some 1 then dead else 0", "if let .some dead := some 1\n    then dead\n    else 0",
                  "if let .some dead := some 1\n    then\n    dead\n    else 0"]:
@@ -1210,12 +1276,14 @@ def controls(files, data, raw):
                  "(v : Box) := by\n  have h := by\n    rcases p with ⟨v,_⟩\n    exact v.other\n  exact v.dead",
                  "(v : Box) := by\n  let v := v.dead\n  exact v"]:
         inventory({**fixture, a: fixture[a] + method + "private theorem good " + body})
-    for body in ["by\n  intro\n    h\n  exact dead", "by\n  rcases h with ⟨\n    a, b⟩\n  exact dead",
+    for body in ["if let .some dead := some 1 then if h : False then 0 else dead else dead",
+                 "by\n  intro\n    h\n  exact dead", "by\n  rcases h with ⟨\n    a, b⟩\n  exact dead",
                  "match x with\n  | some\n    dead => dead\n  | none => dead",
                  "by\n  cases h with\n  | inl\n    dead => exact dead\n  | inr h => exact dead",
                  "(fun dead => dead) dead", "let dead := dead; dead",
                  "by\n  let _ ← dead\n  pure ()", "by\n  have h := by\n    intro dead\n    exact dead\n  exact dead"]:
         inventory({**fixture, a: fixture[a] + decl + "private theorem good := " + body})
+    inventory({**fixture, a: fixture[a] + decl + "private theorem good :\n    ∃! dead : Nat,\n  dead = 0 := ⟨dead, rfl, fun _ h => h⟩"})
     cases = [(inventory, ({**fixture, file: fixture[file] + snippet},), category)
              for file, snippet, category in tests]
     audit = fixture[AUDIT].replace("def main", decl + "def main")

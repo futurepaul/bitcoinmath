@@ -14,7 +14,7 @@ project settings are unchanged. The entry point is
 | Source agreement | All 153 printed signatures and kernel type hashes matched |
 | Reachability | 25 library definitions from the capstone and 34 audit definitions from main |
 | Foundation | 307 declarations across 20 modules, 26,790 constants in the closure |
-| Independent check | Four finite replays, 357 negative controls, plus positive scope controls |
+| Independent check | Four finite replays, 411 negative controls, plus positive scope controls |
 | Integrity | Two frozen files and all 23 pinned sources and documents matched SHA-256 |
 
 Read the [brief](BRIEF.md) and [proof draft](PROOF_DRAFT.md) for the scope.
@@ -256,5 +256,5 @@ PASS 60 Gauss sums and 120 single/paired DAG sums against exhaustive truth table
 PASS greedy potentials for m=3,4 and 4094 syndrome rows through width 11
 PASS CPU 3, hashes 2/2 frozen + 23 pinned, 20 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 153 public components plus capstone, 36 non-entry definitions and abbreviations, unused 0
-PASS 357 category-checked negative controls
+PASS 411 category-checked negative controls
 ```
