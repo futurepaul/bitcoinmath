@@ -49,13 +49,15 @@ track101_scope python3 -W error -B "$D/verify_track101.py"
 
 ## Negative controls
 
-In a disposable copy of the build directory, each of the following mutations
-was rejected by both strict elaboration and executable mode.
+Strict elaboration and executable mode both rejected the following
+mutations in disposable copies.
 
-* Appending a private definition, a private opaque constant, or an evaluation
-  command after the final audit command failed the parser guard.
-* Inserting an unused private opaque constant before the final command
-  failed the kernel traversal from `main`.
+* The parser rejected an evaluation command or a private theorem between
+  `main` and the final `run_cmd`, and rejected either one after that command.
+  An interposed `#eval` can print before the final guard reports the error.
+  Additional comments in both positions preserved the recorded output.
+* The kernel traversal from `main` rejected an unused private theorem
+  declared before `main`. It checks every local kernel declaration.
 * A single changed character in the first recorded signature failed the
   signature comparison.
 * Adding a false premise or changing the exponent theorem's real binder to
@@ -185,7 +187,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 2, 2 frozen inputs, 17 sealed files, 14 modules and Audit
 PASS 120 direct components plus capstone, 53 non-entry definitions, no unused functions
-PASS 519 negative controls and live counterparts
+PASS 605 negative controls and live counterparts
 PASS 288 strict ledgers and boundaries, corrected H = 3/2 at K = 160
 PASS H* 1.901387818866, 9856 shifted pairs, relaxed 0.0020776602 -> 0.0060422013
 PASS retention 0.9747005536 equal, 0.9739142159 unequal

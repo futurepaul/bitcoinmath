@@ -260,6 +260,8 @@ private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root 
     | _ => pure ()
   let mut count := 0
   for n in pool do
+    if root == `main && !seen.contains n then
+      throw (IO.userError s!"Unreachable audit declaration {n}")
     match consts.find? n with | some (.defnInfo _) | some (.opaqueInfo _) => pure () | _ => continue
     unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
     count := count + 1
@@ -367,20 +369,25 @@ def main : IO Unit := do
 
 -- Check the standalone program in the elaborator environment before --run imports the library.
 run_cmd do
-  -- The elaborator reference covers only the keyword. Reparse this command to include
-  -- its body and trailing comments, then require the parser to have exhausted the file.
+  -- Reparse from the entry point. Only whitespace and comments may separate it
+  -- from this command, whose elaborator reference covers just the keyword.
+  let some ranges ← findDeclarationRanges? ``main | throwError "Missing entry point range"
   let some pos := (← getRef).getPos? | throwError "Missing audit position"
   let some tail := (← getRef).getTailPos? | throwError "Missing audit tail"
   let source := (← getFileMap).source
-  let suffix := (tail.extract source source.rawEndPos)
   let env ← getEnv
+  let input := Parser.mkInputContext source (← getFileName)
+  let ctx : Parser.ParserModuleContext := { env, options := ← getOptions }
+  let start := (← getFileMap).ofPosition ranges.range.pos
+  let (entry, next, msgs) := Parser.parseCommand input ctx { pos := start } {}
+  let (last, state, errors) := Parser.parseCommand input ctx next msgs
+  unless !errors.hasErrors && entry.isOfKind ``Parser.Command.declaration &&
+      last.isOfKind ``runCmd && last.getPos? == some pos && input.atEnd state.pos do
+    throwError "Audit must immediately follow main and be the final command"
+  let suffix := tail.extract source source.rawEndPos
   match Parser.runParserCategory env `term suffix with
   | .error msg => throwError "Expected a single final body {msg}"
   | .ok _ => pure ()
-  let input := Parser.mkInputContext source (← getFileName)
-  let (_, state, errors) := Parser.parseCommand input { env := ← getEnv, options := ← getOptions } { pos } {}
-  unless !errors.hasErrors && input.atEnd state.pos do
-    throwError "Audit must be the final command"
   liftTermElabM do
     signatures true
     leaves (Std.HashSet.ofArray (typePins.map Prod.fst))
