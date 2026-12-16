@@ -568,7 +568,7 @@ def python_inventory(source):
         if isinstance(expr, (ast.List, ast.Set, ast.Tuple)) and any(not isinstance(e, ast.Starred) for e in expr.elts):
             return True
         tests = {v if isinstance(v, bool) else True if isinstance(v, (*functions, ast.ClassDef, ast.Lambda))
-                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "bound", "closure", "decorated")
+                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "truth", "bound", "closure", "decorated")
                  else None for v in values}
         return tests.pop() if len(tests) == 1 else None
     def flag_key(stmt):
@@ -591,7 +591,7 @@ def python_inventory(source):
             flags = state.get(key, unknown)
             if key and flags <= {None, True, False} and truth(None, flags) is None and any(
                     flag_key(t) == key for t in items[i+1:]):
-                paths = [state | {key: frozenset([b])} for b in (True, False)]
+                paths = [state | {key: frozenset([("truth", b) if None in flags else b])} for b in (True, False)]
                 paths = [p for p in paths if block(items[i:], p, errors)]
                 state.update(join(*paths))
                 return bool(paths)
@@ -740,7 +740,13 @@ def python_inventory(source):
             if isinstance(pat, ast.MatchValue) and (literal := constant(pat.value)) is not absent:
                 return value == literal
     def scalar(value):
-        return frozenset([("index", value) if type(value) in (int, slice) else bool(value)])
+        # A known truth value need not be a Boolean comparison operand.
+        if isinstance(value, bool): return frozenset([value])
+        if type(value) in (int, slice): return frozenset([("index", value)])
+        return frozenset([("truth", bool(value))])
+    def condition(expr, state):
+        # Evaluate explicit calls, but testing a callable never runs its body.
+        return truth(expr, step(expr, state, alias=True))
     def iteration_info(expr, state):
         """Return known nonemptiness, bounded elements, and a fallback element."""
         # Evaluate the iterable once. Dict values can have effects even when keys repeat.
@@ -821,7 +827,7 @@ def python_inventory(source):
             if all(isinstance(v,tuple) and v[0]=="index" and not isinstance(v[1],slice) for b in bounds for v in b):
                 return frozenset(("index",slice(*(v[1] for v in args))) for args in product(*bounds))
         elif isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.Not):
-            test = truth(node.operand, step(node.operand, state))
+            test = condition(node.operand, state)
             return unknown if test is None else frozenset([not test])
         elif isinstance(node, ast.Name):
             key = slot(node.id)
@@ -861,6 +867,11 @@ def python_inventory(source):
         elif isinstance(node, ast.Attribute):
             owners = step(node.value, state)
             return read(frozenset().union(*(attribute(obj, node.attr, state) for obj in owners)))
+        elif (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "bool"
+              and slot("bool")[0] is None and len(node.args) == 1 and not node.keywords
+              and not isinstance(node.args[0], ast.Starred)):
+            test = condition(node.args[0], state)
+            return unknown if test is None else frozenset([test])
         elif isinstance(node, ast.Call):
             callee = step(node.func, state, alias=True)
             args, named = [], {}
@@ -917,11 +928,12 @@ def python_inventory(source):
                     if header[dec] == marker: binding[node] = name.removesuffix("method")
                 if any(isinstance(v, (*functions, ast.Lambda)) or isinstance(v, tuple)
                        and v[0] in ("inst", "bound", "decorated", "closure") for v in header[dec]):
+                    # The decorator can call its argument before the name is bound.
+                    binding.setdefault(node, "instance")
                     pending.add(node)
                     result = invoke(header[dec], state, dec, (decorated,))
                     pending.remove(node)
                     decorated = result | decorated if None in result or None in header[dec] else result
-                    binding.setdefault(node, "instance")
             if not node.decorator_list: binding[node] = "instance"
             if isinstance(node, functions) and decorated != {node}:
                 proxy = ("decorated", node, decorated)
@@ -951,7 +963,7 @@ def python_inventory(source):
                     value = descriptors.get(item.name, unknown)
                 state[slot(item.asname or item.name.split(".")[0])] = value
         elif isinstance(node, (ast.If, ast.IfExp)):
-            test, paths, values = truth(node.test, step(node.test, state)), [], set()
+            test, paths, values = condition(node.test, state), [], set()
             for flag, arm in ((True, node.body), (False, node.orelse)):
                 if test is not None and flag != test: continue
                 path = state.copy()
@@ -964,6 +976,7 @@ def python_inventory(source):
             # Evaluate shared operands once. Only passing right-hand values can
             # reach the next link, and skipped paths retain their earlier stores.
             def operand(expr, value, kind):
+                if isinstance(value, bool): return value
                 if isinstance(value, tuple) and value[0] == "index" and not isinstance(kind, (ast.Is, ast.IsNot)):
                     return value[1]
                 return constant(expr)
@@ -989,13 +1002,14 @@ def python_inventory(source):
         elif isinstance(node, ast.BoolOp):
             stop, paths, values = isinstance(node.op, ast.Or), [], set()
             for item in node.values:
-                value = step(item, state, alias)
+                value = step(item, state, alias or item is not node.values[-1])
                 test = truth(item, value)
                 if test in (None, stop) or item is node.values[-1]:
                     paths.append(state.copy())
                     # A short-circuit result necessarily has the stopping truth value.
                     if test is None and item is not node.values[-1]:
-                        value = (stop if v is None else v for v in value if truth(None, (v,)) in (None, stop))
+                        value = (("truth", stop) if v is None else v for v in value
+                                 if truth(None, (v,)) in (None, stop))
                     values.update(value)
                 if test is stop: break
             merge(*paths)
@@ -1005,7 +1019,7 @@ def python_inventory(source):
             loop = isinstance(node, ast.While)
             expr = node.test if loop else node.iter
             if isinstance(node, ast.For): initial, sequence, target = iteration_info(expr, state)
-            else: initial, sequence, target = truth(expr, step(expr, state)), None, unknown
+            else: initial, sequence, target = truth(expr, step(expr, state, alias=loop)), None, unknown
             if initial is False: return unknown if block(node.orelse, state) else None
             nonempty, exits, iteration = initial is True, [], 0
             while True:
@@ -1024,7 +1038,7 @@ def python_inventory(source):
                     if iteration == len(sequence): break
                     merge(path)
                     continue
-                if loop and truth(expr, step(expr, path)) is False: break
+                if loop and condition(expr, path) is False: break
                 combined = join(state, path)
                 if combined == state: break
                 merge(combined)
@@ -1059,7 +1073,7 @@ def python_inventory(source):
                 if hit is False: continue
                 path = state.copy()
                 step(case.pattern, path)
-                guard = truth(case.guard, step(case.guard, path)) if case.guard else True
+                guard = condition(case.guard, path) if case.guard else True
                 if case.guard: merge(path if hit else join(state, path))
                 if guard is not False and block(case.body, path): paths.append(path)
                 if hit and guard is True: break
@@ -1077,7 +1091,7 @@ def python_inventory(source):
                     # Rejoin skipped paths before the next element, preserving filter effects.
                     skips = []
                     for cond in gen.ifs:
-                        test = truth(cond, step(cond, state))
+                        test = condition(cond, state)
                         if test is None: skips.append(state.copy())
                         if test is False: break
                     else:
@@ -1119,10 +1133,13 @@ def controls(files):
         reject(dead + f"for dead in range({args}): pass\n_ = dead")
         python_inventory(dead + f"for item in range({args}): dead()")
     for test in ("0 < i < dead()", "lo < i <= dead()", "0 < i < 2 and dead()", "0.0 < i < dead()",
-                 "i in (1,) == dead()"):
+                 "i in (1,) == dead()", "(i == 1) == True == dead()", "(i == 1) is True != dead()",
+                 "False != (i == 1) == dead()", "True is (not (i == 0)) is dead()", "bool(i) != False == dead()"):
         src = dead + "lo = 0\nfor i in range({}):\n    if " + test + ": pass"
         reject(src.format(1))
         python_inventory(src.format(2))
+    python_inventory(dead + "if 'x' != True == dead(): pass")
+    python_inventory(dead + "if None != False == dead(): pass")
     python_inventory(dead + "for i in range(1):\n    if 0 <= i < dead(): pass")
     reject(dead + "for i in range(1):\n    if -1 < i < 0 < dead(): pass")
     python_inventory(dead + "for i in range(1):\n    if -1 < i <= 0 < dead(): pass")
@@ -1198,6 +1215,19 @@ def controls(files):
         python_inventory(dead + wrap + "@wrap\n" + call)
         python_inventory(dead + wrap + "@wrap\n@wrap\n" + call)
     python_inventory(dead + "def run(f): f(); return lambda: 0\n@run\n" + call)
+    init = (dead + "flag = {}\ndef run(f): f(); return lambda: 0\n@run\ndef init():\n"
+            "    global flag\n    flag = {}\ninit()\nif flag: dead()")
+    reject(init.format(True, False))
+    python_inventory(init.format(False, True))
+    wrapped = dead + "def replace(f): {}\ndef wrap(f): return lambda: f()\n@replace\n@wrap\n" + call
+    for test in ("f", "bool(f)", "f and True", "f or False", "not not f"):
+        reject(wrapped.format(f"return (lambda: 0) if {test} else f"))
+        python_inventory(wrapped.format(f"return f if {test} else (lambda: 0)"))
+    python_inventory(wrapped.format("f(); return lambda: 0"))
+    for fn in ("helper", "(lambda: dead())"):
+        src = dead + ("def helper(): return dead()\n" if fn == "helper" else "")
+        reject(src + f"if {fn}: pass")
+        python_inventory(src + f"if {fn}(): pass")
     reset = "def reset():\n    global dead\n    dead = 0\nreset()\n_ = dead"
     reject(dead + "def wrap(f): return lambda: f()\n@wrap\n" + reset)
     python_inventory(dead + replace + "@replace\n" + reset)

@@ -1,6 +1,6 @@
 # Track 106 · Stage 2 verification record
 
-The parent commit is `9a7ee13025aeefcb64acceb5c04c028521218b01` on
+The parent commit is `b8ba7eae8b4f1192a9f34a07d91fab5da2c5e4a4` on
 `explore/seam-22c-nonquadratic-compressors-and-noncancellative-volume`.
 The following paths are relative to the `rhofloor` directory.
 Both frozen Stage 1 files retain their original SHA-256 values.
@@ -16,11 +16,11 @@ theorem. There are 310 distinct kernel declarations, 200 public and
 closure visits 55,951 constants. The audit follows 23 kernel definitions
 from the master and 36 local kernel definitions from its own main.
 The source scanner counts 34 non-entry definitions across the Lean sources
-and 53 reachable Python functions. These inventories use different roots
+and 54 reachable Python functions. These inventories use different roots
 and count generated declarations differently.
 
-The verifier checks 23 Stage 2 files and both frozen inputs. The 701
-negative controls include 668 scanner cases, 25 hash changes and eight
+The verifier checks 23 Stage 2 files and both frozen inputs. The 714
+negative controls include 681 scanner cases, 25 hash changes and eight
 Lean rejections across two modes. Live fixtures are additional checks.
 The [scanner contract](BRIEF.md#audit-and-scanner-contract) explains
 the scope of the reachability tests. The [proof draft](PROOF_DRAFT.md)
@@ -195,8 +195,8 @@ newline, with empty stderr. The SHA-256 of this record is part of the seal.
 
 ```text
 PASS CPU 0, one Lean thread, 8 GiB, no swap, 2 frozen inputs, 23 sealed files
-PASS 162 direct components, 34 non-entry definitions, 53 reachable Python functions
-PASS 668 scanner controls and live counterparts, 25 hash controls
+PASS 162 direct components, 34 non-entry definitions, 54 reachable Python functions
+PASS 681 scanner controls and live counterparts, 25 hash controls
 PASS Gram minimum 65025/2 at (-255/2, -255/2), 16822703 tickets per path, dyadic total 16822703/16777216
 PASS independent 2/51, K3,3, Gram, ticket, zero-hash, petal and 512 degree witnesses
 fractional: 83681 thin sets, 24 pullbacks, 288 sampling tests, split theta <= 2/51, diffuse theta = 0
