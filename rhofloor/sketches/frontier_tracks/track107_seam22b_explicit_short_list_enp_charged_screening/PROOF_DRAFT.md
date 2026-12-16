@@ -36,8 +36,8 @@ use free input and constant IDs, and pad to $s$ slots with unused gates.
 This translation between numbered records and the semantic wire banks
 is a paper step. The kernel checks the code count, the decoder, an XOR
 instance and the bounds
-$2b\le M<4b$ and $4as<M$. Thus rejection by a uniformly sampled
-table has probability at most $2^{b-M}$.
+$2b\le M<4b$ and $4as<M$. The probability that a uniform trial
+lies in the image $B_N$ is at most $2^{b-M}$.
 
 ### The lookup construction
 
@@ -470,11 +470,23 @@ $l=\lceil\log(2HT)\rceil$. With $\log H\le\mathrm{poly}(d)$ the field
 charge is polynomial in $d$, and the lookup fits by the small choice
 of constant. The first two inequalities of (4) hold. Hence a cover
 forces $2W+\log(HT)\ge\eta q/2$. Rescale by a fixed integer constant
-and apply `fractional_width` to obtain $W=\Omega(M)$. Storing the
-$b$-bit description gives the matching upper order. For the short-list
-regime take $W=O(N)$, $Q=\Theta(N)$ and $s\ge cN$. With $q$ a large
-fixed multiple of $Q$, $K$ dyadic just above $16q/\eta$, the resulting
-seed has $O(N)$ bits and the candidate cost is $o(s)$.
+and apply `fractional_width` to obtain $W=\Omega(M)$.
+
+For $0<\eta\le1/2$ the matching upper bound stores a $b$-bit description
+and emits its table in a fixed order. This uses $O(M)$ state bits and
+at most $2^b\le2^{M/2}\le2^{(1-\eta)M}$ paths. This argument guarantees
+the requested saving only for $\eta\le1/2$.
+
+For savings sufficiently close to one, no width suffices. On the ladder
+$s=\Omega(N/\log N)$ we have $a=u+O(\log\log N)$ for
+$u=\lfloor\log s\rfloor$, so $M<4b<16su$ eventually. The lookup
+payload from §1 gives $R\ge su/128>M/2048$. At $\eta=4095/4096$,
+even the union of all $H$ graphs contains at most $H2^{M/4096}<2^R\le |B_N|$ words
+eventually, since $\log H\le\mathrm{poly}(d)=o(M)$.
+
+For the short-list regime take $W=O(N)$, $Q=\Theta(N)$ and $s\ge cN$.
+With $q$ a large fixed multiple of $Q$, $K$ dyadic just above $16q/\eta$,
+the resulting seed has $O(N)$ bits and the candidate cost is $o(s)$.
 
 For additive saving choose $K$ as a smaller fixed fraction of $M$,
 $q=K/4$, $l=\lceil\log(8KHT)\rceil$. Under **the same separation**

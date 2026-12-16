@@ -51,6 +51,7 @@ comments and literals.
   declaration forms used in this track, strips attributes and comments,
   handles escaped identifiers, characters, explicit indexing proofs and
   qualified names, and tracks nested binder scope and field receivers.
+  Top-level diagnostic commands end the preceding declaration body.
   It follows declarations in module import order. The counted source
   definitions include audit helpers and abbreviations. The roots are
   theorem declarations and the audit entry point. The master import list
@@ -58,7 +59,9 @@ comments and literals.
 * The Python analysis walks the AST from module execution, tracks
   lexical binding and reassignment, class attributes, arguments,
   comprehensions, short circuiting and control flow. It propagates known
-  constants and unrolls recognized finite iterables of up to 256 items.
+  Boolean constants through identity and equality comparisons, distinguishes
+  them from values of known truthiness, and unrolls recognized finite
+  iterables of up to 256 items.
   Unknown data and unrecognized runtime effects are approximated. Its
   function reachability check applies to the verifier. The frozen probe
   is separately hash pinned. These are regression checks for the source
@@ -163,7 +166,7 @@ Closure 26700 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 1, 2 frozen inputs, 28 pinned files including normalized self
 PASS 162 direct components, 80 non-entry definitions and Python function reachability
-PASS 647 negative controls and live counterparts
+PASS 664 negative controls and live counterparts
 U(6,1) 112 images, 60200 zero descriptions
 low RM terms 216 trials, 106 distinct, all easy
 XOR triple 20 trials, 20 distinct, all easy

@@ -24,7 +24,7 @@ HASHES = {
     "SEAM_REPORT.md": "629395a5a04ad2c90471b3411224298e50c9c8923796951d6e7559baa33f9a26",
     "probe_seam22b.py": "ffbf8e5396dad059cc5d010fc063f557dc3f57128346530af87adba999d75f8e",
 }
-SELF = "bf8c73f9f27ae75c8ad0ec99d0e7f0defb28c9a92e34535e2259afd1f0ca5e76"
+SELF = "1e61fd8d0a7eceb949cae0688355c8f82bb077ded154da31ba5d919685422c6b"
 DIGESTS = {
     "Track107.lean": "541217eeada4855c93a4ea121112a268a14f461cbdfde996af660e0a371f8227",
     "Track107Additive.lean": "f69312967b13fff5211753b18538ac410da6d25141e05b74e623db2f5192a27f",
@@ -51,8 +51,8 @@ DIGESTS = {
     "Track107Trails.lean": "1699722b246686673cea84a716f6008ee25dae591dd99a06de082beabe1e6d52",
     "Audit.lean": "06817004e1e8e91b5cf7ed461d4958d497b9e43195dd595ca54767d35d925745",
     "BRIEF.md": "c089916dc289b36074406f79130131e79faf14e992ec0cd98412960a7396c787",
-    "PROOF_DRAFT.md": "4b7268306fb76aeba89c5552777ec58b809bf69ac41aec11294b67e3ded14e29",
-    "TRACK107_LEAN_STATUS.md": "b563feb923722e4b22dec82c481519eb9f585627645e70b9a35878967261fe6a",
+    "PROOF_DRAFT.md": "5deaa69119ab30fd95666d524b9c04acd0155098f38c41979fea7f63e1a35f6e",
+    "TRACK107_LEAN_STATUS.md": "2c92755a69561219658ad8b99b79ecfd8f2c61524c1ab85c574a12d81dda8bc6",
 }
 LINES = {
     "Track107.lean": 354,
@@ -80,8 +80,8 @@ LINES = {
     "Track107Trails.lean": 165,
     "Audit.lean": 460,
     "BRIEF.md": 819,
-    "PROOF_DRAFT.md": 613,
-    "TRACK107_LEAN_STATUS.md": 198,
+    "PROOF_DRAFT.md": 625,
+    "TRACK107_LEAN_STATUS.md": 201,
 }
 FORBIDDEN = ("sor" "ry ad" "mit ax" "iom native_" "decide un" "safe implemented_" "by ex" "tern "
              "max" "Heartbeats max" "RecDepth lint" "er.").lower().split()
@@ -391,7 +391,9 @@ def parse(files):
 Binding = namedtuple("Binding", "index name kind signature")
 
 def references(ns, kind, part, prior, available, fields):
-    body = re.split(r"(?m)^[ \t]*(?:variable|omit|section|end|namespace|run_cmd)\b", part)[0]
+    # Indented #live and #(…) can be cardinalities inside a declaration.
+    body = re.split(r"(?m)^(?:#\w+|[ \t]*(?:variable|omit|section|end|namespace|run_cmd|"
+                    r"#(?:check|eval|print|reduce|guard|guard_msgs|synth|check_failure|exit))\b)", part, maxsplit=1)[0]
     events, sites = binders(body, prior)
     parts = ns.split(".") if ns else []
     prefixes = [".".join(parts[:i]) + "." for i in range(len(parts), 0, -1)] + [""]
@@ -479,7 +481,8 @@ def inventory(files):
     check([name for file, name in public if file == MASTER] == [CAP], "capstone declaration")
     cap = flatten(strip_attrs(clean(files[MASTER])))
     modules = re.findall(r"(?m)^public import RhoFloor\.Frontier\.(Track107\w+)", cap)
-    check(sorted(m + ".lean" for m in modules) == sorted(set(files) - {MASTER, AUDIT}), "import coverage")
+    # parse builds visible in canonical filename order, independently of the master.
+    check([m + ".lean" for m in modules] == [f for f in visible if f not in (MASTER, AUDIT)], "import coverage")
     check(names and len(names) == len(set(names)), "duplicate theorem")
     head = r"\btheorem\s+" + CAP + r"\s*:\s*"
     claims = r"\s*∧\s*".join(r"\(type_of%\s+@" + re.escape(n) + r"\)" for n in names)
@@ -649,7 +652,7 @@ def python_inventory(source):
         if isinstance(expr, (ast.List, ast.Set, ast.Tuple)) and any(not isinstance(e, ast.Starred) for e in expr.elts):
             return True
         tests = {v if isinstance(v, bool) else True if isinstance(v, (*functions, ast.ClassDef, ast.Lambda))
-                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "bound")
+                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "bound", "truth")
                  else None for v in values}
         return tests.pop() if len(tests) == 1 else None
     def flag_key(stmt):
@@ -672,7 +675,7 @@ def python_inventory(source):
             flags = state.get(key, unknown)
             if key and flags <= {None, True, False} and truth(None, flags) is None and any(
                     flag_key(t) == key for t in items[i+1:]):
-                paths = [state | {key: frozenset([b])} for b in (True, False)]
+                paths = [state | {key: frozenset([("truth", b) if None in flags else b])} for b in (True, False)]
                 paths = [p for p in paths if block(items[i:], p, errors)]
                 state.update(join(*paths))
                 return bool(paths)
@@ -802,7 +805,9 @@ def python_inventory(source):
             if isinstance(pat, ast.MatchValue) and (literal := constant(pat.value)) is not absent:
                 return value == literal
     def scalar(value):
-        return frozenset([("index", value) if type(value) in (int, slice) else bool(value)])
+        # A truth value alone (e.g. for a string) cannot establish Boolean identity.
+        if type(value) is bool: return frozenset([value])
+        return frozenset([("index", value) if type(value) in (int, slice) else ("truth", bool(value))])
     def iteration_info(expr, state):
         """Return known nonemptiness, bounded elements, and a fallback element."""
         # Evaluate the iterable once. Dict values can have effects even when keys repeat.
@@ -1008,6 +1013,9 @@ def python_inventory(source):
             left = step(node.left, state)
             for i, part in enumerate(node.comparators, 1):
                 right = step(part, state)
+                if len(node.ops) == 1 and isinstance(node.ops[0], (ast.Is, ast.IsNot, ast.Eq, ast.NotEq)):
+                    if all(type(v) is bool for v in left | right):
+                        return frozenset(operators[type(node.ops[0])](a, b) for a, b in product(left, right))
                 if len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)):
                     if all(isinstance(v, tuple) and v[0] == "index" and type(v[1]) is int for v in left | right):
                         return frozenset(operators[type(node.ops[0])](a[1], b[1]) for a,b in product(left, right))
@@ -1022,7 +1030,7 @@ def python_inventory(source):
                     paths.append(state.copy())
                     # A short-circuit result necessarily has the stopping truth value.
                     if test is None and item is not node.values[-1]:
-                        value = (stop if v is None else v for v in value if truth(None, (v,)) in (None, stop))
+                        value = (("truth", stop) if v is None else v for v in value if truth(None, (v,)) in (None, stop))
                     values.update(value)
                 if test is stop: break
             merge(*paths)
@@ -1133,6 +1141,14 @@ def controls(files, data, raw):
         cases.append((provenance, {**data, name: data[name] + b" "}, "Stage 1 hash"))
     def reject(text):
         cases.append((python_inventory, text, "unused Python function ['dead']"))
+    for flag in (False, True):
+        for sign in ("is", "is not", "==", "!="):
+            match = flag if sign in ("is", "==") else not flag
+            setup = dead + f"flag = {flag}\nif flag {sign} "
+            reject(setup + f"{not match}: dead()")
+            python_inventory(setup + f"{match}: dead()")
+    python_inventory(dead + "flag = 'yes'\nif flag is not True: dead()")
+    python_inventory(dead + "flag = None\nif flag != False: dead()")
     for test in ["not (False or True)", "flag and False", "0 if x else []", "not (1 if x else 2)",
                  "[1,0][-1]", "not [0,1][1:]", "(1,2)[1:1]", "not (True or unknown)", "1 > 2", "2-2",
                  "not (False or flag or True)", "not ((0,) + ())", "not (*[1],)", "not [1,2][::-1]"]:
@@ -1235,6 +1251,8 @@ def controls(files, data, raw):
                "theorem "+CAP+" : (type_of% @ok) ∧ (type_of% @ok2) := ⟨@ok, @ok2⟩\nend "+PRE,
                a: pre+"theorem ok : True := trivial\n", b: pre+"theorem ok2 : True := trivial\n"}
     inventory(fixture)
+    swapped = fixture[MASTER].replace(imports+"A\n"+imports+"B", imports+"B\n"+imports+"A")
+    cases.append((inventory, {**fixture, MASTER: swapped}, "import coverage"))
     def lean_case(files):
         check_defs(*parse(files))
     def mutation(extra, why="unused declarations ['dead']"):
@@ -1249,6 +1267,11 @@ def controls(files, data, raw):
     for kind in ("def","opaque","private opaque","private def","@[inline] public\nnoncomputable def","private abbrev"):
         mutation(kind+" «dead» : Nat := dead")
     decl = "private def dead := 0\n"
+    for tail in ("#check dead", "#eval dead", "#print dead", "#reduce dead", "#guard dead = 0",
+                 "#guard_msgs in\n#check dead", "#synth Inhabited (Fin dead)", "  #check dead"):
+        mutation(decl + "theorem ok3 : True := trivial\n" + tail)
+        lean_case({a: pre + decl + "theorem ok3 : dead = 0 := rfl\n" + tail})
+    lean_case({a: pre + "def live : Finset Nat := ∅\ntheorem ok3 :\n  #live = 0 := rfl"})
     for binder in ("let", "have"):
         for kind in ("def", "opaque"):
             header = f"private {kind} dead : Nat := 42\nprivate theorem checkIt :\n    "
