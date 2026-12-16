@@ -143,7 +143,7 @@ theorem zero_sum_grid [Fact R.Prime] {H : ℕ} (ht : 0 < t) (htH : t ≤ H)
   exact nonzero (by rw [pow,sub_self,zero_mul])
 
 /-- Dias da Silva–Hamidoune in the all-residue regime. Translate every
-index by a/t before the grid argument, then translate the solution back. -/
+index by -a/t before the grid argument, then translate the solution back. -/
 theorem restricted_sums [Fact R.Prime] {H : ℕ} (ht : 0 < t) (htH : t ≤ H)
     (hH : H < R) (room : R-1 ≤ t*(H-t)) (S : Finset (ZMod R)) (size : H ≤ S.card)
     (a : ZMod R) : ∃ I ∈ S.powersetCard t, ∑ i ∈ I, i = a := by

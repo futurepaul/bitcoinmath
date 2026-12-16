@@ -56,15 +56,34 @@ theorem short_cost_instance :
     N*49 ≤ min (preliminary 48*(N/2)-3*N*49)
       (min (cutoff A N*(N/2)-fee) (8*A-4*A)) := by decide
 
+/-- Check the first sixteen bits separately. At weight at most six, six
+positive checks force every other bit to vanish. -/
 theorem light_instance :
-    let tail := Real.exp (-(16*1^2)/8)
-    let light := 2*tail
-    (0:ℝ) < tail ∧ light/2 ≤ tail ∧ tail ≤ tail + 2*(light/4) ∧
-      (1+2*2/4)*tail ≤ Real.exp (-1) := by
-  intro tail light
-  have p : 0 < tail := Real.exp_pos _
-  refine ⟨p,by unfold light; linarith,by unfold light; linarith,?_⟩
-  exact stretched_tail 1 16 1 _ (by norm_num) (by linarith [Real.add_one_le_exp 1])
+    let checks := fun i : Fin 16 => ({i.castLE (Nat.le_add_right 16 8)} : Finset (Fin 24))
+    let light := ((univ : Finset (Fin 16)).powersetCard 6).card
+    let total := Fintype.card (Fin 24 → Bool)
+    let tail := Real.exp (-(16*(1/2)^2)/8)
+    (∀ i, (checks i).Nonempty) ∧ Pairwise (fun i j => Disjoint (checks i) (checks j)) ∧
+    light = 8008 ∧ 1 ≤ light ∧ total = 16777216 ∧
+    (light:ℝ)/2^20 ≤ tail ∧
+    tail + 2*((light:ℝ)/total) ≤ (1+2*2^20/(total:ℝ))*tail ∧
+    (1+2*2^20/(total:ℝ))*tail ≤ Real.exp (-(1/4)) := by
+  intro checks light total tail
+  have count : light = 8008 := by
+    simp only [light,card_powersetCard,card_univ,Fintype.card_fin]
+    decide
+  have size : total = 16777216 := by norm_num [total,Fintype.card_fun]
+  have small : (light:ℝ)/2^20 ≤ tail := by
+    rw [count]
+    unfold tail
+    exact le_trans (by norm_num) (Real.add_one_le_exp _)
+  refine ⟨by simp [checks],?_,count,by rw [count]; decide,size,small,?_,?_⟩
+  · intro i j ne
+    simpa [checks] using ne
+  · exact (light_union 16 (1/2) (2^20) 2 total tail light _ (by norm_num) (by norm_num)
+      (by norm_num) (by norm_num [size]) le_rfl small le_rfl).1
+  · apply stretched_tail (1/4) 16 (1/2) _ (by norm_num)
+    exact le_trans (by norm_num [size]) (Real.add_one_le_exp _)
 
 theorem noncube_example :
     ∃ X : GaloisField 2 2, ∀ x : GaloisField 2 2, x^3 ≠ X := by

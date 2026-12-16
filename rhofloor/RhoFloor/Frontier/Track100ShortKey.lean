@@ -44,8 +44,8 @@ theorem legal_preliminary (A d l : ℕ) (layers : preliminary d+1 ≤ A)
   refine ⟨⟨32*(d+1),by unfold preliminary; ring⟩,by omega,Fin.castLEEmb layers,fun _ => rfl⟩
 
 theorem short_scale (A N d Q : ℕ) (large : N^2 ≤ A)
-    (logCost : preliminary d*(preliminary d+1) ≤ A) (qlo : N ≤ Q) (qhi : Q ≤ 4*N) :
-    256*A*N ≤ shortLength N A d Q ∧ shortLength N A d Q ≤ 32776*A*N := by
+    (logCost : preliminary d*(preliminary d+1) ≤ A) (qlo : N ≤ 2*Q) (qhi : Q ≤ 4*N) :
+    128*A*N ≤ shortLength N A d Q ∧ shortLength N A d Q ≤ 32776*A*N := by
   let l := max (128*A) (4096*N^2)
   have lo : 128*A ≤ l := le_max_left ..
   have hi : l ≤ 4096*A := max_le (by omega) (by omega)
@@ -118,11 +118,16 @@ theorem reverse_layers (X : ℕ → Type) (step : ∀ i, X i → X (i+1)) (sourc
 theorem short_witness :
     let N := 1048576
     let A := 6597076058115
+    let Q := 524288
     let H := preliminary 48
     H = 3136 ∧ H*(H+1) ≤ A ∧ N^2 ≤ A ∧ cutoff A N = 100663393 ∧
-      shortLength N A 48 N = 9444732986370300051456 ∧
+      2*Q = N ∧ Q ≤ 4*N ∧ shortLength N A 48 Q = 4722366493185150025728 ∧
+      (128*A*N ≤ shortLength N A 48 Q ∧ shortLength N A 48 Q ≤ 32776*A*N) ∧
       3*N*49 ≤ 4*N*49 ∧ 200*cutoff A N + cutoff A N ≤ A ∧
-      N*49 ≤ A ∧ recordPrefix 1 8 [[1],[2,3]] = [1,2] := by decide
+      N*49 ≤ A ∧ recordPrefix 1 8 [[1],[2,3]] = [1,2] := by
+  intro N A Q H
+  exact ⟨by decide,by decide,by decide,by decide,by decide,by decide,by decide,
+    short_scale A N 48 Q (by decide) (by decide) (by decide) (by decide),by decide⟩
 
 theorem inversion_witness :
     let step := fun (_ : ℕ) (_ : Bool) => false

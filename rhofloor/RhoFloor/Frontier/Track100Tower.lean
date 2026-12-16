@@ -77,11 +77,11 @@ theorem nonoverflow (h s i j : ℕ) (left : h ≤ 4*s) (right : 2*s < h)
     i+j-h < s ∧ s < h/2 + (i+j-h) ∧ i < s := by omega
 
 /-- Charge a deleted row to its selected row and either a difference
-of two exponents or the identity slot. -/
+of two exponents or the identity slot. The six accounts for rounding h/4 up. -/
 theorem greedy_checks {rows picks : Type} [Fintype rows] [Fintype picks]
-    (k M : ℕ) (window : M ≤ 12*Fintype.card rows)
+    (k M : ℕ) (window : M ≤ 12*Fintype.card rows + 6)
     (charge : rows ↪ picks × Option (Fin k × Fin k)) :
-    M ≤ 12*Fintype.card picks*(1+k*k) := by
+    M ≤ 12*Fintype.card picks*(1+k*k) + 6 := by
   have h := Fintype.card_le_of_injective charge charge.injective
   simp only [Fintype.card_prod,Fintype.card_option,Fintype.card_fin] at h
   nlinarith
@@ -126,10 +126,19 @@ theorem tower_witness :
     (∀ z : ZMod 2, Function.Surjective (thetaMul (1 : ZMod 2) 0) ∧
       ∃ a b, plane z a ∧ plane z b ∧ a+thetaMul 1 0 b = (1,1,1)) ∧
     (18 ≤ 4*5 ∧ 2*5 < 18 ∧ 8*2 < 18 ∧ 16 < (18:ℕ) ∧ 18 ≤ 2+16) ∧
+    (∀ h : ℕ, h%4 = 2 → 3*h = 12*(h/4)+6) ∧
+    (54 ≤ 12*Fintype.card (Fin 4)+6 ∧ 54 ≤ 12*Fintype.card (Fin 4)*(1+1*1)+6) ∧
     (16 : ℝ) ≤ 4*(1+16*(1^2)^1) ∧ (2 : ℝ)*4 ≤ (8*1/1)^1 := by
-  refine ⟨fun z => ⟨?_,plane_translate _ _ _ one_ne_zero _⟩,by norm_num⟩
-  intro y
-  exact ⟨(y.2.1,y.2.2,y.1),by simp [thetaMul]⟩
+  have win : 54 ≤ 12*Fintype.card (Fin 4)+6 := by norm_num
+  let charge : Fin 4 ↪ Fin 4 × Option (Fin 1 × Fin 1) := ⟨fun i => (i,none),fun _ _ e => congrArg Prod.fst e⟩
+  refine ⟨fun z => ⟨?_,plane_translate _ _ _ one_ne_zero _⟩,by norm_num,?_,
+    ⟨win,greedy_checks 1 54 win charge⟩,by norm_num⟩
+  · intro y
+    exact ⟨(y.2.1,y.2.2,y.1),by simp [thetaMul]⟩
+  intro h rem
+  have e := Nat.mod_add_div h 4
+  rw [rem] at e
+  nlinarith
 
 
 theorem cubic_onto (X u z : K) (rootless : ∀ x : K, x^3 ≠ X) (y : K × K × K) :

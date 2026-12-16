@@ -84,7 +84,7 @@ theorem caro_wei (n m k q : ℕ) (hn : 0 < n) (G : SimpleGraph (Fin n))
   unfold r at sz
   omega
 
-/-- Each entry is true for a two-dimensional exceptional fiber and false
+/-- Each entry is true for a codimension-two exceptional fiber and false
 for an affine one. Both operations consume one target dimension. -/
 theorem adaptive_slack (a k m : ℕ) (steps : List Bool)
     (legal : steps.length + steps.count true ≤ a+k) (masks : steps.length ≤ m) :

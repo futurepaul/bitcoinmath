@@ -110,12 +110,12 @@ private def typePins : Array (Lean.Name × Nat × UInt64 × UInt64) := #[
   (`RhoFloor.Track100.selector_instance, 193, 13832308866061971505, 17167451005745356447),
   (`RhoFloor.Track100.middle_cut, 467, 17187775661970741594, 6446024790918984877),
   (`RhoFloor.Track100.legal_preliminary, 283, 14654708422523926002, 17321368302798585210),
-  (`RhoFloor.Track100.short_scale, 297, 5952228734781778406, 5888131689842294307),
+  (`RhoFloor.Track100.short_scale, 301, 4736195131746305368, 3618511244469167180),
   (`RhoFloor.Track100.branch_savings, 476, 2315926204156099820, 13405640971400434450),
   (`RhoFloor.Track100.net_minimum, 429, 16458539576114214034, 3796370901015088376),
   (`RhoFloor.Track100.pad_decoder, 272, 15327766259609698344, 30360512492050360),
   (`RhoFloor.Track100.reverse_layers, 586, 16509683377091015983, 10850427407332767921),
-  (`RhoFloor.Track100.short_witness, 497, 14520020934718302306, 10713438922744929652),
+  (`RhoFloor.Track100.short_witness, 725, 7898341622317613994, 2123438978052768917),
   (`RhoFloor.Track100.inversion_witness, 304, 8603005246254629146, 9894697465209137446),
   (`RhoFloor.Track100.schedule_embedding, 625, 1704519639391292218, 13379571503354541106),
   (`RhoFloor.Track100.zero_fill, 187, 15813986600044880870, 7824680175798670462),
@@ -135,11 +135,11 @@ private def typePins : Array (Lean.Name × Nat × UInt64 × UInt64) := #[
   (`RhoFloor.Track100.point_onto, 340, 5290507356613468690, 10016316582512661901),
   (`RhoFloor.Track100.common_syndrome, 243, 15182684642416994650, 14184400336676210039),
   (`RhoFloor.Track100.nonoverflow, 167, 6025637708884083457, 5619745401616247111),
-  (`RhoFloor.Track100.greedy_checks, 244, 2194922052120224889, 6490203855840130272),
+  (`RhoFloor.Track100.greedy_checks, 252, 13158334745798133849, 345425773655735662),
   (`RhoFloor.Track100.light_union, 423, 15671940362164305280, 10596184974355213085),
   (`RhoFloor.Track100.stretched_tail, 181, 12590977833617965135, 17796684868062452812),
   (`RhoFloor.Track100.empirical_bias, 178, 15168816388443917795, 15127558301838725492),
-  (`RhoFloor.Track100.tower_witness, 372, 3882033699180645463, 9386650167718032832),
+  (`RhoFloor.Track100.tower_witness, 528, 7809139468396623142, 10430101880563233564),
   (`RhoFloor.Track100.cubic_onto, 290, 6921905919349564372, 18028611772986070031),
   (`RhoFloor.Track100.disjoint_rows, 167, 4139858920464442949, 8077660915359087495),
   (`RhoFloor.Track100.clean_transfer, 188, 8157446518289078445, 402342282705122396),
@@ -157,7 +157,7 @@ private def typePins : Array (Lean.Name × Nat × UInt64 × UInt64) := #[
   (`RhoFloor.Track100.cut_instance, 240, 4109911765721866676, 9436405595355719946),
   (`RhoFloor.Track100.decoder_instance, 238, 14027501360164256777, 10906257473859050660),
   (`RhoFloor.Track100.short_cost_instance, 659, 967644131947849466, 14374433995869563709),
-  (`RhoFloor.Track100.light_instance, 203, 8619838349213618866, 300119144128973775),
+  (`RhoFloor.Track100.light_instance, 569, 3734880962882453512, 1776171514025159941),
   (`RhoFloor.Track100.noncube_example, 76, 13260142536376926782, 14487352663567848919)]
 
 -- The fresh runtime environment lacks printer extensions. Both passes check the
@@ -429,7 +429,15 @@ run_cmd do
   | .error msg => throwError "Expected a single final body {msg}"
   | .ok _ => pure ()
   let input := Parser.mkInputContext source (← getFileName)
-  let (_, state, errors) := Parser.parseCommand input { env := ← getEnv, options := ← getOptions } { pos } {}
+  -- Reparse the actual declaration, so only whitespace and comments can
+  -- separate its last token from this command.
+  let some decl := declRangeExt.find? env `main | throwError "Missing main range"
+  let start := (← getFileMap).ofPosition decl.range.pos
+  let ctx : Parser.ParserModuleContext := { env, options := ← getOptions }
+  let (_, afterMain, errs) := Parser.parseCommand input ctx { pos := start } {}
+  unless !errs.hasErrors && afterMain.pos == pos do
+    throwError "Audit must immediately follow main"
+  let (_, state, errors) := Parser.parseCommand input ctx afterMain {}
   unless !errors.hasErrors && input.atEnd state.pos do
     throwError "Audit must be the final command"
   liftTermElabM do signatures true; audit (← modules)

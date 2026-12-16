@@ -107,7 +107,7 @@ PASS 30 modules 408 entries 208 public 200 private, 408 distinct kernel names
 PASS 154 source components + 1 capstone, 20 private source theorems, 21 public helpers
 PASS direct proof constants and isDefEq 154/154
 PASS 38 kernel definitions reachable from RhoFloor.Track100.track100_master_capstone
-Closure 60211 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 60217 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 34 kernel definitions reachable from main
 ```
 
@@ -150,7 +150,7 @@ PASS 30 modules 408 entries 208 public 200 private, 408 distinct kernel names
 PASS 154 source components + 1 capstone, 20 private source theorems, 21 public helpers
 PASS direct proof constants and isDefEq 154/154
 PASS 38 kernel definitions reachable from RhoFloor.Track100.track100_master_capstone
-Closure 60211 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 60217 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 34 kernel definitions reachable from main
 PASS 154 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
@@ -188,7 +188,7 @@ PASS 30 modules 408 entries 208 public 200 private, 408 distinct kernel names
 PASS 154 source components + 1 capstone, 20 private source theorems, 21 public helpers
 PASS direct proof constants and isDefEq 154/154
 PASS 38 kernel definitions reachable from RhoFloor.Track100.track100_master_capstone
-Closure 60211 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 60217 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ## Repository foundation audit on Track 100
@@ -236,5 +236,5 @@ PASS 43680 tables, 23040 zero-mask paths, 12 shortened budgets, degree-12 margin
 PASS N=10 joint groups (flats, minimum hits) [(697004, 5), (697004, 6)], rank 372
 PASS CPU 1, hashes 2/2 frozen + 33 pinned, 30 modules plus Audit, raw bans 0, unused Python functions 0
 PASS 154 public components plus capstone, 46 non-entry definitions and abbreviations, unused 0
-PASS 448 category-checked negative controls
+PASS 570 category-checked negative controls
 ```

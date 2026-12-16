@@ -647,9 +647,9 @@ RhoFloor.Track100.legal_preliminary : ∀ (A d l : ℕ),
 RhoFloor.Track100.short_scale : ∀ (A N d Q : ℕ),
   N ^ 2 ≤ A →
     RhoFloor.Track100.preliminary d * (RhoFloor.Track100.preliminary d + 1) ≤ A →
-      N ≤ Q →
+      N ≤ 2 * Q →
         Q ≤ 4 * N →
-          256 * A * N ≤ RhoFloor.Track100.shortLength N A d Q ∧ RhoFloor.Track100.shortLength N A d Q ≤ 32776 * A * N
+          128 * A * N ≤ RhoFloor.Track100.shortLength N A d Q ∧ RhoFloor.Track100.shortLength N A d Q ≤ 32776 * A * N
 RhoFloor.Track100.branch_savings : ∀ (N A d early middle tail pairs : ℕ),
   4 ≤ N →
     early ≤ 4 * N * (d + 1) →
@@ -684,15 +684,20 @@ RhoFloor.Track100.reverse_layers : ∀ (X : ℕ → Type) (step : (i : ℕ) → 
               (∀ (x : X 0), source d x ≠ y) → ∃ i < d, ∃ z, search i z = none ∧ ∀ (x : X i), step i x ≠ z
 RhoFloor.Track100.short_witness : have N := 1048576;
 have A := 6597076058115;
+have Q := 524288;
 have H := RhoFloor.Track100.preliminary 48;
 H = 3136 ∧
   H * (H + 1) ≤ A ∧
     N ^ 2 ≤ A ∧
       RhoFloor.Track100.cutoff A N = 100663393 ∧
-        RhoFloor.Track100.shortLength N A 48 N = 9444732986370300051456 ∧
-          3 * N * 49 ≤ 4 * N * 49 ∧
-            200 * RhoFloor.Track100.cutoff A N + RhoFloor.Track100.cutoff A N ≤ A ∧
-              N * 49 ≤ A ∧ RhoFloor.Track100.recordPrefix 1 8 [[1], [2, 3]] = [1, 2]
+        2 * Q = N ∧
+          Q ≤ 4 * N ∧
+            RhoFloor.Track100.shortLength N A 48 Q = 4722366493185150025728 ∧
+              (128 * A * N ≤ RhoFloor.Track100.shortLength N A 48 Q ∧
+                  RhoFloor.Track100.shortLength N A 48 Q ≤ 32776 * A * N) ∧
+                3 * N * 49 ≤ 4 * N * 49 ∧
+                  200 * RhoFloor.Track100.cutoff A N + RhoFloor.Track100.cutoff A N ≤ A ∧
+                    N * 49 ≤ A ∧ RhoFloor.Track100.recordPrefix 1 8 [[1], [2, 3]] = [1, 2]
 RhoFloor.Track100.inversion_witness : have step := fun x x_1 => false;
 have oracle := fun x y => if y = true then none else some false;
 (∀ (i : ℕ) (y x : Bool), oracle i y = some x → step i x = y) ∧
@@ -774,8 +779,8 @@ RhoFloor.Track100.cubic_lift : ∀ (j : ℕ), ∃ a, 4 ^ 3 ^ j = 1 + 3 ^ (j + 1)
 RhoFloor.Track100.nonoverflow : ∀ (h s i j : ℕ),
   h ≤ 4 * s → 2 * s < h → h % 2 = 0 → 8 * i < h → j < h → h ≤ i + j → i + j - h < s ∧ s < h / 2 + (i + j - h) ∧ i < s
 @RhoFloor.Track100.greedy_checks : ∀ {rows picks : Type} [inst : Fintype rows] [inst_1 : Fintype picks] (k M : ℕ),
-  M ≤ 12 * Fintype.card rows →
-    ∀ (charge : rows ↪ picks × Option (Fin k × Fin k)), M ≤ 12 * Fintype.card picks * (1 + k * k)
+  M ≤ 12 * Fintype.card rows + 6 →
+    ∀ (charge : rows ↪ picks × Option (Fin k × Fin k)), M ≤ 12 * Fintype.card picks * (1 + k * k) + 6
 RhoFloor.Track100.light_union : ∀ (J τ entropy points total bad light hit : ℝ),
   0 ≤ J →
     0 < entropy →
@@ -794,7 +799,9 @@ RhoFloor.Track100.tower_witness : (∀ (z : ZMod 2),
       ∃ a b,
         RhoFloor.Track100.plane z a ∧ RhoFloor.Track100.plane z b ∧ a + RhoFloor.Track100.thetaMul 1 0 b = (1, 1, 1)) ∧
   (18 ≤ 4 * 5 ∧ 2 * 5 < 18 ∧ 8 * 2 < 18 ∧ 16 < 18 ∧ 18 ≤ 2 + 16) ∧
-    16 ≤ 4 * (1 + 16 * (1 ^ 2) ^ 1) ∧ 2 * 4 ≤ (8 * 1 / 1) ^ 1
+    (∀ (h : ℕ), h % 4 = 2 → 3 * h = 12 * (h / 4) + 6) ∧
+      (54 ≤ 12 * Fintype.card (Fin 4) + 6 ∧ 54 ≤ 12 * Fintype.card (Fin 4) * (1 + 1 * 1) + 6) ∧
+        16 ≤ 4 * (1 + 16 * (1 ^ 2) ^ 1) ∧ 2 * 4 ≤ (8 * 1 / 1) ^ 1
 @RhoFloor.Track100.cubic_onto : ∀ {K : Type} [inst : Field K] (X u z : K),
   (∀ (x : K), x ^ 3 ≠ X) →
     ∀ (y : K × K × K),
@@ -900,8 +907,17 @@ RhoFloor.Track100.preliminary 48 + 1 ≤ A ∧
                   N * 49 ≤
                     min (RhoFloor.Track100.preliminary 48 * (N / 2) - 3 * N * 49)
                       (min (RhoFloor.Track100.cutoff A N * (N / 2) - fee) (8 * A - 4 * A))
-RhoFloor.Track100.light_instance : have tail := Real.exp (-(16 * 1 ^ 2) / 8);
-have light := 2 * tail;
-0 < tail ∧ light / 2 ≤ tail ∧ tail ≤ tail + 2 * (light / 4) ∧ (1 + 2 * 2 / 4) * tail ≤ Real.exp (-1)
+RhoFloor.Track100.light_instance : have checks := fun i => {Fin.castLE ⋯ i};
+have light := (Finset.powersetCard 6 Finset.univ).card;
+have total := Fintype.card (Fin 24 → Bool);
+have tail := Real.exp (-(16 * (1 / 2) ^ 2) / 8);
+(∀ (i : Fin 16), (checks i).Nonempty) ∧
+  (Pairwise fun i j => Disjoint (checks i) (checks j)) ∧
+    light = 8008 ∧
+      1 ≤ light ∧
+        total = 16777216 ∧
+          ↑light / 2 ^ 20 ≤ tail ∧
+            tail + 2 * (↑light / ↑total) ≤ (1 + 2 * 2 ^ 20 / ↑total) * tail ∧
+              (1 + 2 * 2 ^ 20 / ↑total) * tail ≤ Real.exp (-(1 / 4))
 RhoFloor.Track100.noncube_example : ∃ X, ∀ (x : GaloisField 2 2), x ^ 3 ≠ X
 ```

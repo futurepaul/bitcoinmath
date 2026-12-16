@@ -1,8 +1,11 @@
 # Track 100 proof notes
 
 This track formalizes finite implications behind the [Seam 19B report](../../blueprints/seam_19b_global_dag_avoid_and_joint_charts/SEAM_REPORT.md).
-The exact list of proved propositions is in [BRIEF.md](BRIEF.md). Binary logs
-are used throughout. Statements about running time, limiting regimes, and
+The exact list of proved propositions is in [BRIEF.md](BRIEF.md). The prose uses
+binary logarithms. In Track100Gram.lean, `empirical_rate` uses the natural
+logarithm `Real.log` directly. Since ln M = (ln 2) log₂ M, changing bases
+rescales the constant in the hypothesis and preserves the asymptotic rate.
+Statements about running time, limiting regimes, and
 assembly of the probability spaces below explain how to apply those finite
 results. In particular, Lean does not postulate any new circuit lower bound.
 
@@ -128,8 +131,11 @@ update and component one for a right update. `schedule_embedding` maps
 these positions injectively into 20A triples and `zero_fill` extends
 arbitrary coefficients by zero. No two live layers share a triple.
 Multiplying the slot count by the binary coefficient width Q gives
-L′=Q(2ℓ+2H(H+1)). Under N≤Q≤4N, N²≤A and H(H+1)≤A the explicit
-bounds are 256AN and 32776AN.
+L′=Q(2ℓ+2H(H+1)). For N≤2Q, Q≤4N, N²≤A and H(H+1)≤A,
+`short_scale` gives 128AN ≤ L′ ≤ 32776AN. Indeed 2ℓ≥256A and Q≥N/2.
+This covers the full 17A tower range [N/2,2N]. At N=1,048,576 the
+`short_witness` example takes Q=524,288 and obtains
+L′=4,722,366,493,185,150,025,728.
 
 * Stop after H preliminary collision records. For fixed controls each fresh
   victim gives an independent difference equation. At most 2H evaluations
@@ -220,7 +226,12 @@ window or above it after reduction. For the exponent support I of z the
 surviving check is the parity of coordinate s of y₁ and coordinates s−i
 of y₀ for i∈I. Pick a maximal disjoint family. Every unselected index is a
 selected index plus a difference from I−I. `disjoint_rows` proves the
-cover and hence the bound J≥window_size/(1+k²), or Ω(M/k²).
+cover and hence the bound J≥|W|/(1+k²) for the integer window W.
+Since h=2·3^j is 2 modulo 4, |W|=h/2−⌈h/4⌉=⌊h/4⌋. Thus
+M=3h=12|W|+6. With the charge injection, `greedy_checks` gives
+M≤12J(1+k²)+6, so J≥(M−6)/(12(1+k²)), still Ω(M/k²) for k≥1.
+At h=18 the rows are 5 through 8. `tower_witness` checks the rounding
+identity and applies the bound with M=54, four rows and four picks.
 
 ### Light syndromes and empirical bias
 
@@ -237,6 +248,16 @@ marginals to the typical light words and charge an atypical common
 syndrome only once. `light_union` gives the factor
 
     (1+2^(d*+M h₂(π)−M)) exp(−Jτ²/8).
+
+For a finite counting example, `light_instance` uses all 2²⁴ Boolean
+words and 16 disjoint singleton checks on their first 16 bits. With
+π=6/24 and τ=1/2, typicality requires at least six positive checks.
+A qualifying word of weight at most six therefore has exactly six ones
+among those bits and zeros elsewhere. The six-element subsets counted
+in Lean give 8,008 such words. The reciprocal mass of each is
+4²⁴/3¹⁸ ≤ 2²⁰. Using this upper bound for the entropy factor, two points
+and tail exp(−1/2), the example verifies the union bound and absorption
+to exp(−1/4).
 
 For the report's parameters the prefactor is polynomial, τ≥2^(−k−1)
 eventually and Jτ² grows at least as M^(3/4)/log² M up to a constant.
