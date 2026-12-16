@@ -63,9 +63,9 @@ DIGESTS = {
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/Audit.lean": "4ca3fe265ae9b34a17e0cc5694e8f0c9875e36deca1ee972f176eee3b02f49e2",
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/BRIEF.md": "d629380ec3c8ac90dc50c3fc40d70e758086d7371dfd2da677da773ca3b20cf9",
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/PROOF_DRAFT.md": "7059edfc6bb163f8c7a5f53abad72fa8c1614ea51897edbe495de01d43eb89bd",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "3d58431c87b0e0fee4635f96f810978be555dbf2994cbbdd3cb83d6685a4e7f1",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "6273df0e819cf5d2539d6219108477a895599c0fc93f5b7cca8ed9342d96e121",
 }
-SELF = "00248abe5d3d682b9fe29191c25badd72fd71127c279d839469e03f7f1fbce46"
+SELF = "46760a0e4bf56c3753006bef63686fdf5dd1cbed9cdfc6101f5dc1c3936159d0"
 FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.".lower().split()
 URI = "file:" + "//"
 BLOCK = chr(96) * 3
@@ -157,14 +157,23 @@ def lean_code(src):
     # Preserve line boundaries and token separation while skipping non-code.
     chunks = []
     pos = 0
-    # Match a single Lean character (including escapes) before looking for
-    # strings. A prime at the end of an identifier is part of that identifier.
+    # Lean 4.36 isIdFirst / isIdRest (Init.Meta.Defs). Consume identifiers
+    # whole so foo!' keeps its prime but a standalone ! leaves the quote free.
+    first = (r"A-Za-z_\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u017f"
+             r"\u0391-\u039f\u03a1-\u03a2\u03a4-\u03a9\u03b1-\u03ba\u03bc-\u03fb"
+             r"\u1f00-\u1ffe\u2100-\u214f\U0001d49c-\U0001d59f")
+    rest = first + r"0-9'!?\u2080-\u2089\u2090-\u209c\u1d62-\u1d6a\u2c7c"
     token = re.compile(
-        r'''--[^\n]*|/-|(?<![\w'!?])'(?:[^'\\]|\\(?:[\\'"rnt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}))'|'''
-        r'''(?<![\w'!?])r(?P<hashes>#*)"|"(?:\\.|[^"\\])*"''', re.S)
+        r'''--[^\n]*|/-|r(?P<hashes>#*)"|«[^»]*»|'''
+        rf'''(?P<ident>[{first}][{rest}]*)|'''
+        r"""'(?:[^'\\]|\\(?:[\\'"rnt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}))'|"""
+        r'''"(?:\\.|[^"\\])*"''', re.S)
     while match := token.search(src, pos):
         chunks.append(src[pos:match.start()])
         pos = match.end()
+        if match["ident"] is not None:
+            chunks.append(match[0])
+            continue
         if match[0] == "/-":
             depth = 1
             for delim in re.compile(r"/-|-/").finditer(src, pos):
@@ -317,10 +326,16 @@ def source_controls(files):
 #check Nat
 example : Char := '"'
 '''
-    check("\n#check Nat\n" in lean_code(quote_case), "character literal masked #check")
+    prefix_case = '''example : Bool := !'"'.isAlpha
+#guard_msgs (drop info) in
+#check Nat
+example : Bool := !'"'.isAlpha
+'''
+    for fixture in (quote_case, prefix_case):
+        check("\n#check Nat\n" in lean_code(fixture), "character literal masked #check")
     diagnostics = ["/- ok -/#" + cmd + " true\n"
                    for cmd in ("check", "print", "eval", "reduce", "exit", "guard_msgs", "synth")]
-    for fixture in [*diagnostics, quote_case]:
+    for fixture in [*diagnostics, quote_case, prefix_case]:
         try:
             lean_inventory({**files, AUDIT: files[AUDIT] + fixture})
         except ValueError as e:
@@ -337,6 +352,16 @@ example := " -- #eval \\ \" #check"
     lean_inventory({**files, MASTER: src + "-- #check example here\n",
                     AUDIT: files[AUDIT] + '/- /- #print -/ #exit -/\n' + literals})
     n += 1
+    string_case = '''example : Bool := !'"'.isAlpha
+example : String := "#check example here"
+example : Bool := !'"'.isAlpha
+'''
+    identifiers = "def foo! : Nat := 0\ndef foo!' : Nat := foo!\ndef α₁?' : Nat := foo!'\n"
+    check(lean_code(identifiers) == identifiers, "identifier prime")
+    escaped = "def «'\" #check» : Nat := 0\n"
+    for fixture in (string_case, identifiers + escaped):
+        lean_inventory({**files, AUDIT: files[AUDIT] + fixture})
+        n += 1
     return n
 
 

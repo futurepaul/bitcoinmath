@@ -72,8 +72,11 @@ strings and raw strings when scanning for diagnostic commands.
 Source controls include a hidden file, a directory symlink,
 a duplicate Frontier basename, reversed imports masked by a comment
 and exits before the guard with and without a replacement entry point.
-The `#check Nat` between two double-quote character literals stays visible.
-Escaped characters and diagnostic text in comments and strings are allowed.
+The scanner consumes whole identifiers such as `foo!'` and skips the contents
+of `«…»`. A standalone `!` leaves the following character literal intact.
+Between two uses of `!'"'.isAlpha`, the controls reject a real `#check Nat`
+and accept `"#check example here"`. Escaped characters and diagnostic
+text in comments and raw strings are also allowed.
 Python reachability uses observed function calls with source locations.
 The controls include empty named ranges, Boolean and chained comparisons,
 replacing decorators and truthiness without invocation. Isolated Lean
@@ -92,7 +95,7 @@ the two elaborator environments.
 
 ```text
 PASS 33 sealed paths, 2 frozen SHA-256 digests, CPU 3, 8 GiB, no swap
-PASS 24 source controls and 23 Python controls
+PASS 27 source controls and 23 Python controls
 PASS 625 polynomial seeds, 96 first-trigger orders/prefixes, 61 dyadic scales
 PASS 3 x 16777216 support triples, 24 orders, 4096 batch comparisons
 PASS path prior 1/4 vs 1/8, 16 signed identities, 1642 retention tests
