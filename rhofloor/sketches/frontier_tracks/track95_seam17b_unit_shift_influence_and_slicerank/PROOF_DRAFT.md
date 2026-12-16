@@ -119,8 +119,14 @@ The interaction itself can have nonzero honest cost. Zero holds after
 the clause terms are summed for a satisfying assignment.
 
 **Compiler** applies the path result with prices $-1/2,1,1,-1/2$ to
-the four pairs. Signed literals may instead place the fixed sign on the
-interaction as in **walk_domination**. **clause_compiled** supplies the
+the four pairs. The three polarities $α,β,γ$ are fixed independently of
+the word. The false bits used by **singles** and the product test are
+$u=α+D(x_0), v=β+D(x_1), w=γ+D(x_2)$ over $F$. The gate bit is
+$D(z)$ with no sign. Thus **pairSigns** is $(α+β,α,β,γ)$ in pair order
+$(u,v),(u,z),(v,z),(z,w)$. Only the interaction uses this parity.
+All route comparisons, reference checks and walk copies stay unsigned.
+This is the convention in the frozen probe, lines 305–319.
+**clause_compiled** supplies the
 pointwise inequality. If there is any route mismatch, its unit cost
 already covers rejection. Otherwise the initial literals are the final
 proof answers and some clause is false on every rejecting seed.
@@ -128,8 +134,11 @@ proof answers and some clause is false on every rejecting seed.
 seeds. All clause penalties and mismatch costs are nonnegative.
 
 **compiledSeed** records the four priced paths per clause and the unit
-paths per route transition for a single original seed. The rejection
-condition says what follows when every route agrees. The honest filling
+paths per route transition for a single original seed. Its bad bit equals
+**rejection**, the indicator of at least one violated clause evaluated
+at the fixed final proof addresses. When every route agrees, the transport
+premise equates each initial signed literal with its final value. Substitution
+now gives the failing local clause used by **score_gap**. The honest filling
 condition requires satisfied clauses, the correct products, exact pair
 charges and zero copy charges. **seed_lower** bounds the rejection bit by
 the score on *every* seed, including accepted seeds. **seed_zero** derives
@@ -164,6 +173,43 @@ and at least $3/8$ at true score at least $1/2$. **decision_gap** proves
 the exact equivalence between the yes assertion and existence of a
 guess below $1/4$.
 
+### A finite model for the compiler and the estimator
+
+**finite_nonvacuity** proves the same **compiledInstance** premise used
+by **influence_exclusion**. On the two-bit cube let $s=(0,0)$ and
+$t=(1,0)$, with the second coordinate reserved for references. Every
+seed reads the same proof bit at $t$. The two sign triples are
+$(1,m,1)$ and $(0,0,0)$ for mode $m$ in $F$. All local answers and
+gate bits use $s$, and one shared comparison $s$ to $t$ suffices for
+transport. Each pair uses the interaction $s$ to $t$ and a paid return
+$t$ to $s$. The model reuses addresses because it only needs a single
+honest table for its satisfiable case.
+
+Write $d=D(s)$, $p=C(s,0)+C(t,0)$ and $q=C(s,1)+C(t,1)$ for the
+three XORs, viewed as real bits after addition in $F$. The two clause
+scores plus the route comparison expand to
+
+$
+  m+(2+m)d+(9-3m)p+13q.
+$
+
+Indeed each round trip with coefficient $a$ and sign $τ$ costs
+$a[τ+p=1]+|a|(p+2q)$. The unit comparison adds $p+q$.
+All three tests are actual designated influences. Project the first
+input bit onto the second coordinate for $d$, or onto the first with
+the second pinned to zero or one for $p,q$. The coefficient mass is
+24 or 22, within $B=34$ for $L=2,K=1,J=2$. Truth tables serve as
+descriptions and exact influence satisfies the tolerance on every one.
+
+At $m=0$ the zero table has correct products, zero references and exact
+charges. At $m=1$ either value of the proof bit violates one clause,
+so every word fails on every seed. In particular **zero_word_rejection**
+gives a physical score of one and proves strict positivity of every
+consistent bad count for the zero table, even with zero route mismatches.
+The model verifies the threshold equivalence in both modes. It witnesses
+the finite assumptions only. Growth, time bounds and the hierarchy
+simulation are separate hypotheses.
+
 ### Complexity interfaces
 
 The predicate **mc** describes a triangular circuit.
@@ -189,6 +235,8 @@ The theorem has the following explicit interfaces.
    and eventual $1/2$ rejection guarantee. The interface supplies the
    equality between the numerical tally and the average compiled score,
    the mass bound and the per-seed paths described by **compiledSeed**.
+   The polarities depend only on length. Final proof addresses may also
+   depend on the seed. Neither depends on the guessed word.
    Each path runs on neighboring addresses with a reserved reference
    coordinate. All projections use the same guessed word. The global
    allocation and filling of the polynomial-size tag layout, the routing

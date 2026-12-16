@@ -146,6 +146,8 @@ theorem track95_master_capstone :
     (type_of% @share_translation) ∧
     (type_of% @estimator_clock) ∧
     (type_of% @influence_exclusion) ∧
+    (type_of% @zero_word_rejection) ∧
+    (type_of% @finite_nonvacuity) ∧
     (type_of% @earlier) ∧
     (type_of% @heap_circuit) ∧
     (type_of% @half_threshold) ∧
@@ -285,6 +287,8 @@ theorem track95_master_capstone :
    @share_translation,
    @estimator_clock,
    @influence_exclusion,
+   @zero_word_rejection,
+   @finite_nonvacuity,
    @earlier,
    @heap_circuit,
    @half_threshold,
