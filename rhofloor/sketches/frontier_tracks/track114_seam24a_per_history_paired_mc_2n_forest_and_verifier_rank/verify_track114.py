@@ -72,11 +72,11 @@ PINS = {
     "RhoFloor/Frontier/Track114Weights.lean": "6ca2c3cad2d9f6a2e6ae641448cc72dc05860a9f4d9c6499b6c8eecde2e7f427",
     "RhoFloor/Frontier/Track114Witnesses.lean": "02dc364715ac02658357ed421be8a9c62e479d16a446735c40bec32aac18b9c2",
     "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_BRIEF.md": "a258e06fd955d706777e8c26a7b60f556259bf688a9be206bdbd674ea28eedb4",
-    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_LEAN_STATUS.md": "b924884dcbe1cc50fc8f035f895d9d6e3718eaf50b6f632b4a6ad910c92c33fc",
+    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_LEAN_STATUS.md": "659238d6d9f1ca08c9c70e51abde4024a14d8a468a678a26af519c0d25740ebd",
     "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_PROOF_DRAFT.md": "20a2724518c271456a1b7677477d4539991eececcb61adde4e0fc377d648761f",
     "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/Audit.lean": "7ee59bfeb379ea4b3302950254ed87dd0f3b37846646a8868d0a4e0c749588cc",
 }
-SELF = "6895e9819d55f1b056a067e0c34366f35653ef7b58372e1a4eb4355dd33e695c"
+SELF = "7399b254dac7fc1b54c211b9f9d63d17d53f7781194745f2531fbe0dcc41547d"
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
 PASS = b"""PASS 39 modules, 685 declarations (185 private)
@@ -265,12 +265,11 @@ def audit_controls():
             "pre-guard": (src.replace(first, early + first), None),
             "pre-guard-main": (src.replace(first, substitute + first), None),
         }
-        positives = rejections = 0
+        positives, rejections = [], []
         for mode in ((), ("--run",)):
             test.write_bytes(src)
             good = run_lean(test, mode)
             assert accepts(src, good), good
-            positives += 1
             for name, (bad, reason) in mutants.items():
                 test.write_bytes(bad)
                 proc = run_lean(test, mode, env=env if name == "outsider" else None)
@@ -281,11 +280,15 @@ def audit_controls():
                     assert proc.returncode == int(bool(mode) and name == "pre-guard"), (name, proc)
                 assert not accepts(bad, proc) and not accepts(bad, good)
                 assert not accepts(src, proc) and proc.stdout != PASS
-                rejections += 1
+                rejections.append((mode, name))
             for altered in (PASS[:-1], PASS + b"\n", PASS.replace(b"231", b"217"), PASS*2):
                 assert not accepts(src, subprocess.CompletedProcess([], 0, altered, b""))
-        assert (positives, len(mutants), rejections) == (2, 17, 34)
-        print(f"Audit controls | {positives} positives, {len(mutants)} families, {rejections} rejections")
+            positives.append(mode)
+        families = ("missing signature type body outsider namespace refreshed opaque before-main "
+                    "before-guard interposed command tail trailing seal pre-guard pre-guard-main").split()
+        assert positives == [(), ("--run",)]
+        assert rejections == list(it.product(positives, families))
+        print(f"Audit controls | {len(positives)} positives, {len(mutants)} families, {len(rejections)} rejections")
 
 
 def limits():
@@ -385,7 +388,7 @@ def parity(x):
 
 
 def finite_identities():
-    weights = clauses = 0
+    weights, clauses = [], []
     for bits in tuples(5):
         p = sum(bits) % 2
         quadratic = sum(i*j for i, j in it.combinations(bits+(p,), 2))
@@ -393,7 +396,7 @@ def finite_identities():
             first = j**p * (j**3+j + (j-j**3)*(-1)**quadratic)
             second = (j**4-1)*(-1)**bits[0]*j**(1-bits[0]) if len(set(bits)) == 1 else 0
             assert first+2*second == 2*j**bits.count(0)
-            weights += 1
+            weights.append((bits, j))
     for z, u, v in tuples(3):
         total = 0
         for l, a, b in tuples(3):
@@ -405,7 +408,7 @@ def finite_identities():
         score = u*v-2*u*z-2*v*z+3*z+z*w
         assert score >= u*v*w and (z != u*v or score == u*v*w)
         assert 2*score == -u-v+w+3*z-(u^v)+2*(u^z)+2*(v^z)-(z^w)
-        clauses += 1
+        clauses.append((u, v, w, z))
     for b in range(-4, 5):
         for a, c, s, t, flag in tuples(5):
             assert b*(flag^a^c^s^t) <= b*(flag^a^c)+abs(b)*(s^t)
@@ -413,8 +416,9 @@ def finite_identities():
         p = (t*a) ^ (alpha*l)
         if alpha:
             assert p*(a^1) == l*(a^alpha)
-    assert weights == 64 and clauses == 16, (weights, clauses)
-    print(f"Local | {weights} weight identities, graph transform, {clauses} clause assignments, reference bits")
+    assert weights == list(it.product(it.product(range(2), repeat=5), (2, 3)))
+    assert clauses == list(it.product(range(2), repeat=4))
+    print(f"Local | {len(weights)} weight identities, graph transform, {len(clauses)} clause assignments, reference bits")
 
 
 def mask_sum(rows, mask):
@@ -431,7 +435,7 @@ def span(rows):
 
 def symbolic():
     # Generate the formal fibers directly, without solving the symbolic tests.
-    systems = 0
+    systems = []
     for packed in range(64):
         rows = [packed >> (i*(i-1)//2) & ((1 << i)-1) for i in range(4)]
         for c in range(16):
@@ -456,9 +460,13 @@ def symbolic():
                     assert card & (card-1) == 0 and card >= 2**max(unused, g)
                     moment += F(200000, 161804)**(4-t.bit_count())
                 assert moment <= 16*F(161804, 100000)**g
-                systems += 1
-    assert systems == 3072, systems
-    print(f"Reverse | {systems} formal fiber systems including repeated common tests")
+                systems.append((packed, tuple(rows), c, tuple(checks)))
+    # Decode the six packed bits independently of the row construction above.
+    expected = [(p, (0, p & 1, (p >> 1) & 3, p >> 3), c, checks)
+                for p, c in it.product(range(64), range(16))
+                for checks in ((), (c ^ 5,), (c, c))]
+    assert systems == expected
+    print(f"Reverse | {len(systems)} formal fiber systems including repeated common tests")
 
 
 # Row layout is (raw linear mask, trace mask, constant). Each gate carries two
@@ -555,9 +563,9 @@ def audit_leaf(program, leaf, domain):
 
 def histories():
     rng = Random(114)
-    descriptions = total = 0
+    descriptions, total = [], 0
     for s in range(6):
-        for _ in range(48):
+        for trial in range(48):
             def row(i):
                 return rng.randrange(4), rng.randrange(1 << i), rng.randrange(2)
             gates = [(row(i), row(i), rng.randrange(2), rng.randrange(2)) for i in range(s)]
@@ -569,19 +577,22 @@ def histories():
             assert sum(F(1, 2**len(l[0])) for l in flats) == 1
             assert sum(F(10100459, 2*10**7)**len(l[0])*F(9407066, 10**7)**len(l[2])
                        for l in flats) <= 1
+            checked = []
             for leaf, domain in flats.items():
                 audit_leaf(gates, leaf, domain)
-                total += 1
-            descriptions += 1
-    assert descriptions == 288 and total == 640, (descriptions, total)
+                checked.append(leaf)
+            assert checked == list(flats)
+            total += len(checked)
+            descriptions.append((s, trial))
+    assert descriptions == list(it.product(range(6), range(48)))
+    assert total == 640, total
     for y in range(8):
         assert parity(5 & y) ^ parity(6 & y) == parity(3 & y)
-    print(f"History | {descriptions} descriptions, {total} exact high/low/actual leaf comparisons")
+    print(f"History | {len(descriptions)} descriptions, {total} exact high/low/actual leaf comparisons")
 
 
 def checkpoints():
-    sizes = set()
-    checked = 0
+    sizes = []
     for q in range(1, 7):
         # Formal test fibers of the repeated pair (2,2), n=1. Source outputs
         # are allowed all valid strings even though actual sources agree.
@@ -629,10 +640,9 @@ def checkpoints():
             assert real[key] == 2*formal[key] == 2**(1+key.count(0))
         assert Counter((2*q-k.count(0), k.count(2)) for k in formal) == Counter({(q+i, j): math.comb(q, i)*math.comb(i, j)
             for i in range(q+1) for j in range(i+1)})
-        sizes.add(q)
-        checked += 1
-    assert checked == 6 and sizes == {1, 2, 3, 4, 5, 6}, (checked, sizes)
-    print(f"Checkpoints | {checked} sizes, formal frequencies and independent translated sources, "
+        sizes.append(q)
+    assert sizes == [1, 2, 3, 4, 5, 6], sizes
+    print(f"Checkpoints | {len(sizes)} sizes, formal frequencies and independent translated sources, "
           f"q={min(sizes)}..{max(sizes)}")
 
 
@@ -649,7 +659,8 @@ def forest_tests():
     # Process the shared cone, then retire actual vertices. Enumerate the
     # current flat in affine coordinates to test all degree guarantees.
     rng = Random(166)
-    forests = charged = bypass = shared = 0
+    forests = []
+    charged = bypass = shared = 0
     for trial in range(180):
         n, s, cap = 5, 8, 1+trial % 3
         slots = [[(rng.randrange(1 << n), 0, rng.randrange(2)) for _ in range(2)] for _ in range(s)]
@@ -712,14 +723,14 @@ def forest_tests():
         codim = n+1-len(flat).bit_length()
         assert 2*(cap+1)*(codim-len(cone)) <= (cap+2)*(s-len(cone))
         assert all(degree(table[x] >> i & 1 for x in flat) <= cap+1 for i in range(s))
-        forests += 1
-    assert forests == 180, forests
+        forests.append(trial)
+    assert forests == list(range(180)), forests
     assert min(charged, bypass, shared) > 0
-    return forests
+    return len(forests)
 
 
 def guarded():
-    circuits = 0
+    circuits = []
     for s in range(1, 10):
         ell = 3+int(math.log2(4*s+10))
         reserved = {0, 3} | {1 << j for j in range(ell)}
@@ -756,13 +767,14 @@ def guarded():
             table.append(output)
         for d in range(4):
             assert sum(v ^ table[i ^ d] for i, v in enumerate(table)) == 2*int(d != 0)
-        circuits += 1
-    assert circuits == 9, circuits
-    return circuits
+        circuits.append(s)
+    assert circuits == list(range(1, 10)), circuits
+    return len(circuits)
 
 
 def structural():
     multiplicities = set()
+    dimensions = []
     for n in range(2, 6):
         pairs = list(it.combinations(range(n), 2))
         triples = list(it.combinations(range(n), 3))
@@ -777,6 +789,8 @@ def structural():
             nullity = sum(all(not ((x >> a)*q[b, c] ^ (x >> b)*q[a, c] ^ (x >> c)*q[a, b]) & 1
                               for a, b, c in triples) for x in range(1 << n))
             assert nullity in (1, 2, 4)
+        dimensions.append(n)
+    assert dimensions == [2, 3, 4, 5]
     for k in range(8, 65):
         n = k*k
         t = k+((k+1)*n+k)//(k-7)+1
@@ -785,11 +799,11 @@ def structural():
     for n in range(2, 8):
         assert len({x ^ int((x & 6) == 6) for x in range(1 << n)}) == 1 << n
     rng = Random(135)
-    flats = 0
+    flats = []
     for d, k, n in ((0, 3, 4), (1, 3, 5), (2, 2, 9), (3, 1, 8)):
         assert n > k+d*sum(math.comb(k, j) for j in range(d))
         monomials = [m for m in range(2**n) if m.bit_count() <= d]
-        for _ in range(10):
+        for trial in range(10):
             poly = [m for m in monomials if rng.randrange(2)]
             vals = [sum(x & m == m for m in poly) % 2 for x in range(2**n)]
             basis = []
@@ -803,20 +817,22 @@ def structural():
                 assert good[0] == 0 and len(good) % 2 == 0 and len(good) >= 2
                 basis.append(good[1])
             assert len(span(basis)) == 2**k and all(vals[y] == vals[0] for y in span(basis))
-            flats += 1
-    assert flats == 40, flats
+            flats.append((d, k, n, trial))
+    parameters = enumerate([(3, 4), (3, 5), (2, 9), (1, 8)])
+    expected = [(d, k, n, t) for (d, (k, n)), t in it.product(parameters, range(10))]
+    assert flats == expected, flats
     bases, = multiplicities
     forests = forest_tests()
     circuits = guarded()
     print(f"Structure | cubic kernels, {bases} bases, {forests} forests, "
-          f"{flats} constant flats, {circuits} guarded circuits")
+          f"{len(flats)} constant flats, {circuits} guarded circuits")
 
 
 def geometry():
     rng = Random(154)
-    trials = 0
+    trials, inputs = [], []
     cases = set()
-    for _ in range(480):
+    for trial in range(480):
         n = rng.randrange(1, 7)
         a, b = ([rng.randrange(2**n) for _ in range(4)] for _ in range(2))
         aa, bb = span(a), span(b)
@@ -845,16 +861,19 @@ def geometry():
                 pivots.append(y)
         decode = span(pivots)
         r = len(pivots)-1
-        cases.add((delta in image, r == 0))
         assert 2**r == len(image)//(1+int(delta in image))
         table = [rng.randrange(2) for _ in range(2 << r)]
         influence = sum(table[i] ^ table[i+1] for i in range(0, 2 << r, 2))
         observed = sum(table[decode[y]] ^ table[decode[y ^ delta]] for y in image)
         assert influence * len(image) == observed * 2**r
-        trials += 1
-    assert trials == 480, trials
-    assert len(cases) == 4
-    print(f"Geometry | {trials} shared-rank factorizations and influence embeddings including rank zero")
+        trials.append(trial)
+        inputs.append((n, tuple(a), tuple(b), tuple(sign), delta, tuple(table)))
+        cases.add((delta in image, r == 0))
+    assert trials == list(range(480)), trials
+    # Pin the ordered seed-154 inputs too, so unchanged indices cannot hide a case swap.
+    assert digest(repr(inputs).encode()) == "d63f25dba0085304eac2dccb9396c812de7457e0d90f80c30edb3888313cff58"
+    assert cases == set(it.product((False, True), repeat=2))
+    print(f"Geometry | {len(trials)} shared-rank factorizations and influence embeddings including rank zero")
 
 
 def splice():
@@ -880,13 +899,19 @@ def splice():
         return tuple(record), state
 
     seen = defaultdict(list)
+    guesses, triples = [], []
     collisions = 0
     for x, guess in it.product(range(16), range(2)):
         record, state = run(x, x, x ^ 255, guess)
+        checked = []
         for y in seen[record]:
             assert run(x, y, x ^ 255, guess) == (record, state)
-            collisions += 1
+            checked.append(y)
+        assert checked == seen[record]
+        collisions += len(checked)
         seen[record].append(x)
+        guesses.append((x, guess))
+    assert guesses == list(it.product(range(16), range(2)))
     # Exercise coincident records even if a particular adaptive family is injective.
     for x in range(16):
         for y in range(16):
@@ -897,6 +922,8 @@ def splice():
                 if run(y, y, aux, 0)[0] == p[0]:
                     assert run(x, y, aux, 0) == p
                     collisions += 1
+                triples.append((x, y, aux))
+    assert triples == [(x, y, aux) for x, y in it.permutations(range(16), 2) for aux in range(16)]
     assert collisions
     for n in (2, 4, 8):
         code = []

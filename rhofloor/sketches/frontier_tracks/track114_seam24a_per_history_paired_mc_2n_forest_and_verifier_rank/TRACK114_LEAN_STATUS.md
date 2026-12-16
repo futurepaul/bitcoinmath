@@ -102,9 +102,14 @@ fixed placeholders gives full-output SHA-256
 `9b9096e5b4c5eaa05333913fd0ebcea7b1e279769db27a7114e98f0b67b7205a`.
 Independent tests do not import the frozen implementation. The verifier
 checks the lexical paths of the script and all inventory directories
-before scanning. It reserves the entire `Track114` prefix. The reported
-finite test counts come from completed checks, including exactly one
-checkpoint run for each size from 1 through 6.
+before scanning. It reserves the entire `Track114` prefix.
+
+The verifier records each case only after its checks pass. It compares
+the completed sequence with the expected identities, including order and
+multiplicity. This covers all 3,072 reverse systems, checkpoint sizes
+1–6, forest trials 0–179, guarded sizes 1–9, ten trials for each of the
+four constant-flat parameter triples and geometry trials 0–479. The
+geometry check also pins the ordered inputs generated with seed 154.
 
 ### Consecutive default runs
 
