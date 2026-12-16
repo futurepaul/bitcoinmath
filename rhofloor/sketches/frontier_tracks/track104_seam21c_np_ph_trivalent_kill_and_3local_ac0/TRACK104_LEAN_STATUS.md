@@ -267,7 +267,7 @@ library and do not execute the frozen probe.
 ```text
 PASS CPU 1, 2 frozen inputs, 26 sealed files
 PASS 172 direct components, 87 non-entry definitions and Python function reachability
-PASS 814 negative controls and live counterparts
+PASS 819 negative controls and live counterparts
 PASS 6561 signed tables, 65536 alternating predicates in Z, F2 and C
 PASS coordinate triples and rank-three obstruction, two corruption budgets
 PASS GF(4)/GF(16) 1024 shifted fibers, 1678 checks, 12 saved bits

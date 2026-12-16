@@ -28,7 +28,7 @@ DIGESTS = {
     "Audit.lean": "b9c80e26cddd10d840011ef8497f2b973717091ea5d95230412ae5ae22f027f3",
     "BRIEF.md": "4b510fe56d18b92865e1bb9c8bf8897e542c1b963a5e9da6c4ecaafdd5cc25c5",
     "PROOF_DRAFT.md": "2fac6c3a3c7c3b832db5247b6b9265f7c5eda206488c77f87197660a73bea562",
-    "TRACK104_LEAN_STATUS.md": "a4ff9c4a9bf67ff9857b6cca659858b94b1f00947bcb93bb71378a8b4e5d9d20",
+    "TRACK104_LEAN_STATUS.md": "a42c1b20846deda523c0f921c814358bd06c3986e4c1560c856dbc50a39a3681",
     "Track104.lean": "bfd4dc0d2726f94736c64a7bda662d2f86008ca22533acc2ab4ba0813c733bdc",
     "Track104Adder.lean": "d44134165d43cd0e5e2ff7166541ed9b2684fc80a9b36295b6112b691163316b",
     "Track104Approximation.lean": "0f062851dedc2cb554f0fdd1ef695749e52db72aacb5bf05e0dda23e75115b10",
@@ -846,6 +846,20 @@ def python_inventory(source):
                     named[kw.arg] = value
                 else:
                     named.update(pair for v in value if isinstance(v, tuple) and v[0] == "dict" for pair in v[1])
+            if (isinstance(node.func, ast.Name) and node.func.id == "range" and resolve(stack, "range") is None
+                    and not node.keywords and 1 <= len(args) <= 3):
+                # Keep bounded ranges as sequences even when the loop reads an alias.
+                r = constant(node)
+                if not isinstance(r, range):
+                    bounds = []
+                    for values in args:
+                        v = next(iter(values)) if len(values) == 1 else None
+                        if not (isinstance(v, tuple) and v[0] == "index" and type(v[1]) is int): return unknown
+                        bounds.append(v[1])
+                    if len(bounds) == 3 and bounds[2] == 0: return unknown
+                    r = range(*bounds)
+                if not r[4096:]: return pack("seq", node, tuple(map(scalar, r)))
+                return unknown
             if isinstance(node.func, ast.Name) and node.func.id == "super" and resolve(stack, "super") is None:
                 if not args and isinstance(fn := stack[-1], functions):
                     cls = next((s for s in reversed(stack) if isinstance(s, ast.ClassDef)), None)
@@ -880,10 +894,9 @@ def python_inventory(source):
                 instance = any(isinstance(v, tuple) and v[0] == "inst" for v in header[dec])
                 if instance or any(isinstance(v, functions) for v in header[dec]):
                     pending.add(node)
-                    result = invoke(header[dec], state, dec, (decorated,))
+                    decorated = invoke(header[dec], state, dec, (decorated,))
                     pending.remove(node)
-                    if instance: decorated = result
-                    if node in result: binding.setdefault(node, "instance")
+                    if node in decorated: binding.setdefault(node, "instance")
             if not node.decorator_list: binding[node] = "instance"
             state[slot(node.name)] = decorated
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
@@ -1074,6 +1087,11 @@ def python_controls(cases):
         reject(dead + f"for i in {seq}: break\nelse: dead()")
         reject(dead + f"def run():\n    for i in {seq}: return\n    dead()\nrun()")
         python_inventory(dead + f"for i in {seq}: dead()")
+    for setup, seq in (("r = range({})", "r"), ("n = {}", "range(n)"), ("n = {}\nr = range(n)", "r")):
+        reject(dead + f"{setup.format(0)}\nfor i in {seq}: dead()")
+        python_inventory(f"def live(): return 1\n{setup.format(1)}\nfor i in {seq}: live()")
+    reject(dead + "n = 1\nr = range(n)\nfor dead in r: pass\n_ = dead")
+    python_inventory(dead + "n = 0\nr = range(n)\nfor dead in r: pass\n_ = dead")
     for args in ("2,2", "0,2,-1", "3*2%3", "1-1"):
         reject(dead + f"for i in range({args}): dead()")
         python_inventory(dead + f"for dead in range({args}): pass\n_ = dead")
@@ -1123,6 +1141,8 @@ def python_controls(cases):
         src = setup + "\n" + cls + f"    @{dec}\n    def run(cls=None): cls().dead()\nC.run()"
         python_inventory(src)
         reject(src.replace("classmethod", "staticmethod"))
+    reject("def deco(f): return lambda: 0\n@deco\n" + dead + "dead()")
+    python_inventory("def passthrough(f): return f\n@passthrough\ndef live(): return 1\nlive()")
     decorator = "class C:\n    def __call__(self, f): return f\n"
     python_inventory("def deco(f): return f\nclass A:\n    @deco\n    def f(self): self.g()\n    def g(self): pass\nA().f()")
     python_inventory(decorator + "class A:\n    @C()\n    def f(self): self.g()\n    def g(self): pass\nA().f()")
