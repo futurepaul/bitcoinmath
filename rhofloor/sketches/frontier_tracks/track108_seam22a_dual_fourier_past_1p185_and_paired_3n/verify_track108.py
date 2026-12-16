@@ -18,43 +18,45 @@ from textwrap import indent
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
-FRONT = ROOT / "RhoFloor/Frontier"
+LIB = "RhoFloor/Frontier/"
+SKETCH = "sketches/frontier_tracks/track108_seam22a_dual_fourier_past_1p185_and_paired_3n/"
+VERIFIER = SKETCH + "verify_track108.py"
 STAGE = ROOT / "sketches/blueprints/seam_22a_dual_fourier_past_1p185_and_paired_3n"
 HASHES = {
     "SEAM_REPORT.md": "c98145fe131ddcb3d72b5df582442a64822660c5530ab8668fbe4050e3bd9ce8",
     "probe_seam22a.py": "468a2f15e8703b64c463a96d69bafc3377a885d572db43d57f7d6f4ab6a66586",
 }
 DIGESTS = {
-    "Track108.lean": "e42c0e850ba64b37b10d94341b796e059571f1d4567df365aed48faf3896b232",
-    "Track108Additive.lean": "483fef7f208525b7d6c78cb84f65d3281da1e9cc6fb737e0ff444a7440cc39cc",
-    "Track108Base.lean": "73892e35e2e8e35e211864758afbb8fd7903065566b6319797619743c2674e45",
-    "Track108Clock.lean": "6e20e6a6ee0d911fb798a0e6d24f8e563529e2e402c4d3345669f705f216974e",
-    "Track108Cost.lean": "e883ea6529593d922a088fc56f904d9c7c9eaae84371315293d4e1bd60109797",
-    "Track108Cyclic.lean": "8bde9c90de864461b8474a9058e2701b7a788618031c0c37cb59a9d0e79ce8ed",
-    "Track108Depth.lean": "9d5bff588a61bfc6b67f261b610002b40a86225916ca1d665663dc4d9be35a96",
-    "Track108Directions.lean": "d87578518c9e91589e98eaf549ff4b749e60d20874bbe1c2fb842d5dcebb5739",
-    "Track108Entropy.lean": "7ff346f103237ed5a502614141424b61400d731c54d58708c80fd3c9bb0b9f26",
-    "Track108Mass.lean": "86aa17c2921784af0d93062c015c9bd45bc68d44770afb0c0f39d6228aeeb0ad",
-    "Track108Modular.lean": "79bae0a20f88659ecf93af049f3a5b4d2ed6c0e08cba80c7f139899a2df3f7d4",
-    "Track108Moments.lean": "6cf25441fb5c028c2257c9ec689eedeb76b72d670a9b0375a8f334c1aff5d0f8",
-    "Track108Packing.lean": "a2a8b93aaab295e4214c5d7131e6d1ba471629e5fa8a0fd8facdd0b4e4da53f8",
-    "Track108Pair.lean": "408b5babf3fd77a5e450bbff4bf5cff22a82374e959c8d63f97f15f10eedbf9c",
-    "Track108Return.lean": "102a8bf4992d6b58aef4aea60464f4659f391da2e004ba5896e82c9ae32d27cf",
-    "Track108Reverse.lean": "6d1947b3847d33f2f2fcdeab797ed9d19ca4b39ee89c8a2ea4125a77517f366b",
-    "Track108Routing.lean": "788e625eef8d20b9d94c3426c9274799bbc86a44a8a8f790d552592b7e8063aa",
-    "Track108Scan.lean": "63b60bf2d74aeb18b75325ecd385de0fdd71d246daf6455ed0e85644e4b8f237",
-    "Track108Selector.lean": "dbe32f1b038c3b5258156dde50db90ab26d9c01cc01d03b36b403b1175b4d716",
-    "Track108Splits.lean": "44f2b060464574dd50aadaab629e3845f45569519d97dd5bd6db48871b2f6409",
-    "Track108Streams.lean": "e33a6bd124e9e9c4e47d7c1ab9bd7fe8a4613adf3563e650b67b2e13f2b4dd32",
-    "Track108Trace.lean": "9acda075bd781bf8713f2eedc7f1595ca5b45786d7185b975701156e0dd03cb4",
-    "Track108Transfer.lean": "15e6e56398d659bd31abde018b998e2f363b168c8f94c116f9934c3f77822d43",
-    "Track108Transform.lean": "8b5a495901a0910844cf8482ce6d1c5f527eedc68d40febabe0c246abe51db4a",
-    "Track108Walsh.lean": "6a34de90dc8e20c5b2e573bdc5f14118fd443b687b193d65b3169ae106bf43c4",
-    "Audit.lean": "c77c64f14934f062909a6b151518b5cee796173f9229b0558bf31ab78233e143",
-    "BRIEF.md": "c187919d4f806f30a8ac98044c04f7668fdd3c0973ff578abd81c41dd8d841c8",
-    "PROOF_DRAFT.md": "2812efbff1bfc83645c5dada59e5d557a89f84723019ce224da3f323580d9d9e",
-    "TRACK108_LEAN_STATUS.md": "e36b439864160825ef88c41583e9f8e02522b7db1aa45516e0ac7834b3cc1810",
-    "verify_track108.py": "79e11ee7779ee29eb4dcdf07761fcd9fc4560d73346685d5f9a0c4e9f3f72b93",
+    LIB + "Track108.lean": "e42c0e850ba64b37b10d94341b796e059571f1d4567df365aed48faf3896b232",
+    LIB + "Track108Additive.lean": "483fef7f208525b7d6c78cb84f65d3281da1e9cc6fb737e0ff444a7440cc39cc",
+    LIB + "Track108Base.lean": "73892e35e2e8e35e211864758afbb8fd7903065566b6319797619743c2674e45",
+    LIB + "Track108Clock.lean": "6e20e6a6ee0d911fb798a0e6d24f8e563529e2e402c4d3345669f705f216974e",
+    LIB + "Track108Cost.lean": "e883ea6529593d922a088fc56f904d9c7c9eaae84371315293d4e1bd60109797",
+    LIB + "Track108Cyclic.lean": "8bde9c90de864461b8474a9058e2701b7a788618031c0c37cb59a9d0e79ce8ed",
+    LIB + "Track108Depth.lean": "9d5bff588a61bfc6b67f261b610002b40a86225916ca1d665663dc4d9be35a96",
+    LIB + "Track108Directions.lean": "d87578518c9e91589e98eaf549ff4b749e60d20874bbe1c2fb842d5dcebb5739",
+    LIB + "Track108Entropy.lean": "7ff346f103237ed5a502614141424b61400d731c54d58708c80fd3c9bb0b9f26",
+    LIB + "Track108Mass.lean": "86aa17c2921784af0d93062c015c9bd45bc68d44770afb0c0f39d6228aeeb0ad",
+    LIB + "Track108Modular.lean": "79bae0a20f88659ecf93af049f3a5b4d2ed6c0e08cba80c7f139899a2df3f7d4",
+    LIB + "Track108Moments.lean": "6cf25441fb5c028c2257c9ec689eedeb76b72d670a9b0375a8f334c1aff5d0f8",
+    LIB + "Track108Packing.lean": "a2a8b93aaab295e4214c5d7131e6d1ba471629e5fa8a0fd8facdd0b4e4da53f8",
+    LIB + "Track108Pair.lean": "408b5babf3fd77a5e450bbff4bf5cff22a82374e959c8d63f97f15f10eedbf9c",
+    LIB + "Track108Return.lean": "102a8bf4992d6b58aef4aea60464f4659f391da2e004ba5896e82c9ae32d27cf",
+    LIB + "Track108Reverse.lean": "6d1947b3847d33f2f2fcdeab797ed9d19ca4b39ee89c8a2ea4125a77517f366b",
+    LIB + "Track108Routing.lean": "788e625eef8d20b9d94c3426c9274799bbc86a44a8a8f790d552592b7e8063aa",
+    LIB + "Track108Scan.lean": "63b60bf2d74aeb18b75325ecd385de0fdd71d246daf6455ed0e85644e4b8f237",
+    LIB + "Track108Selector.lean": "dbe32f1b038c3b5258156dde50db90ab26d9c01cc01d03b36b403b1175b4d716",
+    LIB + "Track108Splits.lean": "44f2b060464574dd50aadaab629e3845f45569519d97dd5bd6db48871b2f6409",
+    LIB + "Track108Streams.lean": "e33a6bd124e9e9c4e47d7c1ab9bd7fe8a4613adf3563e650b67b2e13f2b4dd32",
+    LIB + "Track108Trace.lean": "9acda075bd781bf8713f2eedc7f1595ca5b45786d7185b975701156e0dd03cb4",
+    LIB + "Track108Transfer.lean": "15e6e56398d659bd31abde018b998e2f363b168c8f94c116f9934c3f77822d43",
+    LIB + "Track108Transform.lean": "8b5a495901a0910844cf8482ce6d1c5f527eedc68d40febabe0c246abe51db4a",
+    LIB + "Track108Walsh.lean": "6a34de90dc8e20c5b2e573bdc5f14118fd443b687b193d65b3169ae106bf43c4",
+    SKETCH + "Audit.lean": "c77c64f14934f062909a6b151518b5cee796173f9229b0558bf31ab78233e143",
+    SKETCH + "BRIEF.md": "c187919d4f806f30a8ac98044c04f7668fdd3c0973ff578abd81c41dd8d841c8",
+    SKETCH + "PROOF_DRAFT.md": "fd2abd1c20c86bb8e3034a71cb30317b9e4f3fca0dc68fe6bcacf8b6ca4dbd58",
+    SKETCH + "TRACK108_LEAN_STATUS.md": "1751ad8795ba100349027d8548818188dc8758952c5e0277182ba4a1597ec165",
+    SKETCH + "verify_track108.py": "1781b11d121e50571e723156926e097b3ad7be486a810282c780838104d8e703",
 }
 FORBIDDEN = ("sor" "ry ad" "mit ax" "iom native_" "decide un" "safe implemented_" "by ex" "tern "
              "max" "Heartbeats max" "RecDepth lint" "er.").lower().split()
@@ -77,11 +79,22 @@ Sort Nat Int Bool Unit List Fin Option Finset Fintype Function ℕ ℚ ℤ _ by_
 def check(ok, message):
     if not ok:
         raise ValueError(message)
+def read_sources(root):
+    # Frontier is shared with other tracks. Include misplaced sketch files there too.
+    basenames = {Path(key).name for key in DIGESTS}
+    library = (p for p in (root/LIB).rglob("*") if p.name.startswith("Track108") or p.name in basenames)
+    paths = [*library, *(root/SKETCH).iterdir()]
+    keys = {p.relative_to(root).as_posix() for p in paths}
+    check(keys == DIGESTS.keys() and len(paths) == len({p.name for p in paths})
+          and all(p.is_file() and not p.is_symlink() for p in paths),
+          f"source inventory mismatch {sorted(keys ^ DIGESTS.keys())}")
+    return {key: (root/key).read_bytes() for key in sorted(keys)}
+
 def verify_digests(raw):
     check(raw.keys() == DIGESTS.keys(), "source inventory")
     for name, expected in DIGESTS.items():
         src = raw[name]
-        if name == "verify_track108.py":
+        if name == VERIFIER:
             src = src.replace(expected.encode(), b"0"*64, 1)
         check(sha256(src).hexdigest() == expected, "SHA-256 " + name)
 def provenance(data):
@@ -142,7 +155,7 @@ def clean(text, mark_literals=False):
 GROUP = IDENT + r"(?:\s+" + IDENT + r")*"
 TYPED = re.compile(r"[(\{⦃]\s*(" + GROUP + r")\s*:\s*(?![=])(" + NAME + r")")
 COMMAND = re.compile(r"\b(theorem|lemma|def|abbrev|opaque|structure|inductive|instance)\b")
-MASTER, AUDIT = "Track108.lean", "Audit.lean"
+MASTER, AUDIT = LIB + "Track108.lean", SKETCH + "Audit.lean"
 PRE, CAP = "RhoFloor.Track108", "track108_master_capstone"
 
 @lru_cache(maxsize=384)
@@ -353,7 +366,7 @@ def parse(files):
     for file in imports:
         seen, todo = set(), list(imports[file])
         while todo:
-            name = todo.pop() + ".lean"
+            name = LIB + todo.pop() + ".lean"
             check(name in imports and name != file, "import DAG")
             if name not in seen:
                 seen.add(name)
@@ -452,7 +465,7 @@ def inventory(files):
     check([name for file, name in public if file == MASTER] == [CAP], "capstone declaration")
     cap = flatten(strip_attrs(clean(files[MASTER])))
     modules = re.findall(r"(?m)^public import RhoFloor\.Frontier\.(Track108\w+)", cap)
-    check(sorted(m + ".lean" for m in modules) == sorted(set(files) - {MASTER, AUDIT}), "import coverage")
+    check(sorted(LIB + m + ".lean" for m in modules) == sorted(set(files) - {MASTER, AUDIT}), "import coverage")
     check(names and len(names) == len(set(names)), "duplicate theorem")
     head = r"\btheorem\s+" + CAP + r"\s*:\s*"
     claims = r"\s*∧\s*".join(r"\(type_of%\s+@" + re.escape(n) + r"\)" for n in names)
@@ -911,6 +924,9 @@ def python_inventory(source):
                     if params := fn.args.posonlyargs + fn.args.args:
                         args = [[cls], state.get((fn, params[0].arg), unknown)]
                 if len(args) == 2: return frozenset(("super", base, obj) for base, obj in product(*args))
+            # Preserve bounded built-in ranges across stores just like tuple literals.
+            if isinstance(r := constant(node), range) and not r[256:]:
+                return pack("seq", node, tuple(map(scalar, r)))
             return invoke(callee, state, node, args, named)
         elif isinstance(node, ast.Dict) and all(isinstance(k, ast.Constant) and isinstance(k.value, str) for k in node.keys):
             return pack("dict", node, tuple((k.value, step(v, state)) for k, v in zip(node.keys, node.values)))
@@ -1099,7 +1115,21 @@ def python_inventory(source):
 def controls(files, data, raw):
     dead = "def dead(): return 0\n"
     cls = "class C:\n    def dead(self): pass\n"
-    cases = []
+    def duplicate_clock(sources):
+        with TemporaryDirectory(prefix="track108-inventory-") as temp:
+            root = Path(temp)
+            for key, src in sources.items():
+                (root/key).parent.mkdir(parents=True, exist_ok=True)
+                (root/key).write_bytes(src)
+            check(read_sources(root) == sources, "inventory baseline")
+            clock = "Track108Clock.lean"
+            original = sources[LIB + clock]
+            (root/SKETCH/clock).write_bytes(original)
+            altered = original.replace(b"theorem rounding", b"set_option maxHeartbeats 800000 in\ntheorem rounding", 1)
+            check(altered != original, "clock mutation")
+            (root/LIB/clock).write_bytes(altered)
+            read_sources(root)
+    cases = [(duplicate_clock, raw, "source inventory mismatch ['" + SKETCH + "Track108Clock.lean']")]
     for name in raw:
         cases.append((verify_digests, {**raw, name: raw[name] + b" "}, "SHA-256 " + name))
     for name in data:
@@ -1115,6 +1145,11 @@ def controls(files, data, raw):
                  "True or dead()", "False and dead()", "while False: dead()", "dead() if False else 1",
                  "for x in [1][1:]: dead()", "[dead() for _ in ()]", "[dead() for _ in (1,) if False]"):
         reject(dead + code)
+    for empty, live in (("0", "1"), ("2, 2", "2, 3"), ("3, 1", "1, 3"), ("1, 3, -1", "3, 1, -1")):
+        reject(dead + f"cases = range({empty})\nfor item in cases: dead()")
+        python_inventory(dead + f"cases = range({live})\nfor item in cases: dead()")
+        reject(dead + f"cases = range({live})\nfor dead in cases: pass\n_ = dead")
+        python_inventory(dead + f"cases = range({empty})\nfor dead in cases: pass\n_ = dead")
     for args in ("1-1", "2, 2", "-1, +2, -1", "(3*4)//2 % 3"):
         reject(dead + f"for item in range({args}): dead()")
         python_inventory(dead + f"for dead in range({args}): pass\n_ = dead")
@@ -1201,7 +1236,7 @@ def controls(files, data, raw):
         for kw in ("global","nonlocal"):
             src = dead+f"def reset():\n    {kw} dead\n    dead=1\nC=reset\n"+rhs+"\nD()\n_ = dead"
             reject(src if kw=="global" else "def outer():\n"+indent(src,"    ")+"\nouter()")
-    a, b = "Track108A.lean", "Track108B.lean"
+    a, b = LIB + "Track108A.lean", LIB + "Track108B.lean"
     pre = "namespace " + PRE + "\n"
     imports = "public import RhoFloor.Frontier.Track108"
     fixture = {AUDIT: files[AUDIT], MASTER: imports+"A\n"+imports+"B\n"+pre+
@@ -1261,7 +1296,7 @@ def controls(files, data, raw):
         except ValueError as err:
             check(str(err).startswith(expected), f"control {i}: {expected} vs {err}")
         else:
-            raise AssertionError(f"control {i} survived: {str(arg if test == python_inventory else arg[a])[:350]}")
+            raise AssertionError(f"control {i} survived: {str(arg if test == python_inventory else arg.get(a, expected))[:350]}")
     return len(cases)
 
 
@@ -1338,8 +1373,8 @@ def kernel(files):
     run(["lake","build","RhoFloor.Frontier.Track108"], env)
     env["LEAN_PATH"] = run(["lake","env","printenv","LEAN_PATH"], env).strip()
     lean = ["lean", *flags]
-    for file in sorted(FRONT.glob("Track108*.lean")):
-        check(not run([*lean,file],env), "unexpected elaborator output")
+    for file in sorted(set(files) - {AUDIT}):
+        check(not run([*lean,ROOT/file],env), "unexpected elaborator output")
     def audits(path, env, why=""):
         for mode in ([], ["--run"]):
             out = run([*lean,*mode,path],env,why)
@@ -1348,11 +1383,11 @@ def kernel(files):
                       out.count("assumptions #[propext, Classical.choice, Quot.sound]") == 1+len(mode),
                       "foundation audit")
                 check(out == recorded("Standalone audit" if mode else "Module audit"), "audit transcript")
-    audits(HERE/AUDIT,env)
+    audits(ROOT/AUDIT,env)
     print("PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations")
     with TemporaryDirectory(prefix="track108-") as temp:
         scratch = Path(temp)
-        path = scratch/AUDIT
+        path = scratch/Path(AUDIT).name
         audit = files[AUDIT]
         marker = "run_cmd do"
         for altered, why in [
@@ -1365,7 +1400,7 @@ def kernel(files):
             audits(path,env,why)
         path.write_text("import RhoFloor.Frontier.Track108\n#print axioms "+PRE+"."+CAP+"\n")
         check(run([*lean,path], env).strip().endswith("[propext, Classical.choice, Quot.sound]"), "foundations")
-        sandbox = scratch/"RhoFloor/Frontier"
+        sandbox = scratch/LIB
         sandbox.mkdir(parents=True)
         # Shadow just the two rebuilt modules. Other imports stay read-only.
         for orig in (ROOT/".lake/build/lib/lean/RhoFloor/Frontier").iterdir():
@@ -1373,17 +1408,17 @@ def kernel(files):
                 (sandbox/orig.name).symlink_to(orig)
         shadow = dict(env, LEAN_PATH=temp+os.pathsep+env["LEAN_PATH"])
         def build(name, text):
-            src = sandbox/name
+            src = scratch/name
             src.write_text(text)
             run([*lean,"-R",temp,"-o",src.with_suffix(".olean"),src],shadow)
-        name = "Track108Moments.lean"
+        name = LIB + "Track108Moments.lean"
         altered = files[name].replace("(8:ℕ)^16","(8:ℝ)^16").replace("by decide +kernel","by norm_num")
         build(name,altered)
         build(MASTER,files[MASTER])
-        audits(HERE/AUDIT,shadow,"Explicit kernel type mismatch")
+        audits(ROOT/AUDIT,shadow,"Explicit kernel type mismatch")
         build(name,files[name])
         build(MASTER,files[MASTER]+"\nprivate opaque extra : Nat := 1\n")
-        audits(HERE/AUDIT,shadow,"Opaque declaration")
+        audits(ROOT/AUDIT,shadow,"Opaque declaration")
     print("PASS 7 isolated Lean mutations rejected in both modes")
 
 
@@ -1393,14 +1428,15 @@ def main():
     group = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().split("::")[-1].lstrip("/")
     check((group/"memory.max").read_text().strip() == "8589934592" and
           (group/"memory.swap.max").read_text().strip() == "0", "cgroup")
+    check(Path(__file__).resolve() == ROOT/VERIFIER, "verifier location")
+    raw = read_sources(ROOT)
     data = {n: (STAGE/n).read_bytes() for n in HASHES}
     provenance(data)
-    raw = {p.name: p.read_bytes() for p in [*FRONT.glob("Track108*.lean"), *filter(Path.is_file,HERE.iterdir())]}
     verify_digests(raw)
     for name, src in raw.items():
         check(len(src.splitlines()) < 1500 and URI not in src.decode().lower(), "hygiene "+name)
     files = {n: src.decode() for n,src in raw.items() if n.endswith(".lean")}
-    python_inventory(Path(__file__).read_text())
+    python_inventory(raw[VERIFIER].decode())
     n,d = inventory(files)
     print(f"PASS CPU 2, one thread, 8 GiB, no swap, {len(data)} frozen inputs, {len(raw)} sealed files")
     print(f"PASS {n} direct components, {d} non-entry definitions and Python function reachability")

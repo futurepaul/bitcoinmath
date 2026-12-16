@@ -244,12 +244,20 @@ bound. Adding 79s/80 gives (1−1/1280)s. Thus `pair_dispatch` bounds every
 case by 524287s/524288. This crosses c=1 and does not reach c=3.
 
 **Depth.** `layer_one` uses finite differences to prove degree two for
-a product and degree one for its translated difference. Pinning the first
-layer or the last operand differences gives min(p,2q)≤2s/3. At depth three
-the alternatives are p+2q/3 and 4q. The latter comes from the upper-layer
-Walsh expansion with two free operand frequencies on each side. Reverse
-trace-coordinate elimination fixes the output frequencies. The crossing
-is 12s/13. In `gamma`, index zero represents depth two. The same crossing
+a product and degree one for its translated difference. At depth two,
+pinning the first layer costs exponent p. For matching readout masks,
+one can instead pin at most 2q affine differences of last-layer operands.
+With differences a and b fixed, the paired product contributes
+$(u+a)(v+b)+uv=av+bu+ab$, of degree at most two. This gives
+min(p,2q)≤2s/3 for matching masks. With unmatched readouts such as
+$z=(g+j)h$ versus $g$, the second readout supplies no copy of the
+top-layer product to cancel its degree-four terms. For example, if g, j
+and h are products of disjoint pairs of bits, both gh and jh survive.
+
+At depth three the alternatives are p+2q/3 and 4q. The latter comes from
+the upper-layer Walsh expansion with two free operand frequencies on each
+side. Reverse trace-coordinate elimination fixes the output frequencies.
+The crossing is 12s/13. In `gamma`, index zero represents depth two. The same crossing
 gives γ(d)=4/(5−γ(d−1)) with every term strictly below one.
 
 ## 5 · Additive estimates and hierarchy

@@ -1,8 +1,9 @@
 # Track 108 · Stage 2 verification record
 
-The local base is `36810bcc3ff791da828eeaf4a3894f0b7593167f` on
+The Stage 2 base is `36810bcc3ff791da828eeaf4a3894f0b7593167f` on
 `explore/seam-22a-dual-fourier-past-1p185-and-paired-3n`. The two
-Stage 1 inputs remain byte-identical.
+Stage 1 inputs remain byte-identical. The Stage 2B fixes start from
+`6229f9517d30fcd25788ccebc650be88d78e2fd8` and leave all Lean sources unchanged.
 
 ```text
 c98145fe131ddcb3d72b5df582442a64822660c5530ab8668fbe4050e3bd9ce8  rhofloor/sketches/blueprints/seam_22a_dual_fourier_past_1p185_and_paired_3n/SEAM_REPORT.md
@@ -44,6 +45,11 @@ is outside the verifier process.
 ## Scanner contract
 
 SHA-256 pins cover the exact source inventory, including this record.
+Before reading source bytes, the verifier compares paths relative to
+`rhofloor` with the pinned set of 25 library and five sketch files.
+An isolated control places a clean copy of `Track108Clock.lean` in the
+sketch and adds a heartbeat override to the library copy. The extra
+sketch path must trigger an inventory error before digest checks.
 The verifier's own digest is computed after replacing its single self-hash
 field with 64 zeroes. The hashes fix every line. An independent physical
 line ceiling below 1,500 applies to every file. The verifier checks the
@@ -66,10 +72,12 @@ The Python pass parses the AST and follows reaching definitions in evaluation
 order. It models nested scopes, imports, aliases, methods and inheritance,
 pattern binding, tuple and starred assignments, comprehensions, branching,
 loop transfers and exceptions. Known small iterables are unrolled up to 256
-elements. Unknown expressions can have multiple abstract values. The checks
-target unused functions and dead references within this static model.
+elements. Paired fixtures check empty and nonempty ranges assigned to
+a name, including two-argument ranges and negative steps. Unknown
+expressions can have multiple abstract values. The checks target unused
+functions and dead references within this static model.
 Dynamic reflection and arbitrary program behavior lie outside its contract.
-The negative controls and live fixtures are syntactic test inputs only.
+The Python fixtures are analyzed without executing their bodies.
 
 The audit compares the whole printed signature block and checks independent
 hashes of the explicit printer and kernel expression representation. It
@@ -262,7 +270,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 30 sealed files
 PASS 169 direct components, 53 non-entry definitions and Python function reachability
-PASS 648 negative controls and live counterparts
+PASS 657 negative controls and live counterparts
 PASS frozen functions on CPU 2, 22732 circuits, 480 linear trials, 2864 mask tests
 PASS 256 fresh comparisons each for single, paired, cyclic and reverse masks
 PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations
@@ -274,7 +282,7 @@ PASS 7 isolated Lean mutations rejected in both modes
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 30 sealed files
 PASS 169 direct components, 53 non-entry definitions and Python function reachability
-PASS 648 negative controls and live counterparts
+PASS 657 negative controls and live counterparts
 PASS frozen functions on CPU 2, 22732 circuits, 480 linear trials, 2864 mask tests
 PASS 256 fresh comparisons each for single, paired, cyclic and reverse masks
 PASS strict modules, elaboration and --run, kernel types, reachability and standard foundations
