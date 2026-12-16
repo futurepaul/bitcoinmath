@@ -35,7 +35,7 @@ DIGESTS = {
     "Track105Dual.lean": "797bd3bee4d6a81a0b283c2265b953b6427c1f7b78a659f572b698bcd03d28ea",
     "Track105Enumeration.lean": "e804527b2f031399f1f6602a7779914d43515b6d0fda1001c516514f9a6903cb",
     "Track105Fourier.lean": "5428d6fccbc45640c55cbd31372bef19dc3028babfab151a28006c91380ae41a",
-    "Track105Growth.lean": "777c49e5b3b75e01ce2d222745d8c79519ad0d7affb38e68eec721ee49cba795",
+    "Track105Growth.lean": "4bdec3d8b93fe0c35abfb74d1743b50caa54d4de0a913e7f8286773a17006004",
     "Track105Potential.lean": "0034a87974e1d1ef9ab94d241912032444c67ace81f27f0590160aaf5198e8f2",
     "Track105Prediction.lean": "e4a2adb55c0d824165e23bdf310116bee2232387e6e2e97d8089875e5dbf125a",
     "Track105Readout.lean": "8bf991848f45d49ef2efc6a360dc3c73548926ecb68de82e017b059970e9ee69",
@@ -43,14 +43,14 @@ DIGESTS = {
     "Track105Slices.lean": "a8df6b663d2e51e01436d0440ca744bc5c449a06b63a47bacbbb9ce1ae4dd5b8",
     "Track105Spanning.lean": "c20fd89accb04c9b4a102bd14248b9f0a83f855ce8218d510d1e7a5433afa3af",
     "Track105Systems.lean": "21c96e2c7459d141bae21da85445f731c1923c6219b4a042144d5717b0f03096",
-    "Track105Tail.lean": "d3d1fa1b7933af77e3311cb1b583a0a854b34530de98c4e126791c4f0e349a34",
+    "Track105Tail.lean": "4345b940797f863996a1cc6cd6f16e65073fcebfabdc1eb0c1f3cd1058122838",
     "Track105Tensor.lean": "2c019c7b073bcf709b8217602dab0ef9d97d2f63e09752a497d760eb61fa9c23",
     "Track105Terminal.lean": "4173d0cef1b532780230ff6fd7f3a5e879e950331233882cd46de72400a68548",
-    "Track105Wedge.lean": "12e8bd439f03986280520a99f2c9318a5061555a7dab2f3e2244966ce2364dde",
+    "Track105Wedge.lean": "80ca471fa2dd988dccefa1ac48e2d526c841dcefb136c2df4a00dcccca75af13",
     "Audit.lean": "cd54b52d4bdef9439c3ea7466142f02837e413ff6191e6bb81a4730ba2bbaa0d",
     "BRIEF.md": "6471aeeb342a1c90451a4941b38fc963cf3bb970386df64ad770ed8ee3e01c70",
-    "PROOF_DRAFT.md": "9d0f22c4299d8a4b0f95950b7153f1eb99de0899c01976c5689881dc52dc21d2",
-    "TRACK105_LEAN_STATUS.md": "8aa8d3142eb1903f6bfa2cc2824e708963c99716b8d7ae0f3d3166b15e638841",
+    "PROOF_DRAFT.md": "04e44e2a604d7d48c1f382d59791e6f85a3ba3456fc548ff3f2a3f89e677a0d5",
+    "TRACK105_LEAN_STATUS.md": "a486565b2eea0cd5050b29c419073f60f13b95367b9eca7a600864693084de26",
 }
 FORBIDDEN = ("sor" "ry ad" "mit ax" "iom native_" "decide un" "safe implemented_" "by ex" "tern "
              "max" "Heartbeats max" "RecDepth lint" "er.").lower().split()
@@ -769,6 +769,34 @@ def python_inventory(source):
                 return value == literal
     def scalar(value):
         return frozenset([("index", value) if type(value) in (int, slice) else bool(value)])
+    def iteration_info(expr, state):
+        """Return known nonemptiness, bounded elements, and a fallback element."""
+        # Evaluate the iterable once. Dict values can have effects even when keys repeat.
+        mapping = isinstance(expr, ast.Dict)
+        keys = expr.keys if mapping else expr.elts if isinstance(expr, ast.Set) else None
+        if keys is not None and all(k is not None and not isinstance(k, ast.Starred) for k in keys):
+            items = []
+            for i, key in enumerate(keys):
+                items.append(step(key, state))
+                if mapping: step(expr.values[i], state)
+            if len(items) <= 1: return bool(items), items, unknown
+            unique = {}
+            try:
+                for key, item in zip(keys, items):
+                    unique.setdefault(constant(key), item)
+            except TypeError: return True, None, unknown  # unhashable literal
+            if absent not in unique and len(unique) <= 256:
+                order = unique if mapping else set(unique)
+                return True, tuple(unique[k] for k in order), unknown
+            return True, None, unknown
+        values = step(expr, state)
+        v = next(iter(values)) if len(values) == 1 else None
+        if isinstance(v, tuple) and v[0] == "seq":
+            if len(v[1]) <= 256: return bool(v[1]), v[1], unknown
+            return True, None, frozenset().union(*v[1])
+        if isinstance(r := constant(expr), (range, str, bytes)) and not r[256:]:
+            return bool(r), tuple(map(scalar, r)), unknown
+        return truth(expr, values), None, unknown
     def step(node, state, alias=False):
         if node is None: return unknown
         stack = stacks[node]
@@ -969,16 +997,9 @@ def python_inventory(source):
             # Unroll small known sequences. Use a fixed point for larger or unknown loops.
             loop = isinstance(node, ast.While)
             expr = node.test if loop else node.iter
-            values = step(expr, state)
-            initial = truth(expr, values)
+            if isinstance(node, ast.For): initial, sequence, target = iteration_info(expr, state)
+            else: initial, sequence, target = truth(expr, step(expr, state)), None, unknown
             if initial is False: return unknown if block(node.orelse, state) else None
-            sequence, target = None, unknown
-            if isinstance(node, ast.For):
-                v = next(iter(values)) if len(values) == 1 else None
-                if isinstance(v, tuple) and v[0] == "seq":
-                    if len(v[1]) <= 256: sequence = v[1]
-                    else: target = frozenset().union(*v[1])
-                elif isinstance(r := constant(expr), (range, str, bytes)) and not r[256:]: sequence = tuple(map(scalar, r))
             nonempty, exits, iteration = initial is True, [], 0
             while True:
                 path, back = state.copy(), []
@@ -1038,22 +1059,27 @@ def python_inventory(source):
             else: paths.append(state)
             return merge(*paths)
         elif isinstance(node, comps):
-            # Collect each possible skip *after* the iterable or filter runs.
-            path, skips = state.copy(), []
-            for gen in node.generators:
-                populated = truth(gen.iter, step(gen.iter, path))
-                if populated is False: return merge(path, *skips)
-                if isinstance(node, ast.GeneratorExp) or populated is None: skips.append(path.copy())
-                step(gen.target, path)
-                for cond in gen.ifs:
-                    test = truth(cond, step(cond, path))
-                    if (isinstance(cond, ast.Name) and isinstance(gen.target, ast.Name) and cond.id == gen.target.id
-                            and isinstance(gen.iter, (ast.List, ast.Tuple, ast.Set)) and len(gen.iter.elts) == 1):
-                        test = truth(gen.iter.elts[0])
-                    if test is not True: skips.append(path.copy())
-                    if test is False: return merge(*skips)
-            block([node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt], path)
-            return merge(path, *skips)
+            body = [node.key, node.value] if isinstance(node, ast.DictComp) else [node.elt]
+            def generate(depth):
+                gen = node.generators[depth]
+                populated, sequence, target = iteration_info(gen.iter, state)
+                if populated is False: return
+                optional = state.copy() if populated is None or isinstance(node, ast.GeneratorExp) else None
+                for item in (sequence if sequence is not None else (target,)):
+                    store(gen.target, item)
+                    # Rejoin skipped paths before the next element, preserving filter effects.
+                    skips = []
+                    for cond in gen.ifs:
+                        test = truth(cond, step(cond, state))
+                        if test is None: skips.append(state.copy())
+                        if test is False: break
+                    else:
+                        if depth+1 < len(node.generators): generate(depth+1)
+                        else: block(body, state)
+                    if skips: merge(state, *skips)
+                if optional is not None: merge(state, optional)
+            generate(0)
+            return unknown
         else:
             if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name: state[slot(node.name)] = unknown
             if isinstance(node, ast.MatchMapping) and node.rest: state[slot(node.rest)] = unknown
@@ -1151,10 +1177,17 @@ def controls(files, data, raw):
         reject(dead + f"if flag: dead=1\nif {guard}: dead=2\n_ = dead")
     reject(dead+"match (0,):\n    case (0,*rest): dead=1\n_ = dead")
     python_inventory(dead+"match (0,):\n    case (1,*rest): dead=1\n_ = dead")
-    for seq in ("(0,)", "range(1)", "range(4,5)"):
-        loop = dead+f"flag=False\nfor i in {seq}:\n    if flag: dead()\n    flag=True"
-        reject(loop)
-        python_inventory(loop.replace(seq,"range(2)"))
+    for once, twice in (("(0,)", "range(2)"), ("range(1)", "range(2)"), ("range(4,5)", "range(2)"),
+                        ("{0}", "{0, 1}"), ("{0, 0}", "{0, 1}"), ("{0: 1, 0: 2}", "{0: 1, 1: 2}")):
+        loop = dead + "flag = False\nfor i in {}:\n    if flag: dead()\n    flag = True"
+        reject(loop.format(once))
+        python_inventory(loop.format(twice))
+    for zero, live in (("{0}", "{1}"), ("{0: 1}", "{1: 0}"), ("range(1)", "range(2)"), ("[0]", "[0, 1]")):
+        for code in ("for i in {}:\n    if i: dead()", "[dead() for i in {} if i]",
+                     "[i for i in {} if i if dead()]", "[dead() if i else 0 for i in {}]",
+                     "[dead() for i in {} for j in [i] if j]"):
+            reject(dead + code.format(zero))
+            python_inventory(dead + code.format(live))
     for rhs in ("i=-1; D=(0,C)[i]", "sl=slice(-1,None); D,=(0,C)[sl]", "i=-1; D,=(0,C)[i:]"):
         python_inventory(cls+rhs+"\nD().dead()")
         reject(cls+rhs+"\nD.dead=1\n_ = C.dead")

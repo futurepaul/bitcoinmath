@@ -167,7 +167,7 @@ On small scales use the triple readout and matrix factorization. On large
 scales keep all 24 quadratic factors after selecting the high-degree mask.
 `squared_bias` gives the conditional-square inequality. `tensor_image`
 charges at most 48! orderings per union given an injective ordering code.
-`biased_slice` extracts the fraction of biased slices. In arity d+2,
+`biased_slice` extracts the fraction of biased slices. In arity d+3,
 encode the basis with m² bits, at most v+1 unrestricted slices with
 (v+1)m^(d+2) bits, and the remaining slices recursively.
 `tensor_codes` solves this recurrence with the matrix base case.

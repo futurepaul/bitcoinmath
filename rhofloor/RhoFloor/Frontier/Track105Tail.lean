@@ -88,8 +88,9 @@ theorem binomial_tail (n a e : ℕ) (odd : n = 2*a+1) (small : 8*e ≤ n) :
   linarith [inc (a+1),mul_le_mul_of_nonneg_left tail (by linarith : 0 ≤ R),
     mul_le_mul_of_nonneg_right ge (show 0 ≤ 2^n-S (a+1+e) by linarith)]
 
-/-- The explicit window log N ≤ n/c and N^c ≥ 16 absorbs both the large-degree
-case and the factor four. A constant evaluation loss can be absorbed by halving c. -/
+/-- The explicit window log 16 ≤ c * log N ≤ n (equivalently log N ≤ n/c and N^c ≥ 16 when c > 0)
+absorbs both the large-degree case and the factor four. A constant evaluation loss can be
+absorbed by halving c. -/
 theorem polynomial_error (n a e : ℕ) (odd : n = 2*a+1) (N c : ℝ)
     (pos : 0 < N) (slack : log 16 ≤ c*log N) (width : c*log N ≤ n)
     (err : (2:ℝ)^n - (∑ j ∈ range (a+e+1), (n.choose j : ℝ)) ≤

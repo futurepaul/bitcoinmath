@@ -134,7 +134,7 @@ theorem exceptional_cap (U : Submodule (ZMod 2) (Dual (ZMod 2) V →ₗ[ZMod 2] 
   have mono := Submodule.finrank_mono hT
   omega
 
-/-- Equation (1) in counts. Divide by |V|² to obtain at most 2^(t+1-r). -/
+/-- Seam 19A equation (1) in counts. Divide by |V|² to obtain at most 2^(t+1-r). -/
 theorem wedge_seeding [Fintype V] (U : Submodule (ZMod 2) (Dual (ZMod 2) V →ₗ[ZMod 2] V))
     (t : ℕ) (budget : finrank (ZMod 2) U + t.choose 2 < t*t) :
     (∑ a : V, Nat.card (U.comap (exteriorRow a))) ≤ 2 * 2^t * Fintype.card V := by

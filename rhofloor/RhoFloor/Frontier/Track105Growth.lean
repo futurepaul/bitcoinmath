@@ -159,7 +159,7 @@ theorem pivot_growth (P good U : Finset (Finset X)) (Q : Finset X → Finset (Fi
     (by intro u hu; simp [degree u hu])
   nlinarith [Nat.mul_le_mul rows density]
 
-/-- For equation (2), remove the common selector support before counting.
+/-- For Seam 19A equation (2), remove the common selector support before counting.
 Each distinct remaining union supplies one independent restricted column. -/
 theorem selector_span (P U : Finset (Finset X)) (Q : Finset X → Finset (Finset X))
     (J k dimension : ℕ) (first : k ≤ P.card) (second : ∀ p ∈ P, k ≤ (Q p).card)

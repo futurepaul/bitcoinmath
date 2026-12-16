@@ -224,7 +224,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 2, 2 frozen inputs, 27 sealed files
 PASS 188 direct components, 51 non-entry definitions and Python function reachability
-PASS 622 negative controls and live counterparts
+PASS 645 negative controls and live counterparts
 PASS 51 images, 64 ports, 14 chains, 126 circuits, rank 2/3 splits 356/490, 14 weighted leaves, 386 eliminations
 PASS adaptive word 0x6cceeb68c06a6c58f0bd645f3e565f9d, 32258 shifts/flats, 129 adaptive counts, 512 slice identities
 ```
@@ -234,7 +234,7 @@ PASS adaptive word 0x6cceeb68c06a6c58f0bd645f3e565f9d, 32258 shifts/flats, 129 a
 ```text
 PASS CPU 2, 2 frozen inputs, 27 sealed files
 PASS 188 direct components, 51 non-entry definitions and Python function reachability
-PASS 622 negative controls and live counterparts
+PASS 645 negative controls and live counterparts
 PASS 51 images, 64 ports, 14 chains, 126 circuits, rank 2/3 splits 356/490, 14 weighted leaves, 386 eliminations
 PASS adaptive word 0x6cceeb68c06a6c58f0bd645f3e565f9d, 32258 shifts/flats, 129 adaptive counts, 512 slice identities
 ```
