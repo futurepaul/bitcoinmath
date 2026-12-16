@@ -10,7 +10,8 @@ The targeted build succeeded on Lean 4.36.0 and the pinned Mathlib. The 22 suppo
 | Kernel declarations in those modules | 457 |
 | Public and private declarations | 296 and 161 |
 | New paths including audit, verifier and three documents | 28 |
-| Clean audit controls and rejected audit mutations | 2 and 18 |
+| Clean audit controls and rejected audit mutations | 2 and 24 |
+| Rejected probe output mutations | 6 |
 | Paired byte controls | 19 pairs in both directions |
 | Python and Lean fixture variants | 26 and 12 |
 | Negative path inventories and import reversals | 8 and 1 |
@@ -72,11 +73,14 @@ Closure 27406 constants, assumptions #[propext, Classical.choice, Quot.sound]
 Closure 27375 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
-The executable prints that block twice, once at elaboration and once on the private-level reimport. The last command reparses main, checks adjacency, parses the remaining command body as a single term, checks actual EOF and verifies the preceding source digest. The controls use an isolated temporary directory. Both modes accepted the untouched file and rejected each of the following nine independent changes.
+The executable prints that block twice, once at elaboration and once on the private-level reimport. The first command after the imports and namespace opening scans the full source for `#exit`. The last command reparses `main`, checks adjacency, parses the remaining command body as a single term, checks actual EOF and verifies the preceding source digest. The audit allows only definitions and theorems among local declarations. Both modes rejected a local assumption outside the track namespace even in a separate copy with its preamble digest recomputed.
+
+The controls use an isolated temporary directory. Both modes accepted the untouched file and rejected each of the following twelve changes.
 
 * Remove a component pin, change the full type pin, or change the proof hash.
 * Insert a theorem or a command between main and the guard.
-* Add an unapproved assumption in the track namespace before main.
+* Add an unapproved assumption before main, either inside or outside the track namespace.
+* Insert an assumption, disable warnings as errors and issue `#exit` before main or before the final guard.
 * Append a theorem, a command or an unapproved assumption after the guard.
 
 ### Source and finite controls
@@ -84,6 +88,8 @@ The executable prints that block twice, once at elaboration and once on the priv
 The Python verifier uses directory-qualified POSIX paths. It pins the master header in the intended order, the base Frontier path inventory, each new source and document, and its own bytes with only its single digest field zeroed. Other independently numbered tracks with their own master may coexist after integration. The existing path inventory digest was also checked against main after excluding later tracks. Extra files, swapped paths and duplicate names within the track fail. These are drift checks, not authentication against an attacker who rewrites the checker and all pins.
 
 There is no heuristic reachability classifier. The byte contract rejects changes independently of execution. Closed Python fixtures execute both variants of constant folding, literal and named ranges, decorators that replace targets or write globals, chained comparisons, captures, wrappers, computed aliases, global/nonlocal resets, singleton iteration and comprehensions. Lean fixtures use actual elaborated expressions for multiline binders, nested let/have, references in statements, and evaluation for if/match. Those controls make no claim to decide arbitrary source reachability. The finite verifier runs the frozen probe in a child process with the additional address-space and niceness constraints, then uses its own implementations and seed 1112303. The frozen probe uses seed 2303, hence the differing random merger counts.
+
+The frozen probe’s raw stdout has SHA-256 `64563f4c89d4f3572d269536983b8c023979173ab0898c80cc9c2057b2e1a048`. The verifier also parses two complete lines and requires exactly 112 words, 45298 adverse splits, 3900 random mixed DAGs and 2518 mergers. The count checks reject a fabricated summary and four individual count corruptions. An extra line before PASS leaves the counts intact and fails the digest check.
 
 ### Verbatim verifier stdout
 

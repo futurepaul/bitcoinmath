@@ -52,12 +52,12 @@ PINS = {
     "RhoFloor/Frontier/Track111Threshold.lean": "a5647dfab2c1ed16341cf7a16abf74c867a2a314895dd2f6898fa824c70051dd",
     "RhoFloor/Frontier/Track111Universal.lean": "f23465c9bde39568848a03fcd2ed26c414b3db08cd8b3286af2d2d752f9413f5",
     "RhoFloor/Frontier/Track111Witnesses.lean": "d94b2d2aab78501d79ea21c11f3073077cf79710b5a51c804673ed20cbe01a4a",
-    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/Audit.lean": "7e0a5533c4f11392b769966006515700bd45f30dce42acdb96469f9eec8ad4dc",
+    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/Audit.lean": "8a5632b3efdf92ead1e884e280ee22470300af17a19f0b5a6dbfe07979f19599",
     "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_BRIEF.md": "f2e7fd7d95b36407a75aef79695017ef9967e3d0bdc1d1cd061784bdca4457f4",
-    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_LEAN_STATUS.md": "1e8bc7eff50845fd7b7ae114435107430dccbdbc41ecb048b9537d164f5e52ad",
-    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_PROOF_DRAFT.md": "a7a8583ad4c950ff9f128e5e19126136fefd8865264f5400e9ef8114491a1605",
+    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_LEAN_STATUS.md": "ea46dfd9d7790cdb5d0ed0ce18c6c01d94aa1a59e5c360695a6c1225a029d8b6",
+    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_PROOF_DRAFT.md": "5811119e108bb7e945c01bc1dba691ba01ac09807aca9d485440084d4a1370aa",
 }
-SELF = "b5413f776a8e2e0d7ce52de1c8a582725a3964eef29521e3759a9dd32614fb40"
+SELF = "5d76b3f9a060a5d772bca117e0dadd708add56f617301cb8a15d3044d8f2cb5b"
 VERIFIER = TRACK + "verify_track111.py"
 MASTER = LIB + "Track111.lean"
 
@@ -224,16 +224,21 @@ def audit_controls():
     text = (BASE / (TRACK + "Audit.lean")).read_text()
     row = next(x for x in text.splitlines(True)
                if x.startswith("  (`RhoFloor.Track111.spectral_edges,"))
-    before = "run_cmd do\n"
-    assert text.count(before) == text.count(row) == 1
+    main = "def main :"
+    before = "run_cmd do\n  let some pos :="
+    assert text.count(main) == text.count(before) == text.count(row) == 1
+    early = "axiom stray : False\nset_option warningAsError false\n#exit\n"
     mutants = {
         "missing": (text.replace(row, ""), "Signature inventory"),
         "type": (text.replace(row, row.replace("13616457329119103089", "13")), "Kernel type"),
         "proof": (text.replace(row, row.replace("933126331", "1123")), "Kernel type"),
         "extra": (text.replace(before, "theorem extra : True := True.intro\n" + before), "Interposed"),
         "check": (text.replace(before, "#check Nat\n" + before), "Interposed"),
-        "assumption": (text.replace("def main :", "axiom RhoFloor.Track111.stray : False\ndef main :"),
+        "assumption": (text.replace(main, "axiom RhoFloor.Track111.stray : False\n" + main),
                        "Outside inventory"),
+        "local": (text.replace(main, "axiom stray : False\n" + main), "Unexpected local declaration stray"),
+        "exit-main": (text.replace(main, early + main), "Unexpected early exit"),
+        "exit-guard": (text.replace(before, early + before), "Unexpected early exit"),
         "tail": (text + "theorem trailing : True := True.intro\n", "Final body"),
         "command": (text + "#check Nat\n", "Final body"),
         "bad": (text + "axiom RhoFloor.Track111.stray : False\n", "Final body"),
@@ -251,7 +256,7 @@ def audit_controls():
                 assert (check.returncode == 0) == (name == "clean") and expected in log, (name, log)
                 if name == "clean":
                     assert not check.stderr and log.count(expected) == 1+len(mode)
-    print("Audit | 2 live positives and 18 rejected mutations")
+    print(f"Audit | 2 live positives and {2 * len(mutants)} rejected mutations")
 
 
 def limits():
@@ -259,11 +264,42 @@ def limits():
     resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
 
 
+def check_probe_stdout(stdout):
+    counts = (
+        (rb"^universal map: ([0-9]+) words, hole 0x1 adverse splits ([0-9]+)$", (112, 45298)),
+        (rb"^merger accounting: ([0-9]+) random mixed DAGs, ([0-9]+) mergers, four large menu bills$",
+         (3900, 2518)),
+    )
+    for pattern, expected in counts:
+        rows = re.findall(pattern, stdout, re.MULTILINE)
+        assert len(rows) == 1 and tuple(map(int, rows[0])) == expected, "Probe counts"
+    assert matches(stdout, "64563f4c89d4f3572d269536983b8c023979173ab0898c80cc9c2057b2e1a048"), "Probe digest"
+
+
+def probe_controls(stdout):
+    mutants = [
+        (b"145298 1112 words 12518\nPASS\n", "Probe counts"),
+        (stdout.replace(b"112 words", b"1112 words"), "Probe counts"),
+        (stdout.replace(b"45298", b"145298"), "Probe counts"),
+        (stdout.replace(b"2518", b"12518"), "Probe counts"),
+        (stdout.replace(b"3900", b"13900"), "Probe counts"),
+        (stdout.replace(b"\nPASS\n", b"\nextra line\nPASS\n"), "Probe digest"),
+    ]
+    for data, expected in mutants:
+        try:
+            check_probe_stdout(data)
+        except AssertionError as error:
+            assert str(error) == expected, error
+        else:
+            raise AssertionError("Accepted altered probe output")
+
+
 def frozen_replay():
     p = subprocess.run([sys.executable, "-W", "error", "-B", str(BASE / (PAPER + "probe_seam23c.py"))],
-                       check=True, capture_output=True, text=True, preexec_fn=limits, timeout=180)
-    assert not p.stderr and p.stdout.endswith("\nPASS\n")
-    assert "45298" in p.stdout and "112 words" in p.stdout and "2518" in p.stdout
+                       check=True, capture_output=True, preexec_fn=limits, timeout=180)
+    assert not p.stderr
+    check_probe_stdout(p.stdout)
+    probe_controls(p.stdout)
     print("Stage 1 | unmodified probe PASS, pinned CPU, nice >= 10, 1 GiB address limit")
 
 

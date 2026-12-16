@@ -4,6 +4,10 @@ import RhoFloor.Frontier.Track111
 -- Dependency traversal and final parser check adapted from Tracks 103 and 108.
 open Lean Meta Elab Command
 
+run_cmd do
+  if (← getFileMap).source.contains ("#ex" ++ "it") then
+    throwError "Unexpected early exit"
+
 private def umbrella := `RhoFloor.Frontier.Track111
 private def cap := `RhoFloor.Track111.track111_master_capstone
 
@@ -314,6 +318,10 @@ private def audit (printText : Bool) : MetaM Unit := do
   for (n,_) in env.checked.get.constants do
     if Name.isPrefixOf `RhoFloor.Track111 n && !names.contains n then
       throwError "Outside inventory {n}"
+  for (n,ci) in env.checked.get.constants.map₂.toList do
+    match ci with
+    | .defnInfo _ | .thmInfo _ => pure ()
+    | _ => throwError "Unexpected local declaration {n}"
   unless roots.size == 457 && names.size == 457 && names.contains cap do
     throwError "Unexpected kernel inventory {roots.size} / {names.size}"
   IO.println s!"PASS {mods.size} modules, {names.size} declarations ({numPrivate} private)"
@@ -343,5 +351,5 @@ run_cmd do
   let (_, state, errs) := Parser.parseCommand input ctx { pos } {}
   unless !errs.hasErrors && input.atEnd state.pos do throwError "Trailing command"
   let _ ← (audit true).toIO { fileName := "Audit.lean", fileMap := default } { env := env }
-  unless hash (String.Pos.Raw.extract source 0 pos) == 9542148405098952627 do
+  unless hash (String.Pos.Raw.extract source 0 pos) == 7767944577061331408 do
     throwError "Audit preamble changed"
