@@ -94,8 +94,8 @@ Thus after scaling, every edge is at most one, and simultaneously
 \]
 Taking $b=\log_2 q/(2C)$ works above $2C+2$ in log scale. This proves
 the lower power including $p=1$. The separation input concerns squares
-even when the final norm is the cut-metric first moment. The four-site
-example has distance one off the diagonal and a capped diagonal mass
+even when the final norm is the first moment of the normalized spectral distance.
+The four-site example has distance one off the diagonal and a capped diagonal mass
 at most $1/2$. Its uniform $p$-moment is $3/4$ at every positive order
 in the stated range.
 
@@ -230,11 +230,17 @@ step, hence $(1-1/d)^2\le K\Theta$.
 `from_quadratic` specializes the full energy comparison with arbitrary
 child arc laws to the common edge bound used by `Back`.
 `compose_energy` multiplies factors when conditioning on prefixes.
-`repeat_barrier` requires that the resulting comparison be available
-at every depth on every such regular input, with each final fiber of
-size at most $\kappa^\ell$. This is a repeatability hypothesis on the
-scheme. It allows the inputs and histories to change with depth.
-The concrete identity histories witness the boundary case.
+`repeat_barrier` requires one nonempty finite regular input at each
+depth $\ell$, thin up to $K=\kappa^\ell$, with a history law, final
+fibers of size at most $K$ and comparison factor $\theta^\ell$.
+The input and histories may depend on $\ell$. In particular one may
+take $V=V_0\times\mathrm{Fin}\,L$ for a thin base from `regular_inputs`
+and any positive lane count required at that depth. The permutations
+fix the lane coordinate. Restricting a nonempty small set to any
+occupied lane gives a leaf there, and no arc joins different lanes.
+Thus the product is thin. Identity histories witness the boundary
+case $\kappa=\theta=1$. Applying `obstruction` to the chosen input
+gives $(1-1/d)^2\le(\theta\kappa)^\ell$.
 If $\theta\kappa<1$, its powers tend to zero, contradicting the
 uniform $1/4$ lower bound for any fixed $d\ge2$. Thus
 $\theta\ge1/\kappa$. Substitution of $\theta=2^{-2\nu}$ and
@@ -359,10 +365,19 @@ The intended implementation uses one rigid skeleton per host with
 replicas in a fixed order. If its cost is at most $CP_0/R$, and there
 are at most $P_0/R$ links padded by at most $w$ bits each, $R\ge C+w$
 pays for both within $P_0$. No per-node address repeated across replicas
-is charged here. `clock_example` checks a stack with $M=n=2^{64}$,
-$w=64$, $k=3$, $\nu=1$, $\ell=2$, four lanes, $R=64^4$,
-$P_0=4Rn$ and $d=16R$. The last layer has integral capacity for both
-marked positions. The three levels expose a total of 198 marked bits.
+is charged here.
+
+`clock_example` checks the arithmetic of the abstract block recurrence
+for $M=n=2^{64}$, $w=64$, $k=3$, $\nu=1$, $\ell=2$ and $B=q=4$.
+These parameters lie outside the six-party regime $k\ge6s$,
+$\nu\le s\beta_*$. The $L=64$ free lanes supply both factors of eight
+without drawing on the base size $n$ or the $R=64^4$ replicas.
+Thus $P_0=nLR$, $d=BLR=256R$ and $P_2=nR$. At level zero each marked
+trivalent position has three incident widths of four bits, totaling
+12 bits. For an independent tail calculation, assign the two marked
+positions loads of 68 and 12 bits at each later level. Only the two
+68-bit loads exceed $w$, giving 136 bits. This calculation makes no
+claim that a particular compression layout realizes those later loads.
 
 ### Conditional parity, packing and substitution
 

@@ -1,7 +1,8 @@
 # Track 103 · Stage 2 verification
 
 The local branch is `explore/seam-21b-breaking-sqrtlog-and-ports-clock-wall`.
-The base commit is `6b7962e4fa281f79d9be905418f551f9c4c9c7f7`.
+The Stage 1 base commit is `6b7962e4fa281f79d9be905418f551f9c4c9c7f7`.
+The Stage 2B fixes start from `1bdc42c862a5d05da622ffe05c8e706a837f1d54`.
 Lean is `leanprover/lean4:v4.36.0` with the checkout's Mathlib.
 All paths in the commands are relative to `rhofloor/`.
 
@@ -106,7 +107,7 @@ PASS 18 modules 300 entries 192 public 108 private, 300 distinct kernel names
 PASS 116 source components + 1 capstone, 0 private source theorems, 33 public helpers
 PASS direct proof constants and isDefEq 116/116
 PASS 42 kernel definitions reachable from RhoFloor.Track103.track103_master_capstone
-Closure 38637 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 38638 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ### Standalone audit with strict options
@@ -139,7 +140,7 @@ PASS 18 modules 300 entries 192 public 108 private, 300 distinct kernel names
 PASS 116 source components + 1 capstone, 0 private source theorems, 33 public helpers
 PASS direct proof constants and isDefEq 116/116
 PASS 42 kernel definitions reachable from RhoFloor.Track103.track103_master_capstone
-Closure 38637 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 38638 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 116 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track103 1 0 1 1 0 1 0
@@ -164,7 +165,7 @@ PASS 18 modules 300 entries 192 public 108 private, 300 distinct kernel names
 PASS 116 source components + 1 capstone, 0 private source theorems, 33 public helpers
 PASS direct proof constants and isDefEq 116/116
 PASS 42 kernel definitions reachable from RhoFloor.Track103.track103_master_capstone
-Closure 38637 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 38638 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ### Repository assumption scan
@@ -202,9 +203,16 @@ The premise test adds a False argument. The coercion test changes
 the typed real zero to a rational zero. The two unreachable declarations
 are private opaque constants in the library and the audit. Each command
 test inserts an evaluation or a private theorem in the gap after main
-or after the last command. Additional isolated scanner probes covered
-scrutinee and branch scopes, receiver binding, computed sequence aliases,
-global and nonlocal resets and classmethod lookup.
+or after the last command. For each of the two revised signatures,
+the harness also changed the length and each of the three hashes
+separately. Both audit modes rejected each change.
+
+A separate strict Lean check applied `repeat_barrier` to the product
+of a regular input and $\mathrm{Fin}(8^\ell)$ using lane-preserving
+permutations and identity histories. Isolated scanner probes checked
+pattern scopes across local declarations and sibling arms, named
+multipliers and slice bounds, global and nonlocal resets, and guards
+using comprehension targets and pattern captures.
 
 ### Mutation harness
 
@@ -225,6 +233,22 @@ REJECT taileval strict Expected a single final body
 REJECT taileval run Expected a single final body
 REJECT tailtheorem strict Expected a single final body
 REJECT tailtheorem run Expected a single final body
+REJECT repeat_barrier_length strict BRIEF.md signature mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_length run BRIEF.md signature mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_ordinary strict BRIEF.md signature mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_ordinary run BRIEF.md signature mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_explicit strict Explicit printer mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_explicit run Explicit printer mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_kernel strict Explicit kernel type mismatch at RhoFloor.Track103.repeat_barrier
+REJECT repeat_barrier_kernel run Explicit kernel type mismatch at RhoFloor.Track103.repeat_barrier
+REJECT clock_example_length strict BRIEF.md signature mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_length run BRIEF.md signature mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_ordinary strict BRIEF.md signature mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_ordinary run BRIEF.md signature mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_explicit strict Explicit printer mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_explicit run Explicit printer mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_kernel strict Explicit kernel type mismatch at RhoFloor.Track103.clock_example
+REJECT clock_example_kernel run Explicit kernel type mismatch at RhoFloor.Track103.clock_example
 ```
 
 ## Independent replay
@@ -238,7 +262,7 @@ finite examples before replaying the frozen probe.
 ```text
 PASS CPU 0, 2 frozen inputs, 22 sealed files
 PASS 116 direct components, 53 non-entry definitions and Python function reachability
-PASS 745 negative controls and live counterparts
+PASS 792 negative controls and live counterparts
 PASS independent cut, real powers, word balls, minimax, exact widths, clocks and dense bills
 proxy: 1638 Fourier basis checks, 6561 medoid inequalities
 non-Fourier: 576 SL2 pairs, 16 Feistel orbits, 1792 selector cases, 16 codewords
@@ -256,7 +280,7 @@ All finite checks passed.
 ```text
 PASS CPU 0, 2 frozen inputs, 22 sealed files
 PASS 116 direct components, 53 non-entry definitions and Python function reachability
-PASS 745 negative controls and live counterparts
+PASS 792 negative controls and live counterparts
 PASS independent cut, real powers, word balls, minimax, exact widths, clocks and dense bills
 proxy: 1638 Fourier basis checks, 6561 medoid inequalities
 non-Fourier: 576 SL2 pairs, 16 Feistel orbits, 1792 selector cases, 16 codewords

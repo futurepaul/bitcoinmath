@@ -125,22 +125,21 @@ theorem obstruction {D V H Z : Type} [Fintype D] [Nonempty D] [Fintype V] [Nonem
   apply le_of_mul_le_mul_right _ (pow_pos hv 2)
   linarith only [u]
 
+-- At each depth the chosen input may already contain the free lanes.
 theorem repeat_barrier {D : Type} [Fintype D] [Nonempty D] (degree : 2 ≤ Fintype.card D)
     {κ : ℕ} {θ : ℝ} (hk : 0 < κ) (ht : 0 ≤ θ)
-    (repeatable : ∀ l : ℕ, ∀ V : Type, ∀ [Fintype V] [Nonempty V] [DecidableEq V],
-      ∀ σ : D → Equiv.Perm V, Thin σ (κ^l) →
-      ∃ H Z : Type, ∃ (_ : Fintype H) (_ : Fintype Z) (_ : DecidableEq Z),
-        ∃ p ∈ laws H, ∃ layout : H → V → Z, (∀ h z, #{x | layout h x = z} ≤ κ^l) ∧ Back σ p layout (θ^l)) :
+    (repeatable : ∀ l : ℕ, ∃ V : Type, ∃ (_ : Fintype V) (_ : Nonempty V) (_ : DecidableEq V),
+      ∃ σ : D → Equiv.Perm V, Thin σ (κ^l) ∧
+        ∃ H Z : Type, ∃ (_ : Fintype H) (_ : Fintype Z) (_ : DecidableEq Z),
+          ∃ p ∈ laws H, ∃ layout : H → V → Z,
+            (∀ h z, #{x | layout h x = z} ≤ κ^l) ∧ Back σ p layout (θ^l)) :
     1/(κ:ℝ) ≤ θ := by
   rw [div_le_iff₀ (by positivity)]
   by_contra! h
   have lim := tendsto_pow_atTop_nhds_zero_of_lt_one
     (mul_nonneg ht (Nat.cast_nonneg κ)) h
   obtain ⟨l,hl⟩ := (lim.eventually (gt_mem_nhds (by norm_num : (0:ℝ) < 1/4))).exists
-  obtain ⟨V,ne,fin,σ,thin⟩ := regular_inputs D (κ^l)
-  classical
-  let _ := Fintype.ofFinite V
-  obtain ⟨H,Z,fh,fz,dz,p,hp,layout,cap,b⟩ := repeatable l V σ thin
+  obtain ⟨V,fv,ne,dv,σ,thin,H,Z,fh,fz,dz,p,hp,layout,cap,b⟩ := repeatable l
   have r := obstruction thin hp layout cap b
   rw [Nat.cast_pow,← mul_pow] at r
   have d : 2 ≤ (Fintype.card D : ℝ) := by exact_mod_cast degree

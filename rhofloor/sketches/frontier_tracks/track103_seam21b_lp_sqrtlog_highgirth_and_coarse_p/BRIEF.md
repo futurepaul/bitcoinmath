@@ -19,6 +19,12 @@ The capitalized `CoarseInputs` includes the forward simulation costs. It does no
 provide a compiler for the supplied network model. The exponent bound concerns
 a particular charge for dense fibers. The implicit worst-case optimum remains open.
 
+At each depth `repeat_barrier` needs one nonempty thin regular input
+with suitable histories. The carrier can already include disjoint lanes.
+The abstract schedule in `clock_example` uses 64 free lanes and preserves
+all $R$ replicas. Its $k=3$, $\nu=1$ parameters lie outside the six-party
+regime. The later marked loads illustrate the tail sum independently.
+
 ## Component types
 
 The following is the ordinary 120-column printer output, including implicit
@@ -63,13 +69,16 @@ rendering and kernel constructor representation of each type.
     ∀ {κ : ℕ} {θ : ℝ},
       0 < κ →
         0 ≤ θ →
-          (∀ (l : ℕ) (V : Type) [inst_2 : Fintype V] [Nonempty V] [DecidableEq V] (σ : D → Equiv.Perm V),
-              RhoFloor.Track103.Thin σ (κ ^ l) →
-                ∃ H Z x x_1 x_2,
-                  ∃ p ∈ RhoFloor.Track103.laws H,
-                    ∃ layout,
-                      (∀ (h : H) (z : Z), {x | layout h x = z}.card ≤ κ ^ l) ∧
-                        RhoFloor.Track103.Back σ p layout (θ ^ l)) →
+          (∀ (l : ℕ),
+              ∃ V x,
+                ∃ (_ : Nonempty V),
+                  ∃ x_2 σ,
+                    RhoFloor.Track103.Thin σ (κ ^ l) ∧
+                      ∃ H Z x_3 x_4 x_5,
+                        ∃ p ∈ RhoFloor.Track103.laws H,
+                          ∃ layout,
+                            (∀ (h : H) (z : Z), {x | layout h x = z}.card ≤ κ ^ l) ∧
+                              RhoFloor.Track103.Back σ p layout (θ ^ l)) →
             1 / ↑κ ≤ θ
 @RhoFloor.Track103.exponent_barrier : ∀ {k ν : ℝ}, 0 < ν → 1 / 2 ^ k ≤ 2 ^ (-2 * ν) → 1 ≤ k / (2 * ν)
 @RhoFloor.Track103.from_quadratic : ∀ {D V H Z A : Type} [inst : Fintype D] [inst_1 : Fintype V] [inst_2 : Fintype H]
@@ -197,17 +206,22 @@ RhoFloor.Track103.metadata : ∀ (P : ℕ → ℝ),
                           records + heavy + rigid + roots + d * e + sort ≤ 8 * C * (d * (M / q + e))
 RhoFloor.Track103.clock_example : have n := 2 ^ 64;
 have R := 64 ^ 4;
-have P := n * 4 * R;
-have d := 4 * 4 * R;
+have L := 64;
+have B := 2 ^ 2;
+have P := n * L * R;
+have d := B * L * R;
+have load := fun i v => if i = 0 then 3 * ↑B else if ↑v = 0 then 68 else 12;
 2 ^ 64 ≤ 2 * n ∧
   8 ^ 2 ≤ 64 ∧
     64 < 8 ^ 3 ∧
-      4 * P = d * n ∧
-        8 ^ 2 ∣ P ∧
-          2 ≤ P / 8 ^ 2 ∧
-            R * 8 ^ 2 * 64 < n / 2 ∧
-              ∑ i ∈ Finset.range 3, (↑i + 1) * (↑P / 8 ^ i) ≤ 4 * ↑P ∧
-                (∑ _i ∈ Finset.range 3, ∑ v with 64 < if ↑v = 0 then 66 else 3, if ↑v = 0 then 66 else 3) = 198
+      8 ^ 2 ∣ L ∧
+        B * P = d * n ∧
+          8 ^ 2 ∣ P ∧
+            P / 8 ^ 2 = n * R ∧
+              2 ≤ P / 8 ^ 2 ∧
+                R * L * 64 < n / 2 ∧
+                  ∑ i ∈ Finset.range 3, (↑i + 1) * (↑P / 8 ^ i) ≤ 4 * ↑P ∧
+                    ∑ i ∈ Finset.range 3, ∑ v with 64 < load i v, load i v = 136
 @RhoFloor.Track103.coarea : ∀ {V : Type} [inst : Fintype V] [inst_1 : DecidableEq V] {σ : Fin 16 → Equiv.Perm V},
   RhoFloor.Track103.Expands σ →
     ∀ (s : Finset V),

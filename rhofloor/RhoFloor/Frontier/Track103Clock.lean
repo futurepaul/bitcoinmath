@@ -119,18 +119,23 @@ theorem transport_cost {C q d M e P B records heavy rigid roots sort : ℝ}
     mul_le_mul_of_nonneg_right hc hp,mul_le_mul_of_nonneg_left pay c,
     mul_le_mul_of_nonneg_right hc (mul_nonneg hd he),mul_nonneg hd he]
 
--- n = M = 2^64, k = 3, ν = 1, two blocks, four lanes.
--- The last sum lists only two marked positions on each level.
+-- Abstract recurrence with k = 3, ν = 1, two blocks. This is outside the
+-- six-party range k ≥ 6s, ν ≤ s β_*. Only L is consumed, leaving R intact.
 theorem clock_example :
     let n : ℕ := 2^64
     let R : ℕ := 64^4
-    let P : ℕ := n*4*R
-    let d : ℕ := 4*4*R
+    let L : ℕ := 64
+    let B : ℕ := 2^2
+    let P := n*L*R
+    let d := B*L*R
+    -- Three incident widths of B bits at the leaves. Later marked loads
+    -- are an independent tail calculation, with no layout assumed.
+    let load := fun (i : ℕ) (v : Fin 2) => if i = 0 then (3:ℝ)*B else
+      if v.val = 0 then 68 else 12
     2^64 ≤ 2*n ∧ 8^2 ≤ (64:ℕ) ∧ 64 < (8:ℕ)^3 ∧
-    4*P = d*n ∧ 8^2 ∣ P ∧ 2 ≤ P/(8^2) ∧ R*8^2*64 < n/2 ∧
+    8^2 ∣ L ∧ B*P = d*n ∧ 8^2 ∣ P ∧ P/(8^2) = n*R ∧ 2 ≤ P/(8^2) ∧ R*L*64 < n/2 ∧
     (∑ i ∈ range 3, ((i:ℝ)+1)*((P:ℝ)/8^i)) ≤ 4*P ∧
-    (∑ _i ∈ range 3, ∑ v : Fin 2 with (64:ℝ) < (if v.val = 0 then 66 else 3),
-      (if v.val = 0 then (66:ℝ) else 3)) = 198 := by
+    (∑ i ∈ range 3, ∑ v with (64:ℝ) < load i v, load i v) = 136 := by
   norm_num [sum_range_succ,Fin.sum_univ_succ,sum_filter]
 
 end RhoFloor.Track103
