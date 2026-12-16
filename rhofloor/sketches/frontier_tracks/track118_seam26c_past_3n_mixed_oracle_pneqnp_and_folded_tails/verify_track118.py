@@ -48,10 +48,10 @@ PINS = {
     "RhoFloor/Frontier/Track118Toeplitz.lean": "1396c2592548210ac8b048535a133f1b53c08414b1bca21927df7eddc61f7a6f",
     "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/Audit.lean": "2ab68d3846d71fff4ef8ccf835980d4ba17baa8eced7576b2150d02e73e016f3",
     "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_BRIEF.md": "9b557d2a17e6d327d1cf7007d668edefe644f4d5251a68e05c9572275997c560",
-    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_LEAN_STATUS.md": "53caa0509007fa0c3c2d8311e5c62fd0ae57d9e4f0059ff4ff46fdf6374c6c42",
+    "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_LEAN_STATUS.md": "a5f2f0982ee9f23be9cf2a0dbce20de6796cfd4c2fd6de8965eabdc2931714de",
     "sketches/frontier_tracks/track118_seam26c_past_3n_mixed_oracle_pneqnp_and_folded_tails/TRACK118_PROOF_DRAFT.md": "d823e31d00a7767495ce56ef1081ffc6022c183ae138f0424d0ef8a56f0d6103",
 }
-SELF = "abdbf61137494cff0ab6ccf23ddab059074bf8a3718926f54d1d7c134bb766a6"
+SELF = "25698d338f454662ac12033aca40c6da5d7b7005b0cd9b6fa1f7f64df4672b5a"
 VERIFIER = TRACK + "verify_track118.py"
 MASTER = LIB + "Track118.lean"
 AUDIT = TRACK + "Audit.lean"
@@ -434,11 +434,24 @@ def contracted(edges, mask):
     used = {v for i, pair in enumerate(edges) if mask >> i & 1 for v in pair}
     fresh = [e for i, e in enumerate(edges) if not (mask >> i & 1)]
     lifted = {v for e in fresh for v in e}
-    quotient = {(-1 if v in used else v) for v in lifted}
+    quotient_edges = tuple(tuple(-1 if v in used else v for v in e) for e in fresh)
+    quotient = {v for e in quotient_edges for v in e}
+
+    # Consume the mask from the low end, assigning labels before mapping
+    # either endpoint. Preserve loops, parallel edges and their order.
+    bits, labels, remaining = mask, list(range(3)), []
+    for u, v in edges:
+        bits, paid = divmod(bits, 2)
+        if paid:
+            labels[u] = labels[v] = -1
+        else:
+            remaining.append((u, v))
+    assert bits == 0 and fresh == remaining, "fresh edge sequence"
+    assert quotient_edges == tuple((labels[u], labels[v]) for u, v in remaining), "quotient edges"
     assert len(lifted - used) <= len(quotient) <= len(lifted - used) + 1
     assert len(edges) - len(used | lifted) == (
         mask.bit_count() - len(used) + len(fresh) - len(quotient) + int(-1 in quotient))
-    return edges, mask
+    return edges, mask, quotient_edges
 
 
 def graph(edges):
@@ -457,8 +470,10 @@ def graphs():
     expected = [[(edges, mask) for mask in range(2**n)] for n in (1, 2, 3, 4, 5, 6) for edges in
                 it.combinations_with_replacement(((0,0),(0,1),(0,2),(1,1),(1,2),(2,2)), n)]
     assert len(completed) == 923, "graph domain"
-    assert completed == expected, "graph mask sequence"
+    assert [[(e, m) for e, m, _ in rows] for rows in completed] == expected, "graph mask sequence"
     assert sum(map(len, completed)) == 40192
+    assert digest(repr(completed).encode("ascii")) == (
+        "38ddb1d792aee5049649e558a3156546cf9e7d349bdd178619d7a892bb554138"), "quotient transcript"
 
 
 def slice_case(seed):
@@ -467,7 +482,10 @@ def slice_case(seed):
     expected = [(i, 2*i + (seed // 2**i) % 2) for i in (0, 1, 2, 3)]
     assert list(pairs.items()) == expected, "oracle image pairs"
     image = set(pairs.values())
-    missing = set(range(8)) - image
+    true_image = {value for _, value in expected}
+    assert type(image) is set and all(type(y) is int and 0 <= y < 8 for y in image), "oracle image type"
+    assert image == true_image, "oracle image values"
+    missing = set(range(8)) - true_image
     steps, pref = [], 0
     for bit in (2, 1, 0):
         can_zero = any(y >> bit == 2*pref and y not in image for y in range(8))
@@ -475,14 +493,19 @@ def slice_case(seed):
         assert pref == min(missing) >> bit
         steps.append(bit)
     assert steps == [2, 1, 0] and pref not in image, "search steps"
-    return seed
+    word = pref
+    assert type(word) is int and 0 <= word < 8 and word not in true_image, "oracle missing word"
+    return seed, word
 
 
 def slices():
     cases = []
     for oracle in range(16):
         cases.append(slice_case(oracle))
-    assert cases == list(range(16)), "oracle sequence"
+    assert [seed for seed, _ in cases] == list(range(16)), "oracle sequence"
+    # Only description zero can output 0 or 1. The least missing word
+    # is therefore the complement of the low oracle bit.
+    assert [word for _, word in cases] == [1, 0]*8, "oracle search results"
 
 
 def toe_case(k, x):
@@ -607,7 +630,7 @@ def products(x, j):
 
 
 def fallback():
-    ran = []
+    ran, total = [], 0
     for D in (8,16,32):
         for x in range(D+1):
             for j in range(1,8):
@@ -619,10 +642,18 @@ def fallback():
                 assert next_value == math.perm(x+j, j), "successor product"
                 assert next_value > rising and (next_value == 1) == (x == 0 and j == 1)
                 weight = min(D,2*x)
-                assert (D-weight)*rising+weight*next_value <= (D+2*j)*rising
+                weighted = (D-weight)*rising+weight*next_value
+                # The forward difference of the j-th rising product is
+                # j times the (j-1)-st rising product starting at x+1.
+                delta = j*math.perm(x+j-1, j-1)
+                reference = D*math.perm(x+j-1, j) + (2*x if 2*x < D else D)*delta
+                assert type(weighted) is int and weighted == reference, "fallback weighted sum"
+                assert weighted <= (D+2*j)*rising
+                total += weighted
                 ran.append((D,start,length))
     assert ran == [(d,i,k+1) for d in [8,16,32] for i in range(1+d) for k in range(7)], "rising domain"
     assert len(ran) == 413, "rising domain"
+    assert total == 12_826_081_329_488, "fallback total"
 
 
 def parity_names():
@@ -814,7 +845,10 @@ def disk_controls():
                "graph mask sequence")
         mutant("toeplitz", "for seed in range(1 << (3+k)):", "for seed in [*range(1 << (3+k)), 0]:",
                "Toeplitz seeds")
-        assert len(mutated_digests) == len(set(mutated_digests)) == 30, "distinct resealed replay mutations"
+        mutant("slices", "pairs.values()", "pairs", "oracle image values")
+        mutant("graphs", "enumerate(edges) if not", "enumerate(edges[::-1]) if not", "fresh edge sequence")
+        mutant("fallback", "*next_value", "*rising", "fallback weighted sum")
+        assert len(mutated_digests) == len(set(mutated_digests)) == 33, "distinct resealed replay mutations"
 
         modes_line = next(line for line in original.splitlines() if line.startswith("MODES = "))
         script.write_text(reseal(original.replace(modes_line, "MODES = (LEAN, LEAN, LEAN)")))
