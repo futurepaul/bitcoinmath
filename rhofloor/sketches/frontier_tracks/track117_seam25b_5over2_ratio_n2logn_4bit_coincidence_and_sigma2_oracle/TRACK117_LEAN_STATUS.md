@@ -32,6 +32,32 @@ additions on `explore/seam-25b-unrestricted-nonneg-volume-5cycle-lift-and-sat-ph
   refreshed self-hash control injecting `t = u = 2` at input three must
   fail on the range assertion.
 
+### Stage 2B verifier corrections
+
+The verifier changes after `5fb8d5a3314bcac9234b16a96a62a18e6f0a97fa`
+leave the Lean sources, brief, proof draft and frozen inputs unchanged.
+
+* **P2** checks the planned commands and the arguments of completed audits
+  against three independently specified command lines. Each clean run must
+  cover all three exactly once. The live rejection and edited transcript
+  checks must cover their full products with these modes.
+* **P3** checks the completed disk controls against nine distinct symlink
+  paths, four reserved names and the master and example pairs for tracks
+  109–116 and 211. Each of six replay loops must reject a shortened,
+  shifted and duplicated sequence, with 18 distinct script hashes. Each
+  audit mode must report the public outsider `RhoFloor.Track117.extra`
+  and the private outsider `_private.Stray117.0.RhoFloor.Track117.foreign`.
+
+The following isolated edits each had a refreshed normalized self-hash,
+passed inventory and exited with status 1 at the indicated check.
+
+| Edit | Invocation | Failed check |
+|---|---|---|
+| Repeat strict elaboration three times | Standard and `--audit-controls` | Audit modes |
+| Repeat shortening in place of duplication | `--audit-controls` | Distinct loop mutations |
+| Skip the sibling loop | `--audit-controls` | Sibling coverage |
+| Repeat `Track1170.lean` in place of `Track1170Payload.lean` | `--audit-controls` | Reserved-name coverage |
+
 ## What the kernel proves
 
 | Area | Checked | Remaining obligations |
@@ -93,7 +119,13 @@ in order. Scratch controls use temporary directories.
 
 Both standard runs exited zero with identical stdout and empty stderr.
 The control run exited zero with empty stderr. Scope announcements
-are outside the captured process streams.
+are outside the captured process streams. The hashes include the
+final newline in each transcript.
+
+| Invocation | Stdout bytes | Stdout SHA-256 |
+|---|---|---|
+| Standard, both runs | 758 | `3b62f76fbb77b7ff9033d11585a69526b273151347aee212894bd7c636118175` |
+| `--audit-controls` | 323 | `59b091fddc1e72de063a0b7ef1dd01d504c730c21a77620b5470342a70f93891` |
 
 ## Standard stdout on both runs
 

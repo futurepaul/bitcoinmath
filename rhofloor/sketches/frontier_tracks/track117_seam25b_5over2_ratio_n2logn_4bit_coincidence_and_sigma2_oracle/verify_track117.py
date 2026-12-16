@@ -66,10 +66,10 @@ PINS = {
     LIB + "Track117Transition.lean": "ba1e194a16c0eefdadc52f133e2945d0caa7cb2edef38356541a7c3877ea0de2",
     TRACK + "Audit.lean": "c87995e6ba4dd379a4b764dce7991bff27de479cae2f6a4298d186e570534af0",
     TRACK + "TRACK117_BRIEF.md": "73d635d42096d771ba6d0ef66c2f6a74360f135e1d21e7efa78337c3f3b7ea6d",
-    TRACK + "TRACK117_LEAN_STATUS.md": "ea571666d8b3c4a4d5ebaf1200c8b12269a1d8f95b99664924c6ee4e0b4e97b6",
+    TRACK + "TRACK117_LEAN_STATUS.md": "b8d70055398b7d427cfa9c6c32a2fef25f3bcba94ba8f6e72b93fb0c5e21933b",
     TRACK + "TRACK117_PROOF_DRAFT.md": "4bda36062158e7c721d52e941d79d218f97c00fef971e14c332ccdd91ca9e270",
 }
-SELF = "2e4fc12790c7190e0c7e652b1803ff0376f00056d786fbc341223890b984a4da"
+SELF = "628e98d0adc06c8e526da5e3073f53845292bcea5133fbd47f7feafb32999578"
 VERIFIER = TRACK + "verify_track117.py"
 MASTER = LIB + "Track117.lean"
 AUDIT = TRACK + "Audit.lean"
@@ -104,8 +104,22 @@ def process(cmd, **kwargs):
     return subprocess.run(cmd, cwd=BASE, capture_output=True, timeout=300, **kwargs)
 
 
-
 MODES = (LEAN, ["lake", "env", "lean", "--run"], LEAN + ["--run"])
+# Keep the acceptance criteria independent of both LEAN and the execution plan.
+EXPECTED_MODES = (
+    ("lake", "env", "lean", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"),
+    ("lake", "env", "lean", "--run"),
+    ("lake", "env", "lean", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true", "--run"),
+)
+
+
+def check_modes(ran_modes):
+    assert len(set(ran_modes)) == 3 and tuple(ran_modes) == EXPECTED_MODES, ("audit modes", ran_modes)
+
+
+def audit_mode(result, path):
+    assert result.args[-1] == str(path), result.args
+    return tuple(result.args[:-1])
 
 
 def strict():
@@ -121,8 +135,8 @@ def strict():
     for cmd in MODES:
         result = process([*cmd, AUDIT])
         assert audit_pass((BASE / AUDIT).read_bytes(), result), result
-        audits.append(cmd)
-    assert tuple(audits) == MODES
+        audits.append(audit_mode(result, AUDIT))
+    check_modes(audits)
     print(f"Lean | targeted build, {len(checked)} strict modules, {len(audits)} sealed audits")
     print(result.stdout.decode(), end="")
 
@@ -192,7 +206,8 @@ def main (args : List String) : IO Unit := do
             path.write_text(src)
             good = process(cmd, env=env)
             assert audit_pass(src.encode(), good), good
-            passed.append(tuple(mode))
+            passed.append(audit_mode(good, path))
+            outsiders = []
             clean += 1
             families = 0
             for key, (text, expected) in mutations.items():
@@ -212,17 +227,26 @@ def main (args : List String) : IO Unit := do
                         assert test.returncode == 0 and not test.stderr, test
                 else:
                     assert test.returncode != 0 and expected.encode() in test.stdout + test.stderr, (key, test)
+                if expected == "Outside inventory":
+                    targets = re.findall(rb"Outside inventory (\S+)", test.stdout + test.stderr)
+                    assert len(targets) == 1, (key, test)
+                    outsiders.append((key, targets[0]))
                 families += 1
-                completed.append((tuple(mode), key))
+                completed.append((audit_mode(test, path), key))
                 rejected += 1
             assert families == 20
+            assert len(outsiders) == len(set(outsiders)) == 2 and set(outsiders) == {
+                ("outside", b"RhoFloor.Track117.extra"),
+                ("private-import", b"_private.Stray117.0.RhoFloor.Track117.foreign"),
+            }, ("outsider coverage", outsiders)
             for edited in corrupt:
-                assert not audit_pass(src.encode(), subprocess.CompletedProcess(cmd, 0, edited, b""))
-                transcripts.append((tuple(mode), edited))
+                fake_result = subprocess.CompletedProcess(cmd, 0, edited, b"")
+                assert not audit_pass(src.encode(), fake_result)
+                transcripts.append((audit_mode(fake_result, path), edited))
                 edited_rejected += 1
-    assert passed == list(map(tuple, MODES))
-    assert transcripts == list(it.product(map(tuple, MODES), corrupt))
-    assert completed == list(it.product(map(tuple, MODES), mutations))
+    check_modes(passed)
+    assert transcripts == list(it.product(EXPECTED_MODES, corrupt))
+    assert completed == list(it.product(EXPECTED_MODES, mutations))
     assert (clean, rejected, edited_rejected) == (3, 60, 15)
     print(f"Controls | {families} mutation families, {clean} clean audits, "
           f"{rejected} live rejects, {edited_rejected} transcript rejects")
@@ -575,9 +599,12 @@ def disk_controls():
             reject()
             path.unlink()
             target.rename(path)
-            symlinks.append(rel)
-        assert symlinks == ["", "RhoFloor", LIB, "sketches", "sketches/frontier_tracks",
-                            TRACK, "sketches/blueprints", PAPER, VERIFIER]
+            symlinks.append(path.relative_to(base))
+        assert len(symlinks) == len(set(symlinks)) == 9 and set(symlinks) == {
+            Path("."), Path("RhoFloor"), Path("RhoFloor/Frontier"), Path("sketches"),
+            Path("sketches/frontier_tracks"), Path(TRACK), Path("sketches/blueprints"),
+            Path(PAPER), Path(TRACK) / "verify_track117.py",
+        }, ("symlink coverage", symlinks)
         guarded = ("Track1170.lean", "Track1170Payload.lean", "Track117Stray.lean", "Track117.bak")
         checked = []
         for name in guarded:
@@ -585,12 +612,21 @@ def disk_controls():
             bad.write_text("def stray := 1\n")
             reject()
             bad.unlink()
-            checked.append(name)
-        assert tuple(checked) == guarded
+            checked.append(bad.name)
+        assert len(checked) == len(set(checked)) == 4 and set(checked) == {
+            "Track1170.lean", "Track1170Payload.lean", "Track117Stray.lean", "Track117.bak",
+        }, ("reserved-name coverage", checked)
+        siblings = []
         for sibling in (109, 110, 111, 112, 113, 114, 115, 116, 211):
-            (base / LIB / f"Track{sibling}.lean").touch()
-            (base / LIB / f"Track{sibling}Example.lean").touch()
+            master = base / LIB / f"Track{sibling}.lean"
+            example = base / LIB / f"Track{sibling}Example.lean"
+            master.touch()
+            example.touch()
+            siblings.append((master.name, example.name))
         clean()
+        assert len(siblings) == len(set(siblings)) == 9 and set(siblings) == {
+            (f"Track{n}.lean", f"Track{n}Example.lean") for n in (*range(109, 117), 211)
+        }, ("sibling coverage", siblings)
         orphan = base / LIB / "Track212NoMaster.lean"
         orphan.touch()
         reject()
@@ -610,7 +646,7 @@ def disk_controls():
             ("census", "key", "range(65536)", "table sequence"),
         ]
         changes = ("items[:-1]", "items[1:]+items[:1]", "items[:-1]+items[:1]")
-        runs = []
+        runs, mutated_digests = [], []
         for function, var, values, expected in tests:
             old = f"for {var} in {values}:"
             assert original.count(old) == 1
@@ -622,7 +658,15 @@ def disk_controls():
                 assert r.returncode and r.stdout.startswith(b"Inventory |"), r
                 assert expected.encode() in r.stderr, r
                 runs.append((function, var, change))
-        assert runs == [(f, v, change) for f, v, _, _ in tests for change in changes] and len(runs) == 18
+                mutated_digests.append(digest(script.read_bytes()))
+        assert len(runs) == len(set(mutated_digests)) == 18, "distinct loop mutations"
+        # Six independent replay targets, each shortened, rotated and given a duplicate.
+        assert set(runs) == {
+            (function, var, change)
+            for function, var in (("contractions", "w"), ("contractions", "m"), ("codes", "matrix"),
+                                  ("margins", "j"), ("census", "rep"), ("census", "key"))
+            for change in ("items[:-1]", "items[1:]+items[:1]", "items[:-1]+items[:1]")
+        }, ("loop mutation coverage", runs)
         needle = "        assert " + "t in (-1, 0, 1)"
         assert original.count(needle) == 1
         script.write_text(reseal(original.replace(needle, "        if w == 3:\n            t = u = 2\n"+needle)))
@@ -644,6 +688,7 @@ def main():
     assert int((group / "memory.max").read_text()) == 8 << 30
     assert int((group / "memory.swap.max").read_text()) == 0
     inventory()
+    check_modes([tuple(cmd) for cmd in MODES])
     if sys.argv[1:]:
         disk_controls()
         audit_controls()
