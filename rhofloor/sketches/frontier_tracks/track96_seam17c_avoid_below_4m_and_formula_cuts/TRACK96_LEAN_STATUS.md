@@ -1,7 +1,7 @@
 # Track 96 Lean verification
 
 Run the following Bash commands from the rhofloor directory of this worktree.
-The branch and parent identify the Stage 1 input before committing the additions.
+The branch and parent identify the input to this Stage 2B audit revision.
 Each text block contains the complete stdout from the corresponding validation
 command. All exit codes were zero. Systemd scope identifiers were written to
 stderr. Lake may report different build times or reuse cached modules on replay.
@@ -9,11 +9,21 @@ stderr. Lake may report different build times or reuse cached modules on replay.
 The [brief](BRIEF.md) records the 170 component types in proof order.
 The [guide](PROOF_DRAFT.md) explains the finite statements and the bounds
 derived from them. The standalone audit checks the final command at elaboration
-and reimports all 31 library modules at trust level zero. The independent
+and reimports all 31 library modules at trust level zero. Both passes check a
+64-bit hash of each recorded signature and a separate 64-bit hash of the
+corresponding kernel expression, including implicit arguments and instances.
+Elaboration also compares the complete printer output with the brief. The independent
 repository check includes private and generated declarations.
 
-Only the Track 96 build target was requested. The umbrella of the entire
-project and both frozen inputs are unchanged.
+Only the Track 96 build target was requested. All 31 library modules, the
+brief, the proof guide and both Stage 1 inputs are unchanged.
+
+In scratch copies, replacing the rational literal in `threshold` with either
+a natural or a real literal failed at that component in strict elaboration
+and with `--run`. Skipping the elaboration check in a separate scratch audit
+confirmed that the reimport also rejected each change. Both passes rejected
+a one-character change to the first recorded signature. All 137 independent
+Python and Lean scanner cases passed.
 
 ## Branch and parent before the local commit
 
@@ -23,7 +33,7 @@ git branch --show-current && git rev-parse HEAD
 
 ```text
 explore/seam-17c-avoid-chasm-16d-shared-tables-and-below-3m
-b025296ec0a1fe9bc452ff04de3998bbd1e2c366
+ea9599a913411979a94290fa3b37cd0251415e88
 ```
 
 ## Toolchain
@@ -47,6 +57,19 @@ sha256sum sketches/blueprints/seam_17c_avoid_chasm/{SEAM_REPORT.md,probe_seam17c
 af5cb85eb222eae04b50ba21364699eff58b91718a4154b02d6960af18d0ae26  sketches/blueprints/seam_17c_avoid_chasm/probe_seam17c.py
 ```
 
+## Audit, verifier and document hashes
+
+```bash
+sha256sum sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/{Audit.lean,verify_track96.py,BRIEF.md,PROOF_DRAFT.md}
+```
+
+```text
+317c83af013df4cf032b6421cf16adb9dc754ec346f90015ce2714ae7af2d90a  sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/Audit.lean
+f18216126525aedc5831f6cb7e78eaf20b10f8f4c9c3f62b546106d7142917ba  sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/verify_track96.py
+e39c4e0faa12dc1d606e38efe70241e12e89606b82fa09283f63be2951e627ce  sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/BRIEF.md
+c63acc719d112abf029af5d7ae8d84c07dad7b6105c3a80908a7434b2cf2e064  sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/PROOF_DRAFT.md
+```
+
 ## Targeted library build
 
 ```bash
@@ -54,9 +77,6 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 3 env L
 ```
 
 ```text
-✔ [4561/4573] Built RhoFloor.Frontier.Track96Rectangle (1.7s)
-✔ [4569/4573] Built RhoFloor.Frontier.Track96Transport (2.4s)
-✔ [4572/4573] Built RhoFloor.Frontier.Track96 (855ms)
 Build completed successfully (4573 jobs).
 ```
 
@@ -103,6 +123,17 @@ PASS RhoFloor/Frontier/Track96Triangular.lean
 PASS RhoFloor/Frontier/Track96Triples.lean
 ```
 
+## Strict standalone elaboration
+
+```bash
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 3 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/Audit.lean
+```
+
+```text
+PASS 170 kernel signatures match BRIEF.md and explicit type hashes
+PASS 33 kernel definitions reachable from main
+```
+
 ## Kernel inventory, signatures, dependencies and reachability
 
 ```bash
@@ -110,8 +141,9 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 3 env L
 ```
 
 ```text
-PASS 170 kernel signatures match BRIEF.md
-PASS 27 kernel definitions reachable from main
+PASS 170 kernel signatures match BRIEF.md and explicit type hashes
+PASS 33 kernel definitions reachable from main
+PASS 170 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track96 1 0 1 1 0 1 0
 RhoFloor.Frontier.Track96Adversary 7 2 9 3 1 5 2
@@ -201,7 +233,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ## Frozen examples
 
 ```bash
-taskset -c 3 python3 -W error -B sketches/blueprints/seam_17c_avoid_chasm/probe_seam17c.py
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 3 env LEAN_NUM_THREADS=1 python3 -W error -B sketches/blueprints/seam_17c_avoid_chasm/probe_seam17c.py
 ```
 
 ```text
@@ -218,7 +250,7 @@ unused top-level functions 0 of 16
 ## Independent verifier
 
 ```bash
-taskset -c 3 python3 -W error -B sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/verify_track96.py
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 3 env LEAN_NUM_THREADS=1 python3 -W error -B sketches/frontier_tracks/track96_seam17c_avoid_below_4m_and_formula_cuts/verify_track96.py
 ```
 
 ```text
@@ -228,8 +260,8 @@ PASS seven-shift overlap and both-sign Fourier tests on 8771 unordered triples
 PASS path and tree masks through 40 free leaves, 16D counts (30077616128, 15051259904, 15034220544, 15043395584, 30061359104)
 PASS 65536 chart round trips, 226 rank-at-most-one matrices, side-16 one-bit escape
 PASS CPU 3, hashes 2/2 frozen + 34 pinned, 31 modules plus Audit, raw bans 0, unused Python functions 0
-PASS 170 public components plus capstone, 134 non-entry definitions and abbreviations, unused 0
-PASS 303 category-checked negative controls
+PASS 170 public components plus capstone, 136 non-entry definitions and abbreviations, unused 0
+PASS 368 category-checked negative controls
 ```
 
 ## Whitespace check
