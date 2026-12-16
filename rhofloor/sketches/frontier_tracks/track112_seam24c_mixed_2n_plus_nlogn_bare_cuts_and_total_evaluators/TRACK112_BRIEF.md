@@ -23,7 +23,7 @@ The key simplification is that a third travelling mark already suffices to exclu
 | Folding, Capacity, Counts | Legal-bank parity, histogram recursion, overflow, retagging and switched counts |
 | Scale, Consequences | Finite slack estimates, sparse obstruction, real price, rank degree, affine solving, full occupancy |
 
-Read the precise hypotheses below before applying a component. In particular the advice lower bound takes the common interpreter's coverage of the joint-gap language as its premise. The projection result takes independent projections and the splice budget. The table-encoding results distinguish a predicate on all bits from an algorithm for computing a count.
+Read the precise hypotheses below before applying a component. For each budget $B$, the advice lower bound assumes that a fixed interpreter index eventually produces the first missing table using the available advice, regardless of whether its length exceeds $Bn$. The projection result takes independent projections and the splice budget. The table-encoding results distinguish a predicate on all bits from an algorithm for computing a count.
 
 The universal mixed $5n$ case, a singleton for the original charged bare-cut budgets, and the complexity of long zero-prefix counts under ordinary folding remain open. Neither the sparse commitments nor the switched encoding imply a lower bound in those models.
 
@@ -217,7 +217,7 @@ RhoFloor.Track112.fresh_prefix : ∀ {P X : Type} [inst : Fintype P] (frozen : F
     ∀ (old : P × X → Bool) (target : X → Bool),
       ∃ p table, (∀ z ∈ frozen, table z = old z) ∧ ∀ (x : X), table (p, x) = target x
 RhoFloor.Track112.endpoint : ∀ (C c : ℝ), 0 < c → (C / 2 < 1 + c ∧ C - 1 < 1 + c ↔ C < 2 + c)
-RhoFloor.Track112.normalized_repair : ∀ (n s : ℕ), 1 < n → ∀ (c : ℝ), (1 + c) * ↑n ≤ ↑(s - n) → ⌊2 ^ ((1 + c) * ↑n) / √↑n⌋₊ < 2 ^ (s - n)
+RhoFloor.Track112.normalized_repair : ∀ (n s : ℕ), 4 < n → ∀ (c : ℝ), (1 + c) * ↑n ≤ ↑(s - n) + 1 → ⌊2 ^ ((1 + c) * ↑n) / √↑n⌋₊ < 2 ^ (s - n)
 RhoFloor.Track112.charge_schedule : ∀ {X : Type} {A : RhoFloor.Track112.Oracle} {out : RhoFloor.Track112.Column X}
   {p : List (RhoFloor.Track112.Column X)} {s : ℕ},
   RhoFloor.Track112.Priced A out p s →
@@ -269,7 +269,7 @@ RhoFloor.Track112.advice_diverges : ∀ (I : ℕ → ℕ → ℕ → ℕ) (len :
           ∀ (z : ℕ),
             (z ∉ RhoFloor.Track112.shortTables I n B ∧
                 z < 2 ^ 2 ^ n ∧ ∀ w < z, w ∈ RhoFloor.Track112.shortTables I n B) →
-              len n ≤ B * n → ∃ code < 2 ^ (len n + 1), I n i code = z) →
+              ∃ code < 2 ^ (len n + 1), I n i code = z) →
     Filter.Tendsto (fun n => ↑(len n) / ↑n) Filter.atTop Filter.atTop
 RhoFloor.Track112.cone_minimum : ∀ {V J : Type} (e : V → V → Prop) (l : J → V → Prop) (o : V),
   RhoFloor.Track112.Allowed e l o (RhoFloor.Track112.Cone e l o) ∧

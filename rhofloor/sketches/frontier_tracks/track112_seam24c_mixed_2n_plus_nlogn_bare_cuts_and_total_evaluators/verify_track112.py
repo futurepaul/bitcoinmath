@@ -9,10 +9,11 @@ import os
 from pathlib import Path
 from random import Random
 import re
+import subprocess
 import sys
 
-from scan_track112 import (FILES, ROOT, SCAN, STAGE, VERIFY,
-                           check, directory_check, exact_files, kernel, lean_inventory,
+from scan_track112 import (AUDIT, BRIEF, FILES, ROOT, SCAN, STAGE, STRICT, VERIFY,
+                           check, checked_path, directory_check, exact_files, kernel, lean_inventory,
                            live_python, python_controls, source_controls)
 
 FROZEN = {
@@ -23,9 +24,9 @@ SEALED = {
     "RhoFloor/Frontier/Track112Wires.lean": "377865e816855a9805008ad978e2d59ca91dacd166c044d732e2a7fcd7a8f187",
     "RhoFloor/Frontier/Track112Marks.lean": "6cff7cd9030228824861a1b1eaf1a18296cceeb15106747293784ccb3a972ee2",
     "RhoFloor/Frontier/Track112Diagonal.lean": "799590497372ab14c1bc42d112d4a16c5cf4b9e55af0bd27952f569a51a62b5b",
-    "RhoFloor/Frontier/Track112Forcing.lean": "84a61ee472c0ffe25977adaafc39d1d87c01ad8acc859010afa512d8ec7df185",
+    "RhoFloor/Frontier/Track112Forcing.lean": "b6af7f935c745bac72a73ceb7445f5e2bed9e3e00dc5ac169bebd2ffcf83da38",
     "RhoFloor/Frontier/Track112Prices.lean": "bd90c9d188e414306143d243d52f57d96196d2bab86d8c645c05390d1a184885",
-    "RhoFloor/Frontier/Track112Interpreter.lean": "ce1c60eb792b6dbb91f19c42bf00c075e60f98d1974d5630e1440a6bdcb92b7d",
+    "RhoFloor/Frontier/Track112Interpreter.lean": "d684dd77ea3372768e95813ea2c79dff69419c2497e253da624f18c030a3b7f8",
     "RhoFloor/Frontier/Track112Cuts.lean": "cd6e3d3a571f0d7ff4f044a640d10f459c0d46cc3afef227c04f80b465889ccd",
     "RhoFloor/Frontier/Track112Singleton.lean": "fe4ce8c7374dbc702700631408fcf4e2c56738c7b25e99e55e59eed404088006",
     "RhoFloor/Frontier/Track112Depth.lean": "6f07d1e0067edf3878d0fa2548baa0b69db07a7fc57e125e9d33b6aed5cadea3",
@@ -37,21 +38,23 @@ SEALED = {
     "RhoFloor/Frontier/Track112Scale.lean": "631644ee327c5e68207dbc7fce604bfba225ee6e9484a3824452ecb08439a2f9",
     "RhoFloor/Frontier/Track112Consequences.lean": "e68fe59bd0f8c6203ac0d3d755b289e7142571df37711cfad58730843c027686",
     "RhoFloor/Frontier/Track112.lean": "678ed5f22786f57615c3421b53a875c953b24ee08fab9610bbb0e6ce7985467c",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/Audit.lean": "b18812f5ffbe9ceef9bc02cf2158a5002b3a3fc7239d0bae6776d3985cb88f52",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/scan_track112.py": "9c11d4b3e8d4445f4602d3a3c3913525045b0f30d7e5d69c5750cccd1b4f17d4",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_BRIEF.md": "e6a65b9e01a195ac637240d0ac7cce89700c486ba0c4c2cbe376cdefbf410742",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_PROOF_DRAFT.md": "cb634c008f41fd2ccce7ec2d8cca2087d4a55551f9323aadd74d93fc4cd4aaac",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_LEAN_STATUS.md": "4a3aa2f2fb5a59cca9b6cd032a7153e0059984b51ae4492f32adbee18c2ae5b2",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/Audit.lean": "e421a37ee861db2b7aaa4cb44808e8a578db04c3dd205e38977c313ef72da361",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/scan_track112.py": "971604e5d460a3e9f42de9a79fb45021ad57b223787a34b22a5ed9f14c116c5e",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_BRIEF.md": "63c237d66cfe893d3e72e116f09eab0fff2e95f7b0cc3e29b2bd17de8599767d",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_PROOF_DRAFT.md": "d281797569918a5ce5a54e1a7771d5ab971cca42b3fdb1493d308d4cab20d8bd",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_LEAN_STATUS.md": "cccf76abe031cdfdd31766f7d9cf689dad32b5b6b3f0dcdd69d32dbb3d4f107f",
 }
-SELF_HASH = "5ecac632a817b070200d922358ad120604d72a4fc7f14b78e3f41b45789d1446"
+SELF_HASH = "67a7bb90d78e49c77c9aae4a942435b12b433c4e9e3ea1b0a494e67e0d951fd7"
 
 
 def limits():
     check(__debug__ and sys.dont_write_bytecode and "error" in sys.warnoptions, "use -W error -B")
-    check(os.sched_getaffinity(0) == {0} and os.environ.get("LEAN_NUM_THREADS") == "1", "CPU / threads")
+    cpus, threads = os.sched_getaffinity(0), os.environ.get("LEAN_NUM_THREADS")
+    check(cpus == {0} and threads == "1", "CPU / threads")
     group = Path("/sys/fs/cgroup") / Path("/proc/self/cgroup").read_text().strip().split("::")[1].lstrip("/")
-    for name, value in (("memory.max", 8 << 30), ("memory.swap.max", 0)):
-        check((group/name).read_text().strip() == str(value), name)
+    memory, swap = (int((group/name).read_text()) for name in ("memory.max", "memory.swap.max"))
+    check(memory == 8 << 30 and swap == 0, "memory / swap")
+    return f"CPU {min(cpus)}, {threads} thread, {memory >> 30} GiB, {swap} swap"
 
 
 def digest(key, raw):
@@ -62,26 +65,77 @@ def digest(key, raw):
 
 
 def check_sources():
+    resources = limits()
+    script = Path(__file__).absolute()
+    check(checked_path(VERIFY, script.parents[3]) == script == ROOT / VERIFY, "verifier location")
     directory_check()
     pins = SEALED | {VERIFY: SELF_HASH}
     exact_files(list(pins), FILES)
     files = {}
+    frozen = sealed = 0
     for key, signature in (pins | FROZEN).items():
-        path = ROOT / key
-        check(not path.is_symlink(), "symlink " + key)
-        data = path.read_bytes()
+        data = checked_path(key).read_bytes()
         check(digest(key, data) == signature and digest(key, data + b" ") != signature, "SHA-256 " + key)
-        if key not in FROZEN:
+        if key in FROZEN:
+            frozen += 1
+        else:
             source = data.decode()
             check(len(source.splitlines()) < 1500 and source.endswith("\n"), "lines " + key)
             check("file:" + "//" not in source.lower() and "/ho" + "me/" not in source, "path " + key)
             if key.endswith(".lean"):
                 files[key] = source
+            sealed += 1
+    check((frozen, sealed) == (2, 23), "digest count")
     components, definitions = lean_inventory(files)
-    print(f"PASS CPU 0, one thread, 8 GiB, no swap, {len(FROZEN)} frozen inputs, {len(pins)} sealed additions")
+    print(f"PASS {resources}, {frozen} frozen inputs, {sealed} sealed additions")
     print(f"PASS {components} components, {definitions} definitions, {source_controls(files)} source mutations, "
-          f"{len(pins)+len(FROZEN)} hash controls, {python_controls()} Python dead/live pairs")
+          f"{sealed+frozen} hash controls, {python_controls()} Python dead/live pairs")
     return files
+
+
+AUDIT_PASS = b"""PASS 165 ordered direct proofs, signatures and body hashes
+Closure 537 roots 27984 constants #[propext, Classical.choice, Quot.sound]
+Closure 1 roots 27900 constants #[propext, Classical.choice, Quot.sound]
+PASS 17 modules 537 entries 537 distinct 196 private 80 source non-theorems
+"""
+
+
+def audit_checks(lean, env, work, original):
+    """An exit before the first command can bypass every in-file check."""
+    modes = (STRICT, ["--run"], [*STRICT, "--run"])
+
+    def run(root, mode):
+        path = checked_path(AUDIT, root)
+        result = subprocess.run([lean, *mode, path], cwd=root, env=env, timeout=240, capture_output=True)
+        sealed = all(digest(key, checked_path(key, root).read_bytes()) == SEALED[key] for key in (AUDIT, BRIEF))
+        exact = result.stdout == AUDIT_PASS * (2 if "--run" in mode else 1)
+        accepted = sealed and result.returncode == 0 and not result.stderr and exact
+        return accepted, sealed, exact, result
+
+    verified = 0
+    for mode in modes:
+        accepted, _, _, result = run(ROOT, mode)
+        check(accepted, f"audit {mode} {(result.stdout + result.stderr)[-1600:]!r}")
+        verified += 1
+        if "--run" not in mode:
+            print(result.stdout.decode(), end="")
+    check(verified == 3, "audit mode count")
+
+    first = original.index("run_cmd do")
+    cases = 0
+    for pos, stub in ((original.index("def main :"), ""), (original.rindex("run_cmd do"), ""),
+                      (first, ""), (first, "def main : IO Unit := pure ()\n")):
+        for option in ("", "set_option warningAsError false\n"):
+            (work / AUDIT).write_text(original[:pos] + stub + option + "#exit\n" + original[pos:])
+            for mode in modes:
+                accepted, sealed, exact, result = run(work, mode)
+                check(not accepted and not sealed and not exact, "early exit accepted")
+                if pos > first:
+                    check(result.returncode != 0 and b"Early audit exit" in result.stdout + result.stderr,
+                          "missing early exit diagnostic")
+                cases += 1
+    check(cases == 24, "early exit control count")
+    print(f"PASS {cases} early exit rejections across {verified} audit modes")
 
 
 def log_up(x):
@@ -138,7 +192,7 @@ def binary(code, x, y, mask):
 
 def mixed():
     rng = Random(11201)
-    merges = compressed = interactions = 0
+    dags = merges = compressed = interactions = budgets = muxes = 0
     for trial in range(2800):
         n = rng.randrange(5, 13)
         oracle = {a: rng.getrandbits(1 << a) for a in range(1, 6)}
@@ -201,6 +255,7 @@ def mixed():
             word = evaluate(chosen)[0][output]
             assert len({(word >> x & 1, word >> (x+4) & 1) for x in range(4)}) <= 2
             merges += 1
+        dags += 1
         if len(stops) < 2:
             continue
         k = rng.randint(2, min(len(stops), 5))
@@ -238,7 +293,7 @@ def mixed():
             assert lut(unary, [base[source]], ones) == value[v]
         assert kept <= named-kept <= k-1+late and named <= 2*(k-1+late)
         compressed += 1
-    assert min(merges, compressed, interactions) > 10
+    assert (dags, merges, compressed, interactions) == (2800, 1446, 2316, 57)
     for d, exponent in product((1, 5, 32, 1000), (20, 32, 128, 512)):
         n = 1 << exponent
         k = log_up((50 + 5*d)*n)
@@ -246,15 +301,19 @@ def mixed():
         second = 30*n+8*h+(2*h+1)*(2+log_up(k+h+2))
         first = 2 + log_up(3*n+1) + 3*n + (k+1)*log_up(1+12*n*k)
         assert max(first, second)+2 < 1 << k and k*exponent+2*k+1 < n
+        budgets += 1
     for bits in range(256):
         out = [x.bit_count() % 2 if x & 16 else bits >> (x % 8) & 1 for x in range(32)]
         assert all(any(out[x] != out[x ^ (1 << i)] for x in range(32)) for i in range(5))
-    print(f"PASS 2800 mixed DAGs, {merges} merger tests, {compressed} contractions, {interactions} interacting stops, "
-          "16 menu budgets, 256 essential muxes")
+        muxes += 1
+    assert (budgets, muxes) == (16, 256)
+    print(f"PASS {dags} mixed DAGs, {merges} merger tests, {compressed} contractions, {interactions} interacting stops, "
+          f"{budgets} menu budgets, {muxes} essential muxes")
 
 
 def extension():
     rng = Random(11202)
+    patterns = repairs = moments = children = steps = 0
     programs = [list(range(10))] + [rng.choices(range(12), k=10) for _ in range(18)]
     frozen = next(set(ids) for n in range(13) for ids in combinations(range(12), n)
                   if max(len(set(p)-set(ids)) for p in programs) <= 4)
@@ -263,17 +322,21 @@ def extension():
         tables = {pack(x >> i & 1 if i not in frozen else 0 for i in p) for x in range(4096)}
         assert len(tables) == 2**len(set(p)-frozen)
         possible.update(tables)
-    assert len(possible) <= 19*16
+        patterns += 1
+    assert len(possible) <= patterns*16
+    assert (patterns, len(frozen), len(possible)) == (19, 6, 114)
     for cells in combinations(range(16), 3):
         address = next(i for i in range(4) if all(x//4 != i for x in cells))
         for table in range(16):
             data = table << (4*address)
             assert data >> (4*address) == table and all(not (data >> j & 1) for j in cells)
+            repairs += 1
     for n in range(1, 18):
         for p in (Fraction(1, 4), Fraction(2, 3)):
             weights = [comb(n, j)*p**j*(1-p)**(n-j) for j in range(n+1)]
             assert sum(w/2**j for j, w in enumerate(weights)) == (1-p/2)**n
             assert sum(j*w for j, w in enumerate(weights)) == p*n
+            moments += 1
     for _ in range(300):
         m, c = rng.randrange(1, 5), rng.randrange(1, 4)
         size = c*m
@@ -296,6 +359,7 @@ def extension():
                 arg = pack(bank[(read >> (length+r*k)) % (1 << r)] >> x & 1 for k in range(a))
                 expected = oracle[a] >> pack(bank[y] >> x & 1 for y in pins) & 1
                 assert child[flag+(1 << a)+arg] == expected
+        children += 1
     for c, power in product((1, 2, 5, 13), (32, 64, 128)):
         v = 1 << power
         for j in range(12):
@@ -303,8 +367,10 @@ def extension():
             u = c*m+log_up((m+2)**5)+32
             assert (2*c+2)*u <= (2*c+1)*v
             v = u
-    print(f"PASS 19 one-call patterns, {len(frozen)} commitments, {len(possible)} tables, 8960 repairs, "
-          "34 exact moments, 300 shared children, 144 width steps")
+            steps += 1
+    assert (repairs, moments, children, steps) == (8960, 34, 300, 144)
+    print(f"PASS {patterns} one-call patterns, {len(frozen)} commitments, {len(possible)} tables, {repairs} repairs, "
+          f"{moments} exact moments, {children} shared children, {steps} width steps")
 
 
 class Circuit:
@@ -344,7 +410,7 @@ class Circuit:
 
 def relay():
     rng = Random(11203)
-    initial = 0
+    initial = simulations = 0
     for d, q in ((4, 2), (6, 3), (7, 5), (8, 4)):
         old = Circuit(d, q)
         x = old.add(8, 2, 3)
@@ -376,8 +442,9 @@ def relay():
                     remap.append(y)
                 assert new.width(remap[out]) <= len(keep)
                 assert len(new.records) == len(old.records)+(3*old.p-2)*(len(nonlin)-len(keep))+2*old.p-2
-    assert initial > 50
-    print(f"PASS 680 charged relay simulations, {initial} original crossings, identity and cancellation")
+                simulations += 1
+    assert (simulations, initial) == (680, 219)
+    print(f"PASS {simulations} charged relay simulations, {initial} original crossings, identity and cancellation")
 
 
 def scale():
@@ -423,15 +490,18 @@ def scale():
             bank = 1 << ((s//log_up(s)).bit_length()-1)
             assert d+2 < bank and (s-2*bank)*log_up(bank)*3 > b
             rows.append((d, 10000*routed//s, 1000*full*d//M))
-    print("PASS six scales (width, routed per 10000, full per 1000)", rows)
+    assert len(rows) == 6
+    print(f"PASS {len(rows)} scales (width, routed per 10000, full per 1000)", rows)
 
 
 def orders():
     rng = Random(11204)
+    aliases = reconstructions = 0
     for d in range(6, 17):
         L = 1 << (d-6)
         assert {((code & 1), (code >> (L % L) & 1)) for code in range(2)} == {(0, 0), (1, 1)}
         assert all(i % L == i for i in range(L))
+        aliases += 1
     # Arbitrary positions; independently assemble their high rows from
     # disjoint packet groups. Force one test with two low-bit aliases.
     for d in (12, 13, 16, 18):
@@ -457,11 +527,14 @@ def orders():
                     values[row] ^= sum(1 << (packet*width+j) for j in group)
             assert groups <= M//B*ceil_div(B, width)+M//128//t
             assert all(default ^ (values[i//B] >> (i % B) & 1) == b for i, b in zip(indices, bits))
-    print("PASS 11 low-bit collisions missing 01, 100 arbitrary-order majority packet reconstructions")
+            reconstructions += 1
+    assert (aliases, reconstructions) == (11, 100)
+    print(f"PASS {aliases} low-bit collisions missing 01, {reconstructions} arbitrary-order majority packet reconstructions")
 
 
 def depth():
     rng = Random(11205)
+    d3 = d4 = tails = balls = 0
     for word in range(65536):
         clauses = [0xffff ^ (0x1111 << j) for j in range(4)]
         result = 0
@@ -472,6 +545,7 @@ def depth():
                     term &= clauses[j]
             result |= term
         assert result == word
+        d3 += 1
     for hi, lo, L in ((1, 3, 3), (3, 2, 1), (4, 4, 5), (4, 5, 4)):
         A, B = 1 << hi, 1 << lo
         for _ in range(150):
@@ -489,11 +563,14 @@ def depth():
                     recovered ^= rows & low
                     cost += rows.bit_count()//B + choice.bit_count() + 3
             assert recovered == y and cost <= A*(hi+lo+ceil_div(B, L))+B*lo+ceil_div(B,L)*(L+3)*2**L
+            d4 += 1
     for v in range(16, 129):
         r = max(i for i in range(v//2+1) if (v-2*i)**2 >= 16*v)
         assert 16*sum(comb(v, j) for j in range(r+1)) <= 1 << v
+        tails += 1
     for e in range(1, 25):
         assert sum(comb(16*e, j) for j in range(e+1)) <= 48**e < 2**(8*e)
+        balls += 1
     checks = 0
     for d, t in ((2, 3), (3, 3), (4, 2)):
         for x in range(1 << d):
@@ -502,7 +579,8 @@ def depth():
                 mistakes += bool(x) != any((x & f).bit_count() & 1 for f in forms)
                 checks += 1
             assert mistakes == (1 << (t*(d-1)) if x else 0)
-    print(f"PASS 65536 depth-three tables, 600 grouped depth-four tables, 113 tails, 24 balls, {checks} OR tuples")
+    assert (d3, d4, tails, balls, checks) == (65536, 600, 113, 24, 8448)
+    print(f"PASS {d3} depth-three tables, {d4} grouped depth-four tables, {tails} tails, {balls} balls, {checks} OR tuples")
 
 
 def affine_solutions(mask, word):
@@ -526,7 +604,8 @@ def local_walk():
     rng = Random(11206)
     columns = [pack(((2*i+1) & a).bit_count() % 2 for i in range(16)) for a in range(32)]
     words = Counter(c ^ ((a & b)*enabled) for a, b, c in product(columns, repeat=3) for enabled in (0, 1))
-    assert sum(words.values()) == 65536 and len(words) == 1152
+    masks = sum(words.values())
+    assert masks == 65536 and len(words) == 1152
     for a, b in product(columns, repeat=2):
         assert all(binary(code, a, b, 65535) in words for code in range(16))
     errors = [0] + [1 << i for i in range(16)]
@@ -573,7 +652,7 @@ def local_walk():
     assert before == 0 and checks == 1755
     for order in orders:
         assert sum(pack(y >> i & 1 for i in order[j:j+16]) in near for j in (0, 16, 32)) < 2
-    print(f"PASS 65536 padded affine masks, 1152 words, {checks} multiplicity checks, hole {y:#014x}")
+    print(f"PASS {masks} padded affine masks, {len(words)} words, {checks} multiplicity checks, hole {y:#014x}")
 
 
 def degree(values):
@@ -607,24 +686,28 @@ def one_gate(a, modular):
 
 def overflow():
     cases = []
+    capacity = 0
     for n in range(1, 16):
         for s in (power_price(n), 5*n):
             a, b, d, _ = parameters(n, s)
             cap = 2*(d+1) + 2*sum(prod(5*comb(d+i, 2) for i in range(t)) for t in range(1, s+1))
             assert cap <= 2**b
+            capacity += 1
             if 2**a < s+d+2:
                 cases.append((n, s))
-    assert cases == [(1, 1), (1, 5), (2, 3), (2, 10), (5, 25), (6, 8)]
+    assert capacity == 30 and cases == [(1, 1), (1, 5), (2, 3), (2, 10), (5, 25), (6, 8)]
     a, b, d, _ = parameters(1, power_price(1))
     assert (a, b, d) == (2, 10, 5)
     broken = set(one_gate(a, True))
     pool = raw(5)
     all_words = {lut(op, (x, y), pool[1]) for x, y in combinations(pool[2:], 2) for op in range(16)}
     assert broken == set(pool[:4]) and pool[4] not in broken and pool[4] in all_words
-    assert len(all_words) == 112
+    assert (len(broken), len(all_words)) == (4, 112)
     by_index = tuple(sorted(all_words))
-    assert {by_index[i % 112] for i in range(1024)} == all_words
-    print("PASS N=1 modular 4/112 missing x3, exhaustive fallback 112/112, 30 capacity checks, 6 overflows")
+    fallback = {by_index[i % len(by_index)] for i in range(1 << b)}
+    assert fallback == all_words
+    print(f"PASS N=1 modular {len(broken)}/{len(all_words)} missing x3, exhaustive fallback "
+          f"{len(fallback)}/{len(all_words)}, {capacity} capacity checks, {len(cases)} overflows")
 
 
 def aggregate(d, a, s, length):
@@ -649,6 +732,7 @@ def aggregate(d, a, s, length):
 
 def folding():
     degrees, masses = [], []
+    retags = 0
     for mod in (False, True):
         words = one_gate(4, mod)
         assert len(words) == 65536 and len(set(words)) == 112
@@ -672,6 +756,7 @@ def folding():
         assert set(tagged) == extended
         for l in range(33):
             assert sum(v for x, v in tagged.items() if x % (1 << l) == 0) == len(extended)*(64-l)
+            retags += 1
         # Enumerate the first record, then count every second record from
         # the ordered columns. This comparison never uses histogram states.
         base = raw(2)
@@ -699,7 +784,8 @@ def folding():
             assert sum(count for word, count in total.items() if word >> x & 1) == expected
         masses.append(total[0])
     assert degrees == [13, 14, 15, 14, 15, 12, 12, 13, 13, 13] and masses == [3940784, 2732736]
-    print("PASS folded degrees", degrees, "two-gate zero fibers", masses, "66 retag counts")
+    assert retags == 66
+    print("PASS folded degrees", degrees, "two-gate zero fibers", masses, f"{retags} retag counts")
 
 
 def bank_and_walk():
@@ -746,7 +832,8 @@ def bank_and_walk():
             assert 100*degree([i < estimate for i in range(1024)]) >= 51*length-49*q
             checked += 1
         final.append(degree([x == p for x in values]))
-    print(f"PASS legal bank degrees {degrees}, 120 walks, {checked} boundaries, final degrees {min(final)}..{max(final)}")
+    assert (len(final), checked) == (120, 395)
+    print(f"PASS legal bank degrees {degrees}, {len(final)} walks, {checked} boundaries, final degrees {min(final)}..{max(final)}")
 
 
 def switched():
@@ -762,6 +849,7 @@ def switched():
     unit = (2**h-1)*2**(L-n-m)
     threshold = 2**(L+ceil_div(r, 2))
     assert sum(counts.values()) == 2**(L+h)
+    verifiers = 0
     for code in range(16):
         value = counts[1+2*code]
         z, remainder = divmod(value, unit)
@@ -770,6 +858,7 @@ def switched():
             assert value**100 > threshold**100 * 2**(49*r)
         else:
             assert value**100 * 2**(49*r) < threshold**100
+        verifiers += 1
     collisions = distinct = 0
     for sat in product((0, 1), repeat=4):
         for outputs in product(range(4), repeat=3):
@@ -782,14 +871,15 @@ def switched():
                 drop = next(i+1 for i in range(3) if outputs[i] in outputs[:i])
                 assert any(sat) == any(sat[:drop]+sat[drop+1:])
                 collisions += 1
-    assert min(collisions, distinct) > 0
-    print(f"PASS 16 switched verifiers, sparse pruning {collisions} collisions and {distinct} distinct reductions")
+    assert (verifiers, collisions, distinct) == (16, 104, 24)
+    print(f"PASS {verifiers} switched verifiers, sparse pruning {collisions} collisions and {distinct} distinct reductions")
 
 
 def projection_replay():
     # Solve on the ambient space, allowing every hidden bit to occur in
     # every operand. Project last, also testing non-surjective backgrounds.
     rng = Random(11209)
+    projections = uniform = 0
     for _ in range(512):
         dim, visible, t = rng.randrange(4, 10), rng.randrange(1, 6), rng.randrange(1, 4)
         mask = 1 << dim
@@ -805,6 +895,7 @@ def projection_replay():
             if a == z == 0:
                 fixed.add(key)
         assert fixed <= solutions and len(fixed)*4**t >= len(background)
+        projections += 1
     # A 2-bit decoder has image zero and all units in three positions.
     joint = {0, 1, 2, 4}
     assert {x ^ y for x in joint for y in (0, 7)} == set(range(8))
@@ -817,11 +908,14 @@ def projection_replay():
     for locs in combinations(range(4), 3):
         frequencies = Counter(pack(word >> i & 1 for i in locs) for word in words)
         assert len(frequencies) == 8 and set(frequencies.values()) == {2}
-    print("PASS 512 cyclic affine projections and four uniform three-coordinate projections")
+        uniform += 1
+    assert (projections, uniform) == (512, 4)
+    print(f"PASS {projections} cyclic affine projections and {uniform} uniform three-coordinate projections")
 
 
 def dfs_replay():
     rng = Random(11210)
+    serializations = 0
     for trial in range(256):
         d = 4
         values = raw(d)
@@ -859,11 +953,12 @@ def dfs_replay():
             return bank[slot]
 
         assert decode() == values[-1] and next(stream, None) is None
-    print("PASS 256 pruned DFS serializations with discovery-order replay")
+        serializations += 1
+    assert serializations == 256
+    print(f"PASS {serializations} pruned DFS serializations with discovery-order replay")
 
 
 def main():
-    limits()
     files = check_sources()
     mixed()
     extension()
@@ -878,8 +973,10 @@ def main():
     switched()
     projection_replay()
     dfs_replay()
-    kernel(files)
-    print(f"PASS {live_python(SEEN)} executed Python function bodies")
+    kernel(files, audit_checks)
+    executed = live_python(SEEN)
+    check(executed == 53, "Python function count")
+    print(f"PASS {executed} executed Python function bodies")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,9 @@ import RhoFloor.Frontier.Track112
 
 open Lean Meta Elab Command
 
+run_cmd do
+  if (← getFileMap).source.contains ("#ex" ++ "it") then throwError "Early audit exit"
+
 -- The shape and order of the proof tree are checked independently of the printer.
 private def pins : Array (Name × Nat × UInt64 × UInt64 × UInt64 × UInt64) := #[
   (`RhoFloor.Track112.four_responses, 147, 17634568983471355808, 11156084977228025366, 16796198384119289130, 3209952988),
@@ -53,7 +56,7 @@ private def pins : Array (Name × Nat × UInt64 × UInt64 × UInt64 × UInt64) :
   (`RhoFloor.Track112.absent_fraction, 241, 6446858521392020832, 13715552341165596455, 11586502122914735701, 1767398251),
   (`RhoFloor.Track112.fresh_prefix, 261, 4398348539457245452, 5195821207280206661, 16650187227062224315, 2043121768),
   (`RhoFloor.Track112.endpoint, 94, 17363541179756855954, 2488583635025039734, 8061654239457172395, 3708116366),
-  (`RhoFloor.Track112.normalized_repair, 138, 11560442416691199546, 3402086397720386021, 4938886913818367495, 3133382415),
+  (`RhoFloor.Track112.normalized_repair, 142, 8547504396430558232, 18031214264037865606, 15568306862234440462, 3162601891),
   (`RhoFloor.Track112.charge_schedule, 291, 2228165883901476447, 15865711171416362765, 13355994463070123067, 461775839),
   (`RhoFloor.Track112.oracle_lower, 317, 7189595763469929665, 3094896271735096118, 15393343389103144401, 3788722351),
   (`RhoFloor.Track112.both_menus, 489, 14052752415131499484, 6269067821843864489, 4700589808517120373, 2897866732),
@@ -66,7 +69,7 @@ private def pins : Array (Name × Nat × UInt64 × UInt64 × UInt64 × UInt64) :
   (`RhoFloor.Track112.shared_bottom, 243, 11814694712544437860, 9985427911328748840, 12833204946189425473, 539278642),
   (`RhoFloor.Track112.shared_time, 145, 6047035726119550897, 15570684245741630490, 2176361417823223289, 1421756659),
   (`RhoFloor.Track112.joint_gap, 133, 11287546816033104878, 2391203521400582570, 5979889538395527185, 2218906915),
-  (`RhoFloor.Track112.advice_diverges, 438, 14600990505289660070, 4605793109421228979, 8134211612798060519, 200429347),
+  (`RhoFloor.Track112.advice_diverges, 422, 5243657089429857304, 2919791417087937864, 7326574214218793145, 1641099705),
   (`RhoFloor.Track112.cone_minimum, 290, 10619130330545263177, 9668016692561483996, 8899565454677964124, 1340795353),
   (`RhoFloor.Track112.simultaneous_minimum, 372, 7717619485104430242, 123992387326036496, 2451617618844369832, 2863665865),
   (`RhoFloor.Track112.xor_relay, 313, 14519136382362189064, 4258029116738545992, 11826591749222332904, 1829052652),
@@ -303,7 +306,7 @@ private def audit (render : Bool) : MetaM Unit := do
     if m.toString.startsWith "RhoFloor.Frontier.Track112" && !modules.contains m then
       throwError "Unexpected module {m}"
   for (n,_) in env.checked.get.constants do
-    if (`RhoFloor.Track112).isPrefixOf n && !names.contains n then
+    if (`RhoFloor.Track112).isPrefixOf (privateToUserName n) && !names.contains n then
       throwError "Untracked declaration {n}"
   unless counts.all id && modules.size == 17 && roots.size == 537 && seenThms.size == listed.size do
     throwError "Inventory mismatch"
@@ -331,8 +334,11 @@ run_cmd do
   let (_,state,errors) := Parser.parseCommand input context {pos} {}
   unless !errors.hasErrors && input.atEnd state.pos do throwError "Audit must be last"
   for (n,ci) in env.checked.get.constants.map₂.toList do
-    if let .opaqueInfo _ := ci then throwError "Opaque audit declaration {n}"
-  let stamp : UInt64 := 2853914690365236920
+    match ci with
+    | .defnInfo _ | .thmInfo _ => pure ()
+    | .opaqueInfo _ => throwError "Opaque audit declaration {n}"
+    | _ => throwError "Unexpected audit declaration {n}"
+  let stamp : UInt64 := 9641266585008228351
   let [pre,post] := source.splitOn ("let stamp : " ++ "UInt64 := " ++ toString stamp ++ "\n")
     | throwError "Missing source seal"
   unless hash (pre ++ post) == stamp do throwError "Audit changed {hash (pre ++ post)}"

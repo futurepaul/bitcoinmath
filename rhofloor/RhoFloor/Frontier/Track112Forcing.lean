@@ -154,13 +154,18 @@ theorem endpoint (C c : ℝ) (pos : 0 < c) :
   · rintro ⟨_,h⟩; linarith
   intro h; constructor <;> linarith
 
-theorem normalized_repair (n s : ℕ) (big : 1 < n) (c : ℝ)
-    (high : (1+c)*n ≤ ((s-n:ℕ):ℝ)) :
+theorem normalized_repair (n s : ℕ) (big : 4 < n) (c : ℝ)
+    (high : (1+c)*n ≤ ((s-n:ℕ):ℝ)+1) :
     ⌊(2:ℝ)^((1+c)*n)/√n⌋₊ < 2^(s-n) := by
-  have h : (1:ℝ) < n := by exact_mod_cast big
+  have h : (2:ℝ) < √n := by
+    rw [Real.lt_sqrt (by norm_num)]
+    norm_num
+    exact_mod_cast big
   apply Nat.floor_lt (by positivity) |>.mpr
   push_cast
-  exact (div_lt_self (by positivity) (by simpa using Real.sqrt_lt_sqrt (by norm_num) h)).trans_le
-    (by simpa using Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) high)
+  rw [div_lt_iff₀ (by positivity)]
+  have le := Real.rpow_le_rpow_of_exponent_le (by norm_num : (1:ℝ) ≤ 2) high
+  rw [Real.rpow_add (by norm_num), Real.rpow_natCast, Real.rpow_one] at le
+  exact le.trans_lt (mul_lt_mul_of_pos_left h (by positivity))
 
 end RhoFloor.Track112

@@ -119,7 +119,7 @@ theorem joint_gap (I : ℕ → ℕ → ℕ → ℕ) (B n : ℕ)
 theorem advice_diverges (I : ℕ → ℕ → ℕ → ℕ) (len : ℕ → ℕ)
     (universal : ∀ B, ∃ i, ∀ᶠ n in atTop, ∀ z, (z ∉ shortTables I n B ∧
       z < 2^(2^n) ∧ ∀ w < z, w ∈ shortTables I n B) →
-      len n ≤ B*n → ∃ code < 2^(len n+1), I n i code = z) :
+      ∃ code < 2^(len n+1), I n i code = z) :
     Tendsto (fun n => (len n : ℝ)/n) atTop atTop := by
   apply tendsto_atTop.mpr
   intro bound
@@ -134,7 +134,7 @@ theorem advice_diverges (I : ℕ → ℕ → ℕ → ℕ) (len : ℕ → ℕ)
   have gt : B*n < len n := by
     by_contra! le
     obtain ⟨z,hz,eq⟩ := h y ⟨gap,lt,fun w hw => by
-      by_contra bad; exact Nat.find_min miss hw ⟨bad,hw.trans lt⟩⟩ le
+      by_contra bad; exact Nat.find_min miss hw ⟨bad,hw.trans lt⟩⟩
     exact gap (mem_image.mpr ⟨(i,z),mem_product.mpr ⟨mem_range.mpr (by omega),
       mem_range.mpr (hz.trans_le (Nat.pow_le_pow_right (by decide) (by omega)))⟩,eq⟩)
   apply hB.le.trans

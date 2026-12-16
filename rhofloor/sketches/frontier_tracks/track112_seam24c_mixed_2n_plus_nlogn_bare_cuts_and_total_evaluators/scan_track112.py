@@ -10,8 +10,8 @@ import sys
 from tempfile import TemporaryDirectory
 from textwrap import indent
 
-ROOT = Path(__file__).resolve().parents[3]
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).absolute().parent
+ROOT = HERE.parents[2]
 DIR = HERE.relative_to(ROOT).as_posix()
 FRONT = "RhoFloor/Frontier"
 STAGE = "sketches/blueprints/seam_24c_universal_mixed_5n_oracle_and_nonlinear_cut_lists"
@@ -50,17 +50,28 @@ def exact_files(actual, expected):
     check(len(actual) == len(expected) and set(actual) == set(expected), "qualified inventory")
 
 
+def checked_path(key, root=ROOT):
+    """Keep the lexical path until every component has been inspected."""
+    path = root
+    check(not path.is_symlink(), "symlink " + str(path))
+    for part in Path(key).parts:
+        path = path / part
+        check(not path.is_symlink(), "symlink " + str(path))
+    return path
+
+
 def directory_check():
     base = invoke(["git", "ls-tree", "-r", "--name-only", BASE, "--", FRONT]).splitlines()
     folders = {p.as_posix() for key in base for p in Path(key).parents}
     actual = []
-    for where in (ROOT/FRONT, HERE):
-        check(not where.is_symlink(), "redirected directory")
+    for where in (checked_path(FRONT), checked_path(DIR)):
         for path in where.rglob("*"):
-            if path.is_dir() and not path.is_symlink() and path.relative_to(ROOT).as_posix() in folders:
+            key = path.relative_to(ROOT).as_posix()
+            checked_path(key)
+            if path.is_dir() and key in folders:
                 continue
-            check(path.is_file() and not path.is_symlink(), "unexpected directory or symlink")
-            actual.append(path.relative_to(ROOT).as_posix())
+            check(path.is_file(), "unexpected directory")
+            actual.append(key)
     exact_files(actual, base + FILES)
     check([p for p in HERE.parent.iterdir() if p.name.lower().startswith("track112")] == [HERE],
           "second track directory")
@@ -72,8 +83,9 @@ def lean_inventory(files):
     for path, data in files.items():
         check(all(word not in data.lower() for word in BANNED), "banned token " + path)
     master = files[MASTER]
-    imports = re.findall(r"(?m)^\s*(?:public\s+)?import\s+([^\n]+)", master)
-    check(imports == ["RhoFloor.Frontier.Track112" + m for m in ORDER], "import order")
+    imports = "".join(f"public import RhoFloor.Frontier.Track112{m}\n" for m in ORDER)
+    header = "module\n" + imports + "\n@[expose] public section\nnamespace RhoFloor.Track112\n\n"
+    check(master.startswith(header + "theorem track112_master_capstone :\n"), "import order")
     coverage = [n for path in MODULES[:-1] for n in re.findall(r"(?m)^theorem (\w+)", files[path])]
     check(len(set(coverage)) == len(coverage) == 165, "component inventory")
     ty, proof = master.split(" :=")
@@ -96,27 +108,33 @@ def source_controls(files):
     for word in BANNED:
         bad.append(({**files, MASTER: files[MASTER] + "\n-- " + word.upper()}, "banned"))
     master = files[MASTER]
+    imports = master.splitlines(keepends=True)[1:1+len(ORDER)]
+    masked = "/-\n" + "".join(imports) + "-/\n" + "".join("/- real -/ " + s for s in reversed(imports))
+    bad.append(({**files, MASTER: master.replace("".join(imports), masked)}, "import order"))
     for a, b, error in [("Track112Wires\npublic import RhoFloor.Frontier.Track112Marks",
                          "Track112Marks\npublic import RhoFloor.Frontier.Track112Wires", "import order"),
                         ("@four_responses,", "@two_responses,", "proof order"),
                         ("@four_responses)", "@two_responses)", "component order"),
                         ("@four_responses,", "(by exact @four_responses),", "indirect")]:
         bad.append(({**files, MASTER: master.replace(a, b)}, error))
+    rejected = 0
     for alt, expected in bad:
         try:
             lean_inventory(alt)
         except ValueError as exc:
             check(str(exc).startswith(expected), f"{exc} expected {expected}")
+            rejected += 1
         else:
             raise ValueError("inventory control survived " + expected)
-    return len(bad)
+    check(rejected == len(bad) == 51, "source control count")
+    return rejected
 
 
 def live_python(seen):
     """Reject every named Python function missing a call event, including nested definitions."""
     count = 0
     for key in (SCAN, VERIFY):
-        path = ROOT / key
+        path = checked_path(key)
         for node in ast.walk(ast.parse(path.read_text(), filename=key)):
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 line = min([node.lineno] + [d.lineno for d in node.decorator_list])
@@ -185,9 +203,12 @@ def python_controls():
             if scope == "nonlocal":
                 body = "def outer():\n" + indent(body, "  ") + "\nouter()"
             pairs.append((body, body.replace("marker=lambda:0", "marker=marker")))
+    checked = 0
     for idx, (dead, live) in enumerate(pairs):
         check(not exercise(dead) and exercise(live), f"Python control {idx}")
-    return len(pairs)
+        checked += 1
+    check(checked == len(pairs) == 132, "Python control count")
+    return checked
 
 
 def lean_controls():
@@ -234,33 +255,30 @@ end {ns}""")
     return "\n".join(out) + "\n", len(fixtures)
 
 
-def kernel(files):
+def kernel(files, audit_checks):
     """Inherit the wrapper. The shadow tree never writes to the live build."""
     build = invoke(["lake", "build", "RhoFloor.Frontier.Track112"])
     check("warning:" not in build.lower(), "build warning")
+    elaborated = 0
     for path in MODULES:
         check(not invoke(["lake", "env", "lean", *STRICT, path]), "strict " + path)
-    print(f"PASS targeted Lake build and {len(MODULES)} strict library elaborations")
-    audit = ROOT / AUDIT
-    expected = [
-        "PASS 165 ordered direct proofs, signatures and body hashes",
-        "Closure 537 roots 27985 constants #[propext, Classical.choice, Quot.sound]",
-        "Closure 1 roots 27901 constants #[propext, Classical.choice, Quot.sound]",
-        "PASS 17 modules 537 entries 537 distinct 196 private 80 source non-theorems",
-    ]
-    for mode in ([], ["--run"]):
-        output = invoke(["lake", "env", "lean", *STRICT, *mode, audit])
-        check(output.splitlines() == expected * (1 + len(mode)), output[-1600:])
-    print("\n".join(expected))
+        elaborated += 1
+    check(elaborated == 17, "strict module count")
+    print(f"PASS targeted Lake build and {elaborated} strict library elaborations")
     lean = [invoke(["lake", "env", "which", "lean"]).strip(), *STRICT]
     env = dict(os.environ, LEAN_PATH=invoke(["lake", "env", "printenv", "LEAN_PATH"]).strip())
     with TemporaryDirectory(prefix="track112-") as scratch:
         work = Path(scratch)
         alt = work / AUDIT
         alt.parent.mkdir(parents=True)
+        original = files[AUDIT]
+        brief = checked_path(BRIEF).read_text()
+        (work / BRIEF).write_text(brief)
+        audit_checks(lean[0], env, work, original)
         code, controls = lean_controls()
         (work / "Bindings.lean").write_text(code)
         invoke(lean + ["Bindings.lean"], env=env, cwd=work)
+        check(controls == 54, "Lean control count")
         print(f"PASS {controls} elaborated Lean scope controls")
         cases = 0
 
@@ -271,8 +289,6 @@ def kernel(files):
                 invoke(lean + mode + [alt], env=env, cwd=work, rejection=error)
                 cases += 1
 
-        original = files[AUDIT]
-        brief = (ROOT / BRIEF).read_text()
         key = "RhoFloor.Track112.four_responses : "
         check(brief.count(key) == 1, "unique signature")
         for mutated in (brief.replace(key, key + "False → "), re.sub(re.escape(key) + r"[^\n]*\n", "", brief)):
@@ -280,10 +296,13 @@ def kernel(files):
             reject(original, "Signature mismatch")
         (work / BRIEF).write_text(brief)
         for extra in ("#check Nat", "theorem unexpected : True := trivial"):
-            reject(original.replace("\nrun_cmd do", "\n" + extra + "\nrun_cmd do"), "Unexpected command after main")
+            closing = "run_cmd do\n  let some pos"
+            reject(original.replace(closing, extra + "\n" + closing), "Unexpected command after main")
             reject(original + "\n" + extra + "\n", "Unexpected tail after audit")
         reject(original.replace("def main :", "private opaque extra : Nat := 0\ndef main :"), "Opaque audit")
         reject(original.replace("def main :", "def extra : Nat := 0\ndef main :"), "Audit changed")
+        reject(original.replace("def main :", "axiom spareAssumption : False\ndef main :"),
+               "Unexpected audit declaration spareAssumption")
 
         # One module changes its type while keeping a valid proof. Another adds
         # an unused forbidden assumption. Both must fail in the audit itself.
@@ -307,4 +326,5 @@ def kernel(files):
                 source.write_text(contents)
                 invoke(lean + ["-R", work, "-o", source.with_suffix(".olean"), source], env=env, cwd=work)
             reject(original, error)
+        check(cases == 22, "audit rejection count")
         print(f"PASS {cases} isolated audit rejections across strict and --run modes")
