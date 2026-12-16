@@ -10,6 +10,7 @@ import os
 from pathlib import Path, PurePosixPath
 import re
 import resource
+import stat
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -23,6 +24,7 @@ AUDIT = TRACK + "Audit.lean"
 MASTER = FRONT + "Track109.lean"
 STATUS = TRACK + "TRACK109_LEAN_STATUS.md"
 VERIFIER = TRACK + "verify_track109.py"
+TRACK_FILES = {AUDIT, STATUS, VERIFIER, TRACK + "BRIEF.md", TRACK + "PROOF_DRAFT.md"}
 STRICT = ("-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true")
 HASHES = {
     STAGE + "SEAM_REPORT.md": "473fa7df507ed99f52535b34b2c38123e365371398f8bef054a20d9b314d5731",
@@ -57,12 +59,12 @@ DIGESTS = {
     "RhoFloor/Frontier/Track109Volume.lean": "a6b99b51675a78c3517cf60b3ecc7b2ee6c46cc6fcc289e755d7ac76ab4becd6",
     "RhoFloor/Frontier/Track109Width.lean": "4bb42b7a59416613acb472dc2ac22baeac82e7f619d49ca7d0cb9b8314f33a9c",
     "RhoFloor/Frontier/Track109Witnesses.lean": "e42d6fd8a94c3351036caa559fa4f511c186ac0b84b5501c5cd4e2f2adfe3f74",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/Audit.lean": "c71d08ba6a885272fc99f49268d538e44682a60387c760d5817c5a9eb7ff7fbf",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/Audit.lean": "8a22795466c892cf21c79dea4b74403da85117a0a2a03f5c94caa9d0f21536ac",
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/BRIEF.md": "d629380ec3c8ac90dc50c3fc40d70e758086d7371dfd2da677da773ca3b20cf9",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/PROOF_DRAFT.md": "f5af4d2a3ec9ede37ab0e714dd619a25e2d8aadad3decc5efeea02c6f399b362",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "9ad1aae2e5cd7b0795bacc7d6ea4729bfb611d9adfceb101a6ad1c7c6b436cc7",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/PROOF_DRAFT.md": "7059edfc6bb163f8c7a5f53abad72fa8c1614ea51897edbe495de01d43eb89bd",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "a2970d8adb2c57bb09881cf40b3c7b5dc48291e5e6475699237713821ff75761",
 }
-SELF = "d96a2c0aa72c86ffdf0d9961ff2441a34452ba75c3395f6013547f814587725a"
+SELF = "ca816416241269b67552e2f3b3212dee42971d54b07ffafe5940e9a80f14465e"
 FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.".lower().split()
 URI = "file:" + "//"
 BLOCK = chr(96) * 3
@@ -98,20 +100,37 @@ def verify_digests(raw, expected):
         check(sha256(raw[name]).hexdigest() == digest, "SHA-256 " + name)
 
 
+def sealed_paths(root):
+    basenames = {Path(p).name for p in TRACK_FILES}
+    modules = {p for p in DIGESTS if p.startswith(FRONT)}
+    check(len(modules) == 28, "module count")
+    expected = TRACK_FILES | modules
+    paths = set()
+
+    def visit(folder):
+        for path in folder.iterdir():
+            rel = path.relative_to(root).as_posix()
+            track = rel.startswith(TRACK)
+            front = rel.startswith(FRONT)
+            mode = path.lstat().st_mode
+            if stat.S_ISDIR(mode):
+                # Never prune hidden directories in either source tree.
+                if track or front or path.name not in (".git", ".lake"):
+                    visit(path)
+                if track:
+                    paths.add(rel)  # Even an empty subdirectory is unexpected.
+            elif (track or (front and path.name in basenames) or path.name.startswith("Track109")
+                  or path.name == "verify_track109.py" or rel.startswith("sketches/frontier_tracks/track109")):
+                check(stat.S_ISREG(mode), "irregular file " + rel)
+                paths.add(rel)
+
+    visit(root)
+    check(paths == expected, "sealed inventory " + str(sorted(paths ^ expected)))
+    return sorted(paths)
+
+
 def inventory():
-    # Include files anywhere under this track, and misfiled library modules.
-    paths = []
-    for folder, dirs, files in os.walk(ROOT):
-        dirs[:] = [d for d in dirs if d not in (".git", ".lake")]
-        for file in files:
-            path = Path(folder) / file
-            rel = path.relative_to(ROOT).as_posix()
-            if (file.startswith("Track109") or file == "verify_track109.py"
-                    or rel.startswith("sketches/frontier_tracks/track109")):
-                check(path.resolve() == path and path.is_file(), "irregular file " + rel)
-                paths.append(rel)
-    raw = {name: (ROOT / name).read_bytes() for name in sorted(paths)}
-    check(VERIFIER in raw, "missing verifier")
+    raw = {name: (ROOT / name).read_bytes() for name in sealed_paths(ROOT)}
     src = raw.pop(VERIFIER)
     unsigned = re.sub(rb'(?m)^SELF = "[0-9a-f]{64}"$', b'SELF = "' + b'0'*64 + b'"', src)
     check(sha256(unsigned).hexdigest() == SELF, "verifier digest")
@@ -120,29 +139,56 @@ def inventory():
     for name, data in [*raw.items(), (VERIFIER, src)]:
         text = data.decode()
         check(len(text.splitlines()) < 1500 and text.endswith("\n"), "line policy " + name)
-        check(URI not in text.lower(), "local URL " + name)
+        check(URI not in text.lower() and "/home" + "/" not in text, "local path " + name)
         if name.endswith(".lean"):
             check(not any(b in text.lower() for b in FORBIDDEN), "forbidden token " + name)
     return {n: v.decode() for n,v in raw.items() if n.endswith(".lean")}
 
 
+def lean_code(src):
+    # Preserve line boundaries and token separation while skipping non-code.
+    chunks = []
+    pos = 0
+    token = re.compile(r'--[^\n]*|/-|r(#+)"|"(?:\\.|[^"\\])*"', re.S)
+    while match := token.search(src, pos):
+        chunks.append(src[pos:match.start()])
+        pos = match.end()
+        if match[0] == "/-":
+            depth = 1
+            for delim in re.compile(r"/-|-/").finditer(src, pos):
+                depth += 1 if delim[0] == "/-" else -1
+                if depth == 0:
+                    pos = delim.end()
+                    break
+            check(depth == 0, "unterminated block comment")
+        elif match[1]:
+            end = '"' + match[1]
+            at = src.find(end, pos)
+            check(at >= 0, "unterminated raw string")
+            pos = at + len(end)
+        chunks.append(" " + "\n" * src.count("\n", match.start(), pos))
+    return "".join(chunks) + src[pos:]
+
+
 def lean_inventory(files):
     parts = sorted(p for p in files if p.startswith(FRONT) and p != MASTER)
     mods = ["RhoFloor.Frontier." + Path(p).stem for p in parts]
-    imports = re.findall(r"(?m)^public import (\S+)$", files[MASTER])
-    check(imports == mods, "master import order")
-    for name, src in files.items():
-        check(not re.search(r"(?m)^\s*#|\s#(?:check|print|reduce|eval|guard|synth|exit)\b", src),
+    header = ("module\n" + "".join(f"public import {mod}\n" for mod in mods)
+              + "\n@[expose] public section\nnamespace RhoFloor.Track109\n\n")
+    check(files[MASTER].startswith(header), "master import order")
+    code = {name: lean_code(src) for name, src in files.items()}
+    for name, src in code.items():
+        check(not re.search(r"(?m)^\s*#|#(?:check|print|reduce|eval|guard|guard_msgs|synth|exit)\b", src),
               "diagnostic command " + name)
         check(not re.search(r"(?m)^\s*(?:(?:private|public|noncomputable)\s+)*opaque\b", src),
               "opaque declaration " + name)
-    names = [t for p in parts for t in re.findall(r"(?m)^theorem\s+(\w+)", files[p])]
+    names = [t for p in parts for t in re.findall(r"(?m)^theorem\s+(\w+)", code[p])]
     check(len(names) == len(set(names)) and names, "duplicate or missing theorem")
     claims = " ∧\n    ".join("(type_of% @" + n + ")" for n in names)
     proofs = ",\n   ".join("@" + n for n in names)
     expected = ("theorem track109_master_capstone :\n    " + claims + " :=\n  ⟨" +
                 proofs + "⟩\n\nend RhoFloor.Track109\n")
-    check(files[MASTER].endswith(expected), "direct capstone terms")
+    check(code[MASTER].rstrip() == (header + expected).rstrip(), "direct capstone terms")
     pins = re.findall(r"\(" + chr(96) + r"RhoFloor\.Track109\.(\w+), (?:\d+, ){3}\d+\)", files[AUDIT])
     check(pins == names, "type pin order")
     return parts, names
@@ -206,16 +252,56 @@ def source_controls(files):
                 n += 1
             else:
                 raise ValueError("bad path or digest accepted")
+    with TemporaryDirectory(prefix="track109-paths-") as tmp:
+        root = Path(tmp)
+        for key in sorted(set(DIGESTS) | {VERIFIER}):
+            path = root / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        sealed_paths(root)
+        for extra in (FRONT + "Audit.lean", TRACK + ".lake/Track109Hidden.lean", TRACK + "link"):
+            path = root / extra
+            path.parent.mkdir(exist_ok=True)
+            if path.name == "link":
+                path.symlink_to(root / FRONT, target_is_directory=True)
+            else:
+                path.touch()
+            try:
+                sealed_paths(root)
+            except ValueError as e:
+                check(extra in str(e), "wrong inventory rejection")
+                n += 1
+            else:
+                raise ValueError("unsealed path accepted " + extra)
+            path.unlink()
+            if path.parent.name == ".lake":
+                path.parent.rmdir()
     src = files[MASTER]
     lines = src.splitlines(keepends=True)
+    imports = lines[1:lines.index("\n")]
+    masked = ("module\n/-\n" + "".join(imports) + "-/\n"
+              + "".join(reversed(imports)).replace("public import", "public  import")
+              + "".join(lines[1+len(imports):]))
     lines[1], lines[2] = lines[2], lines[1]
-    for changed in ["".join(lines), *(src + "#" + cmd + " true\n" for cmd in ("check", "print", "eval", "reduce"))]:
+    for changed in ("".join(lines), masked):
         try:
             lean_inventory({**files, MASTER: changed})
-        except ValueError:
+        except ValueError as e:
+            check(str(e) == "master import order", "wrong header rejection")
             n += 1
         else:
-            raise ValueError("order or command boundary bypass")
+            raise ValueError("master header bypass")
+    for cmd in ("check", "print", "eval", "reduce", "exit", "guard_msgs", "synth"):
+        try:
+            lean_inventory({**files, AUDIT: files[AUDIT] + "/- ok -/#" + cmd + " true\n"})
+        except ValueError as e:
+            check(str(e) == "diagnostic command " + AUDIT, "wrong diagnostic rejection")
+            n += 1
+        else:
+            raise ValueError("diagnostic command bypass")
+    lean_inventory({**files, MASTER: src + "-- #check example here\n",
+                    AUDIT: files[AUDIT] + '/- /- #print -/ #exit -/\nexample := " -- #eval \\" #check"\n'})
+    n += 1
     return n
 
 
@@ -226,6 +312,7 @@ def execute(cmd, *, env=None, reject=None, limit=False):
     if reject:
         check(result.returncode != 0 and any(s in log for s in reject),
               "mutation yielded wrong result " + str(cmd) + "\n" + log[-1600:])
+        return log
     else:
         check(not result.returncode and not result.stderr and "warning:" not in log.lower(),
               str(cmd) + "\n" + log[-2400:])
@@ -245,11 +332,19 @@ def mutations(files, env, parts):
         source = files[AUDIT]
         check(source.count(marker) == 1, "audit guard location")
         for changed in (source.replace(marker, "example : True := trivial\n" + marker),
-                        source + "\nexample : True := trivial\n",
-                        source.replace("def main :", "opaque extra : Nat := 0\ndef main :", 1)):
+                        source + "\nexample : True := trivial\n"):
             audit.write_text(changed)
             reject_audit(audit, env, ("Unexpected audit source", "Audit must be the final command",
-                                       "Unexpected command after main", "Opaque audit declaration"))
+                                       "Unexpected command after main"))
+        # Refresh each seal so both modes must reach the local declaration check.
+        for decl in ("opaque extra : Nat := 0", "axiom RhoFloor.Track109.Hidden : False"):
+            changed = source.replace("def main :", decl + "\n\ndef main :", 1)
+            audit.write_text(changed)
+            log = execute(["lean", *STRICT, str(audit)], env=env, reject=("Unexpected audit source",))
+            seal = re.search(r"Unexpected audit source (\d+)", log)
+            check(seal, "missing mutation seal")
+            audit.write_text(re.sub(r"let auditSeal : UInt64 := \d+", "let auditSeal : UInt64 := " + seal[1], changed))
+            reject_audit(audit, env, ("Unsupported audit declaration " + decl.split()[1],))
         # Re-elaborate two real library mutations and the same master against
         # their shadow import path. All outputs are isolated from the Lake build.
         name = FRONT + "Track109Scales.lean"
@@ -269,7 +364,7 @@ def mutations(files, env, parts):
                 execute(["lean", *STRICT, "--root=" + tmp, "-o", str(path.with_suffix(".olean")), str(path)],
                         env=shadow)
             reject_audit(ROOT/AUDIT, shadow, ("Explicit kernel type mismatch",))
-    return 10
+    return 12
 
 
 def lean_replay(files, parts, count):

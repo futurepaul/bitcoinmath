@@ -41,21 +41,30 @@ leaf. Its module inventory includes private declarations, and the
 dependency traversal follows types, theorem proofs, definitions and
 recursor rules. The allowed foundation consists of `propext`,
 `Classical.choice` and `Quot.sound`. The final command checks the source
-seal, adjacency to `main` and parser exhaustion. Normal elaboration
+seal, adjacency to `main` and parser exhaustion. It also checks every
+local declaration against an allowlist that excludes opaque declarations
+and axioms, even when unreachable from `main`. Normal elaboration
 checks the imported environment. Standalone execution additionally
 imports all components in a fresh environment and repeats the audit.
 
 [verify_track109.py](verify_track109.py) pins directory-qualified paths
 and hashes, including the status record and a self-hash with the digest
 field zeroed. It separately pins both Stage 1 inputs. The inventory is
-relative to the Lean root. Source controls exercise duplicate names,
-wrong locations, changed contents, import order and diagnostic commands.
+relative to the Lean root. The track directory must contain exactly
+the five sealed regular files. Hidden directories and symlinks are
+rejected. Frontier may contain neither a duplicate track basename nor
+an extra Track109 module. The verifier compares the master header
+literally, then skips comments and strings when scanning for diagnostic
+commands. Source controls include a hidden file, a directory symlink,
+a duplicate Frontier basename, reversed imports masked by a comment
+and harmless diagnostic text in comments and strings.
 Python reachability uses observed function calls with source locations.
 The controls include empty named ranges, Boolean and chained comparisons,
 replacing decorators and truthiness without invocation. Isolated Lean
 mutations use a temporary import path. Each mode must reject changed
-types with additional `Nat` or `Real` parameters, an opaque declaration,
-an interposed command and a trailing command.
+types with additional `Nat` or `Real` parameters, an interposed command
+and a trailing command. Two further mutations refresh the source seal
+before testing rejection of a local opaque declaration and a local axiom.
 
 The independent arithmetic and support checks precede the unmodified
 Stage 1 probe. The verifier compares its full report with the block
@@ -66,7 +75,7 @@ the two elaborator environments.
 
 ```text
 PASS 33 sealed paths, 2 frozen SHA-256 digests, CPU 3, 8 GiB, no swap
-PASS 13 source controls and 23 Python controls
+PASS 21 source controls and 23 Python controls
 PASS 625 polynomial seeds, 96 first-trigger orders/prefixes, 61 dyadic scales
 PASS 3 x 16777216 support triples, 24 orders, 4096 batch comparisons
 PASS path prior 1/4 vs 1/8, 16 signed identities, 1642 retention tests
@@ -125,6 +134,6 @@ PASS 185 source components + 1 capstone, 22 private source theorems, 45 public h
 PASS direct proof constants and isDefEq 185/185
 PASS 96 kernel definitions reachable from RhoFloor.Track109.track109_master_capstone
 Closure 33477 constants, assumptions #[propext, Classical.choice, Quot.sound]
-PASS 10 audit rejections across both modes
-PASS 16 verifier functions invoked
+PASS 12 audit rejections across both modes
+PASS 19 verifier functions invoked
 ```

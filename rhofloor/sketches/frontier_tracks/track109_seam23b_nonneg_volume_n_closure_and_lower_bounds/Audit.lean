@@ -462,7 +462,7 @@ run_cmd do
   let some pos := (← getRef).getPos? | throwError "Missing audit position"
   let some tail := (← getRef).getTailPos? | throwError "Missing audit tail"
   let source := (← getFileMap).source
-  let auditSeal : UInt64 := 18442827676078703517
+  let auditSeal : UInt64 := 539567376856395813
   let [left,right] := source.splitOn ("let " ++ "auditSeal : UInt64 := ") | throwError "Seal marker"
   let check := hash (left ++ (right.dropWhile Char.isDigit).toString)
   unless auditSeal == check do throwError "Unexpected audit source {check}"
@@ -480,9 +480,11 @@ run_cmd do
   let (_, state, errors) := Parser.parseCommand input { env := ← getEnv, options := ← getOptions } { pos } {}
   unless !errors.hasErrors && input.atEnd state.pos do
     throwError "Audit must be the final command"
-  let locals := env.checked.get.constants.map₂.toList.map Prod.fst
-  for n in locals do
-    if let some (.opaqueInfo _) := env.checked.get.constants.find? n then throwError "Opaque audit declaration {n}"
-  usedDefinitions env (Std.HashSet.ofList locals) `main
+  let locals := env.checked.get.constants.map₂.toList
+  for (n, ci) in locals do
+    match ci with
+    | .defnInfo _ | .thmInfo _ | .inductInfo _ | .ctorInfo _ | .recInfo _ | .quotInfo _ => pure ()
+    | _ => throwError "Unsupported audit declaration {n}"
+  usedDefinitions env (Std.HashSet.ofList (locals.map Prod.fst)) `main
   let mods ← moduleList
   let _ ← (audit mods).toIO { fileName := "Audit.lean", fileMap := default } { env := env }

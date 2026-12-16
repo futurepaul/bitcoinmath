@@ -76,11 +76,15 @@ This gives polynomial advice even with exponentially many constraints.
 `tight_rows` checks the inverse formula on the tight system.
 `log_cell` uses natural logs, for which the binary mesh scales by
 $\ln 2<1$. The cutoff loses at most $2^{h-H+\gamma}$. To use
-$\eta=2^{-p}$ set $\gamma=2^{-p-8}$, write the fractional exponent with
-$l=p+8$ bits and store the $l$ constants $2^{2^{-j}}$ rounded down on
-a grid of mesh $2^{-l-\lceil\log_2 l\rceil}$. The loss of their selected
-product is at most $\gamma$ by `product_loss`. The integer shift and
-these products have the budget in `bit_schedule`. Flooring the retained
+$\eta=2^{-p}$ set $\gamma=2^{-p-8}$. Round each retained reconstructed
+log down to the dyadic grid of mesh $\gamma$, then write it as an integer
+plus a binary fraction with $l=p+8$ bits. Store each $a_j=2^{2^{-j}}$
+rounded down to $\hat a_j$ on a grid of mesh
+$\delta=2^{-l-\lceil\log_2 l\rceil}$. Since $a_j\ge1$, the ratios
+$w_j=\hat a_j/a_j$ lie in $[0,1]$ and satisfy $1-w_j\le\delta$.
+Applying `product_loss` to these ratios over the selected bits bounds
+the **relative** product loss by $1-\prod_j w_j\le l\delta\le\gamma$.
+The shift and products fit the budget in `bit_schedule`. Flooring the retained
 weights on a common dyadic grid loses at most one grid unit per path.
 `exponential_precision` proves that last estimate for arbitrary path
 weights, including zero preservation. `precision_budget` sums additive
@@ -667,9 +671,14 @@ Exposing the wires did nothing to the correlation of $A$ and $C$.
 `log_sum` and `kl_processing` prove contraction of relative entropy
 through a common stochastic kernel on covered supports. At an uncovered
 positive atom the extended divergence is infinite. `infinite_wire`
-exhibits the missing coverage for one deterministic wire. The real-valued
-KL formula is used only with coverage. `cut_information` and
-`wire_entropy` yield
+exhibits the missing coverage for one deterministic wire.
+`cut_information` requires the mixture $q$ to cover every conditional
+row $p_x$ for the KL comparisons. In `info_bound` alone, the mixture
+identity $q(z)=\sum_x w_xp_x(z)$ ensures coverage whenever $w_x>0$.
+A zero-weight row can be uncovered. It contributes zero to the
+real-valued weighted sum and may be discarded or replaced by $q$
+without changing the mixture or the sum. With all rows covered,
+`cut_information` and `wire_entropy` yield
 \[
  I(X;Y)\le I(X;Z)\le H(Z)\le\sum_eH(Z_e)\le k\log 2
 \]
@@ -741,22 +750,33 @@ The normalization and the absence of subtraction both matter.
 The first term has pieces $ad,bc$, the second $ab,cd$. Both split both
 target pairs. Their proposed charge is $2^{-2}+2^{-2}=1/2<1$.
 
-For cubic graphs with at most $5|S|/4$ edges inside any small piece,
-`sparse_boundary` gives at least $|S|/2$ boundary edges. Summing and
+For cubic graphs with at most $5|S|/4$ edges inside each $S$ of size
+at most $M=\Theta(N)$, `sparse_boundary` gives at least $|S|/2$
+boundary edges. Summing and
 charging each crossing twice gives $N/4$ splits. Moving $b_0$ old
 positions can spoil at most $3b_0$ of them. For $B$ bits per edge,
 `forest_charge` and `forest_robust` imply
 \[
  (1-\epsilon)^2 2^{B(N/4-3b_0)}\le 2^{U+Z}.
 \]
-In a bounded-degree forest detach subtrees once they have a fixed
-fraction of the allowed $M$ marks. Each cut removes $\Omega(M)$ marks
-while its detached piece has at most $M$. With $M=\Theta(N)$ and
-bounded overlap of position subtrees this gives $Z=O(G)$ and
-$b_0=O(1)$. For $U=O(N)$ and fixed $\epsilon<1$, the resulting
-$G=\Omega(BN)$ follows by rearrangement. `forest_floor` records one
-explicit constant regime. This statement concerns the symbolic
-equality kernel before inserting arbitrary local tables.
+After each public choice assume a forest of bounded degree $\Delta\ge2$
+with at most $G$ bits per edge, one mark per old position and boundedly
+many marks per node. Each position's half-strings lie in a connected
+subtree containing its mark, with bounded overlap on each edge.
+Root each tree and detach subtrees at the first bottom-up crossing of
+$\lfloor M/(2\Delta)\rfloor$ remaining marks. Each child contributes
+less than this threshold, so the node's bounded mark count keeps the
+detached total at most $M$ for large $N$. Each cut removes $\Omega(M)$
+marks and disrupts only boundedly many position subtrees. Thus $O(N/M)$
+cuts give $Z=O(G)$ and $b_0=O(1)$.
+
+For $N,B\to\infty$, $U=O(N)$ and fixed $\epsilon<1$, we have
+$U=o(BN)$. Taking binary logs gives
+$Z\ge BN/4-3Bb_0-U+2\log_2(1-\epsilon)=BN/4-o(BN)$,
+so $G=\Omega(BN)$. `forest_floor` uses the explicit bounds $16U\le BN$,
+$16c\le N$ and $Z\le8G$ when $B(N/4-c)\le U+Z$.
+This statement concerns the symbolic equality kernel before inserting
+arbitrary local tables.
 
 ### Exterior prices
 
