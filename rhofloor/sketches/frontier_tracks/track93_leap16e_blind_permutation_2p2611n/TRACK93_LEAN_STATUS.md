@@ -6,7 +6,9 @@
 
 The commands below are the release verification suite, run from the `rhofloor` directory of the Leap 16E worktree. The base and branch were recorded before the local commit. Command fences are followed by exact stdout fences. The stated byte counts and SHA-256 digests include final line feeds. An empty fence means zero bytes. The transient systemd scope identifiers go to stderr. Build progress and timing can vary between runs. The negative controls deliberately fail, as marked. The strict loop uses a single memory-limited, CPU-pinned process tree and stops on the first failure.
 
-The scratch directory `.lake/t93` is only needed for the EOF tests. Each test starts from a new copy of the final audit program. The first two pairs of failures demonstrate that the final metaprogram rejects appended content even if Lean goes on to elaborate the following command. The final test exercises a nested comment.
+The EOF tests use a new temporary directory and a fresh audit copy for each suffix. Diagnostic paths include the run-specific directory name. The trailing declaration and command must fail in both modes. A nested trailing comment must pass.
+
+The elaborator renders all 182 human-readable signatures. Both the elaborator and runtime verify a pinned 64-bit Lean hash for each pair of brief entry and full kernel type representation, including the name and universe parameters. Both check reachability of ordinary and opaque definitions. The unchanged runtime and foundation output still matches the transcript in the proof draft. The last command tests mutations in temporary copies, including a separate runtime test with the elaboration guard removed from the copy. It checks the rejection reasons on stdout or stderr before reporting success.
 
 ### Branch
 
@@ -20,16 +22,16 @@ Passed · 35 stdout bytes · SHA-256 `5678087b46d404beddb1f123460acf3f55e74f100e
 explore/leap-16e-blind-permutation
 ```
 
-### Stage 1 base
+### Revision base before the audit fixes
 
 ```bash
 git rev-parse HEAD
 ```
 
-Passed · 41 stdout bytes · SHA-256 `826cfa2ee771c57aa51c5c75bd87625a2ffeb8319d2aa97fb0703750eeba794f`
+Passed · 41 stdout bytes · SHA-256 `4c557c78118b7297cb63a215a92941c9870eee8227e99c5e3aa781fba4771e57`
 
 ```text
-d5711965fe12a38dd5c8d0518f6e64661142e180
+eeaea6d8e3e1f7c82a77d5e28601567dda4acdaa
 ```
 
 ### Stage 1 provenance
@@ -60,7 +62,7 @@ Lean (version 4.36.0, x86_64-unknown-linux-gnu, commit 611c117bfaf7b7ae1cfcf246c
 ### Python interpreter
 
 ```bash
-taskset -c 0 python3 -W error -B --version
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 python3 -W error -B --version
 ```
 
 Passed · 15 stdout bytes · SHA-256 `8fca179ec6689be606a9386237f2c3b771c5880c0739f1be0fcf982b6ea8c631`
@@ -75,13 +77,9 @@ Python 3.14.10
 systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake build RhoFloor.Frontier.Track93
 ```
 
-Passed · 291 stdout bytes · SHA-256 `e8758d75dd7cb55218e0580773b630464ec177e23d3d55db3009f91cfcb81a7b`
+Passed · 42 stdout bytes · SHA-256 `ff3cd8ab7370447484225e209b154044e2487978d6d75c1d733b4f4b95f03f4f`
 
 ```text
-✔ [5508/5525] Built RhoFloor.Frontier.Track93Selection (1.7s)
-✔ [5516/5525] Built RhoFloor.Frontier.Track93Readings (1.5s)
-✔ [5518/5525] Built RhoFloor.Frontier.Track93Construction (1.3s)
-✔ [5524/5525] Built RhoFloor.Frontier.Track93 (1.2s)
 Build completed successfully (5525 jobs).
 ```
 
@@ -234,7 +232,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ### Frozen probe
 
 ```bash
-taskset -c 0 python3 -W error -B sketches/blueprints/leap_16e_blind_permutation/probe_leap16e.py
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 python3 -W error -B sketches/blueprints/leap_16e_blind_permutation/probe_leap16e.py
 ```
 
 Passed · 723 stdout bytes · SHA-256 `c6d1972ee82d7031fb6ccb83635b6cb1c66bf7ff04331f3d6fbab2672fc21307`
@@ -256,10 +254,10 @@ local list 8 of 9 centers 3015 subsets 10368 draws
 ### Independent replay and scanner controls
 
 ```bash
-taskset -c 0 python3 -W error -B sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/verify_track93.py
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 python3 -W error -B sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/verify_track93.py
 ```
 
-Passed · 618 stdout bytes · SHA-256 `2e9d1b1659a9834aeec6d4c8ef44715d1ea73635b0f0f37aed2601f2c819cf1e`
+Passed · 618 stdout bytes · SHA-256 `c99db8ed0d9f8c78dd7f67c6d5ac9d8c619a009ca7943849dfac374bc498169e`
 
 ```text
 PASS rational entropy intervals, both fixed L=10^30 budgets, 200000 floor residues and both collision cutoffs
@@ -268,15 +266,15 @@ PASS split 846+2, rank 175, all 672 dual rows, pairwise overlap 670
 PASS 5130 pair checks, 8/9 centers, 3015 subsets, 10368 local draws, 255 supports and 4096 quadruples
 PASS CPU 0, hashes 2/2 frozen + 43 pinned, 39 modules plus Audit, raw Lean bans 0, unused Python functions 0
 PASS 182 public components plus capstone, 88 non-entry definitions and abbreviations, unused 0
-PASS 270 category-checked negative controls
+PASS 338 category-checked negative controls
 ```
 
 ### EOF setup for declaration
 
 ```bash
-mkdir -p .lake/t93
-cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean .lake/t93/Trailing.lean
-printf '\nprivate def deadTail : Nat := 1\n' >> .lake/t93/Trailing.lean
+scratch=$(mktemp -d /tmp/track93-fix.XXXXXXXX)
+cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean "$scratch/Trailing.lean"
+printf '\nprivate def deadTail : Nat := 1\n' >> "$scratch/Trailing.lean"
 ```
 
 Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
@@ -287,35 +285,32 @@ Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649
 ### Strict elaboration with trailing declaration
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true .lake/t93/Trailing.lean
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$scratch/Trailing.lean"
 ```
 
-Rejected as expected · 145 stdout bytes · SHA-256 `242b19f35c99e0c58804d293b65134cd1ca2a5a04bcacf0bbab97334b88bb59b`
+Rejected as expected · 119 stdout bytes · SHA-256 `aa6ea7fa262e734b498d7808aed3b9c50d53054ca0a13d8d2de31b2966aa052c`
 
 ```text
-PASS 182 kernel signatures match BRIEF.md
-.lake/t93/Trailing.lean:250:0: error: Expected a single final body <input>:25:0: expected end of input
+/tmp/track93-fix.Qds28f4n/Trailing.lean:324:0: error: Expected a single final body <input>:31:0: expected end of input
 ```
 
 ### Runtime audit with trailing declaration
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run .lake/t93/Trailing.lean
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run "$scratch/Trailing.lean"
 ```
 
-Rejected as expected · 145 stdout bytes · SHA-256 `242b19f35c99e0c58804d293b65134cd1ca2a5a04bcacf0bbab97334b88bb59b`
+Rejected as expected · 119 stdout bytes · SHA-256 `aa6ea7fa262e734b498d7808aed3b9c50d53054ca0a13d8d2de31b2966aa052c`
 
 ```text
-PASS 182 kernel signatures match BRIEF.md
-.lake/t93/Trailing.lean:250:0: error: Expected a single final body <input>:25:0: expected end of input
+/tmp/track93-fix.Qds28f4n/Trailing.lean:324:0: error: Expected a single final body <input>:31:0: expected end of input
 ```
 
 ### EOF setup for command
 
 ```bash
-mkdir -p .lake/t93
-cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean .lake/t93/Trailing.lean
-printf '\n#check Nat\n' >> .lake/t93/Trailing.lean
+cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean "$scratch/Trailing.lean"
+printf '\n#check Nat\n' >> "$scratch/Trailing.lean"
 ```
 
 Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
@@ -326,37 +321,34 @@ Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649
 ### Strict elaboration with trailing command
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true .lake/t93/Trailing.lean
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$scratch/Trailing.lean"
 ```
 
-Rejected as expected · 156 stdout bytes · SHA-256 `05eaebbf47a0a10788aab2418ced73915ec4c95ba708c79578177805ef88bfdb`
+Rejected as expected · 130 stdout bytes · SHA-256 `b264aa8271a0e55764b10665f24435348a5d9ad7eb07590577ebc1663d744a22`
 
 ```text
-PASS 182 kernel signatures match BRIEF.md
-.lake/t93/Trailing.lean:250:0: error: Expected a single final body <input>:25:0: expected end of input
+/tmp/track93-fix.Qds28f4n/Trailing.lean:324:0: error: Expected a single final body <input>:31:0: expected end of input
 Nat : Type
 ```
 
 ### Runtime audit with trailing command
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run .lake/t93/Trailing.lean
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true --run "$scratch/Trailing.lean"
 ```
 
-Rejected as expected · 156 stdout bytes · SHA-256 `05eaebbf47a0a10788aab2418ced73915ec4c95ba708c79578177805ef88bfdb`
+Rejected as expected · 130 stdout bytes · SHA-256 `b264aa8271a0e55764b10665f24435348a5d9ad7eb07590577ebc1663d744a22`
 
 ```text
-PASS 182 kernel signatures match BRIEF.md
-.lake/t93/Trailing.lean:250:0: error: Expected a single final body <input>:25:0: expected end of input
+/tmp/track93-fix.Qds28f4n/Trailing.lean:324:0: error: Expected a single final body <input>:31:0: expected end of input
 Nat : Type
 ```
 
 ### EOF setup for comment
 
 ```bash
-mkdir -p .lake/t93
-cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean .lake/t93/Trailing.lean
-printf '\n/- nested /- final -/ comment -/\n' >> .lake/t93/Trailing.lean
+cp sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean "$scratch/Trailing.lean"
+printf '\n/- nested /- final -/ comment -/\n' >> "$scratch/Trailing.lean"
 ```
 
 Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
@@ -367,7 +359,8 @@ Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649
 ### Strict elaboration with trailing comment
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true .lake/t93/Trailing.lean
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$scratch/Trailing.lean"
+rm -r "$scratch"
 ```
 
 Passed · 88 stdout bytes · SHA-256 `5277df53e211f8924c270b48d7a3ed1fa95cd34634d684580cf0df075201c332`
@@ -386,4 +379,77 @@ git diff --cached --check
 Passed · 0 stdout bytes · SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`
 
 ```text
+```
+
+### Isolated type and reachability mutations
+
+```bash
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 lake env bash -e <<'CHECK'
+set -eu
+root=$PWD
+d=sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n
+stage=sketches/blueprints/leap_16e_blind_permutation
+mod=RhoFloor/Frontier/Track93Construction
+audit=$d/Audit.lean
+scratch=$(mktemp -d /tmp/track93-mutations.XXXXXXXX)
+trap 'rm -rf "$scratch"' EXIT
+mkdir -p "$scratch/$d" "$scratch/$stage" "$scratch/RhoFloor/Frontier" "$scratch/out"
+cp "$d"/* "$scratch/$d/"
+cp "$stage"/{LEAP_REPORT.md,probe_leap16e.py} "$scratch/$stage/"
+cp RhoFloor/Frontier/Track93*.lean "$scratch/RhoFloor/Frontier/"
+cp -r .lake/build/lib/lean/RhoFloor "$scratch/out/"
+cd "$scratch"
+export LEAN_PATH="$scratch/out:$LEAN_PATH"
+strict() { lean -DautoImplicit=false -DrelaxedAutoImplicit=false -DwarningAsError=true "$@"; }
+expect_failure() {
+    local reason=$1
+    shift
+    if "$@" >stdout 2>stderr; then echo "Unexpected success"; exit 1; fi
+    cat stdout
+    grep -F "$reason" stdout stderr >/dev/null
+}
+for change in arithmetic auditOpaque libraryOpaque; do
+    cp "$root/$audit" "$audit"
+    cp "$root/$mod.lean" "$mod.lean"
+    reason='Unreachable definition'
+    case $change in
+        arithmetic)
+            sed -i 's/793:ℝ/793:ℕ/' "$mod.lean"
+            reason='Explicit kernel type or BRIEF.md mismatch at RhoFloor.Track93.baseline_slack' ;;
+        auditOpaque) sed -i '/^def main/i private opaque dead : Nat := 23' "$audit" ;;
+        libraryOpaque) sed -i '/^theorem baseline_slack/i private opaque dead : Nat := 23' "$mod.lean" ;;
+    esac
+    strict -o "out/$mod.olean" "$mod.lean"
+    strict -o out/RhoFloor/Frontier/Track93.olean RhoFloor/Frontier/Track93.lean
+    expect_failure "$reason" strict "$audit"
+    expect_failure "$reason" strict --run "$audit"
+    if [[ $change == arithmetic ]]; then
+        # Exercise main independently of the earlier elaboration failure.
+        sed '/^run_cmd do/,$d' "$audit" > Runtime.lean
+        expect_failure "$reason" strict --run Runtime.lean
+        echo 'PASS independent runtime digest rejection'
+    else
+        expect_failure "unused declarations ['dead']" python3 -W error -B "$d/verify_track93.py"
+        echo "PASS Python unused declaration rejection for $change"
+    fi
+done
+CHECK
+```
+
+Passed · 1444 stdout bytes · SHA-256 `7b9ad3f7b070d4e35629b6467ce8862fc0fca9060e6b462435adeb35fbe8307f`
+
+```text
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:324:0: error: Explicit kernel type or BRIEF.md mismatch at RhoFloor.Track93.baseline_slack
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:324:0: error: Explicit kernel type or BRIEF.md mismatch at RhoFloor.Track93.baseline_slack
+PASS independent runtime digest rejection
+PASS 182 kernel signatures match BRIEF.md
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:325:0: error: Unreachable definition _private.sketches.frontier_tracks.track93_leap16e_blind_permutation_2p2611n.Audit.0.dead
+PASS 182 kernel signatures match BRIEF.md
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:325:0: error: Unreachable definition _private.sketches.frontier_tracks.track93_leap16e_blind_permutation_2p2611n.Audit.0.dead
+PASS Python unused declaration rejection for auditOpaque
+PASS 182 kernel signatures match BRIEF.md
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:324:0: error: Unreachable definition _private.RhoFloor.Frontier.Track93Construction.0.RhoFloor.Track93.dead
+PASS 182 kernel signatures match BRIEF.md
+sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/Audit.lean:324:0: error: Unreachable definition _private.RhoFloor.Frontier.Track93Construction.0.RhoFloor.Track93.dead
+PASS Python unused declaration rejection for libraryOpaque
 ```

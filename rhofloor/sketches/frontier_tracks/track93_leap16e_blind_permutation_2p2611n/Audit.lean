@@ -4,36 +4,109 @@ import RhoFloor.Frontier.Track93
 open Lean Meta Elab Command
 open RhoFloor.Track93 RhoFloor.Track67
 
-set_option pp.deepTerms true in
-set_option pp.maxSteps 500000 in
-run_meta do
-  let brief ← IO.FS.readFile "sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/BRIEF.md"
-  let [_, block] := brief.splitOn "### Kernel signatures\n\n```text\n"
-    | throwError "Missing signatures"
-  let [recorded, _] := block.splitOn "```"
-    | throwError "Malformed signatures"
-  let mut remaining := recorded
-  let mut count := 0
-  let cap := `RhoFloor.Track93.track93_master_capstone
-  let info ← getConstInfo cap
-  let some body := info.value? true | throwError "Missing proof"
-  let mut todo := #[body]
-  while !todo.isEmpty do
-    let pf := todo.back!
-    todo := todo.pop
-    if pf.isAppOfArity ``And.intro 4 then
-      todo := (todo.push pf.appArg!).push pf.appFn!.appArg!
-    else
-      let .const n _ := pf | throwError "Expected component"
-      let ci ← getConstInfo n
-      let e := mkConst n (ci.levelParams.map mkLevelParam)
-      let fmt := f!"{← ppExpr e} : {← ppExpr ci.type}"
-      let signature := fmt.pretty 120 ++ "\n"
-      unless remaining.startsWith signature do throwError "BRIEF.md signature mismatch at {n}"
-      remaining := (remaining.drop signature.length).toString
-      count := count + 1
-  unless remaining.isEmpty do throwError "Unexpected extra signature"
-  IO.println s!"PASS {count} kernel signatures match BRIEF.md"
+private def cap := `RhoFloor.Track93.track93_master_capstone
+
+/-- Each pin pairs the character count of one BRIEF entry with a digest of that entry
+and the full constructor representation of its kernel declaration type. This includes
+universes, implicit arguments, binder annotations and coercions. Both environments
+check the pairs in proof order. Only the elaborator has the notation extensions
+needed to independently regenerate the human-readable rendering. -/
+private def signatures (render : Bool) : MetaM Unit := do
+  let opts := (← getOptions).setBool `pp.deepTerms true
+  withOptions (fun _ => opts.set `pp.maxSteps 500000) do
+    let brief ← IO.FS.readFile "sketches/frontier_tracks/track93_leap16e_blind_permutation_2p2611n/BRIEF.md"
+    let [_, block] := brief.splitOn "### Kernel signatures\n\n```text\n"
+      | throwError "Missing signatures"
+    let [recorded, _] := block.splitOn "```"
+      | throwError "Malformed signatures"
+    let pins : Array (Nat × UInt64) := #[
+      (170, 15830039500594727016), (250, 3289799606973486642), (394, 3734422464271913987),
+      (415, 1360310933707222100), (69, 15527224200785225841), (61, 17013070993970638348),
+      (101, 16677932240109341560), (118, 6069257169647277249), (66, 4018362085096701923),
+      (73, 17221534600307759587), (292, 12411198129966500351), (88, 4259079445507608742),
+      (271, 5915081097644882521), (258, 8323360267815077499), (106, 6172234289636643140),
+      (292, 3304877437069723830), (331, 15795839244761812384), (192, 13723923816847526414),
+      (218, 7458811682261632799), (783, 51485442490063309), (841, 1931368548727603312),
+      (216, 4889415700674888583), (230, 12542574553255305725), (158, 17720918542996890873),
+      (330, 8565346048330529679), (279, 13981343811570450748), (153, 14261164587983707271),
+      (169, 14711574517246682998), (46, 6888452313017056722), (128, 606133758134221854),
+      (101, 6032985088786460719), (107, 17438188158209967495), (78, 634657720800897425),
+      (109, 8322863628784184220), (187, 10685126089713849629), (393, 10826817622785410768),
+      (369, 12060683819846973383), (98, 4642380159790421146), (41, 12470641126606945620),
+      (96, 18074255842833806013), (99, 7295343818079398848), (97, 16097451703970969428),
+      (276, 6109660228452539972), (88, 9741744972434379732), (350, 15197988454579861574),
+      (256, 10886270805357707521), (143, 815507820031401189), (263, 1411500951530040892),
+      (124, 10874457390760035378), (325, 9799415636506427110), (100, 15131997236264457755),
+      (100, 6101879384636867476), (98, 17204008657202489754), (110, 2591339277733834880),
+      (110, 7610210522510482281), (36, 13897049436562343500), (234, 6716952858057337966),
+      (69, 13122295469940808445), (103, 9452694140256269410), (261, 14402215703049758223),
+      (121, 6539549715930807506), (128, 8655107747784426902), (97, 4109433996460454531),
+      (159, 3959707958479922974), (224, 17498886236931737741), (169, 17149613269831853954),
+      (111, 7472684743908111911), (106, 7735402088787289584), (307, 2328979996659122624),
+      (337, 4046948494507627855), (357, 3529728494798705856), (110, 12722304730528156856),
+      (132, 18358419400369366489), (90, 12176436865967312545), (117, 16592218141206587337),
+      (116, 12170175754361003826), (257, 13662558643091580269), (214, 9338793123292710626),
+      (303, 14167510393308961652), (120, 3332844458016277562), (129, 17445173062542712788),
+      (161, 18225847111020814669), (132, 14314140320200634901), (76, 6063659238482076919),
+      (181, 2712016326953565667), (276, 5034441259312314754), (131, 8138286632548836203),
+      (259, 5863572017430063916), (145, 7326459680033879574), (457, 2899028309141401795),
+      (212, 16320697971541440655), (414, 3286090864315927844), (547, 14805826762800830590),
+      (450, 5065485208859411104), (156, 4233490069087946096), (378, 13596432725395541759),
+      (201, 10526406571904361080), (393, 10061135326213621484), (312, 14035924146627715385),
+      (352, 4943865877565445139), (226, 12237669712331434448), (210, 4844414660111420752),
+      (182, 11399317833662083496), (112, 17207010698268318481), (223, 4939863985953662851),
+      (130, 262019745379270722), (223, 18008313202693789284), (264, 2321658737459216715),
+      (180, 7174843527208136420), (203, 15729940931299811075), (102, 10201434527889515758),
+      (108, 4984296592575073716), (162, 4808952860474931), (191, 12549446395347984826),
+      (157, 2667069134865335548), (275, 1729673199205535087), (599, 5668951071715167448),
+      (231, 5514758485547703753), (315, 7430072788079437236), (265, 1238253843340305288),
+      (280, 8690886396371271008), (281, 8162757768348449044), (118, 15489461051747155645),
+      (59, 6614729195137373792), (112, 14564974512228930545), (61, 270660721099468307),
+      (101, 15441090879109822187), (186, 15950733138728875065), (238, 1922856507691492578),
+      (676, 4712713345003091580), (131, 9477319181001467136), (488, 332064598132764209),
+      (311, 10313527680747111554), (211, 11351023702782821318), (220, 648469357297009556),
+      (273, 17290998781434840463), (259, 5118554514407869965), (157, 12196712683337645848),
+      (662, 9216011387255452878), (491, 4446616801962810431), (581, 5691423087379388444),
+      (72, 5583742778796343475), (250, 17091846626395473212), (390, 6340612466898381818),
+      (117, 5718371543978201038), (557, 12966724464090600408), (99, 7214755395476481561),
+      (92, 2388443515455198365), (46, 18278862699885514401), (75, 15426635589593972889),
+      (114, 5729064943578677492), (100, 11147698956034594775), (307, 9880332967512746633),
+      (272, 9226323589479916531), (105, 5173926509183273086), (115, 14973575682552659713),
+      (105, 5292786183728154415), (135, 9548713513150342342), (148, 8827636940784402909),
+      (153, 16631182148964960175), (79, 11314521044330884965), (859, 6128225293642287521),
+      (144, 2830099118304904275), (711, 4194114569732042285), (88, 6557847372807442723),
+      (158, 17034589489796644232), (466, 6517954297583739767), (98, 7587565308089296243),
+      (116, 12797671631791733094), (160, 15838435493818106098), (115, 10445875645536348578),
+      (172, 6130885389891059103), (135, 9702526271825075515), (202, 9204396972421511540),
+      (499, 1401897618803516623), (73, 16636813754270950397), (107, 10610903412847457695),
+      (220, 3508051574679365627), (186, 1901472413459756700), (250, 13595431192203785396),
+      (140, 14749537317047382257), (230, 14727456721456117689)]
+    let mut remaining := recorded
+    let mut count := 0
+    let info ← getConstInfo cap
+    let some body := info.value? true | throwError "Missing proof"
+    let mut todo := #[body]
+    while !todo.isEmpty do
+      let pf := todo.back!
+      todo := todo.pop
+      if pf.isAppOfArity ``And.intro 4 then
+        todo := (todo.push pf.appArg!).push pf.appFn!.appArg!
+      else
+        let .const n _ := pf | throwError "Expected component"
+        let ci ← getConstInfo n
+        let some (len, digest) := pins[count]? | throwError "Unexpected component {n}"
+        let entry := (remaining.take len).toString
+        unless hash (entry, reprStr (n, ci.levelParams, ci.type)) == digest do
+          throwError "Explicit kernel type or BRIEF.md mismatch at {n}"
+        if render then
+          let e := mkConst n (ci.levelParams.map mkLevelParam)
+          let fmt := f!"{← ppExpr e} : {← ppExpr ci.type}"
+          let signature := fmt.pretty 120 ++ "\n"
+          unless signature == entry do throwError "BRIEF.md signature mismatch at {n}"
+        remaining := (remaining.drop len).toString
+        count := count + 1
+    unless count == pins.size && remaining.isEmpty do throwError "Unexpected extra signature"
+    if render then IO.println s!"PASS {count} kernel signatures match BRIEF.md"
 
 private def dependencies (env : Environment) (roots : Array Name) : IO Unit := do
   let mut todo := roots
@@ -72,9 +145,6 @@ private def isGeneratedHelper (n : Name) : Bool :=
     (s == "else_eq" && n.toString.contains "._sparseCasesOn_") || s == "congr_simp" || s.startsWith "_abel_" || s == "eq"
   | _ => false
 
-private def cap := `RhoFloor.Track93.track93_master_capstone
-private def umbrella := `RhoFloor.Frontier.Track93
-
 private def leaves (expected : Std.HashSet Name) : MetaM Unit := do
   let info ← getConstInfo cap
   let some body := info.value? true | throwError "No capstone body"
@@ -102,7 +172,7 @@ private def leaves (expected : Std.HashSet Name) : MetaM Unit := do
 
 /-- Follow kernel types and bodies, including generated intermediates and private proofs.
 Imported constants outside the pool cannot depend on declarations in these modules. -/
-private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root : Name) :
+private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root : Name) (report := true) :
     IO Unit := do
   let consts := env.checked.get.constants
   let mut todo := #[root]
@@ -117,12 +187,14 @@ private def usedDefinitions (env : Environment) (pool : Std.HashSet Name) (root 
     if let some v := ci.value? true then todo := todo ++ v.getUsedConstants
   let mut count := 0
   for n in pool do
-    let some (.defnInfo _) := consts.find? n | continue
+    match consts.find? n with
+    | some (.defnInfo _) | some (.opaqueInfo _) => pure ()
+    | _ => continue
     if (env.getProjectionFnInfo? n).isSome || (declRangeExt.find? env n).isNone then continue
     unless seen.contains n do throw (IO.userError s!"Unreachable definition {n}")
     count := count + 1
   unless count > 0 do throw (IO.userError s!"No ranged definitions for {root}")
-  IO.println s!"PASS {count} ranged definitions reachable from {root}"
+  if report then IO.println s!"PASS {count} ranged definitions reachable from {root}"
 
 private def moduleSizes : Array (Name × Array Nat) := #[
   (`RhoFloor.Frontier.Track93, #[1,0,1,1,0,1,0]),
@@ -167,6 +239,8 @@ private def moduleSizes : Array (Name × Array Nat) := #[
 
 private def audit (mods : Array Name) : MetaM Unit := do
   let env := (← getEnv).setExporting false
+  signatures false
+  let umbrella := `RhoFloor.Frontier.Track93
   let mut roots : Array Name := #[]
   let mut distinctNames : Std.HashSet Name := {}
   let mut repeats : Std.HashMap Name Nat := {}
@@ -268,5 +342,11 @@ run_cmd do
     throwError "Unexpected content after audit"
   unless !errors.hasErrors && input.atEnd state.pos do
     throwError "Audit must be the final command"
+  liftTermElabM do signatures true
+  let mut pool : Std.HashSet Name := {}
+  for m in env.header.moduleNames, data in env.header.moduleData do
+    if m.toString.startsWith "RhoFloor.Frontier.Track93" then
+      for n in data.constNames do pool := pool.insert n
+  usedDefinitions env pool cap false
   let locals := env.checked.get.constants.map₂.toList.map Prod.fst
   usedDefinitions env (Std.HashSet.ofList locals) `main
