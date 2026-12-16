@@ -1,6 +1,6 @@
 # Track 97 · Lean status
 
-**Verified locally on CPU 2 with Lean 4.36.0 and Mathlib 4.36.0.** The parent commit is `cd5f41df1bd94fb64dd82c49e26573862ebdbe3e` on `explore/seam-18a-ports-clockgap-audit-and-matrix-compression`. The additions consist of the 14 modules, this status, the two documents, the standalone audit and the verifier. No root import or frozen input changed.
+**Verified locally on CPU 2 with Lean 4.36.0 and Mathlib 4.36.0.** The Lean build and audit output below come from `e23e6b9f2fe3927454a4874da61017a68e79463f` on `explore/seam-18a-ports-clockgap-audit-and-matrix-compression`. The verifier and proof draft were revised after that run. The 14 modules, standalone audit, brief, root import and frozen inputs are unchanged.
 
 ## Verification scope
 
@@ -146,10 +146,15 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 
 ## Independent verifier
 
+The revised verifier checks recursive constant expressions, sequence aliases, base methods, callable decorators and multiline Lean binder scopes. The proof draft distinguishes the signed processor theorem from the additional clock argument for capped jobs.
+
+* Proof draft SHA-256 `a87f44f9fd8f50fcafad98fc0a4fc4b0fb916eb6ce6e5f436f054a9f644e9b78`
+* Verifier stdout SHA-256 `8b0ef5419c930df293a948a339cdb8f58668d014639a1b1d55b4906472801ee5`
+
 ```text
 PASS CPU 2, 2 frozen inputs, 17 sealed files, 14 modules and Audit
 PASS 96 direct components plus capstone, 48 non-entry definitions, no unused functions
-PASS 307 negative controls and live counterparts
+PASS 393 negative controls and live counterparts
 PASS 948 arithmetic gates only. Separate padded 3x3 graphs, 512 matrices x 64 assignments,
      61 tables including 12 splitters and 17 pins, 69 internal wires + 6 named legs, volume 136
 PASS weighted private contractions, triangular feedback, suffix multiplicity and chunk fill
