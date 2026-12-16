@@ -65,7 +65,9 @@ the Track 105 lexical and AST checks. Its contract is deliberately bounded.
   extensions are outside the lexical analysis.
 * The Python analysis follows possible reaching definitions in source evaluation
   order. It models lexical scopes, defaults, decorators, class resolution, returns,
-  loop control, short-circuit conditions and comprehensions. Literal arithmetic is
+  loop control, short-circuit conditions and comprehensions. Decorators apply from
+  the inside out, retaining known replacements and wrapper captures. Chained
+  comparisons evaluate shared operands once and stop at a false link. Literal arithmetic is
   bounded. Known finite sequences and built-in ranges through 256 elements can be
   expanded, including named ranges and simple integer endpoints. Unknown values
   conservatively join possible paths. Dynamic imports, reflection, arbitrary
@@ -411,8 +413,17 @@ RhoFloor.Track106.polynomial_bits : ∀ (n H bits : ℕ), H ≤ 2 ^ bits → n.f
           (∀ (i : I), 0.99 * w i - err i ≤ q i) →
             ∑ i, err i ≤ 1 / 256 → ∑ i, w i = 0 ∧ ∑ i, q i = 0 ∨ ∑ i, w i = 1 ∧ 0.98 ≤ ∑ i, q i ∧ ∑ i, q i ≤ 1.02
 RhoFloor.Track106.rounding_witness : ∀ (T : ℤ),
+  have x := -255 / 2;
+  have tickets := ⌊2 ^ ((x + x) / 256) * 2 ^ 25⌋₊;
+  have total := 2 * ↑tickets / 2 ^ 25;
   T + (-256 - T) = -256 ∧
-    -128 + -128 = -256 ∧ (∀ (a b : ℤ), a + b = -256 → 2 * 128 ^ 2 ≤ a ^ 2 + b ^ 2) ∧ 2 * (2 ^ 24 / 2 ^ 25) = 1
+    -256 ≤ x + x ∧
+      x + x = -255 ∧
+        x ^ 2 + x ^ 2 = 65025 / 2 ∧
+          (∀ (a b : ℝ), -256 ≤ a + b → a + b ≤ -255 → 65025 / 2 ≤ a ^ 2 + b ^ 2) ∧
+            65025 / 2 < 32768 ∧
+              (-128) ^ 2 + (-128) ^ 2 = 32768 ∧
+                tickets = 16822703 ∧ total = 16822703 / 16777216 ∧ 0.98 ≤ total ∧ total ≤ 1.02
 RhoFloor.Track106.dyadic_round : ∀ (w D : ℝ),
   0 ≤ w →
     0 < D →

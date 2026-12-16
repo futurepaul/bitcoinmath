@@ -1,6 +1,6 @@
 # Track 106 · Stage 2 verification record
 
-The parent commit is `cc6eff02ec3de990d04063affabbcc6eb5c2171c` on
+The parent commit is `9a7ee13025aeefcb64acceb5c04c028521218b01` on
 `explore/seam-22c-nonquadratic-compressors-and-noncancellative-volume`.
 The following paths are relative to the `rhofloor` directory.
 Both frozen Stage 1 files retain their original SHA-256 values.
@@ -13,14 +13,14 @@ Both frozen Stage 1 files retain their original SHA-256 values.
 The 17 library modules contain 162 direct components and one master
 theorem. There are 310 distinct kernel declarations, 200 public and
 110 private, with 14 generated public theorem helpers. The library
-closure visits 55,940 constants. The audit follows 23 kernel definitions
+closure visits 55,951 constants. The audit follows 23 kernel definitions
 from the master and 36 local kernel definitions from its own main.
 The source scanner counts 34 non-entry definitions across the Lean sources
-and 52 reachable Python functions. These inventories use different roots
+and 53 reachable Python functions. These inventories use different roots
 and count generated declarations differently.
 
-The verifier checks 23 Stage 2 files and both frozen inputs. The 685
-negative controls include 652 scanner cases, 25 hash changes and eight
+The verifier checks 23 Stage 2 files and both frozen inputs. The 701
+negative controls include 668 scanner cases, 25 hash changes and eight
 Lean rejections across two modes. Live fixtures are additional checks.
 The [scanner contract](BRIEF.md#audit-and-scanner-contract) explains
 the scope of the reachability tests. The [proof draft](PROOF_DRAFT.md)
@@ -39,7 +39,7 @@ called here. Mutation trees are temporary and do not replace the original
 sources or library objects.
 
 ```bash
-systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 bash -lc '
+systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env LEAN_NUM_THREADS=1 bash -lc 'source /dev/stdin' <<'TRACK106'
   set -e
   T=sketches/frontier_tracks/track106_seam22c_nonquadratic_compressors_and_noncancellative_volume
   lake build RhoFloor.Frontier.Track106
@@ -60,7 +60,7 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 0 env L
   done
   cmp "$tmp/out1" "$tmp/out2"
   cat "$tmp/out1"
-'
+TRACK106
 ```
 
 The targeted build completed successfully. All individual strict library
@@ -129,7 +129,7 @@ PASS 17 modules 310 entries 200 public 110 private, 310 distinct kernel names
 PASS 162 source components + 1 capstone, 0 private source theorems, 14 public helpers
 PASS direct proof constants and isDefEq 162/162
 PASS 23 kernel definitions reachable from RhoFloor.Track106.track106_master_capstone
-Closure 55940 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 55951 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ## Audit --run stdout
@@ -161,7 +161,7 @@ PASS 17 modules 310 entries 200 public 110 private, 310 distinct kernel names
 PASS 162 source components + 1 capstone, 0 private source theorems, 14 public helpers
 PASS direct proof constants and isDefEq 162/162
 PASS 23 kernel definitions reachable from RhoFloor.Track106.track106_master_capstone
-Closure 55940 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 55951 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 162 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track106 1 0 1 1 0 1 0
@@ -185,7 +185,7 @@ PASS 17 modules 310 entries 200 public 110 private, 310 distinct kernel names
 PASS 162 source components + 1 capstone, 0 private source theorems, 14 public helpers
 PASS direct proof constants and isDefEq 162/162
 PASS 23 kernel definitions reachable from RhoFloor.Track106.track106_master_capstone
-Closure 55940 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 55951 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ## Verifier stdout
@@ -195,8 +195,9 @@ newline, with empty stderr. The SHA-256 of this record is part of the seal.
 
 ```text
 PASS CPU 0, one Lean thread, 8 GiB, no swap, 2 frozen inputs, 23 sealed files
-PASS 162 direct components, 34 non-entry definitions, 52 reachable Python functions
-PASS 652 scanner controls and live counterparts, 25 hash controls
+PASS 162 direct components, 34 non-entry definitions, 53 reachable Python functions
+PASS 668 scanner controls and live counterparts, 25 hash controls
+PASS Gram minimum 65025/2 at (-255/2, -255/2), 16822703 tickets per path, dyadic total 16822703/16777216
 PASS independent 2/51, K3,3, Gram, ticket, zero-hash, petal and 512 degree witnesses
 fractional: 83681 thin sets, 24 pullbacks, 288 sampling tests, split theta <= 2/51, diffuse theta = 0
 powers: 2240 Holder, 84 caps, 36 excess loads, 12 subcritical truncations
@@ -208,6 +209,6 @@ matrix: 256 Strassen + 240 powered products, 246 field scalars, 120 optimal orde
 histories: 512 affine maps, 4,096 streaming evaluations, 32,768 feedback tests, 262144 balanced pairs
 tree: 1024 conditioned sums, 33 invalid independent products
 PASS nine frozen finite routines on CPU 0, seed 220326
-PASS Audit elaboration and --run, Closure 55940 constants, assumptions #[propext, Classical.choice, Quot.sound]
+PASS Audit elaboration and --run, Closure 55951 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 8 kernel controls in both modes covering opaque, interposed, trailing and Nat/Real mutations
 ```

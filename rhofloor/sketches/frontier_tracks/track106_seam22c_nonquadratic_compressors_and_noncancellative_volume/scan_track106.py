@@ -568,7 +568,7 @@ def python_inventory(source):
         if isinstance(expr, (ast.List, ast.Set, ast.Tuple)) and any(not isinstance(e, ast.Starred) for e in expr.elts):
             return True
         tests = {v if isinstance(v, bool) else True if isinstance(v, (*functions, ast.ClassDef, ast.Lambda))
-                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "bound")
+                 else bool(v[1]) if isinstance(v, tuple) and v[0] in ("seq", "dict", "index", "bound", "closure", "decorated")
                  else None for v in values}
         return tests.pop() if len(tests) == 1 else None
     def flag_key(stmt):
@@ -659,11 +659,21 @@ def python_inventory(source):
             elif isinstance(value, tuple) and value[0] == "inst":
                 results.update(invoke(attribute(value, "__call__", path), path, site, args, keywords))
             else:
-                fn = value[1] if isinstance(value, tuple) else value
-                if not isinstance(fn, (*functions, ast.Lambda)) or fn in active: continue
+                bound = isinstance(value, tuple) and value[0] == "bound"
+                actual = (frozenset([value[2]]), *args) if bound else args
+                fn = value[1] if bound else value
+                if isinstance(fn, tuple) and fn[0] == "decorated":
+                    # Reading the declared name uses it, but only its replacement runs.
+                    reached.add(fn[1])
+                    results.update(invoke(fn[2], path, site, actual, keywords))
+                    continue
+                captured = ()
+                if isinstance(fn, tuple) and fn[0] == "closure":
+                    _, fn, captured = fn
+                if not isinstance(fn, (*functions, ast.Lambda)) or (fn, captured) in active: continue
                 reached.add(fn)
                 context = {k: v for k, v in state.items() if k[0] in stacks[fn] or isinstance(k[0], (ast.ClassDef, tuple))}
-                actual = (frozenset([value[2]]), *args) if isinstance(value, tuple) else args
+                context.update(captured)
                 params, named = fn.args, dict(keywords)
                 positional = params.posonlyargs + params.args
                 for i, p in enumerate(positional + params.kwonlyargs):
@@ -673,17 +683,26 @@ def python_inventory(source):
                     context[fn, params.vararg.arg] = pack("seq", params.vararg, tuple(actual[len(positional):]))
                 if params.kwarg:
                     context[fn, params.kwarg.arg] = pack("dict", params.kwarg, tuple(named.items()))
-                key = fn, frozenset(context.items())
+                key = fn, frozenset(context.items()), bool(pending)
                 if key not in cache:
-                    active.add(fn)
+                    active.add((fn, captured))
                     start = len(transfers)
-                    if isinstance(fn, ast.Lambda): context[fn, None] = step(fn.body, context)
+                    if isinstance(fn, ast.Lambda): context[fn, None] = step(fn.body, context, alias=bool(pending))
                     normal = isinstance(fn, ast.Lambda) or block(fn.body, context)
                     exits = [p for kind, p in take(start) if kind is ast.Return]
                     if normal: exits.append(context)
-                    active.remove(fn)
+                    active.remove((fn, captured))
                     out = join(*exits)
-                    cache[key] = {k: v for k, v in out.items() if k[0] is not fn}, out.get((fn, None), unknown)
+                    result = out.get((fn, None), unknown)
+                    if pending:
+                        # A returned wrapper may close over the previous callable.
+                        # Delay its body until it survives the whole decorator chain.
+                        cells = frozenset((k, v) for k, v in out.items() if k[0] is fn and k[1] is not None)
+                        result = frozenset(("closure", v, cells) if isinstance(v, (*functions, ast.Lambda))
+                                           and fn in stacks[v] else v for v in result)
+                    effects = {k: v for k, v in out.items() if k[0] is not fn}
+                    for k, _ in captured: effects.pop(k, None)
+                    cache[key] = effects, result
                 effects, result = cache[key]
                 if fn not in generators:
                     asynchronous = isinstance(fn, ast.AsyncFunctionDef)
@@ -780,10 +799,12 @@ def python_inventory(source):
         def read(values):
             # Returning a decorator argument alone does not call the decorated function.
             uses = values - pending
-            reached.update(v[1] if isinstance(v, tuple) and v[0] == "bound" else v for v in uses)
+            for v in uses:
+                if isinstance(v, tuple) and v[0] == "bound": v = v[1]
+                reached.add(v[1] if isinstance(v, tuple) and v[0] in ("closure", "decorated") else v)
             if not alias:
                 invoke([v for v in uses if isinstance(v, (*functions, ast.Lambda))
-                        or isinstance(v, tuple) and v[0] == "bound"], state.copy())
+                        or isinstance(v, tuple) and v[0] in ("bound", "closure", "decorated")], state.copy())
             return values
         if isinstance(node, (ast.Name, ast.Attribute, ast.Tuple, ast.List)) and not isinstance(node.ctx, ast.Load):
             store(node)
@@ -874,10 +895,10 @@ def python_inventory(source):
             return pack("dict", node, tuple((k.value, step(v, state)) for k, v in zip(node.keys, node.values)))
         elif isinstance(node, ast.Await):
             return frozenset().union(*(v[1] for v in step(node.value, state) if isinstance(v, tuple) and v[0] == "await")) or unknown
-        elif isinstance(node, ast.Return): state[stack[-1], None] = step(node.value, state)
+        elif isinstance(node, ast.Return): state[stack[-1], None] = step(node.value, state, alias=bool(pending))
         elif isinstance(node, (*functions, ast.Lambda, ast.ClassDef, ast.TypeAlias)):
             # Defaults, decorators and bases are evaluated in the defining scope.
-            header = {item: step(item, state) for item in headers[node]}
+            header = {item: step(item, state, alias=item in getattr(node, "decorator_list", ())) for item in headers[node]}
             if isinstance(node, ast.TypeAlias):
                 state[slot(node.name.id)] = unknown
                 return unknown
@@ -894,14 +915,18 @@ def python_inventory(source):
             for dec in reversed(node.decorator_list):
                 for name, marker in descriptors.items():
                     if header[dec] == marker: binding[node] = name.removesuffix("method")
-                instance = any(isinstance(v, tuple) and v[0] == "inst" for v in header[dec])
-                if instance or any(isinstance(v, functions) for v in header[dec]):
+                if any(isinstance(v, (*functions, ast.Lambda)) or isinstance(v, tuple)
+                       and v[0] in ("inst", "bound", "decorated", "closure") for v in header[dec]):
                     pending.add(node)
                     result = invoke(header[dec], state, dec, (decorated,))
                     pending.remove(node)
-                    if instance: decorated = result
-                    if node in result: binding.setdefault(node, "instance")
+                    decorated = result | decorated if None in result or None in header[dec] else result
+                    binding.setdefault(node, "instance")
             if not node.decorator_list: binding[node] = "instance"
+            if isinstance(node, functions) and decorated != {node}:
+                proxy = ("decorated", node, decorated)
+                binding[proxy] = binding.get(node, "instance")
+                decorated = frozenset([proxy])
             state[slot(node.name)] = decorated
         elif isinstance(node, (ast.Assign, ast.AnnAssign, ast.NamedExpr)):
             targets = node.targets if isinstance(node, ast.Assign) else [node.target]
@@ -936,14 +961,31 @@ def python_inventory(source):
             merged = merge(*paths)
             return frozenset(values) or merged
         elif isinstance(node, ast.Compare):
-            left = step(node.left, state)
-            for i, part in enumerate(node.comparators, 1):
+            # Evaluate shared operands once. Only passing right-hand values can
+            # reach the next link, and skipped paths retain their earlier stores.
+            def operand(expr, value, kind):
+                if isinstance(value, tuple) and value[0] == "index" and not isinstance(kind, (ast.Is, ast.IsNot)):
+                    return value[1]
+                return constant(expr)
+            prev, left, stopped = node.left, step(node.left, state), []
+            for kind, part in zip(node.ops, node.comparators):
                 right = step(part, state)
-                if len(node.ops) == 1 and isinstance(node.ops[0], (ast.Eq, ast.NotEq, ast.Lt, ast.LtE, ast.Gt, ast.GtE)):
-                    if all(isinstance(v, tuple) and v[0] == "index" and type(v[1]) is int for v in left | right):
-                        return frozenset(operators[type(node.ops[0])](a[1], b[1]) for a,b in product(left, right))
-                if i < len(node.ops) and constant(ast.Compare(node.left, node.ops[:i], node.comparators[:i])) is False:
-                    break
+                passing, can_stop = set(), False
+                for a, b in product(left, right):
+                    x, y = operand(prev, a, kind), operand(part, b, kind)
+                    test = None
+                    if x is not absent and y is not absent:
+                        try: test = operators[type(kind)](x, y)
+                        except (ArithmeticError, ValueError, TypeError, LookupError): pass
+                    if test is not False: passing.add(b)
+                    if test is not True: can_stop = True
+                if can_stop: stopped.append(state.copy())
+                if not passing:
+                    merge(*stopped)
+                    return frozenset([False])
+                prev, left = part, frozenset(passing)
+            if stopped: merge(state, *stopped)
+            return frozenset([True, False] if stopped else [True])
         elif isinstance(node, ast.BoolOp):
             stop, paths, values = isinstance(node.op, ast.Or), [], set()
             for item in node.values:
@@ -1076,6 +1118,16 @@ def controls(files):
     for args in ("1", "0, 1", "+3, -2, -1", "1+2*3//2%2"):
         reject(dead + f"for dead in range({args}): pass\n_ = dead")
         python_inventory(dead + f"for item in range({args}): dead()")
+    for test in ("0 < i < dead()", "lo < i <= dead()", "0 < i < 2 and dead()", "0.0 < i < dead()",
+                 "i in (1,) == dead()"):
+        src = dead + "lo = 0\nfor i in range({}):\n    if " + test + ": pass"
+        reject(src.format(1))
+        python_inventory(src.format(2))
+    python_inventory(dead + "for i in range(1):\n    if 0 <= i < dead(): pass")
+    reject(dead + "for i in range(1):\n    if -1 < i < 0 < dead(): pass")
+    python_inventory(dead + "for i in range(1):\n    if -1 < i <= 0 < dead(): pass")
+    reject(dead + "i = 0 if flag else 1\nif 0 < i < 1 < dead(): pass")
+    python_inventory(dead + "i = 0 if flag else 1\nif 0 < i <= 1 < dead(): pass")
     python_inventory(dead + "def range(n): return [1]\nfor item in range(0): dead()")
     reject(dead + "def range(n): return []\nfor item in range(1): dead()")
     for jump in ("continue", "break", "raise ValueError", "return"):
@@ -1133,6 +1185,22 @@ def controls(files):
     python_inventory(decorator + "class A:\n    @C()\n    def f(self): self.g()\n    def g(self): pass\nA().f()")
     reject(decorator + "@C()\n" + dead)
     python_inventory(decorator + "@C()\n" + dead + "dead()")
+    call = "def check(): return dead()\ncheck()"
+    replace = "def replace(f): return lambda: 0\n"
+    reject(dead + replace + "@replace\n" + call)
+    reject(dead + "def other(): return 0\ndef replace(f): return other\n@replace\n" + call)
+    python_inventory(dead + "def other(): return dead()\ndef replace(f): return other\n@replace\n" +
+                     "def check(): return 0\ncheck()")
+    for body in ("return f", "return lambda: f()", "def inner(): return f()\nreturn inner"):
+        wrap = "def wrap(f):\n" + indent(body, "    ") + "\n"
+        for chain in ("@wrap\n@replace\n", "@replace\n@wrap\n"):
+            reject(dead + replace + wrap + chain + call)
+        python_inventory(dead + wrap + "@wrap\n" + call)
+        python_inventory(dead + wrap + "@wrap\n@wrap\n" + call)
+    python_inventory(dead + "def run(f): f(); return lambda: 0\n@run\n" + call)
+    reset = "def reset():\n    global dead\n    dead = 0\nreset()\n_ = dead"
+    reject(dead + "def wrap(f): return lambda: f()\n@wrap\n" + reset)
+    python_inventory(dead + replace + "@replace\n" + reset)
     python_inventory("class B:\n    def f(self): pass\nclass C(B): pass\nC().f()")
     python_inventory("class C:\n    def f(self): pass\ndef g(x=C()): return x\ndef run(): g().f()\nrun()")
     for guard in ("not flag","not flag and True","False or not flag","not not not flag"):

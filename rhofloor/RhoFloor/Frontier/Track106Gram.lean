@@ -121,14 +121,38 @@ theorem rounded_total (w q : I → ℝ) (bit : (∑ i, w i) = 0 ∨ (∑ i, w i)
   · exact Or.inl ⟨h,le_antisymm (by linarith) (sum_nonneg fun i _ => nn i)⟩
   exact Or.inr ⟨h,by linarith,by linarith⟩
 
--- One active row [1,1], right side -256, Gram [2]. Each path is one half.
+-- Two half-weight paths give the same closed strip. The upper row [1,1] is active.
 theorem rounding_witness (T : ℤ) :
-    (T + (-256-T) = -256) ∧ ((-128:ℤ)+(-128) = -256) ∧
-    (∀ a b : ℤ, a+b = -256 → 2*128^2 ≤ a^2 + b^2) ∧
-    (2:ℚ) * (2^24 / 2^25) = 1 := by
-  refine ⟨by ring,by norm_num,?_,by norm_num⟩
-  intro a b eq
-  nlinarith [sq_nonneg (a-b),congrArg (fun x : ℤ => x^2) eq]
+    let x : ℝ := -255/2
+    let tickets := ⌊(2:ℝ)^((x+x)/256) * 2^25⌋₊
+    let total := 2 * (tickets : ℚ) / 2^25
+    T + (-256-T) = -256 ∧
+    -256 ≤ x+x ∧ x+x = -255 ∧ x^2 + x^2 = 65025/2 ∧
+    (∀ a b : ℝ, -256 ≤ a+b → a+b ≤ -255 → 65025/2 ≤ a^2 + b^2) ∧
+    (65025/2 : ℝ) < 32768 ∧ (-128:ℝ)^2 + (-128:ℝ)^2 = 32768 ∧
+    tickets = 16822703 ∧ total = 16822703/16777216 ∧ 0.98 ≤ total ∧ total ≤ 1.02 := by
+  intro x tickets total
+  have minimum (a b : ℝ) (_ : -256 ≤ a+b) (hi : a+b ≤ -255) : 65025/2 ≤ a^2 + b^2 := by
+    linarith [sq_nonneg (a + 255/2), sq_nonneg (b + 255/2)]
+  -- Raising the ticket threshold to the 256th power gives an integer comparison.
+  let w := (2:ℝ)^((x+x)/256) * 2^25
+  have power : w^256 = (2^24)^256 * 2 := by
+    unfold w
+    rw [← Real.rpow_natCast (2:ℝ) 25, ← Real.rpow_add (by norm_num : (0:ℝ) < 2),
+        ← Real.rpow_mul_natCast (by norm_num : (0:ℝ) ≤ 2)]
+    rw [show ((x+x)/256 + (25:ℕ)) * (256:ℕ) = ((6145:ℕ):ℝ) by norm_num [x],
+        Real.rpow_natCast, ← pow_mul, ← pow_succ]
+  have hw : 0 ≤ w := by unfold w; positivity
+  have count : tickets = 16822703 := by
+    apply (Nat.floor_eq_iff hw).mpr
+    constructor
+    · apply (pow_le_pow_iff_left₀ (by positivity) hw (by decide : (256:ℕ) ≠ 0)).mp
+      rw [power]
+      exact_mod_cast (show (16822703:ℕ)^256 ≤ (2^24)^256 * 2 by decide)
+    · apply (pow_lt_pow_iff_left₀ hw (by positivity) (by decide : (256:ℕ) ≠ 0)).mp
+      rw [power]
+      exact_mod_cast (show ((2:ℕ)^24)^256 * 2 < (16822703+1)^256 by decide)
+  refine ⟨by ring, ?_, ?_, ?_, minimum, ?_, ?_, count, ?_⟩ <;> norm_num [x, total, count]
 
 theorem dyadic_round (w D : ℝ) (hw : 0 ≤ w) (hd : 0 < D) :
     let q := (⌊w*D⌋₊:ℝ)/D

@@ -30,7 +30,7 @@ DIGESTS = {
     "Track106Dual.lean": "db048d53a528eb4c05d438a1d0e0711544a403c607005252915fccc35af88c8c",
     "Track106Embedding.lean": "5dc35f54db571d31f51a0b6f49ae926c842009fea944bb59b2f61f69884130c6",
     "Track106Fractional.lean": "fb78a14456efcf98ec2f517ac6bb2f24170081facb0dafe9a9d625ec86de55eb",
-    "Track106Gram.lean": "91dbdc3082f89d8ee71be6e1a8fadca47fd520f0beb52316b3d46fa9582a6a8f",
+    "Track106Gram.lean": "5adda261f7ccb1ea4e0e0e3e52a72be2de6b18f1bffb3343f3a4300a71e7dce0",
     "Track106Isolation.lean": "2b09e36fa8be0f51e8752e499899c3bc18f9077cbb313a6f11e715233480fdb6",
     "Track106Matrix.lean": "ed84108cfb01bcd3854af6004249b84673c92f9fe5dbac6b84da6245f66d55a5",
     "Track106Orientation.lean": "a4c17bb65d387b5d984a49994ccd230a049977e9a726aadbc7a8156c2c9f0e1b",
@@ -40,13 +40,13 @@ DIGESTS = {
     "Track106Stream.lean": "4a0e61ad9a874d681301f75c23b6fac117c228defb5984b1695736361006a186",
     "Track106Tickets.lean": "1424950f1d8031a259b4fbdd87df2d3099ab6e608c623a2b189ba20793dac6e7",
     "Track106Uniform.lean": "875cc9fc3d26a0af437a65848c61c4bdf403ccfd514a5b6b38dd61fc8af8fa4e",
-    "Audit.lean": "435a5609ad4912f210ab17b8b137fc34179082b18d15740913a6e419b8d897a5",
-    "BRIEF.md": "ac8f83f2e571b709096715f5b3e4bf505b7ac55f2717eea8e27bea7f02ed368c",
-    "PROOF_DRAFT.md": "7f78cc1fcb2ecf26381b5290d1c4f1a97654f62f269d536cae3734540b97a7f7",
-    "TRACK106_LEAN_STATUS.md": "00eaf4d2edc5567cc3df0c6aa71876d16400bae67883c62366dfef29702dbe55",
-    "scan_track106.py": "6ae48680faafe716bf2a6dcbfb6adbd2939bd555f64c3fb358f4e4ff407c279c",
+    "Audit.lean": "daa13838ba64206955f19105030b784380def2dc2825c690b8bdb2d587321dfa",
+    "BRIEF.md": "32595c12bb0af706946d4d5f7474f7e76f923de1e553f5479081c92e9dc3377b",
+    "PROOF_DRAFT.md": "72caee5a5b2156d917a533cf54a27467df15b694be0ab23b7b4f82eda3ea0333",
+    "TRACK106_LEAN_STATUS.md": "e78d7e5d811c10f092047f5295ed2ae8d304c93d02277fc1274b323fbd4206e4",
+    "scan_track106.py": "b4e4b1c0fbcd02122f2af449471b52749b6ba74c987148c25db16ed8e821567c",
 }
-SELF_HASH = "130e6cb78c54eaedac8402aa615e8307610c6fc7d960782e6ab0531aced9578a"
+SELF_HASH = "8cf8773a7d304fffa8f6316efd744f240152f9637680b6ed059675e6281de48f"
 STRICT = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"]
 
 
@@ -110,7 +110,7 @@ def kernel(files):
     lean = ["lean", *STRICT]
     modes = [[], ["--run"]]
     audit = HERE / "Audit.lean"
-    closure = "Closure 55940 constants, assumptions #[propext, Classical.choice, Quot.sound]"
+    closure = "Closure 55951 constants, assumptions #[propext, Classical.choice, Quot.sound]"
     for mode in modes:
         output = command(lean + mode + [audit], env)
         check(output.count(closure) == 1+len(mode) and "PASS 17 modules 310 entries" in output,
@@ -156,9 +156,20 @@ def witnesses():
         check(paths * Fraction(1, paths) == 1 and paths > n, "wrong advice")
         mu = 128*(n+1)
         check(2**n * (Fraction(50, 49*mu)**(n+1) + (n+1)*Fraction(1,10)**(2*n+2)) < 1, "tickets")
+    x = Fraction(-255, 2)
+    minimum = 2*x*x
+    check(-256 <= x+x == -255 and minimum == Fraction(65025, 2) < 2*128**2 == 32768, "active row")
     for n in range(1, 10):
         for t in (-10**(10*n), 0, 10**(10*n)):
-            check(t+(-256-t) == -128*2 and t*t + (-256-t)**2 >= 2*128**2, "Gram projection")
+            check(t+(-256-t) == -256 and t*t + (-256-t)**2 > minimum, "Gram projection")
+    # At h = 1, raise both sides of the ticket comparison to the 256th power.
+    grid = (x+x) // 1
+    tickets = 16822703
+    check(tickets**256 <= 2**(256*25 + grid) < (tickets+1)**256, "projected tickets")
+    total = Fraction(2*tickets, 2**25)
+    check(total == Fraction(16822703, 16777216) and Fraction(98, 100) <= total <= Fraction(102, 100),
+          "projected dyadic total")
+    print(f"PASS Gram minimum {minimum} at ({x}, {x}), {tickets} tickets per path, dyadic total {total}")
     check(Fraction(2*(52-26),26*51) == Fraction(2,51), "sharpness")
     edges = list(product(range(3), repeat=2))
     for k in range(1, 4):

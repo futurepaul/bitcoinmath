@@ -296,10 +296,22 @@ paths, classifying dropped paths and implementing rational comparisons
 and the $O(h+1)$-entry power table are paper steps. The conclusion is
 approximation of path weights with exact preservation of zero.
 
-In `rounding_witness` the row $(1,1)$ has scaled sum $-256$ even at
-$(T,-256-T)$ for arbitrary integer $T$. Its Gram entry is two, the
-projection is $(-128,-128)$ and the two half-weight paths have dyadic
-total one. The replay also tests offsets of magnitude up to $10^{90}$.
+In `rounding_witness` the two identical half-weight paths both give
+the row $(1,1)$ with scaled sum $-256$ at $(T,-256-T)$ for any integer
+$T$. The closed strip is $-256\le a+b\le-255$. Throughout it,
+$$
+a^2+b^2=\tfrac12((a+b)^2+(a-b)^2)\ge 65025/2.
+$$
+Equality requires $a=b$ and the active upper boundary $a+b=-255$.
+The Gram entry is two, so the projection is $(-255/2,-255/2)$.
+Its squared norm $65025/2$ is strictly below the $32768$ at $(-128,-128)$.
+The replay also tests offsets of magnitude up to $10^{90}$.
+
+The projected log $-255/256$ is already on the grid. With $h=1$ and
+$D=2^{25}$ each path gets $\lfloor D\,2^{-255/256}\rfloor=16{,}822{,}703$
+tickets, certified by $16822703^{256}\le 2^{6145}<16822704^{256}$.
+The two paths have dyadic total $16822703/16777216\approx 1.0027112365$,
+within $[0.98,1.02]$.
 
 ### Ticket thinning and advice order
 
@@ -472,7 +484,7 @@ clearing all its entries. `denominator_product` verifies the product
 identity. The length target must be computable within the chosen
 uniformity bound. The logspace application uses uniform iterated
 multiplication as in
-[Hesse, Allender and Barrington](https://people.cs.rutgers.edu/`allender/papers/division.pdf).
+[Hesse, Allender and Barrington](https://people.cs.rutgers.edu/~allender/papers/division.pdf).
 Conversely print the transition tableau, pin unused guesses and form
 equality trees for copies. Subtract two path counts with a sign bit.
 For nonzero length targets multiply by their reciprocal. These resource
