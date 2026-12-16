@@ -10,6 +10,10 @@ The change consists solely of 27 new Lean library modules and the five
 files in this directory. No root imports, existing tracks, package files
 or Stage 1 inputs change.
 
+The Stage 2B revision starts from `04a99320fc7eebbe4a0e7044dc34f358c356acb0`.
+Only the verifier and this status record change. All Lean sources,
+the brief, the proof draft and the two frozen inputs retain their hashes.
+
 | Frozen input | SHA-256 |
 | --- | --- |
 | [Report](../../blueprints/seam_25c_universal_mixed_constant_charged_cuts_and_folded_counting/SEAM_REPORT.md) | `58a35c7ab0a5f9c7a8dc25c9778944ffacd4cd87ef616abec5d3575bcd9ef165` |
@@ -78,15 +82,30 @@ compared literally. The normalized digest detects drift relative to
 this checkout. The commit is the trust anchor against replacement of
 both the checker and all of its digests.
 
-Each replay job has a distinct family and case key. Its completion
-is recorded after the assertions, followed by checks of the entire
-sequence, uniqueness and per-family counts. The ordered plan has a
-separate pinned digest. Controls run real edited copies after updating
-their self digests. They shorten, rotate, append a duplicate and replace
-a case by a duplicate at fixed length. Other controls cover separate
-public and private imports, an assumption with a refreshed Lean seal,
-opaque declarations, changed pins and master hashes, parser tails and
-early exits in every mode. Temporary trees are deleted on exit.
+Each replay helper returns the family and input it checked. The verifier
+compares completed cases with the pinned plan, including order, uniqueness
+and per-family counts. For each graph it records each mask after the
+contraction assertions and compares the sequence with the complete range.
+For $k$ edges there are $\binom{k+5}{5}$ multigraphs and $2^k$ masks per
+graph. Summing over $1 \le k \le 6$ gives 40,192 completed mask checks.
+The other families check their inner domains too, including guesses,
+prefix splits, cuts, packet boundaries, folded inputs and tail steps.
+
+The controls compare twelve distinct symlink targets with an independent
+list of repository-relative paths. They run eight resealed copies of the
+verifier with a truncated, rotated, extended or duplicated plan, an aliased
+shift argument, or empty, reversed or duplicated graph masks. Separate
+scratch runs also rejected a cyclic mask shift, substitution of the audit
+for the script link, and two public guests under different labels.
+
+The outsider controls require one public and one private theorem. They
+check the generated source and the kernel name printed by the audit
+after importing each compiled guest. The public diagnostic must name
+`RhoFloor.Track116.outsidePublic` and the private one must name
+`_private.PrivateGuest.0.RhoFloor.Track116.outsidePrivate`. Other controls
+cover an assumption with a refreshed Lean seal, opaque declarations,
+changed pins and master hashes, parser tails and early exits in every mode.
+Temporary trees are deleted on exit.
 
 The probe runs under the same scope at niceness ten with a 1 GiB
 address-space cap. Its stdout has ten fixed lines, SHA-256
@@ -119,15 +138,15 @@ run_track116 python3 -W error -B "$track/verify_track116.py"
 run_track116 python3 -W error -B "$track/verify_track116.py" --audit-controls
 ~~~
 
-The targeted build and all 28 strict file elaborations passed without
-warnings. Plain and strict elaboration and both run modes emitted the
+The original targeted build and all 28 strict file elaborations passed
+without warnings. Plain and strict elaboration and both run modes emitted the
 four audit lines above. The two consecutive verifier runs exited zero
 with empty stderr and byte-identical stdout, SHA-256
-`02e0a119d3a0c514265f451a8d51c42413d1009dfab5989fab8373497afbaca5`.
+`f696d7789e30e0615c950477a3d50c89f14df187e00a734a9fff4acb39fa7ce0`.
 
 ~~~text
 Inventory | 32 additions, 27 modules, 2 frozen inputs, canonical imports
-Independent replay | 3074 identities | graph 923, head 16, labels 4, storage 4, orders 256, cuts 512, packet 8, fold 2, mod 1088, fallback 6, shift 255
+Independent replay | 3074 identities, 40192 graph masks | graph 923, head 16, labels 4, storage 4, orders 256, cuts 512, packet 8, fold 2, mod 1088, fallback 6, shift 255
 Frozen replay | 923 multigraphs, 5339 mixed windows, 5421 histograms, 44 tails, 255 shifts
 PASS 27 modules, 551 declarations (208 private)
 PASS 170 ordered signatures, kernel types, body hashes and direct proofs
@@ -137,12 +156,12 @@ PASS Track 116 verification
 ~~~
 
 The controls run exited zero with empty stderr. Its stdout has SHA-256
-`18ff74f5ce3c96f1165b302236191f1ce71cd51e05a4e7d148fe1f7e9e7dca4c`.
+`cd863c72410c21e997c57359b0fe93962a760cfd9e043f57777cc72d90112411`.
 
 ~~~text
 Inventory | 32 additions, 27 modules, 2 frozen inputs, canonical imports
-Independent replay | 3074 identities | graph 923, head 16, labels 4, storage 4, orders 256, cuts 512, packet 8, fold 2, mod 1088, fallback 6, shift 255
-Inventory controls | 12 symlink cases, 4 reserved names, sibling accepted, 4 resealed sequence mutations rejected
+Independent replay | 3074 identities, 40192 graph masks | graph 923, head 16, labels 4, storage 4, orders 256, cuts 512, packet 8, fold 2, mod 1088, fallback 6, shift 255
+Inventory controls | 12 symlink cases, 4 reserved names, sibling accepted, 8 resealed replay mutations rejected
 Audit controls | 4 positives, 30 hostile source cases, 16 bad transcripts rejected
 PASS Track 116 controls
 ~~~

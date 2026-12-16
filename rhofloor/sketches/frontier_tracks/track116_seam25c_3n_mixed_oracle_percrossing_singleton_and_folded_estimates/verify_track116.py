@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import itertools as it
+import math
 import os
 import re
 import resource
@@ -59,9 +60,9 @@ PINS = {
     "sketches/frontier_tracks/track116_seam25c_3n_mixed_oracle_percrossing_singleton_and_folded_estimates/Audit.lean": "e44f05ccfdb8a0c2e0cb5d17df8b2910f40bc10ced885b91de49d3fd8e5b93bc",
     "sketches/frontier_tracks/track116_seam25c_3n_mixed_oracle_percrossing_singleton_and_folded_estimates/TRACK116_BRIEF.md": "e19d3952937ad455a318d0a95d71d10ab359f5296dfa05ef43ce44e67e9f945c",
     "sketches/frontier_tracks/track116_seam25c_3n_mixed_oracle_percrossing_singleton_and_folded_estimates/TRACK116_PROOF_DRAFT.md": "80a1279e7e8ce967702d0096d5a667d8e152854182c8fc4c18304fc3132f8b99",
-    "sketches/frontier_tracks/track116_seam25c_3n_mixed_oracle_percrossing_singleton_and_folded_estimates/TRACK116_LEAN_STATUS.md": "5c06025dd4e9c3bf0e5ef8879eed925cc8aa129b64415f9b995bf431d1990f26",
+    "sketches/frontier_tracks/track116_seam25c_3n_mixed_oracle_percrossing_singleton_and_folded_estimates/TRACK116_LEAN_STATUS.md": "c3da53da335c274f6d1035e5ea75e187c1830557b5e7d876f59fc4e2d2baa507",
 }
-SELF = "c648089a5b0415144b664543643119cfb35b28c0b4a59428a1c290320c072080"
+SELF = "98039cdf43f1e2ec953551a8e353fc56a98a7cbabdae3c8e7c7c37c67c91a828"
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
 PASS = b"""PASS 27 modules, 551 declarations (208 private)
@@ -77,7 +78,10 @@ def digest(data):
 
 
 def lean_ok(data):
-    return not any(word.encode() in data.lower() for word in FORBIDDEN) and b"#exit" not in data
+    lower = data.lower()
+    matches = {word: word.encode() in lower for word in FORBIDDEN}
+    assert tuple(matches) == FORBIDDEN and len(matches) == 10
+    return not any(matches.values()) and b"#exit" not in data
 
 
 def regular(path):
@@ -94,14 +98,29 @@ def scan(base, root):
             yield from scan(base, path)
 
 
+# Keys are lexical and relative to the repository. Resolving a link first
+# would lose the very component the control is supposed to exercise.
+DIRECTORIES = (
+    ".", "rhofloor", "rhofloor/RhoFloor", "rhofloor/RhoFloor/Frontier",
+    "rhofloor/sketches", "rhofloor/sketches/frontier_tracks",
+    "rhofloor/" + TRACK.rstrip("/"), "rhofloor/sketches/blueprints",
+    "rhofloor/" + PAPER.rstrip("/"),
+)
+SYMLINK_KEYS = (*DIRECTORIES, "rhofloor/" + TRACK + "verify_track116.py",
+                "rhofloor/" + TRACK + "Audit.lean", "rhofloor/RhoFloor/Frontier/Track116.lean")
+
+
 def inventory(script=SCRIPT):
     # Keep the lexical path until every directory and the script itself pass.
     base = script.parents[3]
     assert base.name == "rhofloor" and script == base / SELF_PATH, script
+    directories = []
     for directory in (base.parent, base, base / "RhoFloor", base / LIB, base / "sketches",
                       base / "sketches/frontier_tracks", base / TRACK,
                       base / "sketches/blueprints", base / PAPER):
         assert stat.S_ISDIR(directory.lstat().st_mode) and directory == directory.resolve(strict=True), directory
+        directories.append(directory.relative_to(base.parent).as_posix())
+    assert tuple(directories) == DIRECTORIES
     regular(script)
     assert script == script.resolve(strict=True), script
     expected = {LIB + "Track116" + s + ".lean" for s in ["", *ORDER]}
@@ -110,6 +129,7 @@ def inventory(script=SCRIPT):
     assert set(PINS) | {SELF_PATH} == expected and len(expected) == 32
     files = [name for name, _ in scan(base, base / TRACK)]
     names = {Path(x).name for x in expected}
+    assert len(names) == len(expected)
     prior = []
     for name, directory in scan(base, base / LIB):
         if name in expected:
@@ -134,6 +154,7 @@ def inventory(script=SCRIPT):
     master = (base / MASTER).read_bytes()
     header += b"@[expose] public section\nnamespace RhoFloor.Track116\n\n"
     assert master.split(b"theorem track116_master_capstone", 1)[0] == header
+    checked = set()
     for name, pin in (FROZEN | PINS | {SELF_PATH: SELF}).items():
         file = base / name
         regular(file)
@@ -147,12 +168,18 @@ def inventory(script=SCRIPT):
         assert b"file" + b"://" not in data and b"/ho" + b"me/" not in data
         if name.endswith(".lean"):
             assert lean_ok(data), name
+        key = file.relative_to(base).as_posix()
+        assert key == name and key not in checked
+        checked.add(key)
+    assert checked == expected | set(FROZEN)
     modules = sum(name.startswith(LIB) for name in files)
     assert modules == 27 and len(FROZEN) == 2
-    return f"Inventory | {len(files)} additions, {modules} modules, {len(FROZEN)} frozen inputs, canonical imports"
+    return script, f"Inventory | {len(files)} additions, {modules} modules, {len(FROZEN)} frozen inputs, canonical imports"
 
 
-def accepts(data, proc):
+def accepts(data, proc, checked=None):
+    if checked is not None:
+        checked.append((data, proc))
     return (digest(data) == PINS[AUDIT] and lean_ok(data) and proc.returncode == 0
             and proc.stderr == b"" and proc.stdout == PASS)
 
@@ -171,7 +198,8 @@ def audit_controls():
     main = b"def main : IO Unit := do"
     guard = b"run_cmd do\n  let some pos :="
     first = b"run_cmd do\n  if"
-    assert all(src.count(key) == 1 for key in (row, main, guard, first, mt, mb))
+    markers = (row, main, guard, first, mt, mb)
+    assert len(set(markers)) == 6 and [src.count(key) for key in markers] == [1]*6
     early = b"axiom stray : False\nset_option warningAsError false\n#exit\n"
     substitute = b"def main : IO Unit := pure ()\n" + early
     local = src.replace(main, b"axiom stray : False\n" + main)
@@ -187,16 +215,27 @@ def audit_controls():
         assert result.returncode == 0 and result.stdout.strip().isdigit() and not result.stderr, result
         refreshed = local.replace(stamp, result.stdout.strip())
         assert refreshed != local
+        # The audit prints the actual kernel name, including the private
+        # prefix. Pin it separately from the requested source visibility.
+        guests = {
+            "public": ("PublicGuest", "RhoFloor.Track116.outsidePublic"),
+            "private": ("PrivateGuest", "_private.PrivateGuest.0.RhoFloor.Track116.outsidePrivate"),
+        }
         outsiders = {}
         for label, qualifier in (("Public", "public"), ("Private", "private")):
             file = root / (label + "Guest.lean")
             file.write_text("module\n" + qualifier + " theorem RhoFloor.Track116.outside" +
                             label + " : True := True.intro\n")
+            assert qualifier in guests and qualifier not in outsiders, "outsider visibility"
+            module, kernel_name = guests[qualifier]
+            assert file.stem == module and label == qualifier.capitalize(), "outsider module"
+            declaration = kernel_name.removeprefix("_private.PrivateGuest.0.")
+            assert file.read_text() == f"module\n{qualifier} theorem {declaration} : True := True.intro\n"
             proc = run_lean(file, STRICT, ["-R", str(root), "-o", str(file.with_suffix(".olean"))])
             assert proc.returncode == 0 and not proc.stderr and not proc.stdout, proc
-            outsiders[label] = src.replace(b"import Lean\n", b"import Lean\nimport " +
-                                            file.stem.encode() + b"\n")
-        assert tuple(outsiders) == ("Public", "Private")
+            outsiders[qualifier] = src.replace(
+                b"import Lean\n", b"import Lean\nimport " + file.stem.encode() + b"\n")
+        assert tuple(outsiders) == ("public", "private"), "outsider visibility"
         env = dict(os.environ, LEAN_PATH=str(root) + os.pathsep + os.getenv("LEAN_PATH", ""))
         mutants = {
             "missing": (src.replace(row, b""), b"Signature inventory"),
@@ -205,8 +244,8 @@ def audit_controls():
             "body": (src.replace(row, row.replace(proof, b"11")), b"Kernel type"),
             "master-type": (src.replace(mt, b"83"), b"Master changed"),
             "master-body": (src.replace(mb, b"79"), b"Master changed"),
-            "public": (outsiders["Public"], b"Outside inventory"),
-            "private": (outsiders["Private"], b"Outside inventory"),
+            "public": (outsiders["public"], b"Outside inventory"),
+            "private": (outsiders["private"], b"Outside inventory"),
             "local": (src.replace(main, b"axiom RhoFloor.Track116.stray : False\n" + main),
                       b"Outside inventory"),
             "refreshed": (refreshed, b"Unexpected local declaration stray"),
@@ -222,28 +261,46 @@ def audit_controls():
             "pre-guard": (src.replace(first, early + first), None),
             "substitute": (src.replace(first, substitute + first), None),
         }
+        assert len({bad for bad, _ in (exits | mutants).values()} | {src}) == 19
         strict = tuple(STRICT)
+        assert strict == ("-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true")
+        compiled = []
         modes = [(), strict, ("--run",), strict + ("--run",)]
         positives, rejections, transcripts = [], [], []
         for mode in modes:
             test.write_bytes(src)
             good = run_lean(test, mode)
             assert accepts(src, good), good
+            assert good.args == ["lake", "env", "lean", *mode, str(test)]
             positives.append(mode)
             for name, (bad, reason) in (exits | (mutants if mode == strict else {})).items():
                 test.write_bytes(bad)
                 proc = run_lean(test, mode, env=env if name in ("public", "private") else None)
+                assert proc.args == ["lake", "env", "lean", *mode, str(test)]
+                assert test.read_bytes() == bad
+                if name in guests:
+                    module, kernel_name = guests[name]
+                    assert bad == src.replace(b"import Lean\n", f"import Lean\nimport {module}\n".encode())
+                    diagnostic = proc.stdout.split(b"error: Outside inventory ")
+                    assert len(diagnostic) == 2 and diagnostic[1] == kernel_name.encode()+b"\n", proc
+                    compiled.append((name, diagnostic[1].startswith(b"_private.")))
                 if reason is not None:
                     assert proc.returncode and reason in proc.stdout + proc.stderr, (name, proc)
                 else:
                     assert b"PASS" not in proc.stdout and b"#exit" in bad
                     assert proc.returncode == int("--run" in mode and name == "pre-guard"), (name, proc)
-                assert not accepts(bad, proc) and not accepts(bad, good)
-                assert not accepts(src, proc) and proc.stdout != PASS
+                # Exercise each failing source/process pairing independently.
+                checked = []
+                assert not accepts(bad, proc, checked) and not accepts(bad, good, checked)
+                assert not accepts(src, proc, checked) and proc.stdout != PASS
+                assert checked == [(bad, proc), (bad, good), (src, proc)]
                 rejections.append((mode, name))
             for altered in (PASS[:-1], PASS+b"\n", PASS.replace(b"170", b"169"), PASS*2):
-                assert not accepts(src, subprocess.CompletedProcess([], 0, altered, b""))
-                transcripts.append((mode, altered))
+                fake = subprocess.CompletedProcess([], 0, altered, b"")
+                checked = []
+                assert not accepts(src, fake, checked) and checked == [(src, fake)]
+                transcripts.append((mode, fake.stdout))
+        assert compiled == [("public", False), ("private", True)], "compiled outsider visibility"
         assert positives == [(), tuple(STRICT), ("--run",), (*STRICT, "--run")]
         families = ("missing signature type body master-type master-body public private "
                     "local refreshed opaque interposed tail seal").split()
@@ -263,7 +320,7 @@ def limits():
 
 def validate_probe(data):
     # This probe has no variable CPU or RSS line. Every byte is fixed.
-    assert digest(data) == "23ecb1d857a4790de11f90894fc42e0eb930db68bab954ff4f81a96a85ba7b79"
+    assert digest(data) == "23ecb1d857a4790de11f90894fc42e0eb930db68bab954ff4f81a96a85ba7b79", data
     lines = data.splitlines(keepends=True)
     assert len(lines) == 10
     assert lines[0] == b"wrapper 1 10 1073741824 True ['error'] True\n"
@@ -288,8 +345,9 @@ def frozen_replay():
                 proc.stdout + b"user CPU seconds " + b"9"*500 + b"\n"):
         try:
             validate_probe(bad)
-        except AssertionError:
-            failed.append(bad)
+        except AssertionError as error:
+            assert error.args == (bad,)
+            failed.append(error.args[0])
     assert failed == [proc.stdout[:-1], proc.stdout.replace(b"5339", b"53390"),
                       proc.stdout + b"user CPU seconds " + b"9"*500 + b"\n"]
     print("Frozen replay | 923 multigraphs, 5339 mixed windows, 5421 histograms, 44 tails, 255 shifts")
@@ -299,16 +357,22 @@ def contraction(case):
     edges = case
     full = set(it.chain.from_iterable(edges))
     identities = list(range(len(edges)))
+    executed_masks = []
     for mask in range(1 << len(edges)):
         used = {i for i in identities if mask >> i & 1}
+        assert sum(1 << i for i in used) == mask
         old = {x for i in used for x in edges[i]}
         lift = [edges[i] for i in identities if i not in used]
         residual = [tuple(3 if v in old else v for v in edge) for edge in lift]
+        assert len(lift) + len(used) == len(edges) and len(residual) == len(lift)
         charged = (full - old) | ({3} if old else set())
         assert len(residual)-len(charged) == len(edges)-len(full)-len(used)+len(old)-bool(old)
         new = set(it.chain.from_iterable(lift)) - old
         assert set(it.chain.from_iterable(residual)) - {3} == new
         assert len(edges)-len(full) >= len(used)-len(old)+len(lift)-len(set(it.chain.from_iterable(residual)))
+        executed_masks.append(mask)
+    assert executed_masks == list(range(1 << len(edges))), "executed graph masks"
+    return edges, len(executed_masks)
 
 
 def intervention(code):
@@ -322,36 +386,60 @@ def intervention(code):
         b = oracle(a, y)
         c = b ^ z
         e = oracle(c, c) ^ a
-        return a, b, c, e, oracle(e, b)
+        return (x, y, z), (a, b, c, e, oracle(e, b))
 
     inputs = list(it.product((0, 1), repeat=3))
+    assert inputs == [(i >> 2, i >> 1 & 1, i & 1) for i in range(8)]
     fibers = defaultdict(list)
     for xyz in inputs:
-        a, b, c, e, out = trace(*xyz)
+        actual, (a, b, c, e, out) = trace(*xyz)
+        assert actual == xyz
         fibers[b, e].append(xyz)
     assert max(map(len, fibers.values())) >= 2
+    guesses, checked = [], []
     for guess in it.product((0, 1), repeat=2):
         b, e = guess
         passing = [(x, y, z) for x, y, z in inputs
                    if oracle(x, y) == b and oracle(b ^ z, b ^ z) ^ x == e]
         assert passing == fibers[guess]
-        assert all(trace(*xyz)[-1] == oracle(e, b) for xyz in passing)
+        for xyz in passing:
+            actual, (_, first, _, second, out) = trace(*xyz)
+            assert actual == xyz and (first, second) == guess and out == oracle(e, b)
+            checked.append(actual)
+        guesses.append((b, e))
+    assert guesses == [(0, 0), (0, 1), (1, 0), (1, 1)] and sorted(checked) == inputs
+    return "head", code
+
+
+def split_prefix(measure, bits):
+    # Check the arguments actually measured, even when the two masses tie.
+    left, right = bits + [0], bits + [1]
+    (x, a), (y, b) = (measure(prefix) for prefix in (left, right))
+    parent, total = measure(bits)
+    assert x == bits + [0] and y == bits + [1] and parent == bits and a+b == total
+    return a, b
 
 
 def potential(seed):
     cells = [{(i*step+seed+j) % 16 for i in range(9)}
              for j in range(16) for step in (1, 3, 5, 7)]
+    assert cells == [{(seed + n//4 + offset*(2*(n%4)+1)) % 16 for offset in range(9)}
+                     for n in range(64)]
+
     def weight(bits):
-        return sum(1 << (16-len(bits)-sum(i >= len(bits) for i in cell))
-                   for cell in cells for b in (0, 1)
-                   if all(bits[i] == b for i in cell if i < len(bits)))
+        value = sum(1 << (16-len(bits)-sum(i >= len(bits) for i in cell))
+                    for cell in cells for b in (0, 1)
+                    if all(bits[i] == b for i in cell if i < len(bits)))
+        return bits, value
     bits = []
-    assert weight(bits) < 1 << 16
+    assert weight(bits)[1] == 16384 < 1 << 16
     for i in range(16):
-        x, y = (weight(bits+[b]) for b in (0, 1))
-        assert x+y == weight(bits) and len(bits) == i
+        x, y = split_prefix(weight, bits)
+        assert len(bits) == i
         bits.append(int(x > y))
-    assert not weight(bits) and all(len({bits[i] for i in cell}) == 2 for cell in cells)
+    assert len(bits) == 16 and not weight(bits)[1]
+    assert [len({bits[i] for i in cell}) for cell in cells] == [2]*64
+    return "labels", seed
 
 
 def storage(u):
@@ -364,6 +452,7 @@ def storage(u):
     assert ratio == F(u*u, 4)*(1+F(1, L))
     if u == 8:
         assert ratio == F(257, 16) > 16
+    return "storage", u
 
 
 def order_check(word):
@@ -372,36 +461,44 @@ def order_check(word):
     assert sorted(order) == list(range(8))
     blocks = [set(map(f, order[i:i+2])) for i in range(0, 8, 2)]
     live = [i for i, values in enumerate(blocks) if len(values) > 1]
-    assert len(live) <= 1 and not any(min(live) < cut <= max(live) for cut in range(1, 4) if live)
+    zeros = 8 - word.bit_count()
+    assert list(map(f, order)) == [0]*zeros + [1]*(8-zeros)
+    assert len(blocks) == 4 and live == ([zeros//2] if zeros % 2 else [])
+    checked = []
+    for cut in range(1, 4):
+        left = [i for i in live if i < cut]
+        right = [i for i in live if i >= cut]
+        assert left + right == live and not (left and right)
+        checked.append(cut)
+    assert checked == [1, 2, 3], "order cuts"
     assert F(10, 11) < F(19, 20)
     # Count with multiplicity in original row order.
     choices = [[0, 0, 3] for _ in blocks]
     def mass(bits):
         constraints = dict(enumerate(bits))
-        return math_product(sum(all((local >> k & 1) == constraints[row]
-                                    for k, row in enumerate(order[2*j:2*j+2]) if row in constraints)
-                                for local in bank) for j, bank in enumerate(choices))
+        value = math.prod(sum(all((local >> k & 1) == constraints[row]
+                                  for k, row in enumerate(order[2*j:2*j+2]) if row in constraints)
+                              for local in bank) for j, bank in enumerate(choices))
+        return bits, value
     bits = []
-    assert mass(bits) == 81 < 256
+    assert mass(bits)[1] == 81 < 256
     for i in range(8):
-        a, b = (mass(bits+[c]) for c in (0, 1))
-        assert a+b == mass(bits) and i == len(bits)
+        a, b = split_prefix(mass, bits)
+        assert i == len(bits)
         bits.append(int(b < a))
-    assert not mass(bits)
-
-
-def math_product(values):
-    result = 1
-    for n in values:
-        result *= n
-    return result
+    assert len(bits) == 8 and not mass(bits)[1]
+    return "orders", word
 
 
 def crossing(mask):
     live = [i for i in range(9) if mask >> i & 1]
-    cuts = sum(any(i < cut for i in live) and any(i >= cut for i in live) for cut in range(1, 9))
+    assert sum(1 << i for i in live) == mask
+    tested = [(cut, any(i < cut for i in live) and any(i >= cut for i in live)) for cut in range(1, 9)]
+    assert [cut for cut, _ in tested] == list(range(1, 9))
+    cuts = sum(crosses for _, crosses in tested)
     assert len(live) <= cuts+1
     assert cuts == (max(live)-min(live) if live else 0)
+    return "cuts", mask
 
 
 def packet(key):
@@ -425,22 +522,49 @@ def packet(key):
     W = M//(t+18)
     assert 4*W <= t*(1 << t) and 2*(d+3) <= 1 << t
     assert W*(t+17) < M
+    checked = []
     for g in it.chain((1, W), ((1 << i)-d-1 for i in range(d))):
         if 1 <= g <= W:
             assert (W-g+1)*(g+d+1).bit_length() <= W*t
+            checked.append(g)
+    # The admissible powers of two lie in [d+2, W+d+1].
+    expected = [1, W]
+    power_of_two = 1 << (d+1).bit_length()
+    while power_of_two <= W+d+1:
+        expected.append(power_of_two-d-1)
+        power_of_two *= 2
+    assert checked == expected, "packet boundaries"
+    return "packet", (q, power)
 
 
 def folded(modular):
     raw = [0, 15, 10, 12]
+    name_sizes, truth_inputs, zero_inputs = [], [], []
+
     def names(m):
-        return [i % m if modular else (i if i < m else 0) for i in range(8)]
+        values = [i % m if modular else (i if i < m else 0) for i in range(8)]
+        assert values == list(range(m)) + (list(range(8-m)) if modular else [0]*(8-m))
+        name_sizes.append(m)
+        return values
+
     def patterns(x, y):
-        return [((x >> j) & 1)+2*((y >> j) & 1) for j in range(4)]
+        values = [((x >> j) & 1)+2*((y >> j) & 1) for j in range(4)]
+        assert len(values) == 4
+        return values
+
     def truth(x, y, c):
-        return sum(((c >> u) & 1) << j for j, u in enumerate(patterns(x, y)))
+        value = sum(((c >> u) & 1) << j for j, u in enumerate(patterns(x, y)))
+        truth_inputs.append((x, y, c))
+        return value
+
     def zeros(x, y):
-        return 1 << (4-len(set(patterns(x, y))))
+        value = 1 << (4-len(set(patterns(x, y))))
+        zero_inputs.append((x, y))
+        return value
+
     hist = Counter(truth(raw[x], raw[y], c) for x, y, c in it.product(names(4), names(4), range(16)))
+    bank = raw + (raw if modular else [0]*4)
+    assert truth_inputs == list(it.product(bank, bank, range(16)))
     assert sum(hist.values()) == 1024 and len(hist) == 16
     outputs = Counter(names(6))
     pairs = list(it.product(names(5), repeat=2))
@@ -449,36 +573,60 @@ def folded(modular):
     kept = outputs[0]*1024**2 + outputs[4]*hist[0]*1024 + outputs[5]*fixed*1024
     extra = outputs[5]*sum(count*zeros((raw+[v])[i], (raw+[v])[j])
                            for v, count in hist.items() for i, j in touched)
+    assert name_sizes == [4, 4, 6, 5]
+    assert zero_inputs == ([(raw[i], raw[j]) for i, j in pairs if i != 4 and j != 4] +
+                           [(v if i == 4 else raw[i], v if j == 4 else raw[j])
+                            for v in hist for i, j in pairs if i == 4 or j == 4])
     lost = len(touched)*16*1024*outputs[5]
     assert (kept+extra, kept, lost) == ((2732736, 2654208, 245760) if modular else
                                          (3940784, 3846144, 245760))
-    assert all(outputs[0]*1024**2 >= 2**23//8 and not (raw[0] & ((1 << l)-1)) for l in range(5))
+    checked = []
+    for length in range(5):
+        assert outputs[0]*1024**2 >= 2**23//8 and not (raw[0] & ((1 << length)-1))
+        checked.append(length)
+    assert checked == [0, 1, 2, 3, 4], "folded prefixes"
+    return "fold", modular
 
 
 def modular_tail(key):
     m, h, k = key
     q = 1-F(h, m)
-    double = q**k + sum((1-q)*q**i*q**(k-i) for i in range(k))
+    terms = [(i, (1-q)*q**i*q**(k-i)) for i in range(k)]
+    assert [i for i, _ in terms] == list(range(k))
+    double = q**k + sum(term for _, term in terms)
     assert double == q**k*(1+k*(1-q))
     assert (m*q**(k+1)+double)/(m+1) <= (1-F(h, m+1))**(k+1)
-    assert all(m*sum(i % m < j for i in range(32)) >= 32*j for j in range(m+1))
+    checked = []
+    for j in range(m+1):
+        count = sum(i % m < j for i in range(32))
+        assert count == (32//m)*j + min(j, 32 % m) and m*count >= 32*j
+        checked.append(j)
+    assert checked == list(range(m+1)), "modular thresholds"
+    return "mod", (m, h, k)
 
 
 def fallback_tail(D):
     z, y = F(257, 256), F(0)
+    checked = []
     for i in range(D+1):
         assert 0 <= 4*y+F(1, 256) <= (1+F(4, D))**i/256
         f = z*(1+y)**2
         assert f < 5
         y += (f-1)/D
+        checked.append(i)
+    assert checked == list(range(D+1)), "fallback steps"
+    return "fallback", D
 
 
 def shift(h):
     # First nonzero low-bit field in either pointer of either slot.
     fields = [(h >> (2*i)) & 3 for i in range(4)]
+    assert len(fields) == 4 and sum(v << (2*i) for i, v in enumerate(fields)) == h
     j = next(i for i, v in enumerate(fields) if v)
+    assert j == ((h & -h).bit_length()-1)//2
     bank = [0, 1, 1, 1]
     assert 4 <= (4 ^ fields[j]) < 8 and bank[0] != bank[fields[j]]
+    return "shift", h
 
 
 def canonical():
@@ -499,22 +647,33 @@ def canonical():
 
 
 def replays():
-    dispatch = dict(graph=contraction, head=intervention, labels=potential, storage=storage,
+    mask_count = 0
+
+    def graph(edges):
+        nonlocal mask_count
+        actual, count = contraction(edges)
+        mask_count += count
+        return "graph", actual
+
+    dispatch = dict(graph=graph, head=intervention, labels=potential, storage=storage,
                     orders=order_check, cuts=crossing, packet=packet, fold=folded,
                     mod=modular_tail, fallback=fallback_tail, shift=shift)
     plan = canonical()
     assert digest(repr(plan).encode()) == "84c6e9febb3ac22d34ab74a5eca2d0f252119fcb3a401eb8c9eac0c8533f455e"
     completed = []
     for family, key in plan:
-        dispatch[family](key)
-        completed.append((family, key))
-    assert completed == canonical(), "completed case sequence"
+        # Take the identity from the called helper, never from the plan.
+        completed.append(dispatch[family](key))
+    assert completed == canonical() and repr(completed) == repr(plan), "completed case sequence"
     assert len(set(completed)) == len(completed)
+    assert mask_count == 40192 == sum(math.comb(k+5, 5)*2**k for k in range(1, 7))
     counts = Counter(family for family, _ in completed)
     assert counts == dict(graph=923, head=16, labels=4, storage=4, orders=256, cuts=512,
                           packet=8, fold=2, mod=1088, fallback=6, shift=255)
-    print(f"Independent replay | {len(completed)} identities | " +
-          ", ".join(f"{key} {count}" for key, count in counts.items()))
+    summary = [f"{key} {count}" for key, count in counts.items()]
+    assert len(summary) == len(counts)
+    print(f"Independent replay | {len(completed)} identities, {mask_count} graph masks | " +
+          ", ".join(summary))
 
 
 def inventory_controls():
@@ -523,7 +682,7 @@ def inventory_controls():
         for directory in (LIB, TRACK, PAPER):
             shutil.copytree(BASE / directory, base / directory, symlinks=True)
         script = base / SELF_PATH
-        inventory(script)
+        assert inventory(script)[0] == base / SELF_PATH
         rejected = []
 
         def reject(path):
@@ -538,12 +697,16 @@ def inventory_controls():
         paths = [base.parent, base, base / "RhoFloor", base / LIB, base / "sketches",
                  base / "sketches/frontier_tracks", base / TRACK, base / "sketches/blueprints",
                  base / PAPER, script, base / AUDIT, base / MASTER]
+        seen = []
         for path in paths:
             moved = path.rename(path.with_name(path.name + ".bak"))
             path.symlink_to(moved)
             reject(path)
             path.unlink()
             moved.rename(path)
+            seen.append(path.relative_to(base.parent).as_posix())
+        assert len(seen) == len(set(seen)) == len(SYMLINK_KEYS) == 12, "symlink uniqueness"
+        assert tuple(seen) == SYMLINK_KEYS, "symlink targets"
         library = base / LIB
         master, payload, stray = (library / name for name in
                                   ("Track1160.lean", "Track1160Payload.lean", "Track116Stray.lean"))
@@ -557,40 +720,65 @@ def inventory_controls():
         stray.touch()
         reject(stray)
         stray.unlink()
-        assert rejected == paths+[master, master, payload, stray] and len(rejected) == 16
+        assert [p.relative_to(base.parent).as_posix() for p in rejected[:12]] == seen
+        assert [p.relative_to(library).as_posix() for p in rejected[12:]] == [
+            "Track1160.lean", "Track1160.lean", "Track1160Payload.lean", "Track116Stray.lean"]
         # Use a number not present in the real checkout for a new sibling.
         sibling = 117
         while (library / f"Track{sibling}.lean").exists():
             sibling += 1
         (library / f"Track{sibling}.lean").touch()
         (library / f"Track{sibling}Sibling.lean").touch()
-        inventory(script)
+        regular(base / LIB / f"Track{sibling}.lean")
+        regular(base / LIB / f"Track{sibling}Sibling.lean")
+        assert inventory(script)[0] == base / SELF_PATH
 
         # Run actual changed copies, each with its own valid normalized source
         # hash. No syntax scanner or cached count substitutes for the cases.
         original = script.read_bytes()
-        line = b"for family, " + b"key in plan:"
         marker = b'SELF = "' + SELF.encode() + b'"'
         normalized = b'SELF = "' + b'0'*64 + b'"'
-        assert original.count(line) == original.count(marker) == 1
-        mutations = (b"plan[:-1]", b"plan[1:]+plan[:1]", b"plan+[plan[-1]]",
-                     b"plan[:-1]+[plan[-2]]")
-        cases = []
-        for changed in mutations:
-            data = original.replace(line, b"for family, key in " + changed + b":")
-            data = data.replace(marker, normalized)
+        assert original.count(marker) == 1
+        mutations = (
+            (b"plan", b"plan[:-1]"),
+            (b"plan", b"plan[1:]+plan[:1]"),
+            (b"plan", b"plan+[plan[-1]]"),
+            (b"plan", b"plan[:-1]+[plan[-2]]"),
+            (b"key", b"1 if family == 'shift' else key"),
+            (b"masks", b"range(0)"),
+            (b"masks", b"reversed(range(1 << len(edges)))"),
+            (b"masks", b"[0] * (1 << len(edges))"),
+        )
+        cases, sources = [], set()
+        for target, changed in mutations:
+            reason = b"completed case sequence"
+            if target == b"plan":
+                before = b"for family, " + b"key in plan:"
+                after = b"for family, key in " + changed + b":"
+            elif target == b"key":
+                before = b"dispatch[family]" + b"(key)"
+                after = b"dispatch[family](" + changed + b")"
+            else:
+                before = b"for mask in " + b"range(1 << len(edges)):"
+                after = b"for mask in " + changed + b":"
+                reason = b"executed graph masks"
+            assert original.count(before) == 1
+            data = original.replace(before, after).replace(marker, normalized)
             script.write_bytes(data.replace(normalized, b'SELF = "' + digest(data).encode() + b'"'))
             proc = subprocess.run(["python3", "-W", "error", "-B", str(script)],
                                   cwd=base, capture_output=True, timeout=90)
-            assert proc.returncode and b"AssertionError: completed case sequence" in proc.stderr, proc
+            assert proc.returncode and b"AssertionError: " + reason in proc.stderr, proc
             assert b"Inventory |" in proc.stdout, proc
             cases.append(changed)
+            sources.add(digest(script.read_bytes()))
         script.write_bytes(original)
         assert cases == [b"plan[:-1]", b"plan[1:]+plan[:1]", b"plan+[plan[-1]]",
-                         b"plan[:-1]+[plan[-2]]"]
-        inventory(script)
+                         b"plan[:-1]+[plan[-2]]", b"1 if family == 'shift' else key",
+                         b"range(0)", b"reversed(range(1 << len(edges)))", b"[0] * (1 << len(edges))"]
+        assert len(sources) == 8
+        assert inventory(script)[0] == base / SELF_PATH
         print("Inventory controls | 12 symlink cases, 4 reserved names, sibling accepted, "
-              "4 resealed sequence mutations rejected")
+              f"{len(cases)} resealed replay mutations rejected")
 
 
 def main():
@@ -599,7 +787,9 @@ def main():
     parser = argparse.ArgumentParser(allow_abbrev=False)
     parser.add_argument("--audit-controls", action="store_true")
     args = parser.parse_args()
-    print(inventory())
+    script, summary = inventory()
+    assert script == SCRIPT
+    print(summary)
     replays()
     if args.audit_controls:
         inventory_controls()
@@ -609,6 +799,7 @@ def main():
     frozen_replay()
     path = BASE / AUDIT
     proc = run_lean(path, (*STRICT, "--run"))
+    assert proc.args == ["lake", "env", "lean", *STRICT, "--run", str(BASE / AUDIT)]
     assert accepts(path.read_bytes(), proc), proc
     print(PASS.decode(), end="")
     print("PASS Track 116 verification")
