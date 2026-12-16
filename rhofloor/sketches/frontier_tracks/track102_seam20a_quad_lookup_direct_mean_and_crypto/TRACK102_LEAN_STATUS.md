@@ -278,7 +278,7 @@ REJECT PythonScanner - unused Python function ['orphan']
 ```text
 PASS CPU 3, 2 frozen inputs, 31 sealed files
 PASS 191 direct components, 59 non-entry definitions and Python function reachability
-PASS 581 negative controls and live counterparts
+PASS 605 negative controls and live counterparts
 PASS five live inputs, two products, 65536 quadratics, both colour ideals
 PASS all 174251 rank-two four-bit spans, sizes 4/8/16 in 14336/150640/9275 cases
 PASS 192 adaptive cells at the exact threshold

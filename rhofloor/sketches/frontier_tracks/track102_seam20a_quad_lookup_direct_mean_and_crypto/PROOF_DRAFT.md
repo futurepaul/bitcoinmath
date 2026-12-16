@@ -194,9 +194,23 @@ They are included here with no dependency on an older project module.
 For counts \(p,b,g,t\) of initial products, compressed products, growth
 products and final triples, `bank_bill` bounds \(p+b+g+2t\) by
 \((3/2+6\lambda)n+2\) and records the degree budget. Choose
-\(\lambda=\eta/10\) and absorb rounding for large \(n\). `sharp_infimum`
-takes \(r=o(n)\) and, for each positive \(\eta\), eventual finite pools with
-the stated circuit bill and fewer bad descriptions than total descriptions.
+\(\lambda=\eta/10\) and absorb rounding for large \(n\). Stage 1 gives the
+tighter logarithmic cutoff \(r_\eta(n)=\lceil C_\eta\log_2 n\rceil\) for
+each fixed rational \(0<\eta<1/4\). Its coefficient \(C_\eta\) grows
+without bound as \(\eta\to0^+\).
+
+`sharp_infimum` fixes one schedule \(r=o(n)\) **before** quantifying over
+all real \(\eta>0\). Take \(r(n)=\lceil\log_2^2 n\rceil\) for \(n\ge1\)
+and \(r(0)=0\), or any common sublinear cutoff with \(r(n)/\log_2 n\to\infty\).
+Given \(\eta>0\), choose a rational \(0<\delta<\min(\eta,1/4)\). Eventually
+\(r(n)\ge r_\delta(n)\), with the starting length allowed to depend on
+\(\delta\). If a derivative were affine on a flat of dimension at least
+\(r(n)\), it would remain affine on an \(r_\delta(n)\)-dimensional subflat.
+Thus Stage 1's survivors satisfy `Star` at the fixed cutoff by monotonicity,
+and their \((3/2+\delta)n\) bill fits the requested \((3/2+\eta)n\) budget.
+
+The sampler hypothesis requires eventual finite pools with the stated
+circuit bill and fewer bad descriptions than total descriptions.
 Every surviving description must satisfy the directional property. Selecting
 a survivor gives the upper rate. The gate-list lower price excludes every
 smaller rate. This is a conditional greatest-lower-bound theorem. Assembly
