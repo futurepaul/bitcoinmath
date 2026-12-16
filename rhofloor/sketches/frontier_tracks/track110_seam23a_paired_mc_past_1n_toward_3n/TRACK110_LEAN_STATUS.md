@@ -19,6 +19,12 @@ must belong to the 34 audited modules. The foundation traversal starts from
 that complete namespace. The direct components and explicit kernel type
 hashes are checked against the [signature record](BRIEF.md).
 
+Full acceptance requires both the verifier's external SHA-256 source seal
+with its audit token checks and the exact PASS transcripts below for module
+elaboration and standalone execution. A `#exit` before `checkedSource` can
+stop Lean before any in-file guard runs. A successful exit code alone cannot
+establish that the audit ran.
+
 The first command after imports checks the entire audit source. The final
 command checks the parser position and end of input. The executable compares
 the file with the validated source before importing modules. Both audit modes
@@ -33,8 +39,10 @@ For positive lengths, `unary_gap` reserves $\lceil\log_2 m\rceil$ via
 `Nat.clog 2 m`. Lean checks valid instances at lengths 15 and 16. At
 $m=N=16$ and $ε=3/8$, cost 10 and overhead 3 satisfy the first two bounds
 but fail the reserve, and $13>16-4$. Scanner controls cover binding sites,
-nested match arms, integer expressions, eager comprehensions, aliases and
-decorator replacements. The probe counts for `all one`, `all two` and
+structure fields in braces and `where` blocks, match arms and their local
+bindings, computed subscript keys, global and nonlocal resets, eager
+comprehensions, collection mutations through aliases and decorator replacements.
+The probe counts for `all one`, `all two` and
 `random` must be 4096, 16384 and 2500 before the verifier reports their sum.
 
 The sealed inventory uses POSIX paths relative to the Lean project.
@@ -197,8 +205,8 @@ Closure 30105 constants, assumptions #[propext, Classical.choice, Quot.sound]
 
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 40 sealed files
-PASS 200 direct components, 67 non-entry definitions and 64 reachable Python functions
-PASS 760 scanner controls and live counterparts, 44 path and hash controls
+PASS 200 direct components, 67 non-entry definitions and 68 reachable Python functions
+PASS 774 scanner controls and live counterparts, 44 path and hash controls
 PASS 9610 unary projections, both obstructions, 401 cutoff checks and exact savings
 PASS 4800 genuine joint affine images, 220 off-diagonal splices, 11 query branches
 PASS unmodified frozen probe on CPU 2, all eight groups including 22980 translated pairs
@@ -211,8 +219,8 @@ PASS 11 isolated Lean mutations rejected in both modes and binary ceiling exampl
 
 ```text
 PASS CPU 2, one thread, 8 GiB, no swap, 2 frozen inputs, 40 sealed files
-PASS 200 direct components, 67 non-entry definitions and 64 reachable Python functions
-PASS 760 scanner controls and live counterparts, 44 path and hash controls
+PASS 200 direct components, 67 non-entry definitions and 68 reachable Python functions
+PASS 774 scanner controls and live counterparts, 44 path and hash controls
 PASS 9610 unary projections, both obstructions, 401 cutoff checks and exact savings
 PASS 4800 genuine joint affine images, 220 off-diagonal splices, 11 query branches
 PASS unmodified frozen probe on CPU 2, all eight groups including 22980 translated pairs
