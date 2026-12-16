@@ -76,30 +76,54 @@ theorem fourth_power {M a c d : ℕ} (pos : 0 < M) (exp : 1 ≤ a) (small : 2*c 
     _ = (M^4)^1 := by ring
     _ ≤ _ := Nat.pow_le_pow_right (by positivity) exp
 
-theorem padding_rate {m a d : ℕ} (ha : 0 < a) (hm : 3*a ≤ m)
-    (width : d ≤ 2*a*(m/(3*a))+a) :
+theorem padding_rate {m a : ℕ} (ha : 0 < a) (hm : 3*a ≤ m) :
     let N := 2^(m/(3*a))
-    d ≤ m ∧ 2^(m/3-a) ≤ N^a ∧ N^a ≤ 2^(m/3) := by
+    2^(m/3-a) ≤ N^a ∧ N^a ≤ 2^(m/3) ∧
+    Nat.clog 2 (32 * budget N (N^a)) ≤ 2*(m/3)+9 := by
   intro N
-  have t := Nat.mul_div_le m (3*a)
-  have g := Nat.mod_lt m (show 0 < 3*a by omega)
-  have e := Nat.mod_add_div m (3*a)
   have h : 1 ≤ m/(3*a) := (Nat.le_div_iff_mul_le (by omega)).mpr (by simpa)
-  have r := Nat.mul_le_mul_left a h
-  unfold N
-  rw [← pow_mul]
-  have hi : 3*(m/(3*a)*a) ≤ m := by nlinarith
-  have lo : m < 3*(m/(3*a)*a)+3*a := by nlinarith
-  exact ⟨by nlinarith,Nat.pow_le_pow_right (by decide) (by omega),
-    Nat.pow_le_pow_right (by decide) (by omega)⟩
+  have hn : 2 ≤ N := Nat.pow_le_pow_right (n := 2) (by decide) h
+  have hi : 3*(m/(3*a)*a) ≤ m := by nlinarith [Nat.mul_div_le m (3*a)]
+  have lo : m < 3*(m/(3*a)*a)+3*a := by
+    nlinarith [Nat.mod_lt m (show 0 < 3*a by omega), Nat.mod_add_div m (3*a)]
+  have upper : N^a ≤ 2^(m/3) := by
+    unfold N
+    rw [← pow_mul]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  refine ⟨?_,upper,?_⟩
+  · unfold N
+    rw [← pow_mul]
+    exact Nat.pow_le_pow_right (by decide) (by omega)
+  have hs : N ≤ N^a := by simpa using Nat.pow_le_pow_right (n := N) (by omega) (show 1 ≤ a from ha)
+  obtain ⟨_,_,_,bound,_⟩ := enumeration (by omega : 0 < N) hs
+  apply (Nat.clog_le_iff_le_pow (by decide)).mpr
+  rw [pow_add,mul_comm 2 (m/3),pow_mul]
+  nlinarith [Nat.pow_le_pow_left upper 2]
 
-theorem selector_E {a m d : ℕ} (ha : 0 < a) (hm : 3*a ≤ m) (width : d ≤ 2*a*(m/(3*a))+a)
+theorem selector_E {a m d : ℕ} (ha : 0 < a) (hm : 3*a ≤ m) (width : d ≤ m)
     (selectorP restricted paddedE : Prop) (sim : selectorP → restricted)
     (pad : restricted → d ≤ m → paddedE) (cost localCost : ℕ)
     (hard : (2^(m/(3*a)))^a < localCost) (restrict : localCost ≤ cost) :
     selectorP → paddedE ∧ 2^(m/3-a) < cost := by
-  obtain ⟨fits,l,_⟩ := padding_rate ha hm width
-  exact fun h => ⟨pad (sim h) fits,(l.trans_lt hard).trans_le restrict⟩
+  have lower := (padding_rate ha hm).1
+  exact fun h => ⟨pad (sim h) width,(lower.trans_lt hard).trans_le restrict⟩
+
+/-- Finite padding model with the literal description budget and the first d coordinates. -/
+theorem selector_E_witness :
+    let a := 1
+    let m := 36
+    let N := 2^(m/(3*a))
+    let d := Nat.clog 2 (32 * budget N (N^a))
+    N = 4096 ∧ d = 32 ∧ d ≤ m ∧
+    (∃ f : Fin d ↪ Fin m, ∀ i, (f i).val = i.val) ∧ 2^(m/3-a) < 4097 := by
+  intro a m N d
+  have width : d = 32 := by decide +kernel
+  have fits : d ≤ m := width.le.trans (by decide +kernel)
+  have hard : N^a < 4097 := by decide +kernel
+  refine ⟨by decide +kernel,width,fits,?_⟩
+  exact selector_E (a := a) (by decide +kernel) (by decide +kernel) fits
+    (N^a < 4097) (N^a < 4097) _ id (fun _ h => ⟨Fin.castLEEmb h,fun _ => rfl⟩)
+    4097 4097 hard le_rfl hard
 
 def treeOutput (pre : X × X → Option X) (d : ℕ) (back : X × X → X × Bool)
     (T : List Bool → X) : X × Bool := (ascend pre d T).elim (fun x => (x,false)) back

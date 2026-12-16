@@ -97,8 +97,9 @@ private def typePins : Array (Lean.Name × Nat × UInt64 × UInt64) := #[
   (`RhoFloor.Track98.ascend_correct, 401, 9914519828125206614, 5717468861175842965),
   (`RhoFloor.Track98.tree_contradiction, 396, 15181583743548414859, 12768336746844441727),
   (`RhoFloor.Track98.fourth_power, 160, 12188085422188659657, 6200045277486469495),
-  (`RhoFloor.Track98.padding_rate, 211, 1205021970901947778, 10374450928441366041),
-  (`RhoFloor.Track98.selector_E, 397, 3142503541846531294, 12832535623878525916),
+  (`RhoFloor.Track98.padding_rate, 239, 17392287536757104663, 4937141787099725488),
+  (`RhoFloor.Track98.selector_E, 373, 9717679573082123161, 6383464795524528460),
+  (`RhoFloor.Track98.selector_E_witness, 244, 6243493311059314532, 11146100223941725996),
   (`RhoFloor.Track98.selector_equivalence, 1667, 9942505264290756679, 8208361420000231189),
   (`RhoFloor.Track98.rr_window, 112, 17800618474821126374, 17794160297614735399),
   (`RhoFloor.Track98.support_density, 232, 9516866586588682385, 13315759667417763674)]
@@ -140,7 +141,7 @@ private def signatures (render : Bool) : Lean.MetaM Unit := Lean.withOptions
           throwError "Printed signature mismatch at {n}"
       remaining := (remaining.drop len).toString
       count := count + 1
-  unless count == 96 && count == typePins.size && remaining.isEmpty do throwError "Incomplete signature comparison"
+  unless count == 97 && count == typePins.size && remaining.isEmpty do throwError "Incomplete signature comparison"
   IO.println s!"PASS {count} kernel signatures match BRIEF.md and explicit type hashes"
 
 open Lean Meta Elab Command
@@ -256,7 +257,7 @@ private def moduleSizes : Array (Name × Array Nat) := #[
   (`RhoFloor.Frontier.Track98Minimum, #[14,4,18,6,0,9,4]),
   (`RhoFloor.Frontier.Track98Selection, #[4,2,6,4,0,4,2]),
   (`RhoFloor.Frontier.Track98Transport, #[9,7,16,9,0,9,7]),
-  (`RhoFloor.Frontier.Track98Tree, #[17,5,22,8,0,12,5])]
+  (`RhoFloor.Frontier.Track98Tree, #[18,13,31,9,0,13,13])]
 
 private def audit (mods : Array Name) : MetaM Unit := do
   signatures false
@@ -317,8 +318,8 @@ private def audit (mods : Array Name) : MetaM Unit := do
     hiddenThms := hiddenThms + priv
     helpers := helpers + gen
     IO.println s!"{m} {total-num} {num} {total} {pub} {priv} {pub+gen} {hiddenInfo}"
-  unless roots.size == 255 && distinctNames.size == 255 do throwError "Kernel inventory changed"
-  unless capSeen && expected.size == 96 do throwError "Unexpected component count"
+  unless roots.size == 264 && distinctNames.size == 264 do throwError "Kernel inventory changed"
+  unless capSeen && expected.size == 97 do throwError "Unexpected component count"
   for m in env.header.moduleNames do
     if m.toString.startsWith umbrella.toString && !mods.contains m then
       throwError "Imported module outside inventory {m}"

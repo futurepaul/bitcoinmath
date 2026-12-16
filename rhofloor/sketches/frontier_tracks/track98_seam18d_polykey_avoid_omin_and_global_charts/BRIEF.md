@@ -1,11 +1,11 @@
 # Track 98 · Seam 18D
 
-The entry point is `RhoFloor.Track98.track98_master_capstone` in [Track98.lean](../../../RhoFloor/Frontier/Track98.lean). Its 96 conjuncts are the full types of the public component theorems in source order within each alphabetically ordered module. The proof supplies each named constant once. [PROOF_DRAFT.md](PROOF_DRAFT.md) gives the reductions, finite models and remaining hypotheses. [TRACK98_LEAN_STATUS.md](TRACK98_LEAN_STATUS.md) records the local checks.
+The entry point is `RhoFloor.Track98.track98_master_capstone` in [Track98.lean](../../../RhoFloor/Frontier/Track98.lean). Its 97 conjuncts are the full types of the public component theorems in source order within each alphabetically ordered module. The proof supplies each named constant once. [PROOF_DRAFT.md](PROOF_DRAFT.md) gives the reductions, finite models and remaining hypotheses. [TRACK98_LEAN_STATUS.md](TRACK98_LEAN_STATUS.md) records the local checks.
 
 ## What the conclusions mean
 
 * **Matching keys.** Under the priced replay contract, each exact failure has a description using at most `L − A` bits. A missing output of the padded decoder satisfies the clean bound `s + 2N − 1 − d`, the vector MC bound `s + N` and local hardness for every nonzero mask. The costs are the minima from Track 67, including arbitrary restored scratch. The decoder acts on an integer payload with implicit zero padding. All branch information must be included in that payload.
-* **Selection.** Given the missing doubled output of a primary minimum, `from_doubling` produces the common key and the bounds in one theorem. The comparison is independent of the query. The class containments and polynomial resource claims are conditional. The selector equivalence is for the strengthened local target and uses two explicit closure hypotheses. The tree lemma implements an upward preimage search with a specified oracle.
+* **Selection.** Given the missing doubled output of a primary minimum, `from_doubling` produces the common key and the bounds in one theorem. The comparison is independent of the query. The class containments and polynomial resource claims are conditional. The selector equivalence is for the strengthened local target and uses two explicit closure hypotheses. The tree lemma implements an upward preimage search with a specified oracle. For N = 2^⌊m/(3a)⌋, `padding_rate` bounds the Stage 1 width by 2⌊m/3⌋ + 9. The finite model `selector_E_witness` embeds the first 32 coordinates in 36 at a = 1 and N = 4096.
 * **Labels and charts.** The finite results include the weighted assignment argument, the Moore kernel, the determinant and rank repair, the joint syndrome equivalence, a clean-cost theorem for the hit and interpolation contract, and a real entropy root. A radius estimate and this contract give the leading coefficient in `[2.5458156094, 2.5458156096]`. Deterministic generation of successful global bases remains open.
 * **Transport.** Common indicators require a **proper** flat, `0 ≤ m < N`. The cost counts `N − m − 1` products per indicator. Subfield scaling, the cubic derivative, the sign of inversion and the fixed-set rule for a conjugated guard are separate results.
 
@@ -477,21 +477,26 @@ RhoFloor.Track98.triple_guard : ∀ (m : ℕ), 0 < m → 2 * m < 3 * m ∧ m < 3
           ∃ p, RhoFloor.Track98.ascend pre d T = Sum.inr p ∧ p ∉ Set.range D
 @RhoFloor.Track98.fourth_power : ∀ {M a c d : ℕ},
   0 < M → 1 ≤ a → 2 * c < M → d ≤ c * Nat.log 2 M → d * (M ^ 2 + M) < (M ^ 4) ^ a ∧ (M ^ 4) ^ a = M ^ (4 * a)
-@RhoFloor.Track98.padding_rate : ∀ {m a d : ℕ},
+@RhoFloor.Track98.padding_rate : ∀ {m a : ℕ},
   0 < a →
     3 * a ≤ m →
-      d ≤ 2 * a * (m / (3 * a)) + a →
-        have N := 2 ^ (m / (3 * a));
-        d ≤ m ∧ 2 ^ (m / 3 - a) ≤ N ^ a ∧ N ^ a ≤ 2 ^ (m / 3)
+      have N := 2 ^ (m / (3 * a));
+      2 ^ (m / 3 - a) ≤ N ^ a ∧
+        N ^ a ≤ 2 ^ (m / 3) ∧ Nat.clog 2 (32 * RhoFloor.Track98.budget N (N ^ a)) ≤ 2 * (m / 3) + 9
 @RhoFloor.Track98.selector_E : ∀ {a m d : ℕ},
   0 < a →
     3 * a ≤ m →
-      d ≤ 2 * a * (m / (3 * a)) + a →
+      d ≤ m →
         ∀ (selectorP restricted paddedE : Prop),
           (selectorP → restricted) →
             (restricted → d ≤ m → paddedE) →
               ∀ (cost localCost : ℕ),
                 (2 ^ (m / (3 * a))) ^ a < localCost → localCost ≤ cost → selectorP → paddedE ∧ 2 ^ (m / 3 - a) < cost
+RhoFloor.Track98.selector_E_witness : have a := 1;
+have m := 36;
+have N := 2 ^ (m / (3 * a));
+have d := Nat.clog 2 (32 * RhoFloor.Track98.budget N (N ^ a));
+N = 4096 ∧ d = 32 ∧ d ≤ m ∧ (∃ f, ∀ (i : Fin d), ↑(f i) = ↑i) ∧ 2 ^ (m / 3 - a) < 4097
 @RhoFloor.Track98.selector_equivalence : ∀ {X I : Type} {L n s d a : ℕ},
   0 < a →
     ∀ (C : I → X → X × Bool) (D : I → X → X × X) (pre : I → X × X → Option X) (back : I → X × X → X × Bool)

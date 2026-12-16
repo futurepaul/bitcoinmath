@@ -113,6 +113,7 @@ theorem track98_master_capstone :
     (type_of% @fourth_power) ∧
     (type_of% @padding_rate) ∧
     (type_of% @selector_E) ∧
+    (type_of% @selector_E_witness) ∧
     (type_of% @selector_equivalence) ∧
     (type_of% @rr_window) ∧
     (type_of% @support_density) :=
@@ -209,6 +210,7 @@ theorem track98_master_capstone :
    @fourth_power,
    @padding_rate,
    @selector_E,
+   @selector_E_witness,
    @selector_equivalence,
    @rr_window,
    @support_density⟩
