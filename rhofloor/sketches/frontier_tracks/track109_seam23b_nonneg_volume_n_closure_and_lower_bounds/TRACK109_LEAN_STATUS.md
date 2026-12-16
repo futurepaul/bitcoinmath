@@ -40,12 +40,25 @@ direct proof constant and definitional equality at every conjunction
 leaf. Its module inventory includes private declarations, and the
 dependency traversal follows types, theorem proofs, definitions and
 recursor rules. The allowed foundation consists of `propext`,
-`Classical.choice` and `Quot.sound`. The final command checks the source
-seal, adjacency to `main` and parser exhaustion. It also checks every
+`Classical.choice` and `Quot.sound`. The first command after the imports and
+`open` scans the complete source for `#exit`. The final command checks
+the source seal, adjacency to `main` and parser exhaustion. It also checks every
 local declaration against an allowlist that excludes opaque declarations
 and axioms, even when unreachable from `main`. Normal elaboration
 checks the imported environment. Standalone execution additionally
 imports all components in a fresh environment and repeats the audit.
+
+**Acceptance requires both external checks.** An `#exit` before the
+first guard can prevent all in-file checks. With warnings disabled and
+a replacement `main`, even a successful `--run` can omit the audit.
+
+1. Verify the exact SHA-256 of `Audit.lean` and scan its raw source for
+   forbidden substrings and `#exit` before running Lean.
+2. Require success, empty stderr and the exact PASS transcript in strict
+   elaboration, plain `--run` and strict `--run`. The sealed stdout block
+   below records elaboration from the first signature line through the
+   closure line. Both standalone runs must append the entire section
+   from the second signature line through that same closure line.
 
 [verify_track109.py](verify_track109.py) pins directory-qualified paths
 and hashes, including the status record and a self-hash with the digest
@@ -54,15 +67,19 @@ relative to the Lean root. The track directory must contain exactly
 the five sealed regular files. Hidden directories and symlinks are
 rejected. Frontier may contain neither a duplicate track basename nor
 an extra Track109 module. The verifier compares the master header
-literally, then skips comments and strings when scanning for diagnostic
-commands. Source controls include a hidden file, a directory symlink,
+literally, then skips line and nested block comments, character literals,
+strings and raw strings when scanning for diagnostic commands.
+Source controls include a hidden file, a directory symlink,
 a duplicate Frontier basename, reversed imports masked by a comment
-and harmless diagnostic text in comments and strings.
+and exits before the guard with and without a replacement entry point.
+The `#check Nat` between two double-quote character literals stays visible.
+Escaped characters and diagnostic text in comments and strings are allowed.
 Python reachability uses observed function calls with source locations.
 The controls include empty named ranges, Boolean and chained comparisons,
 replacing decorators and truthiness without invocation. Isolated Lean
-mutations use a temporary import path. Each mode must reject changed
-types with additional `Nat` or `Real` parameters, an interposed command
+mutations use a temporary import path. All three modes must reject
+early exits before `main` and before the final guard, changed types
+with additional `Nat` or `Real` parameters, an interposed command
 and a trailing command. Two further mutations refresh the source seal
 before testing rejection of a local opaque declaration and a local axiom.
 
@@ -75,7 +92,7 @@ the two elaborator environments.
 
 ```text
 PASS 33 sealed paths, 2 frozen SHA-256 digests, CPU 3, 8 GiB, no swap
-PASS 21 source controls and 23 Python controls
+PASS 24 source controls and 23 Python controls
 PASS 625 polynomial seeds, 96 first-trigger orders/prefixes, 61 dyadic scales
 PASS 3 x 16777216 support triples, 24 orders, 4096 batch comparisons
 PASS path prior 1/4 vs 1/8, 16 signed identities, 1642 retention tests
@@ -95,7 +112,7 @@ balanced layout checks 307
 cut KL finite, strict, exact equality entropy 551 543 2
 product terms, varying mixtures, adaptive leaf entropy 600 100 2.5
 Seam 23B finite checks passed
-PASS strict elaboration of 28 library modules and both audit modes
+PASS strict elaboration of 28 library modules and exact audit stdout in all 3 modes
 PASS 185 kernel signatures match BRIEF.md and explicit type hashes
 PASS direct proof constants and isDefEq 185/185
 PASS 36 kernel definitions reachable from main
@@ -134,6 +151,6 @@ PASS 185 source components + 1 capstone, 22 private source theorems, 45 public h
 PASS direct proof constants and isDefEq 185/185
 PASS 96 kernel definitions reachable from RhoFloor.Track109.track109_master_capstone
 Closure 33477 constants, assumptions #[propext, Classical.choice, Quot.sound]
-PASS 12 audit rejections across both modes
-PASS 19 verifier functions invoked
+PASS 24 audit rejections across all 3 modes
+PASS 21 verifier functions invoked
 ```

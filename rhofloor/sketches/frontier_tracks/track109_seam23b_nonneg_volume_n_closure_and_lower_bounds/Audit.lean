@@ -1,6 +1,12 @@
 import Lean
 import RhoFloor.Frontier.Track109
 
+open Lean Meta Elab Command
+
+run_cmd do
+  if (← getFileMap).source.contains ("#ex" ++ "it") then
+    throwError "Premature audit termination"
+
 -- Audit traversal and dual signature checks adapted from Tracks 97, 101, 102 and 105.
 -- Ordered direct components. Pins include the rendered length, ordinary text,
 -- fully explicit text and the complete constructor representation of the type.
@@ -234,8 +240,6 @@ private def signatures (render : Bool) : Lean.MetaM Unit := Lean.withOptions
   unless count == 185 && count == typePins.size && remaining.isEmpty do throwError "Incomplete signature comparison"
   IO.println s!"PASS {count} kernel signatures match BRIEF.md and explicit type hashes"
 
-open Lean Meta Elab Command
-
 /-- Visit the union of all transitive dependency sets once, including theorem bodies. -/
 private def dependencies (env : Environment) (roots : Array Name) : IO Unit := do
   let mut todo := roots
@@ -462,7 +466,7 @@ run_cmd do
   let some pos := (← getRef).getPos? | throwError "Missing audit position"
   let some tail := (← getRef).getTailPos? | throwError "Missing audit tail"
   let source := (← getFileMap).source
-  let auditSeal : UInt64 := 539567376856395813
+  let auditSeal : UInt64 := 5192738387433651396
   let [left,right] := source.splitOn ("let " ++ "auditSeal : UInt64 := ") | throwError "Seal marker"
   let check := hash (left ++ (right.dropWhile Char.isDigit).toString)
   unless auditSeal == check do throwError "Unexpected audit source {check}"

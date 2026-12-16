@@ -26,6 +26,7 @@ STATUS = TRACK + "TRACK109_LEAN_STATUS.md"
 VERIFIER = TRACK + "verify_track109.py"
 TRACK_FILES = {AUDIT, STATUS, VERIFIER, TRACK + "BRIEF.md", TRACK + "PROOF_DRAFT.md"}
 STRICT = ("-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true")
+AUDIT_MODES = (STRICT, ("--run",), (*STRICT, "--run"))
 HASHES = {
     STAGE + "SEAM_REPORT.md": "473fa7df507ed99f52535b34b2c38123e365371398f8bef054a20d9b314d5731",
     STAGE + "probe_seam23b.py": "504a941a9730d40a8c2f038e25dda447d284cc8d35c3b8546cb47102d195f294",
@@ -59,12 +60,12 @@ DIGESTS = {
     "RhoFloor/Frontier/Track109Volume.lean": "a6b99b51675a78c3517cf60b3ecc7b2ee6c46cc6fcc289e755d7ac76ab4becd6",
     "RhoFloor/Frontier/Track109Width.lean": "4bb42b7a59416613acb472dc2ac22baeac82e7f619d49ca7d0cb9b8314f33a9c",
     "RhoFloor/Frontier/Track109Witnesses.lean": "e42d6fd8a94c3351036caa559fa4f511c186ac0b84b5501c5cd4e2f2adfe3f74",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/Audit.lean": "8a22795466c892cf21c79dea4b74403da85117a0a2a03f5c94caa9d0f21536ac",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/Audit.lean": "4ca3fe265ae9b34a17e0cc5694e8f0c9875e36deca1ee972f176eee3b02f49e2",
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/BRIEF.md": "d629380ec3c8ac90dc50c3fc40d70e758086d7371dfd2da677da773ca3b20cf9",
     "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/PROOF_DRAFT.md": "7059edfc6bb163f8c7a5f53abad72fa8c1614ea51897edbe495de01d43eb89bd",
-    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "a2970d8adb2c57bb09881cf40b3c7b5dc48291e5e6475699237713821ff75761",
+    "sketches/frontier_tracks/track109_seam23b_nonneg_volume_n_closure_and_lower_bounds/TRACK109_LEAN_STATUS.md": "3d58431c87b0e0fee4635f96f810978be555dbf2994cbbdd3cb83d6685a4e7f1",
 }
-SELF = "ca816416241269b67552e2f3b3212dee42971d54b07ffafe5940e9a80f14465e"
+SELF = "00248abe5d3d682b9fe29191c25badd72fd71127c279d839469e03f7f1fbce46"
 FORBIDDEN = "sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.".lower().split()
 URI = "file:" + "//"
 BLOCK = chr(96) * 3
@@ -129,6 +130,13 @@ def sealed_paths(root):
     return sorted(paths)
 
 
+def lean_tokens(name, text):
+    check(not any(b in text.lower() for b in FORBIDDEN), "forbidden token " + name)
+    if name == AUDIT:
+        # An exit before the first guard can prevent every in-file check.
+        check("#exit" not in text, "premature audit termination")
+
+
 def inventory():
     raw = {name: (ROOT / name).read_bytes() for name in sealed_paths(ROOT)}
     src = raw.pop(VERIFIER)
@@ -141,7 +149,7 @@ def inventory():
         check(len(text.splitlines()) < 1500 and text.endswith("\n"), "line policy " + name)
         check(URI not in text.lower() and "/home" + "/" not in text, "local path " + name)
         if name.endswith(".lean"):
-            check(not any(b in text.lower() for b in FORBIDDEN), "forbidden token " + name)
+            lean_tokens(name, text)
     return {n: v.decode() for n,v in raw.items() if n.endswith(".lean")}
 
 
@@ -149,7 +157,11 @@ def lean_code(src):
     # Preserve line boundaries and token separation while skipping non-code.
     chunks = []
     pos = 0
-    token = re.compile(r'--[^\n]*|/-|r(#+)"|"(?:\\.|[^"\\])*"', re.S)
+    # Match a single Lean character (including escapes) before looking for
+    # strings. A prime at the end of an identifier is part of that identifier.
+    token = re.compile(
+        r'''--[^\n]*|/-|(?<![\w'!?])'(?:[^'\\]|\\(?:[\\'"rnt]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}))'|'''
+        r'''(?<![\w'!?])r(?P<hashes>#*)"|"(?:\\.|[^"\\])*"''', re.S)
     while match := token.search(src, pos):
         chunks.append(src[pos:match.start()])
         pos = match.end()
@@ -161,8 +173,8 @@ def lean_code(src):
                     pos = delim.end()
                     break
             check(depth == 0, "unterminated block comment")
-        elif match[1]:
-            end = '"' + match[1]
+        elif match["hashes"] is not None:
+            end = '"' + match["hashes"]
             at = src.find(end, pos)
             check(at >= 0, "unterminated raw string")
             pos = at + len(end)
@@ -276,6 +288,15 @@ def source_controls(files):
             path.unlink()
             if path.parent.name == ".lake":
                 path.parent.rmdir()
+    for main in ("", "def main : IO Unit := pure ()\n"):
+        changed = main + "#exit\n" + files[AUDIT]
+        try:
+            lean_tokens(AUDIT, changed)
+        except ValueError as e:
+            check(str(e) == "premature audit termination", "wrong early exit rejection")
+            n += 1
+        else:
+            raise ValueError("pre-guard exit accepted")
     src = files[MASTER]
     lines = src.splitlines(keepends=True)
     imports = lines[1:lines.index("\n")]
@@ -291,24 +312,39 @@ def source_controls(files):
             n += 1
         else:
             raise ValueError("master header bypass")
-    for cmd in ("check", "print", "eval", "reduce", "exit", "guard_msgs", "synth"):
+    quote_case = '''example : Char := '"'
+#guard_msgs (drop info) in
+#check Nat
+example : Char := '"'
+'''
+    check("\n#check Nat\n" in lean_code(quote_case), "character literal masked #check")
+    diagnostics = ["/- ok -/#" + cmd + " true\n"
+                   for cmd in ("check", "print", "eval", "reduce", "exit", "guard_msgs", "synth")]
+    for fixture in [*diagnostics, quote_case]:
         try:
-            lean_inventory({**files, AUDIT: files[AUDIT] + "/- ok -/#" + cmd + " true\n"})
+            lean_inventory({**files, AUDIT: files[AUDIT] + fixture})
         except ValueError as e:
             check(str(e) == "diagnostic command " + AUDIT, "wrong diagnostic rejection")
             n += 1
         else:
             raise ValueError("diagnostic command bypass")
+    literals = r'''example : List Char := ['\'', '\\', '\n', '\"', '\u0022', '\x22', '"']
+example := r##" #check "-- /- "##
+example := r" #print \"
+example := " -- #eval \\ \" #check"
+'''
+    check("'" not in lean_code(literals), "character escapes")
     lean_inventory({**files, MASTER: src + "-- #check example here\n",
-                    AUDIT: files[AUDIT] + '/- /- #print -/ #exit -/\nexample := " -- #eval \\" #check"\n'})
+                    AUDIT: files[AUDIT] + '/- /- #print -/ #exit -/\n' + literals})
     n += 1
     return n
 
 
 def execute(cmd, *, env=None, reject=None, limit=False):
-    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env, text=True,
+    result = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env,
                             preexec_fn=(lambda: resource.setrlimit(resource.RLIMIT_AS, (1024**3, 1024**3))) if limit else None, timeout=480)
-    log = result.stdout + result.stderr
+    stdout = result.stdout.decode()
+    log = stdout + result.stderr.decode()
     if reject:
         check(result.returncode != 0 and any(s in log for s in reject),
               "mutation yielded wrong result " + str(cmd) + "\n" + log[-1600:])
@@ -316,12 +352,13 @@ def execute(cmd, *, env=None, reject=None, limit=False):
     else:
         check(not result.returncode and not result.stderr and "warning:" not in log.lower(),
               str(cmd) + "\n" + log[-2400:])
-    return result.stdout
+    return stdout
 
 
 def reject_audit(path, env, hints):
-    for mode in ([], ["--run"]):
-        execute(["lean", *STRICT, *mode, str(path)], env=env, reject=hints)
+    for mode in AUDIT_MODES:
+        execute(["lean", *mode, str(path)], env=env, reject=hints)
+    return len(AUDIT_MODES)
 
 
 def mutations(files, env, parts):
@@ -331,12 +368,17 @@ def mutations(files, env, parts):
         marker = "-- Check the standalone program"
         source = files[AUDIT]
         check(source.count(marker) == 1, "audit guard location")
+        rejected = 0
+        hidden = "set_option warningAsError false\naxiom RhoFloor.Track109.Hidden : False\n"
+        for location, prefix in (("def main :", ""), (marker, hidden)):
+            audit.write_text(source.replace(location, prefix + "#exit\n" + location, 1))
+            rejected += reject_audit(audit, env, ("Premature audit termination",))
         for changed in (source.replace(marker, "example : True := trivial\n" + marker),
                         source + "\nexample : True := trivial\n"):
             audit.write_text(changed)
-            reject_audit(audit, env, ("Unexpected audit source", "Audit must be the final command",
-                                       "Unexpected command after main"))
-        # Refresh each seal so both modes must reach the local declaration check.
+            rejected += reject_audit(audit, env, ("Unexpected audit source", "Audit must be the final command",
+                                                  "Unexpected command after main"))
+        # Refresh each seal so all modes must reach the local declaration check.
         for decl in ("opaque extra : Nat := 0", "axiom RhoFloor.Track109.Hidden : False"):
             changed = source.replace("def main :", decl + "\n\ndef main :", 1)
             audit.write_text(changed)
@@ -344,7 +386,7 @@ def mutations(files, env, parts):
             seal = re.search(r"Unexpected audit source (\d+)", log)
             check(seal, "missing mutation seal")
             audit.write_text(re.sub(r"let auditSeal : UInt64 := \d+", "let auditSeal : UInt64 := " + seal[1], changed))
-            reject_audit(audit, env, ("Unsupported audit declaration " + decl.split()[1],))
+            rejected += reject_audit(audit, env, ("Unsupported audit declaration " + decl.split()[1],))
         # Re-elaborate two real library mutations and the same master against
         # their shadow import path. All outputs are isolated from the Lake build.
         name = FRONT + "Track109Scales.lean"
@@ -363,8 +405,20 @@ def mutations(files, env, parts):
                 path.write_text(content)
                 execute(["lean", *STRICT, "--root=" + tmp, "-o", str(path.with_suffix(".olean")), str(path)],
                         env=shadow)
-            reject_audit(ROOT/AUDIT, shadow, ("Explicit kernel type mismatch",))
-    return 12
+            rejected += reject_audit(ROOT/AUDIT, shadow, ("Explicit kernel type mismatch",))
+    return rejected
+
+
+def audit_transcript(count, standalone):
+    # Acceptance requires both the external SHA-256 and token checks in inventory()
+    # and exact stdout. An exit before the first guard can even supply a dummy main.
+    status = (ROOT / STATUS).read_bytes().decode()
+    signature = f"PASS {count} kernel signatures match BRIEF.md and explicit type hashes\n"
+    closure = "Closure 33477 constants, assumptions #[propext, Classical.choice, Quot.sound]\n"
+    start = status.index(signature, status.index("### Verbatim stdout\n"))
+    repeat = status.index(signature, start + len(signature))
+    end = status.index(closure, repeat) + len(closure)
+    return status[start:end] + (status[repeat:end] if standalone else "")
 
 
 def lean_replay(files, parts, count):
@@ -372,17 +426,15 @@ def lean_replay(files, parts, count):
     env = dict(os.environ, LEAN_PATH=execute(["lake", "env", "printenv", "LEAN_PATH"]).strip())
     for path in [*parts, MASTER]:
         check(not execute(["lean", *STRICT, path], env=env), "unexpected elaboration output " + path)
-    normal = execute(["lean", *STRICT, AUDIT], env=env)
-    run = execute(["lean", *STRICT, "--run", AUDIT], env=env)
-    marker = f"PASS {count} kernel signatures match BRIEF.md and explicit type hashes"
-    check(normal.count(marker) == 2 and run == normal + normal[normal.index(marker, len(marker)):],
-          "standalone and module audit disagree")
-    check(normal.endswith("assumptions #[propext, Classical.choice, Quot.sound]\n"), "foundations")
-    check(f"PASS direct proof constants and isDefEq {count}/{count}" in normal, "type coverage")
-    OUTPUT.append(f"PASS strict elaboration of {len(parts)+1} library modules and both audit modes")
-    OUTPUT.extend(normal.splitlines())
-    count = mutations(files, env, parts)
-    OUTPUT.append(f"PASS {count} audit rejections across both modes")
+    OUTPUT.append(f"PASS strict elaboration of {len(parts)+1} library modules and exact audit stdout in all 3 modes")
+    for mode in AUDIT_MODES:
+        stdout = execute(["lean", *mode, AUDIT], env=env)
+        check(stdout == audit_transcript(count, "--run" in mode), "audit transcript " + str(mode))
+        if mode == STRICT:
+            check(stdout.count(f"PASS direct proof constants and isDefEq {count}/{count}\n") == 2, "type coverage")
+            OUTPUT.extend(stdout.splitlines())
+    rejected = mutations(files, env, parts)
+    OUTPUT.append(f"PASS {rejected} audit rejections across all 3 modes")
 
 
 def independent_counts():
