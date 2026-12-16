@@ -20,8 +20,10 @@ hypotheses.
 The negative Lean test first checks the concrete witness against the new
 signature. The attempted general contradiction then stops with all three
 signs equal to one and a goal of `False`. The scanner checks exercise
-unreachable loads, guaranteed overwrites, starred aliases, live receivers
-and multiline pattern scopes.
+short-circuit evaluation, constant comparisons, starred aliases through
+sequence operations, inherited methods and callable decorators. Lean
+fixtures check nested conditionals and multiline binders both inside
+their scope and after the outer name becomes visible again.
 
 ## How to read the record
 
@@ -253,7 +255,7 @@ systemd-run --user --scope -p MemoryMax=8G -p MemorySwapMax=0 taskset -c 1 env L
 Standard output (160 bytes)
 
 ~~~text
-efb6898cd79b7e67df81ae39923fc1399c65cc17eaa60f54bb676cd67e274cb1  sketches/frontier_tracks/track95_seam17b_unit_shift_influence_and_slicerank/verify_track95.py
+0bb57e32028571a5ad844ba387cfb0ce7be0dcf588943884c0000239454b4d96  sketches/frontier_tracks/track95_seam17b_unit_shift_influence_and_slicerank/verify_track95.py
 ~~~
 
 ## Pinned source checks, controls and finite calculations
@@ -272,7 +274,7 @@ PASS 16 penalty rows and 32768 signed two-rail walks
 PASS 160 signed integer buckets and 7 exact binomial bills
 PASS 36 biased moments, rate 2.9570171875 and 6 schedules
 PASS 2/2 frozen inputs and 30/30 implementation pins
-PASS mutation rejections {'audit': 6, 'coverage': 3, 'frozen': 2, 'length': 1, 'pin': 30, 'python': 105, 'token': 10, 'unused': 53, 'uri': 1}
+PASS mutation rejections {'audit': 6, 'coverage': 3, 'frozen': 2, 'length': 1, 'pin': 30, 'python': 167, 'token': 10, 'unused': 67, 'uri': 1}
 ~~~
 
 ## Lean rejection tests on temporary copies
@@ -398,6 +400,9 @@ def check(group, tests, positive=False):
     fails.extend(fail)
 dead = 'def dead(): pass\n'
 check('CFG', [dead+x for x in (
+    'if True and False: dead()', 'while not True: dead()', '(True and False) and dead()',
+    '1 if (not False) else dead()', 'if False or (1 and 0): dead()', '1 > 2 > dead()',
+    'if [1, +2] != [1, -~1]: dead()', 'if not {1: (2,)}: dead()', 'if 2 in {1,3}: dead()',
     '1 if True else dead()', 'dead() if False else 1','False and dead()', 'True or dead()',
     'if False: dead()', 'while False: dead()', 'def f():\n return\n dead()\nf()', 'raise Error\ndead()',
     'for i in [1]:\n break\n dead()', 'for j in (1,):\n continue\n dead()',
@@ -407,15 +412,24 @@ check('CFG', [dead+x for x in (
     'try:\n dead = 1 + 1\n raise ValueError()\nexcept ValueError: pass\ndead',
     'try:\n dead = 2*3+4\n raise ValueError()\nexcept ValueError: dead()',
     'while True:\n continue\ndead()')])
+check('live branches',[dead+x for x in ('if not (True and False): dead()', 'False or dead()',
+      'if 2 in [1, 2]: dead()', 'dead() if 2 + 2 == 4 else 1')], True)
 aliases=[]
-for pat in ['D, *_ = (C,)', '*_, D = (C,)', '(D,*_),*other = ((C,),)', '*other, [*_, D] = ((C,),)', '(*_,D), = ((C,),)']:
+rows=['(C,) + ()', '() + (C,)', '(C,) * 1', '(C,) * 2', '(C,) or ()', '() or (C,)', '[C] + []',
+      '2 * (() + (C,))', '((C,) * 0 or (C,)) + ()']
+pats=[lhs+' = '+rhs for lhs in ('D, *_','*_, D') for rhs in rows]
+for pat in pats+['D, *_ = (C,)', '*_, D = (C,)', '(D,*_),*other = ((C,),)', '*other, [*_, D] = ((C,),)', '(*_,D), = ((C,),)']:
     aliases.append('class C:\n def dead(self): pass\n'+pat+'\nD.dead = 0\nC.dead')
     reset=pat.replace('C','clear')
     aliases.append(dead+'def clear():\n global dead\n dead=0\n'+reset+'\nD()\ndead')
     aliases.append('def outer():\n def dead(): pass\n def clear():\n  nonlocal dead\n  dead=0\n '+reset+'\n D()\n return dead\nouter()')
 check('starred',aliases)
 live = 'class C:\n def live(self): pass\n'
+check('live aliases',[live+pat+'\nD().live()' for pat in pats], True)
 check('receivers',[live+x for x in (
+    '(True and C()).live()', '(False or C()).live()', '(C() if cond else C()).live()',
+    'class Sub(C):\n def live(self): super().live()\nSub().live()',
+    'class Sub(C):\n def f(self): super(Sub, self).live()\nSub().f()',
     'def f(x=C()): x.live()\nf()', 'def f(x): x.live()\nf(C())','def f(x): x.live()\nf(x=C())',
     'def f(x): x.live()\nf(*(C(),))','def f(x): x.live()\nf(**{"x":C()})',
     'def f(*args): args[0].live()\nf(C())','def f(**kwargs): kwargs["x"].live()\nf(x=C())',
@@ -423,32 +437,54 @@ check('receivers',[live+x for x in (
     'class D(C): pass\nD().live()', 'def g(): return C()\ng().live()',
     'async def g(): return C()\nasync def f(): (await g()).live()\nf()',
     'def dec(f): f()\n@dec\ndef f(): C().live()')], True)
+check('unused methods',[live+x for x in (
+    '(False and C()).live()', '(True or C()).live()', '(C() if False else None).live()',
+    'class Sub(C):\n def f(self): super().other()\nSub().f()')])
+dec = 'class Dec:\n def __call__(self, fn): return '
+check('decorator',[dec+'fn()\n@Dec()\ndef live(): pass'], True)
+check('ignored function',[dec+'0\n@Dec()\ndef dead(): pass'])
 shadows=[]
 for kind in ['opaque','def']:
     for term in ['if let .some dead := some 1\n then dead\n else 0',
+        'if let .some dead := some 1\n    then (if False then 0 else dead)\n    else 0',
+        '    (fun dead\n  ↦\n dead) 1',
         'match some 1 with\n | .some dead =>\n   dead\n | none => 0',
         'let ⟨dead, y⟩ := (1,2)\n dead','(fun dead ↦\n dead) 1', '(fun\n dead\n ↦ dead) 1',
         'let .some dead := some 1 | 0\n dead']:
         shadows.append(kind+' dead : Nat := 0\ntheorem x : (\n '+term+') = 1 := rfl')
     shadows.append(kind+' dead : Nat := 0\ntheorem x : ∃!\n dead : Nat,\n dead = 1 := by simp')
-for term in ['if let .some s := some 1\n then s.dead\n else 0',
+    shadows.append(kind+' dead : Nat := 0\ntheorem t :\n    ∃! dead : Nat,\n  dead = 1 := by simp')
+for term in ['if let .some s := some 1\n    then (if False then 0 else s.dead)\n    else 0',
+             '    (fun s ↦\n  (fun t ↦ s.dead) 1) 1',
+             'if let .some s := some 1\n then s.dead\n else 0',
              'match some 1 with\n | .some s =>\n   s.dead\n | none => 0',
              '(fun s ↦\n s.dead) 1']:
     shadows.append('structure S where\n value : Nat\ndef S.dead (s : S) := s.value\ntheorem t (s : S) : (\n '+term+') = 1 := rfl')
 check('Lean',shadows)
+base='def dead : Nat := 0\ntheorem t : '
+check('Lean',[base+x for x in (
+    '(if let .some dead := some 1 then (if True then dead else 0) else dead) = 1 := rfl',
+    '(∃! dead : Nat, dead = 1) ∧ dead = 0 := by simp',
+    '((fun dead ↦ dead) 0) = dead := rfl')], True)
 sys.exit(bool(fails))
 PYTHON
 python3 -W error -B "$scratch/replay.py" sketches/frontier_tracks/track95_seam17b_unit_shift_influence_and_slicerank/verify_track95.py
 CHECK95
 ~~~
 
-Standard output (59 bytes)
+Standard output (171 bytes)
 
 ~~~text
-CFG 17 / 17
-starred 15 / 15
-receivers 13 / 13
-Lean 17 / 17
+CFG 26 / 26
+live branches 4 / 4
+starred 69 / 69
+live aliases 18 / 18
+receivers 18 / 18
+unused methods 4 / 4
+decorator 1 / 1
+ignored function 1 / 1
+Lean 25 / 25
+Lean 3 / 3
 ~~~
 
 ## Whitespace checks
