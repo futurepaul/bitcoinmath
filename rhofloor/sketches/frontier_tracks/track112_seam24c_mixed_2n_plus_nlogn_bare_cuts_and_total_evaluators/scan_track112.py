@@ -96,7 +96,7 @@ def directory_check(root=ROOT):
                 continue
             # Independent tracks may arrive after the frozen base, each with its own master.
             other = re.fullmatch(r"RhoFloor/Frontier/Track([1-9]\d*)([A-Za-z][A-Za-z0-9_]*)?\.lean", key)
-            check(other and int(other[1]) > 108 and other[1] != "112", "unexpected Frontier file " + key)
+            check(other and not other[1].startswith("112") and int(other[1]) > 108, "unexpected Frontier file " + key)
             master = f"{FRONT}/Track{other[1]}.lean"
             check(checked_path(master, root).is_file(), "missing sibling master " + master)
     exact_files(required, base | set(MODULES))
@@ -125,6 +125,7 @@ def directory_controls():
 
         for name, error in (("Track109Orphan.lean", "missing sibling master"),
                             ("Track112Extra.lean", "unexpected Frontier file"),
+                            ("Track1120.lean", "unexpected Frontier file"),
                             ("Audit.lean", "unexpected Frontier file"),
                             ("Other.lean", "unexpected Frontier file")):
             path = front / name
@@ -150,7 +151,7 @@ def directory_controls():
         master.unlink()
         master.touch()
         directory_check(root)
-        check(rejected == 8, "directory control count")
+        check(rejected == 9, "directory control count")
         return rejected
 
 
