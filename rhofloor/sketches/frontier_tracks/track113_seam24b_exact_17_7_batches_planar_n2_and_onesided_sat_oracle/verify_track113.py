@@ -49,10 +49,10 @@ PINS = {
     LIB + "Track113Width.lean": "b167c1dfcea615d98ced95a7b8bf417c5a9116ac3774d82c38d74415999cf533",
     TRACK + "Audit.lean": "a402acfa41245ddf857ffa7ad8c5cd812f7aa463c899afc5f795359ddf80f612",
     TRACK + "TRACK113_BRIEF.md": "76f2c66f7581d031b6007630459817bcc7cbd044141453b4223adac633f8db3e",
-    TRACK + "TRACK113_LEAN_STATUS.md": "7a8eb05e1b7be1028d5041db78829c5f3f4bc494560563da9a2a1e2bfc98ee21",
+    TRACK + "TRACK113_LEAN_STATUS.md": "fd0d322c6d5c5c38f5882e9613c580ed15f23bc8937b89252bde5751bd1eba2b",
     TRACK + "TRACK113_PROOF_DRAFT.md": "478684435d08a7d06cd2455a16c807745e38e7034e7cf05cc7cc3ab1ae002979",
 }
-SELF = "5de23a51a918de0c6f4f32479cd704f48125bb8d38a2a98f0116693a1284c454"
+SELF = "76d7bde518e5ff06d150e649aa4fa3ef0fd28ce3583869daf8c4f7b75e580db6"
 VERIFIER = TRACK + "verify_track113.py"
 MASTER = LIB + "Track113.lean"
 AUDIT = TRACK + "Audit.lean"
@@ -449,11 +449,12 @@ def cycles():
 
 
 def arms():
-    returns = permutations = feasible = arm_entries = 0
+    returns = []
+    permutations = feasible = arm_entries = 0
     for x, z in P:
         assert sum((x == i == j)*(i == j == z) for i, j in P) == (x == z)
-        returns += 1
-    assert returns == 4
+        returns.append((x, z))
+    assert returns == [(0, 0), (0, 1), (1, 0), (1, 1)]
     for p in it.permutations(range(4)):
         cells = {(2*(p[r]//2) + r//2, 2*(r%2) + p[r]%2) for r in range(4)}
         rect = set()
@@ -501,7 +502,7 @@ def arms():
             assert a == b == c == d == e
         colorings += 1
     assert colorings == 3125
-    print(f"Centers | {returns} I2 return entries, {count} relay pairs, {relay} active tests, "
+    print(f"Centers | {len(returns)} I2 return entries, {count} relay pairs, {relay} active tests, "
           f"{split_matrices} split matrices, {feasible}/{permutations} feasible arms, "
           f"{arm_entries} arm entries, {colorings} colorings")
 
@@ -544,27 +545,34 @@ def five_cycle():
 
 
 def planar():
-    swaps = steps = budgets = pivots = 0
+    swaps = 0
     for a, b, u, v in it.product(B, repeat=4):
         count = sum((p == a)*(q == a ^ b)*(r == p ^ q)*(s == q)*(u == r)*(v == r ^ s)
                     for p, q, r, s in it.product(B, repeat=4))
         assert count == (u == b and v == a)
         swaps += 1
+    steps = []
     for k in range(2, 513):
         assert 5*(k//2)-4+5*((k+1)//2)-4+4 == 5*k-4
-        steps += 1
+        steps.append(k)
+    assert steps == list(range(2, 513))
     assert Q(1, 100)**2 + Q(2, 1000) + Q(1, 10**6) <= Q(1, 100)
     assert (Q(8, 5)-Q(4, 50)-1)**2 > Q(9, 50)
     assert Q(5*3*3, 100) < 1
+    budgets = []
     for level in range(100):
         assert sum((j+1)**2 << (level-j) for j in range(level+1)) < 12 << level
-        budgets += 1
+        budgets.append(level)
+    assert budgets == list(range(100))
+    pivots = []
     for u, v, w, z in it.product(range(10), repeat=4):
         a, b, c, d = u*w, u*z, v*w, v*z
         assert 2*a+b+c-5*(abs(b-a)+abs(c-a)) <= 4*min(a, d)
-        pivots += 1
-    assert (swaps, steps, budgets, pivots) == (16, 511, 100, 10000)
-    print(f"Planar | {swaps} swap entries, {steps} zig-zag steps, {budgets} tree budgets, {pivots} pivot squares")
+        pivots.append((u, v, w, z))
+    assert pivots == list(it.product(range(10), repeat=4))
+    assert swaps == 16
+    print(f"Planar | {swaps} swap entries, {len(steps)} zig-zag steps, {len(budgets)} tree budgets, "
+          f"{len(pivots)} pivot squares")
 
 
 def golden():
@@ -609,7 +617,9 @@ def ladders():
     # Variables are formal t_i and complements. Each occurrence uses its
     # own coordinate, also where two occurrences share an original row.
     layouts = eisenstein = denominators = 0
+    checked_ks = []
     for k in range(1, 13):
+        checked_pins = []
         for pin in (0, k):
             cells = defaultdict(list)
             boxes = 0
@@ -649,7 +659,9 @@ def ladders():
             assert sum(len(e) == 2 for e in cells.values()) == 9*k+5
             assert all(e == [one] or e == [half, half] or (len(e) == 2 and sum(e) == 0)
                        for e in cells.values())
+            checked_pins.append(pin)
             layouts += 1
+        assert checked_pins == [0, k]
         # Coefficients of X^(2^k) - 2 in ascending order. Apply Eisenstein at 2.
         coeff = [-2] + [0]*((1 << k)-1) + [1]
         assert len(coeff)-1 == 2**k and coeff[-1] == 1 and coeff[-1] % 2 != 0
@@ -661,6 +673,8 @@ def ladders():
             t *= t
         assert t.denominator == 1 << (1 << k)
         denominators += 1
+        checked_ks.append(k)
+    assert checked_ks == list(range(1, 13))
     assert (layouts, eisenstein, denominators) == (24, 12, 12)
     print(f"Ladders | {layouts} disjoint layouts, {eisenstein} Eisenstein polynomials, "
           f"{denominators} denominator checks")
@@ -747,7 +761,7 @@ def oracle_checks():
 
     # Select the other k-1 rows without replacement. Check suppression
     # probabilities by direct counting, including the exact hypergeometric law.
-    tests = moments = 0
+    tests = 0
     for M in range(4, 13):
         for k in range(1, M+1):
             samples = list(it.combinations(range(1, M), k-1))
@@ -758,13 +772,15 @@ def oracle_checks():
                 if 3*q <= M:
                     assert Q(M-q, 2*M) >= Q(1, 3)
                 tests += 1
+    moments = []
     for k in range(1, 65):
         moment = sum(math.comb(k, j)*Q(1, 3)**j*Q(2, 3)**(k-j)*Q(1, 2)**j for j in range(k+1))
         assert moment == Q(5, 6)**k and 2**k*moment**8 < 1
-        moments += 1
-    assert (tests, moments) == (636, 64)
+        moments.append(k)
+    assert moments == list(range(1, 65))
+    assert tests == 636
     print(f"Oracle | {checked} paths, {verified_fibers} fibers, {aborted} aborts, "
-          f"{tests} suppression samples, {moments} moments")
+          f"{tests} suppression samples, {len(moments)} moments")
 
 
 def main():

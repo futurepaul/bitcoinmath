@@ -66,6 +66,11 @@ accounts for the change from 872 to 871 declarations.
 - **P3-2.** For $1\le k\le12$ the ladder replay checks the degree and every
   coefficient of $X^{2^k}-2$ against Eisenstein's criterion at two. It also
   checks both pin layouts and the reduced denominator for each $k$.
+  The verifier records $k$ only after all these checks pass and requires
+  the exact sequence $1,\ldots,12$. The return, zig-zag, tree, pivot and
+  moment replays also verify their completed inputs in order. With the
+  self hash refreshed, shifted, duplicated and shortened exponent ranges
+  all failed the sequence check.
 
 ## Scope by pillar
 
