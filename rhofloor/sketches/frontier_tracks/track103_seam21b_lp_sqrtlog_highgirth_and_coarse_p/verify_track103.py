@@ -48,7 +48,7 @@ DIGESTS = {
     "Audit.lean": "d5686eca034ee4dfb411844361b5fa9dc2ee1c63e6da81a579175c86816070c2",
     "BRIEF.md": "e7f49c150a80758091fe35cbfe392d72ecabb89c4a397331d89b2c572b531947",
     "PROOF_DRAFT.md": "d42467746717f8d245d49053ff0ead5288fd5b6b69278aa55fd84bb47d5e234e",
-    "TRACK103_LEAN_STATUS.md": "f6df32b7fcec51724be1c7f801a722569cc07c8ac96394f5f2e938da59ada950",
+    "TRACK103_LEAN_STATUS.md": "085305f69a352b6f5525000aa0f476482b79083e6bd773b54c19ac2533c964b9",
 }
 FORBIDDEN = ("sor" "ry ad" "mit ax" "iom native_" "decide un" "safe implemented_" "by ex" "tern "
              "max" "Heartbeats max" "RecDepth lint" "er.").lower().split()
@@ -396,8 +396,13 @@ def references(ns, kind, part, prior, available, fields):
             continue
         pos = m.start()
         left, right = body[:pos].rstrip(), body[m.end():]
-        if pos in sites or left.endswith(("`", "+↓")) or re.match(r"\s*(?::=|←)", right):
+        if pos in sites or left.endswith(("`", "+↓")) or re.match(r"\s*←", right):
             continue
+        # Binders are in sites. A comma or newline can start another field inside a record.
+        if re.match(r"\s*:=", right):
+            new_field = "\n" in body[len(left):pos] and not re.search(r"(?:\bthen|\belse|[^\w'»)}\]⟩])$", left)
+            if re.search(r"(?:[({]|\bwith|\bwhere)$", left) or (left.endswith(",") or new_field) and left.count("{") > left.count("}"):
+                continue
         if kind == "structure" and re.match(r"\s*:(?!=)", right):
             continue
         if re.search(r"\bwith\s*(?:" + IDENT + r"\s*,\s*)*$", left) and re.match(r"\s*[,}]", right):
@@ -1346,12 +1351,10 @@ def controls(files, data, raw):
                "theorem "+CAP+" : (type_of% @ok) ∧ (type_of% @ok2) := ⟨@ok, @ok2⟩\nend "+PRE,
                a: pre+"theorem ok : True := trivial\n", b: pre+"theorem ok2 : True := trivial\n"}
     inventory(fixture)
-    def lean_case(files):
-        check_defs(*parse(files))
+    def lean_case(files): check_defs(*parse(files))
     def mutation(extra, why="unused declarations ['dead']"):
         cases.append((lean_case, {a: fixture[a]+extra}, why))
-    for word in FORBIDDEN:
-        mutation("-- "+word.upper(), "banned")
+    for word in FORBIDDEN: mutation("-- "+word.upper(), "banned")
     mutation(" "+URI, "URL")
     mutation("\n"*1500, "LOC")
     for literal in r"""'c' '"' '\'' '\\' '\x22' '\u0022' '\U00000022'""".split():
@@ -1360,9 +1363,18 @@ def controls(files, data, raw):
     for kind in ("def","opaque","private opaque","private def","@[inline] public\nnoncomputable def","private abbrev"):
         mutation(kind+" «dead» : Nat := dead")
     decl = "private def dead := 0\n"
+    lean_case({a: pre + "private def dead := True\nprivate theorem checkIt : ∀ _ : Nat, dead := fun _ => trivial"})
+    box = decl + "structure Box where\n  x : Nat := 0\n  dead : Nat\nprivate theorem checkIt : 0 ≤ "
+    for fields in ("", "x := 0, ", "\n    x := 0\n    "):
+        field = box + "({ " + fields + "dead := 1 } : Box).dead := Nat.zero_le _"
+        mutation(field)
+        lean_case({a: pre + field.replace("dead := 1", "dead := dead")})
     for binder in ("let", "have"):
         for kind in ("def", "opaque"):
             header = f"private {kind} dead : Nat := 42\nprivate theorem checkIt :\n    "
+            goal = header.replace("checkIt", "checkIt (b : Bool)") + f"0 ≤ match b with | true => {binder} dead := 1; dead | false => "
+            mutation(goal + "0 := Nat.zero_le _")
+            lean_case({a: pre + goal + "dead := Nat.zero_le _\nend " + PRE})
             mutation(header + f"match a with\n    | some dead =>\n      match b with\n      | true => {binder} x := 0; dead + x\n      | false => dead\n    | none => 0")
             for bar in (" | ", "\n    | "):
                 mutation(header + f"match some 1 with | some dead => {binder} x := 0; dead + x{bar}none => 0")

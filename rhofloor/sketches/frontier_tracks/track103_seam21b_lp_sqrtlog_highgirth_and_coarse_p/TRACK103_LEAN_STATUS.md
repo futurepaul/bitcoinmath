@@ -262,7 +262,7 @@ finite examples before replaying the frozen probe.
 ```text
 PASS CPU 0, 2 frozen inputs, 22 sealed files
 PASS 116 direct components, 53 non-entry definitions and Python function reachability
-PASS 792 negative controls and live counterparts
+PASS 799 negative controls and live counterparts
 PASS independent cut, real powers, word balls, minimax, exact widths, clocks and dense bills
 proxy: 1638 Fourier basis checks, 6561 medoid inequalities
 non-Fourier: 576 SL2 pairs, 16 Feistel orbits, 1792 selector cases, 16 codewords
@@ -280,7 +280,7 @@ All finite checks passed.
 ```text
 PASS CPU 0, 2 frozen inputs, 22 sealed files
 PASS 116 direct components, 53 non-entry definitions and Python function reachability
-PASS 792 negative controls and live counterparts
+PASS 799 negative controls and live counterparts
 PASS independent cut, real powers, word balls, minimax, exact widths, clocks and dense bills
 proxy: 1638 Fourier basis checks, 6561 medoid inequalities
 non-Fourier: 576 SL2 pairs, 16 Feistel orbits, 1792 selector cases, 16 codewords
