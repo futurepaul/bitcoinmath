@@ -200,7 +200,8 @@ $((2+\nu)(q+i)+(\epsilon+\delta)j)/\epsilon$. This leaves room for
 $3q$ gates and $H-1\le L\le H$. The contribution of this type alone
 is at least $2^{(1-t\epsilon)s}/(2(q+1)^2)$. Pascal summation identifies
 the type formula with the actual checkpoint tree. This proves sharpness
-for the sum of the two specified budgets along an unbounded sequence.
+for the sum over histories of the cheaper of the two specified budgets,
+$\sum_h 2^{\min(H_h,L_h)}$, along an unbounded sequence.
 
 ## 4. Transfer and its hypotheses
 

@@ -8,6 +8,7 @@ import math
 import os
 import re
 import resource
+import shutil
 import stat
 import subprocess
 import sys
@@ -17,7 +18,8 @@ from fractions import Fraction as F
 from pathlib import Path
 from random import Random
 
-BASE = Path(__file__).resolve().parents[3]
+SCRIPT = Path(__file__).absolute()
+BASE = SCRIPT.parents[3]
 TRACK = "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/"
 LIB = "RhoFloor/Frontier/"
 PAPER = "sketches/blueprints/seam_24a_paired_mc_past_1p5n_and_low_corr_pcp/"
@@ -70,11 +72,11 @@ PINS = {
     "RhoFloor/Frontier/Track114Weights.lean": "6ca2c3cad2d9f6a2e6ae641448cc72dc05860a9f4d9c6499b6c8eecde2e7f427",
     "RhoFloor/Frontier/Track114Witnesses.lean": "02dc364715ac02658357ed421be8a9c62e479d16a446735c40bec32aac18b9c2",
     "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_BRIEF.md": "a258e06fd955d706777e8c26a7b60f556259bf688a9be206bdbd674ea28eedb4",
-    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_LEAN_STATUS.md": "755a8fc2d15ce36a738de66c7276737fc213a2f62214c4b989e4b9212f054599",
-    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_PROOF_DRAFT.md": "a0cfcab79991fab45057c5fb25c09583b3799d013d083553492efa91690c11aa",
+    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_LEAN_STATUS.md": "b924884dcbe1cc50fc8f035f895d9d6e3718eaf50b6f632b4a6ad910c92c33fc",
+    "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/TRACK114_PROOF_DRAFT.md": "20a2724518c271456a1b7677477d4539991eececcb61adde4e0fc377d648761f",
     "sketches/frontier_tracks/track114_seam24a_per_history_paired_mc_2n_forest_and_verifier_rank/Audit.lean": "7ee59bfeb379ea4b3302950254ed87dd0f3b37846646a8868d0a4e0c749588cc",
 }
-SELF = "f56cf7624e796545927c6251673971e263567fbe5c4010dddf6f3ef93ed7ad4c"
+SELF = "6895e9819d55f1b056a067e0c34366f35653ef7b58372e1a4eb4355dd33e695c"
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
 PASS = b"""PASS 39 modules, 685 declarations (185 private)
@@ -97,37 +99,46 @@ def regular(path):
     assert stat.S_ISREG(path.lstat().st_mode), path
 
 
-def scan(root):
+def scan(base, root):
     assert stat.S_ISDIR(root.lstat().st_mode), root
     for path in sorted(root.iterdir()):
         mode = path.lstat().st_mode
         assert stat.S_ISDIR(mode) or stat.S_ISREG(mode), path
-        yield path.relative_to(BASE).as_posix(), stat.S_ISDIR(mode)
+        yield path.relative_to(base).as_posix(), stat.S_ISDIR(mode)
         if stat.S_ISDIR(mode):
-            yield from scan(path)
+            yield from scan(base, path)
 
 
-def inventory():
-    assert Path(__file__).resolve() == BASE / SELF_PATH
+def inventory(script=SCRIPT):
+    # Keep the lexical path until every directory and the script itself pass.
+    base = script.parents[3]
+    assert base.name == "rhofloor" and script == base / SELF_PATH, script
+    for directory in (base.parent, base, base / "RhoFloor", base / LIB, base / "sketches",
+                      base / "sketches/frontier_tracks", base / TRACK,
+                      base / "sketches/blueprints", base / PAPER):
+        assert stat.S_ISDIR(directory.lstat().st_mode) and directory == directory.resolve(strict=True), directory
+    regular(script)
+    assert script == script.resolve(strict=True), script
     expected = {LIB + "Track114" + s + ".lean" for s in ["", *ORDER]}
     expected.update(TRACK + name for name in ("Audit.lean", "TRACK114_BRIEF.md",
         "TRACK114_PROOF_DRAFT.md", "TRACK114_LEAN_STATUS.md", "verify_track114.py"))
     assert set(PINS) | {SELF_PATH} == expected and len(expected) == 44
-    files = [name for name, _ in scan(BASE / TRACK)]
+    files = [name for name, _ in scan(base, base / TRACK)]
     names = {Path(x).name for x in expected}
     prior = []
-    for name, directory in scan(BASE / LIB):
+    for name, directory in scan(base, base / LIB):
         if name in expected:
             assert not directory
             files.append(name)
             continue
+        assert not Path(name).name.startswith("Track114"), base / name
         assert Path(name).name not in names, name
         if directory:
             assert name in {LIB + "Track" + n for n in ("28", "38", "43", "51")}, name
             continue
         other = re.fullmatch(r"RhoFloor/Frontier/Track([1-9]\d*)([A-Za-z][A-Za-z0-9_]*)?\.lean", name)
-        if other and int(other[1]) > 105 and int(other[1]) != 114:
-            regular(BASE / (LIB + "Track" + other[1] + ".lean"))
+        if other and int(other[1]) > 105:
+            regular(base / (LIB + "Track" + other[1] + ".lean"))
             continue
         prior.append(name)
     assert digest("".join(x + "\n" for x in sorted(prior)).encode()) == (
@@ -135,10 +146,10 @@ def inventory():
     assert len(files) == len(expected) and set(files) == expected, set(files) ^ expected
     header = b"module\n" + b"".join(
         b"public import RhoFloor.Frontier.Track114" + stem.encode() + b"\n" for stem in ORDER)
-    master = (BASE / MASTER).read_bytes()
+    master = (base / MASTER).read_bytes()
     assert master.startswith(header + b"@[expose] public section\nnamespace RhoFloor.Track114\n\n")
     for name, pin in (FROZEN | PINS | {SELF_PATH: SELF}).items():
-        file = BASE / name
+        file = base / name
         regular(file)
         data = file.read_bytes()
         if name == SELF_PATH:
@@ -150,7 +161,43 @@ def inventory():
         assert b"file" + b"://" not in data and b"/ho" + b"me/" not in data
         if name.endswith(".lean"):
             assert lean_ok(data), name
-    print("Inventory | 44 additions, 39 modules, 2 frozen inputs, canonical imports", flush=True)
+    modules = sum(name.startswith(LIB) for name in files)
+    assert modules == 39 and len(FROZEN) == 2
+    return f"Inventory | {len(files)} additions, {modules} modules, {len(FROZEN)} frozen inputs, canonical imports"
+
+
+def inventory_controls():
+    with tempfile.TemporaryDirectory(prefix="inventory114-") as tmp:
+        base = Path(tmp) / "rhofloor"
+        for directory in (LIB, TRACK, PAPER):
+            shutil.copytree(BASE / directory, base / directory, symlinks=True)
+        script = base / SELF_PATH
+        inventory(script)
+
+        def rejected(path):
+            try:
+                inventory(script)
+            except AssertionError as error:
+                assert error.args == (path,), error
+                return
+            raise AssertionError(f"accepted stray path {path}")
+
+        for path in (base / "RhoFloor", base / PAPER, script):
+            moved = path.rename(path.with_suffix(".moved"))
+            path.symlink_to(moved)
+            rejected(path)
+            path.unlink()
+            moved.rename(path)
+        master = base / LIB / "Track1140.lean"
+        payload = base / LIB / "Track1140Payload.lean"
+        master.touch()
+        rejected(master)
+        payload.touch()
+        rejected(master)
+        master.unlink()
+        rejected(payload)
+        payload.unlink()
+        inventory(script)
 
 
 def accepts(data, proc):
@@ -218,10 +265,12 @@ def audit_controls():
             "pre-guard": (src.replace(first, early + first), None),
             "pre-guard-main": (src.replace(first, substitute + first), None),
         }
+        positives = rejections = 0
         for mode in ((), ("--run",)):
             test.write_bytes(src)
             good = run_lean(test, mode)
             assert accepts(src, good), good
+            positives += 1
             for name, (bad, reason) in mutants.items():
                 test.write_bytes(bad)
                 proc = run_lean(test, mode, env=env if name == "outsider" else None)
@@ -232,9 +281,11 @@ def audit_controls():
                     assert proc.returncode == int(bool(mode) and name == "pre-guard"), (name, proc)
                 assert not accepts(bad, proc) and not accepts(bad, good)
                 assert not accepts(src, proc) and proc.stdout != PASS
+                rejections += 1
             for altered in (PASS[:-1], PASS + b"\n", PASS.replace(b"231", b"217"), PASS*2):
                 assert not accepts(src, subprocess.CompletedProcess([], 0, altered, b""))
-        print(f"Audit controls | 2 positives, {len(mutants)} families, {2*len(mutants)} rejections")
+        assert (positives, len(mutants), rejections) == (2, 17, 34)
+        print(f"Audit controls | {positives} positives, {len(mutants)} families, {rejections} rejections")
 
 
 def limits():
@@ -246,12 +297,13 @@ def validate_probe(data):
     lines = data.splitlines(keepends=True)
     assert len(lines) == 11
     final = re.fullmatch(rb"user CPU seconds ([0-9]+(?:\.[0-9]+)?) peak KiB ([1-9][0-9]*)\n", lines[-1])
-    assert final and float(final[1]) > 0 and int(final[2]) > 0
+    assert final and 0 < float(final[1]) < math.inf and int(final[2]) > 0
     fixed = b"".join(lines[:-1])
     assert digest(fixed) == "4a577af6b72b4525db59b5732de9afba5a10a8411f1153346df733d650a512ae"
     assert digest(fixed + b"user CPU seconds <cpu> peak KiB <rss>\n") == (
         "9b9096e5b4c5eaa05333913fd0ebcea7b1e279769db27a7114e98f0b67b7205a")
     assert re.fullmatch(rb"structural checks 2300 1596 326\n", lines[2])
+    counters = {}
     for line, label, counts in [
         (5, b"cyclic and Gaussian checks", {"cyclic primal": 2247, "cyclic dual": 853}),
         (6, b"raw tests", {"full rank reference": 2434, "both streams": 703}),
@@ -262,21 +314,25 @@ def validate_probe(data):
         hit = re.fullmatch(label + rb" Counter\((\{[^\n]+\})\)\n", lines[line])
         actual = ast.literal_eval(hit[1].decode())
         assert all(type(x) is int for x in actual.values()) and counts.items() <= actual.items()
+        counters[label] = actual
+    return counters[b"circuits"]
 
 
 def frozen_replay():
     result = subprocess.run(["python3", "-W", "error", "-B", str(BASE / PAPER / "probe_seam24a.py")],
                             capture_output=True, preexec_fn=limits, timeout=600, cwd=BASE)
     assert result.returncode == 0 and not result.stderr, result
-    validate_probe(result.stdout)
-    for bad in [result.stdout.replace(b"22581", b"225810"), result.stdout[:-1],
+    circuits = validate_probe(result.stdout)
+    overflow = re.sub(rb"user CPU seconds [0-9.]+", b"user CPU seconds " + b"9"*500, result.stdout)
+    for bad in [overflow, result.stdout.replace(b"22581", b"225810"), result.stdout[:-1],
                 result.stdout.replace(b"peak KiB", b"RSS"), result.stdout + b"extra\n"]:
         try:
             validate_probe(bad)
         except AssertionError:
             continue
         raise AssertionError("unsealed probe output")
-    print("Frozen replay | 22581 histories, 3275060 scan leaves, 2446 dual-stream calls")
+    print(f"Frozen replay | {circuits['per-history audits']} descriptions audited per history, "
+          f"{circuits['scan leaves']} scan leaves, {circuits['both streams']} dual-stream calls")
 
 
 def certificates():
@@ -329,6 +385,7 @@ def parity(x):
 
 
 def finite_identities():
+    weights = clauses = 0
     for bits in tuples(5):
         p = sum(bits) % 2
         quadratic = sum(i*j for i, j in it.combinations(bits+(p,), 2))
@@ -336,6 +393,7 @@ def finite_identities():
             first = j**p * (j**3+j + (j-j**3)*(-1)**quadratic)
             second = (j**4-1)*(-1)**bits[0]*j**(1-bits[0]) if len(set(bits)) == 1 else 0
             assert first+2*second == 2*j**bits.count(0)
+            weights += 1
     for z, u, v in tuples(3):
         total = 0
         for l, a, b in tuples(3):
@@ -347,6 +405,7 @@ def finite_identities():
         score = u*v-2*u*z-2*v*z+3*z+z*w
         assert score >= u*v*w and (z != u*v or score == u*v*w)
         assert 2*score == -u-v+w+3*z-(u^v)+2*(u^z)+2*(v^z)-(z^w)
+        clauses += 1
     for b in range(-4, 5):
         for a, c, s, t, flag in tuples(5):
             assert b*(flag^a^c^s^t) <= b*(flag^a^c)+abs(b)*(s^t)
@@ -354,7 +413,8 @@ def finite_identities():
         p = (t*a) ^ (alpha*l)
         if alpha:
             assert p*(a^1) == l*(a^alpha)
-    print("Local | 64 weight identities, graph transform, 16 clause assignments, reference bits")
+    assert weights == 64 and clauses == 16, (weights, clauses)
+    print(f"Local | {weights} weight identities, graph transform, {clauses} clause assignments, reference bits")
 
 
 def mask_sum(rows, mask):
@@ -371,6 +431,7 @@ def span(rows):
 
 def symbolic():
     # Generate the formal fibers directly, without solving the symbolic tests.
+    systems = 0
     for packed in range(64):
         rows = [packed >> (i*(i-1)//2) & ((1 << i)-1) for i in range(4)]
         for c in range(16):
@@ -395,7 +456,9 @@ def symbolic():
                     assert card & (card-1) == 0 and card >= 2**max(unused, g)
                     moment += F(200000, 161804)**(4-t.bit_count())
                 assert moment <= 16*F(161804, 100000)**g
-    print("Reverse | 3072 formal fiber systems including repeated common tests")
+                systems += 1
+    assert systems == 3072, systems
+    print(f"Reverse | {systems} formal fiber systems including repeated common tests")
 
 
 # Row layout is (raw linear mask, trace mask, constant). Each gate carries two
@@ -492,7 +555,7 @@ def audit_leaf(program, leaf, domain):
 
 def histories():
     rng = Random(114)
-    total = 0
+    descriptions = total = 0
     for s in range(6):
         for _ in range(48):
             def row(i):
@@ -509,12 +572,16 @@ def histories():
             for leaf, domain in flats.items():
                 audit_leaf(gates, leaf, domain)
                 total += 1
+            descriptions += 1
+    assert descriptions == 288 and total == 640, (descriptions, total)
     for y in range(8):
         assert parity(5 & y) ^ parity(6 & y) == parity(3 & y)
-    print(f"History | 288 descriptions, {total} exact high/low/actual leaf comparisons")
+    print(f"History | {descriptions} descriptions, {total} exact high/low/actual leaf comparisons")
 
 
 def checkpoints():
+    sizes = set()
+    checked = 0
     for q in range(1, 7):
         # Formal test fibers of the repeated pair (2,2), n=1. Source outputs
         # are allowed all valid strings even though actual sources agree.
@@ -562,7 +629,11 @@ def checkpoints():
             assert real[key] == 2*formal[key] == 2**(1+key.count(0))
         assert Counter((2*q-k.count(0), k.count(2)) for k in formal) == Counter({(q+i, j): math.comb(q, i)*math.comb(i, j)
             for i in range(q+1) for j in range(i+1)})
-    print("Checkpoints | formal frequencies and independent translated sources, q=1..6")
+        sizes.add(q)
+        checked += 1
+    assert checked == 6 and sizes == {1, 2, 3, 4, 5, 6}, (checked, sizes)
+    print(f"Checkpoints | {checked} sizes, formal frequencies and independent translated sources, "
+          f"q={min(sizes)}..{max(sizes)}")
 
 
 def degree(values):
@@ -578,7 +649,7 @@ def forest_tests():
     # Process the shared cone, then retire actual vertices. Enumerate the
     # current flat in affine coordinates to test all degree guarantees.
     rng = Random(166)
-    charged = bypass = shared = 0
+    forests = charged = bypass = shared = 0
     for trial in range(180):
         n, s, cap = 5, 8, 1+trial % 3
         slots = [[(rng.randrange(1 << n), 0, rng.randrange(2)) for _ in range(2)] for _ in range(s)]
@@ -641,10 +712,14 @@ def forest_tests():
         codim = n+1-len(flat).bit_length()
         assert 2*(cap+1)*(codim-len(cone)) <= (cap+2)*(s-len(cone))
         assert all(degree(table[x] >> i & 1 for x in flat) <= cap+1 for i in range(s))
+        forests += 1
+    assert forests == 180, forests
     assert min(charged, bypass, shared) > 0
+    return forests
 
 
 def guarded():
+    circuits = 0
     for s in range(1, 10):
         ell = 3+int(math.log2(4*s+10))
         reserved = {0, 3} | {1 << j for j in range(ell)}
@@ -681,9 +756,13 @@ def guarded():
             table.append(output)
         for d in range(4):
             assert sum(v ^ table[i ^ d] for i, v in enumerate(table)) == 2*int(d != 0)
+        circuits += 1
+    assert circuits == 9, circuits
+    return circuits
 
 
 def structural():
+    multiplicities = set()
     for n in range(2, 6):
         pairs = list(it.combinations(range(n), 2))
         triples = list(it.combinations(range(n), 3))
@@ -692,6 +771,7 @@ def structural():
             matrix = tuple(((a >> i)*(b >> j) ^ (a >> j)*(b >> i)) & 1 for i, j in pairs)
             freq[matrix] += 1
         assert freq.pop((0,)*len(pairs)) == 3*2**n-2 and set(freq.values()) == {6}
+        multiplicities.update(freq.values())
         for mask in range(1, 1 << len(pairs)):
             q = {p: mask >> i & 1 for i, p in enumerate(pairs)}
             nullity = sum(all(not ((x >> a)*q[b, c] ^ (x >> b)*q[a, c] ^ (x >> c)*q[a, b]) & 1
@@ -705,6 +785,7 @@ def structural():
     for n in range(2, 8):
         assert len({x ^ int((x & 6) == 6) for x in range(1 << n)}) == 1 << n
     rng = Random(135)
+    flats = 0
     for d, k, n in ((0, 3, 4), (1, 3, 5), (2, 2, 9), (3, 1, 8)):
         assert n > k+d*sum(math.comb(k, j) for j in range(d))
         monomials = [m for m in range(2**n) if m.bit_count() <= d]
@@ -722,13 +803,18 @@ def structural():
                 assert good[0] == 0 and len(good) % 2 == 0 and len(good) >= 2
                 basis.append(good[1])
             assert len(span(basis)) == 2**k and all(vals[y] == vals[0] for y in span(basis))
-    forest_tests()
-    guarded()
-    print("Structure | cubic kernels, six bases, 180 forests, 40 constant flats, 9 guarded circuits")
+            flats += 1
+    assert flats == 40, flats
+    bases, = multiplicities
+    forests = forest_tests()
+    circuits = guarded()
+    print(f"Structure | cubic kernels, {bases} bases, {forests} forests, "
+          f"{flats} constant flats, {circuits} guarded circuits")
 
 
 def geometry():
     rng = Random(154)
+    trials = 0
     cases = set()
     for _ in range(480):
         n = rng.randrange(1, 7)
@@ -765,8 +851,10 @@ def geometry():
         influence = sum(table[i] ^ table[i+1] for i in range(0, 2 << r, 2))
         observed = sum(table[decode[y]] ^ table[decode[y ^ delta]] for y in image)
         assert influence * len(image) == observed * 2**r
+        trials += 1
+    assert trials == 480, trials
     assert len(cases) == 4
-    print("Geometry | 480 shared-rank factorizations and influence embeddings including rank zero")
+    print(f"Geometry | {trials} shared-rank factorizations and influence embeddings including rank zero")
 
 
 def splice():
@@ -832,7 +920,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--audit-controls", action="store_true")
     flags = parser.parse_args()
-    inventory()
+    print(inventory(), flush=True)
     certificates()
     finite_identities()
     symbolic()
@@ -842,6 +930,7 @@ def main():
     geometry()
     splice()
     if flags.audit_controls:
+        inventory_controls()
         audit_controls()
     frozen_replay()
     print("PASS Track 114")

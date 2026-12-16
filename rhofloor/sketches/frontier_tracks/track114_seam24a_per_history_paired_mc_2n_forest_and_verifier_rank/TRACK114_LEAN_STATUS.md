@@ -2,8 +2,9 @@
 
 ## Source boundary
 
-The parent is `b83ebaee33c72235da140740cfe4d1316bff9f96`. The frozen
-24A input commit is `9b762e673b71f418b9977796ffbfc0600c6e9356`.
+The immediate parent of the original Track 114 commit is the frozen
+Stage 1 commit `9b762e673b71f418b9977796ffbfc0600c6e9356`.
+The pre-Stage-1 base is `b83ebaee33c72235da140740cfe4d1316bff9f96`.
 There are 44 additions, comprising 39 library modules and five files in
 this directory. Neither the package configuration nor the top-level library
 imports change. Use the targeted master module for this standalone track.
@@ -95,10 +96,15 @@ The verifier pins all additions and both frozen inputs by relative path.
 Its own digest uses 64 zeros in place of its self-digest. The probe runs
 as a subprocess in the same scope with a 1 GiB address-space limit and
 niceness 10. The first ten lines are byte-pinned. The last line must match
-the full resource grammar. Substituting only the CPU and RSS fields with
+the full resource grammar with a finite, positive CPU time and positive
+peak KiB. Substituting only the CPU and RSS fields with
 fixed placeholders gives full-output SHA-256
 `9b9096e5b4c5eaa05333913fd0ebcea7b1e279769db27a7114e98f0b67b7205a`.
-Independent tests do not import the frozen implementation.
+Independent tests do not import the frozen implementation. The verifier
+checks the lexical paths of the script and all inventory directories
+before scanning. It reserves the entire `Track114` prefix. The reported
+finite test counts come from completed checks, including exactly one
+checkpoint run for each size from 1 through 6.
 
 ### Consecutive default runs
 
@@ -110,17 +116,22 @@ Powers | dual, cyclic, entropy, both zero bounds and both root endpoints
 Local | 64 weight identities, graph transform, 16 clause assignments, reference bits
 Reverse | 3072 formal fiber systems including repeated common tests
 History | 288 descriptions, 640 exact high/low/actual leaf comparisons
-Checkpoints | formal frequencies and independent translated sources, q=1..6
-Structure | cubic kernels, six bases, 180 forests, 40 constant flats, 9 guarded circuits
+Checkpoints | 6 sizes, formal frequencies and independent translated sources, q=1..6
+Structure | cubic kernels, 6 bases, 180 forests, 40 constant flats, 9 guarded circuits
 Geometry | 480 shared-rank factorizations and influence embeddings including rank zero
 Consistency | adaptive count splices, Hamming packing and Reed-Muller dimensions
-Frozen replay | 22581 histories, 3275060 scan leaves, 2446 dual-stream calls
+Frozen replay | 22581 descriptions audited per history, 3275060 scan leaves, 2446 dual-stream calls
 PASS Track 114
 ```
 
 ### Live controls
 
-The clean source and the exact transcript are both required, with exit
+The inventory controls test a clean copy, symlinks at the library root,
+frozen directory and verifier, and stray `Track1140` master and payload
+files separately and together. Every replay also tests a 500-digit CPU
+field that overflows to infinity.
+
+The clean audit source and the exact transcript are both required, with exit
 status zero and empty stderr. Tests run under elaboration and execution.
 They cover missing and changed signatures, type and proof hashes, an
 imported outsider, a namespace intrusion, a local assumption with a
@@ -135,11 +146,11 @@ Powers | dual, cyclic, entropy, both zero bounds and both root endpoints
 Local | 64 weight identities, graph transform, 16 clause assignments, reference bits
 Reverse | 3072 formal fiber systems including repeated common tests
 History | 288 descriptions, 640 exact high/low/actual leaf comparisons
-Checkpoints | formal frequencies and independent translated sources, q=1..6
-Structure | cubic kernels, six bases, 180 forests, 40 constant flats, 9 guarded circuits
+Checkpoints | 6 sizes, formal frequencies and independent translated sources, q=1..6
+Structure | cubic kernels, 6 bases, 180 forests, 40 constant flats, 9 guarded circuits
 Geometry | 480 shared-rank factorizations and influence embeddings including rank zero
 Consistency | adaptive count splices, Hamming packing and Reed-Muller dimensions
 Audit controls | 2 positives, 17 families, 34 rejections
-Frozen replay | 22581 histories, 3275060 scan leaves, 2446 dual-stream calls
+Frozen replay | 22581 descriptions audited per history, 3275060 scan leaves, 2446 dual-stream calls
 PASS Track 114
 ```
