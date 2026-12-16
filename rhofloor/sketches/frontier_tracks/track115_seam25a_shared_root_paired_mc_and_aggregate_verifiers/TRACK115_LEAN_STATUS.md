@@ -61,16 +61,24 @@ Closure 30380 constants, assumptions #[propext, Classical.choice, Quot.sound]
 
 The [verifier](verify_track115.py) checks a closed track inventory alongside sibling tracks with masters. It reserves every basename beginning with `Track115`. Frozen stdout has a pinned deterministic prefix and a pinned complete form with variable RSS normalized. CPU time is observed separately and must be finite and positive.
 
+## Completed replay inputs
+
+The P3-1 follow-up to `bdb59553e3a2b9eee8ed8e970cbf9a94e9fbbf43` changes only the verifier and this record. The Lean sources, audit, brief, proof draft and frozen inputs keep their original hashes. The transcripts below were checked with CPython 3.14.10.
+
+Each replay driver compares the keys returned by its case helpers with a separately enumerated domain. For each history leaf the verifier checks the two traces, fixed differences and reduced assignments for each input, then requires the completed input list to equal `[0, 1, 2, 3]`. The 613 leaves contribute exactly 2,452 evaluations. The signed verifier returns the seed used for its fixture after checking cylinders, shifts, cells, prescriptions and penalty words. The returned seeds must run from 0 through 95 in order.
+
 ## Normal runs
 
 Two consecutive runs returned zero with empty stderr and byte-identical stdout.
+
+The 704-byte stdout has SHA-256 `095c9548305cb315f2706779757e8bc2a48f760f2535b8693fb71de12e4057d9`.
 
 ```text
 Inventory | 29 additions, 24 modules, 2 frozen inputs, canonical imports
 Clocks | 5488 dispatch cases, exact powers and late-success discount
 Structure | 4166 slot graphs, scaled probabilities 9983/64 and 9199/64
 Reverse | 300 work checks, 141 guess-only, 32 dual-stream
-History | 288 descriptions, 613 fixed/reduced/actual comparisons, 99 late successes
+History | 288 descriptions, 613 fixed/reduced/actual comparisons, 2452 inputs, 99 late successes
 Sampling | 66064 determinant checks, sign gap 1 and total variation 1/2
 Additive | 256 unequal-image prediction comparisons
 Verifiers | 96 signed, cell and local tests, 32 tag masks
@@ -80,12 +88,14 @@ PASS Track 115
 
 ## Hostile controls
 
-The controls run returned zero with empty stderr.
+The controls run returned zero with empty stderr. The 44 replay controls comprise 27 shortened, rotated or duplicated driver domains, nine calls with aliased arguments and eight inner mutations. These include skipping every history input and replacing seed 95 with seed 0 via `seed % 95`. Each mutant passes inventory with a refreshed normalized self-digest before the designated replay assertion rejects it.
+
+The 514-byte stdout has SHA-256 `16c569c5efe7209ea786d0171febd7a905a92e828626bb76e5fa3f7b5966c6fe`.
 
 ```text
 Inventory | 29 additions, 24 modules, 2 frozen inputs, canonical imports
 Inventory controls | 9 symlinks, reserved prefixes, orphan and sibling coexistence
-Replay controls | 27 refreshed-SELF mutations rejected
+Replay controls | 44 refreshed-SELF mutations rejected
 Frozen replay | 21381 descriptions audited per history, 28914 compared leaves, 1202 ordinary + 1092 correction calls through one simulator
 Probe controls | 500-digit CPU overflow, zero, suffix, truncation and false counts rejected
 Audit controls | 3 positives, 16 families, 48 rejections

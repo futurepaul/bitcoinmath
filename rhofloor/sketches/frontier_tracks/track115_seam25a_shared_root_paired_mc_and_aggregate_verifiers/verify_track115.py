@@ -60,11 +60,11 @@ PINS = {
     "RhoFloor/Frontier/Track115Structural.lean": "e9a0872300cb2e4311d529adba43d381be4c34f4bc53d1c1d9f687c7704efbfc",
     "RhoFloor/Frontier/Track115Transfer.lean": "20884b137fdc0bdca7e26b5194ed299dcaed36d85eca7b6ba20d72fb64237fce",
     "sketches/frontier_tracks/track115_seam25a_shared_root_paired_mc_and_aggregate_verifiers/TRACK115_BRIEF.md": "a64c6dadd80e8b467b8b35b8febc5b17c86483e721701875c776b56ae6d7e44f",
-    "sketches/frontier_tracks/track115_seam25a_shared_root_paired_mc_and_aggregate_verifiers/TRACK115_LEAN_STATUS.md": "04e1c20aa723150eeca8197531fd73172df2a20b9e3a42e52e4ab5067b71bfca",
+    "sketches/frontier_tracks/track115_seam25a_shared_root_paired_mc_and_aggregate_verifiers/TRACK115_LEAN_STATUS.md": "46d4e2bc8a5227d2e048e5148a921335905a912317d74b86883ed161886c54a2",
     "sketches/frontier_tracks/track115_seam25a_shared_root_paired_mc_and_aggregate_verifiers/TRACK115_PROOF_DRAFT.md": "e459da9b0a7437fb27be420b37965b09112005f2e8d6cf027d82bd3bf8884977",
     "sketches/frontier_tracks/track115_seam25a_shared_root_paired_mc_and_aggregate_verifiers/Audit.lean": "1b26f78be64c5643a8aac64f599a0f0a9bddd197f3ec80fa35f24479a3e95655",
 }
-SELF = "b71c7f18bfab3b6c9c02d7f63e51b55c92929a2ef4704e541c8e9f34f3be9989"
+SELF = "37e0bc90af04eac8d091b35a285176a72300d03ebd9fb84a599536cb8f10463e"
 FORBIDDEN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
              "extern", "maxheartbeats", "maxrecdepth", "linter.")
 PASS = b"""PASS 24 modules, 488 declarations (133 private)
@@ -339,11 +339,14 @@ B0 = F(2777, 4000)
 def certificates():
     q = 10**9
 
+    powers = []
     def upper(n, d, u):
         assert (u-1)**d << n < q**d <= u**d << n
+        powers.append((n,d,u))
         return F(u, q)
 
     a, x, v = upper(11451, 20000, 672427206), upper(8371, 20000, 748176212), upper(2777, 4000, 618030525)
+    assert powers == [(11451,20000,672427206), (8371,20000,748176212), (2777,4000,618030525)]
     assert (a+a*a)**20000 < 1 << 3388 and (x*(1+x*a))**20000 < 1 << 3388
     assert 3**8549 < 2**13552 and v+v*v < 1 and B0*(1+2*F(1101, 5000)) <= 1
     assert F(1101, 5000)*F(399, 250)+F(2798, 5000) == F(9110392, 10**7)
@@ -375,7 +378,7 @@ def dispatch(l, b, f, q, j):
     M = math.ceil((X-Y)/((1+A)*(1-B0))) if Y <= V else 0
     if Y <= V:
         assert M >= 0 and max(Y+A*(1-B0)*M, X-(1-B0)*M) <= bound+A*(1-B0)
-    return M, bound
+    return (l,b,f,q,j), M, bound
 
 
 def parity(v):
@@ -394,7 +397,14 @@ def selected(rows, mask):
     for i, row in enumerate(rows):
         if mask >> i & 1:
             v ^= row
-    return v
+    return mask, v
+
+
+def selections(rows):
+    # Preserve the mask even when distinct subsets have the same XOR.
+    results = [selected(rows, t) for t in range(1 << len(rows))]
+    assert [mask for mask,_ in results] == list(range(2**len(rows)))
+    return results
 
 
 def mask_keys(m):
@@ -415,20 +425,24 @@ def reverse_case(m, matrix, base, family):
     q = len(proj).bit_length()-1
     j = len(full).bit_length()-1-q
     assert 0 <= j <= b and len(full) == 1 << (q+j)
-    cut, bill = dispatch(l, b, f, q, j)
+    key, cut, bill = dispatch(l, b, f, q, j)
+    assert key == (l,b,f,q,j)
     alpha, beta, c1 = live | (base & bits), (matrix ^ 5) & bits, (matrix ^ 3) & bits
     live_order = [i for i in reversed(range(m)) if rows[i]]
-    shifts = tuple(selected(common, a) for a in range(1 << f))
+    shifts = dict(selections(common))
     visits = defaultdict(set)
     true, scan, guessed, all_cases = 0, 0, 0, []
     # Enumerate the two masks on all columns and the live projection.
-    pivots = 0
+    pivots, pivot_rows = 0, []
     for i in live_order:
         extend = pivots | (1 << i)
         if len({v & extend for v in proj}) > 1 << pivots.bit_count():
             pivots = extend
+        pivot_rows.append(i)
+    assert pivot_rows == [i for i in range(m-1,-1,-1) if live >> i & 1]
     assert pivots.bit_count() == q
     attempts, patterns = 0, set()
+    tried = []
     for u in full:
         t = base ^ u
         if (pivots & ~t).bit_count() < cut:
@@ -437,6 +451,10 @@ def reverse_case(m, matrix, base, family):
                 for w in proj:
                     patterns.add((t, w))
                     attempts += 1
+        tried.append(u)
+    assert tried == list(full)
+    assert patterns == {(base ^ u, w) for u in full if (live & ~(base ^ u)).bit_count() < cut for w in proj}
+    assert attempts == len(patterns) + sum((pivots & ~(base ^ u)).bit_count() < cut for u in full)
     for x in range(1 << m):
         A, B = x, (x >> 1) ^ c1
         y, target = x & ((1 << f)-1), family & ((1 << f)-1)
@@ -445,8 +463,9 @@ def reverse_case(m, matrix, base, family):
             z = 0
             for i, row in enumerate(rows):
                 z |= (a >> i & 1) * ((d >> i & 1) ^ parity(row & z)) << i
-            return z
-        left, right = trace(A, B), trace(A ^ alpha, B ^ beta)
+            return (a,d), z
+        (lhs, left), (rhs, right) = trace(A, B), trace(A ^ alpha, B ^ beta)
+        assert (lhs,rhs) == ((A,B),(A ^ alpha,B ^ beta))
         check = lambda z: sum(parity(z & r) << i for i, r in enumerate(common))
         if check(left) == y and check(left ^ right) == target:
             true += (-1)**(parity(left & (base ^ c1)) ^ parity(right & c1))
@@ -458,6 +477,7 @@ def reverse_case(m, matrix, base, family):
             t, d, path, zeros = t0, d0, 0, 0
             if cut <= l:
                 visits[0].add((a, 0))
+            scanned = []
             for depth, i in enumerate(live_order, 1):
                 p = ((t & A) ^ (alpha & d)) >> i & 1
                 zeros += 1-(t >> i & 1)
@@ -468,76 +488,110 @@ def reverse_case(m, matrix, base, family):
                     t ^= rows[i]
                     if not (A >> i & 1):
                         d ^= rows[i]
+                scanned.append(i)
+            assert scanned == pivot_rows
             p, v = (t & A) ^ (alpha & d), d & (A ^ alpha)
-            assert t == t0 ^ selected(rows, p) and d == d0 ^ selected(rows, v)
+            (pm,pt), (vm,vd) = selected(rows, p), selected(rows, v)
+            assert (pm,vm) == (p,v) and t == t0 ^ pt and d == d0 ^ vd
             term = (-1)**(raw ^ parity(p & B) ^ parity(v & beta))
             assert term == (-1)**(raw ^ parity(left & (t0 ^ d0)) ^ parity(right & d0))
             if zeros >= cut:
                 scan += term
-            hits = []
+            hits, guesses = [], []
             for g, w in patterns:
+                guesses.append((g,w))
                 partial = (c1 ^ w) & live
                 pp = ((g & A) ^ (alpha & partial)) & live
                 vv = partial & (A ^ alpha)
-                recovered = d0 ^ selected(rows, vv)
-                if g != t0 ^ selected(rows, pp) or (recovered & live) != partial:
+                (vm,vd), (pm,pt) = selected(rows, vv), selected(rows, pp)
+                assert (vm,pm) == (vv,pp)
+                recovered = d0 ^ vd
+                if g != t0 ^ pt or (recovered & live) != partial:
                     continue
                 pp, vv = (g & A) ^ (alpha & recovered), recovered & (A ^ alpha)
                 hits.append((g, recovered))
                 guessed += (-1)**(raw ^ parity(pp & B) ^ parity(vv & beta))
+            assert guesses == list(patterns)
             assert hits == ([(t, d)] if zeros < cut else [])
             all_cases.append((x, a, h))
     assert all_cases == list(it.product(range(2**m), range(2**f), range(2**f)))
     assert scan+guessed == true*4**f
     # The guess-only branch also has a work bill, even when no scan starts.
-    work = max([attempts, *(len(level) for level in visits.values())])
+    levels = {depth:len(level) for depth,level in visits.items()}
+    assert levels.keys() == visits.keys()
+    work = max(attempts, max(levels.values(), default=0))
     assert work <= 2**(math.ceil(bill)+3), (m, matrix, base, family, cut, work)
     if cut > l:
         assert not visits and attempts > 0
-    return cut > l, bool(visits and attempts)
+    return (m,matrix,base,family), cut > l, bool(visits and attempts)
 
 
 def block(d):
     L = 1 << d
     linear = [sum(((a&x).bit_count()%2)<<x for x in range(L)) for a in range(L)]
     affine = linear + [((1<<L)-1)^v for v in linear]
+    assert len(set(affine)) == len(affine) == 2*L
+    pairs = [(a,b) for a in affine for b in affine]
     @lru_cache(None)
     def canonical(v):
         return min(v^w for w in affine)
     def degree(v):
+        axes = []
         for i in range(d):
+            axes.append(i)
             v ^= (v & sum(1<<x for x in range(L) if not (x>>i)&1)) << (1<<i)
+        assert axes == list(range(d))
         return max([x.bit_count() for x in range(L) if v>>x&1]+[0])
-    square = Counter(canonical(a&b) for a,b in it.product(affine,repeat=2))
+    square, products = Counter(), []
+    for a,b in it.product(affine,repeat=2):
+        square[canonical(a&b)] += 1
+        products.append((a,b))
+    assert products == pairs
     @lru_cache(None)
     def accepted(v):
         return degree(v)<=2
     @lru_cache(None)
     def nextgate(a,b):
-        return Counter(z for u,v in it.product(affine,repeat=2) if accepted(z:=canonical((a^u)&(b^v))))
-    good = 0
+        counts, offsets = Counter(), []
+        for u,v in it.product(affine,repeat=2):
+            z = canonical((a^u)&(b^v))
+            if accepted(z):
+                counts[z] += 1
+            offsets.append((u,v))
+        assert offsets == pairs
+        return (a,b), counts
+    good, tested = 0, []
     for a,b in it.product(square,repeat=2):
-        for z,n in nextgate(a,b).items():
-            good+=square[a]*square[b]*n*sum(nextgate(z,canonical(a^b)).values())
-    return good,len(affine)**8,F(good*L**3,len(affine)**8)
+        key, counts = nextgate(a,b)
+        following = []
+        for z,n in counts.items():
+            child, finals = nextgate(z,canonical(a^b))
+            good += square[a]*square[b]*n*sum(finals.values())
+            following.append(child)
+        assert following == [(z,canonical(a^b)) for z in counts]
+        tested.append(key)
+    assert tested == [(a,b) for a in square for b in square]
+    return d,good,len(affine)**8,F(good*L**3,len(affine)**8)
 
 
 def structure_case(n, code):
     # Two distinguishable operand slots per gate, with actual repeated
     # uses permitted. Slot bits have i predecessors at gate i.
+    key = n, code
     slots = []
     for i in range(n):
         mask = (1 << i)-1
         slots.append((code & mask, (code >> i) & mask))
         code >>= 2*i
-    assert code == 0
+    assert code == 0 and len(slots) == n
     uses = [[(i, side) for i, row in enumerate(slots) for side, v in enumerate(row) if v >> j & 1]
             for j in range(n)]
     shared = {j for j, u in enumerate(uses) if len(u) > 1}
-    ancestors = set(shared)
+    ancestors, backward, forward = set(shared), [], []
     for i in reversed(range(n)):
         if i in ancestors:
             ancestors.update(j for j in range(i) if (slots[i][0] | slots[i][1]) >> j & 1)
+        backward.append(i)
     trees = {j: set() for j in shared}
     for i in range(n):
         k = i
@@ -545,6 +599,8 @@ def structure_case(n, code):
             k = uses[k][0][0]
         if k in shared:
             trees[k].add(i)
+        forward.append(i)
+    assert forward == list(range(n)) == backward[::-1]
     assert set().union(*trees.values()) == ancestors
     assert sum(map(len, trees.values())) == len(ancestors)
     charges, sizes = [], []
@@ -552,26 +608,36 @@ def structure_case(n, code):
     for i, row in enumerate(slots):
         children = [{j for j in range(i) if v >> j & 1 and j not in shared} for v in row]
         assert children[0].isdisjoint(children[1])
-        outgoing = [sum(charges[j] for j in side) for side in children]
+        weights = [{j:charges[j] for j in side} for side in children]
+        assert [side.keys() for side in weights] == children
+        outgoing = [sum(side.values()) for side in weights]
         charges.append(max(1, max(outgoing)-1))
         sizes.append(1+sum(sizes[j] for side in children for j in side))
-        assert all(x <= charges[-1]+1 for x in outgoing) and charges[-1] <= sizes[-1]
+        assert len(outgoing) == 2 and max(outgoing) <= charges[-1]+1 and charges[-1] <= sizes[-1]
         if i in ancestors:
             narrow &= max(map(len, children)) <= 2
         if i in shared:
             assert sizes[i] == len(trees[i])
+    assert len(sizes) == len(charges) == n
     J = sum(charges[i] for i in shared)
     assert len(shared) <= J <= len(ancestors) and (not narrow or J == len(shared))
+    return key
+
+
+@lru_cache(None)
+def permutations(k):
+    return [p for p in it.product(range(k),repeat=k) if len(set(p)) == k]
 
 
 def degree_case(k, mask):
     rows = [mask >> (i*k) & ((1 << k)-1) for i in range(k)]
-    determinant = sum(all(rows[j] >> p[j] & 1 for j in range(k))
-                      for p in it.permutations(range(k))) % 2
+    terms = [(p,all(rows[j] >> p[j] & 1 for j in range(k))) for p in it.permutations(range(k))]
+    assert [p for p,_ in terms] == permutations(k)
+    determinant = sum(v for _,v in terms) % 2
     x = (mask*19+1) % (1 << k)
-    top = sum((x ^ selected(rows, subset)) == (1 << k)-1 for subset in range(1 << k)) % 2
+    top = sum((x ^ v) == (1 << k)-1 for _,v in selections(rows)) % 2
     assert top == determinant == int(len(span(rows)) == 1 << k)
-    return top
+    return (k,mask), top
 
 
 def sampler():
@@ -581,15 +647,22 @@ def sampler():
     tv = sum(abs(law[z]-F(1,16)) for z in points)/2
     gap = sum((law[z]-F(1,16))*sign(*z) for z in points)
     assert tv == F(1,2) and gap == 1
-    assert sum(law[z] for z in points if sign(*z) < 0) == 0
-    assert sum(sign(*z) < 0 for z in points) == 8
+    negative = {z:law[z] for z in points if sign(*z) < 0}
+    assert len(negative) == 8 and sum(negative.values()) == 0
     assert sum(abs((law[z]-F(1,16))) for z in points) == 1
-    assert all(abs(sum((law[z]-F(1,16))*(-1)**parity(a&i) for i,z in enumerate(points))) <= F(1,2)
-               for a in range(16))
+    assert points == list(it.product((0,1), repeat=4))
+    frequencies = []
+    for a in range(16):
+        terms = {i:(law[z]-F(1,16))*(-1)**parity(a&i) for i,z in enumerate(points)}
+        assert list(terms) == list(range(16))
+        assert abs(sum(terms.values())) <= F(1,2)
+        frequencies.append(a)
+    assert frequencies == list(range(2**4)), "sampler sequence"
+    return frequencies
 
 
 def rank_q(rows):
-    pivots = {}
+    pivots, processed = {}, []
     for row in rows:
         r = list(map(F, row))
         for i, val in enumerate(r):
@@ -599,85 +672,142 @@ def rank_q(rows):
                 pivots[i] = [v/val for v in r]
                 break
             r = [v-val*w for v,w in zip(r,pivots[i],strict=True)]
-    return len(pivots)
+            assert len(r) == len(row)
+        processed.append(row)
+    return processed, len(pivots)
+
+
+def replay_rng(offset, key):
+    rng = Random(offset+key)
+    # Bind the generated fixture to its requested seed even if the RNG call is edited.
+    assert rng.getstate() == Random(key+offset).getstate()
+    return key, rng
 
 
 def verifier_case(seed):
-    rng = Random(250000+seed)
+    consumed, rng = replay_rng(250000, seed)
     universe = set(range(8))
-    dictionary = {x for x in universe if rng.randrange(5) == 0}
-    shifts = sorted({rng.randrange(1,8) for _ in range(4)})
-    image = [{x for x in universe if parity(x & a) == b} for a,b in
-             ((rng.randrange(8),rng.randrange(2)) for _ in range(5))]
+    dictionary, draws_by_point = set(), []
+    for x in universe:
+        if rng.randrange(5) == 0:
+            dictionary.add(x)
+        draws_by_point.append(x)
+    assert sorted(draws_by_point) == list(range(8))
+    draws = [rng.randrange(1,8) for _ in range(4)]
+    shifts = sorted(set(draws))
+    image = []
+    for _ in range(5):
+        a,b = rng.randrange(8),rng.randrange(2)
+        points = {x for x in universe if parity(x & a) == b}
+        assert len(points) == (4 if a else 8*(1-b))
+        image.append(points)
     terms = [(rng.choice(shifts), rng.randrange(-3,4), rng.choice(image)) for _ in range(6)]
+    assert (len(universe), len(draws), len(image), len(terms)) == (8,4,5,6)
     d, a, im = terms[0]
     terms.append((d,-a,im))
     W = {(x,d): sum(a*((x in im)+((x ^ d) in im)) for e,a,im in terms if d == e)
          for x in universe for d in shifts}
     M = [[W.get((x,x^y),0) for y in range(8)] for x in range(8)]
-    R, live = rank_q(M), {x for x in universe if any(M[x])}
+    ranked, R = rank_q(M)
+    assert ranked == M
+    live = {x for x in universe if any(M[x])}
     assert R <= len(live) <= len(shifts)*R and M == list(map(list,zip(*M)))
+    cylinders = []
     for k in range(4):
         for i in range(1 << k):
             cylinder = {x for x in universe if x >> (3-k) == i}
+            assert cylinder == set(range(i << (3-k), (i+1) << (3-k)))
             assert (sum(W[x,d]**2 for x in cylinder for d in shifts)>0) == bool(live & cylinder)
+            cylinders.append((k,i))
+    assert cylinders == [(k,i) for k in (0,1,2,3) for i in range(2**k)], "cylinder sequence"
     sign = [rng.choice((-1,1)) for _ in range(8)]
     channel = lambda d,f: sum(W[x,d]*f[x]*f[x^d] for x in universe)
     total = lambda f: sum(channel(d,f) for d in shifts)
     assert total(sign) == 2*sum(a*sum(sign[x]*sign[x^e] for x in im) for e,a,im in terms)
     # The identity is itself a separating linear hash here.
+    channels = []
     for d in shifts:
         assert sum((-1)**parity(r&d)*total([v*(-1)**parity(r&x) for x,v in enumerate(sign)])
                    for r in universe) == 8*channel(d,sign)
         rep = lambda x: min(x, x^d)
         inserted = 0
-        for e,a,im in terms:
+        pieces = []
+        for idx,(e,a,im) in enumerate(terms):
             if d != e:
                 continue
             for piece in (im, {x^d for x in im}):
                 flip = [(-v if x != rep(x) and rep(x) in piece else v) for x,v in enumerate(sign)]
                 inserted += a*(channel(d,sign)-channel(d,flip))
+                pieces.append((idx,piece))
+        assert pieces == [(i,S) for i,(e,_,im) in enumerate(terms) if e == d
+                          for S in (im,{x^e for x in im})]
         assert inserted == 2*sum(W[x,d]**2*sign[x]*sign[x^d] for x in universe)
+        channels.append(d)
+    assert channels == shifts
     residual = universe-dictionary
     incident = {x: frozenset(i for i,S in enumerate(image) if x in S) for x in residual}
     D = max(map(len,incident.values()),default=0)
+    bounds = []
     for bound in range(6):
-        conflict = any(set.intersection(residual,*(image[i] for i in inds))
-                       for inds in it.combinations(range(5),bound+1))
-        assert conflict == (D > bound)
+        conflicts = {inds: set.intersection(residual,*(image[i] for i in inds))
+                     for inds in it.combinations(range(5),bound+1)}
+        assert list(conflicts) == list(it.combinations(range(len(image)),bound+1))
+        assert any(conflicts.values()) == (D > bound)
+        bounds.append(bound)
+    assert bounds == [0,1,2,3,4,5]
     key = {x: frozenset((i,parity((i+1)&x)) for i in incident[x]) for x in residual}
-    cells = {}
+    assert {x:len(k) for x,k in key.items()} == {x:len(s) for x,s in incident.items()}
+    cells, tested = {}, []
     for width in reversed(range(D+1)):
         for inds in it.combinations(range(5),width):
             for values in it.product(range(2),repeat=width):
                 T = frozenset(zip(inds,values,strict=True))
                 cells[T] = sum(T <= k for k in key.values())-sum(n for S,n in cells.items() if T < S)
                 assert cells[T] == sum(k == T for k in key.values())
+                tested.append(T)
+    # Each image index is absent, or carries one of two values.
+    expected = {frozenset((i,v) for i,v in enumerate(pattern) if v is not None)
+                for pattern in it.product((None,0,1),repeat=5) if pattern.count(None) >= 5-D}
+    assert len(tested) == len(expected) and set(tested) == expected
     assert sum(cells.values()) == len(residual)
     # Four prescriptions on cosets, including coincidences and zero directions.
     rows = [(rng.randrange(8),span([rng.randrange(8)]),rng.randrange(-3,4)) for _ in range(4)]
     forced = [{x^a for x in U} for a,U,c in rows]
-    conflict = False
+    conflict, pairs = False, []
     for i,(a,U,c) in enumerate(rows):
         for j,(b,V,e) in enumerate(rows):
             same = (a^b) in {x^y for x in U for y in V}
             assert same == bool(forced[i] & forced[j])
             conflict |= same and c*e < 0
+            pairs.append((i,j))
+    assert pairs == list(it.product(range(4),repeat=2))
+    words = []
     def penalty(word):
+        words.append(word)
         return sum(c*(word >> x & 1)-min(0,c) for i,(_,_,c) in enumerate(rows) for x in forced[i])
     assert (min(map(penalty, range(256))) == 0) == (not conflict)
+    assert words == list(range(2**8))
+    return consumed
 
 
 def splice_case(tag):
     # Tagged raw affine reads and products. Only zero tag coefficients pass.
+    inputs = []
     def reads(x, t):
+        inputs.append((t,x))
         vals = [parity((i+1)&x) ^ (t & (tag >> i)) for i in range(4)]
         return (vals[0] & vals[1]) ^ (vals[2] & vals[3]) ^ (t & (tag >> 4))
     slices = [tuple(reads(x,t) for x in range(4)) for t in (0,1)]
+    assert inputs == list(it.product((0,1),range(4))), "slice sequence"
     assert tag or slices[0] == slices[1]
     diag = {(x,x) for x in range(16)}
-    assert all((x,y) not in diag for x,y in it.permutations(range(16),2))
+    tested = []
+    for x,y in it.permutations(range(16),2):
+        assert (x,y) not in diag
+        tested.append((x,y))
+    assert tested == [(x,y) for x in range(16) for y in range(16) if x != y]
     assert (0,0) in diag and (1,1) in diag and (0,1) not in diag
+    return tag
 
 
 def check_dispatch():
@@ -685,8 +815,8 @@ def check_dispatch():
     for l,b,f in it.product(range(7), repeat=3):
         for q in range(l+1):
             for j in range(b+1):
-                dispatch(l,b,f,q,j)
-                done.append((l,b,f,q,j))
+                key, _, _ = dispatch(l,b,f,q,j)
+                done.append(key)
     assert done == [(l,b,f,q,j) for l in range(7) for b in range(7) for f in range(7)
                     for q,j in it.product(range(l+1),range(b+1))], "dispatch sequence"
     print(f"Clocks | {len(done)} dispatch cases, exact powers and late-success discount")
@@ -696,8 +826,7 @@ def check_tree():
     trees = []
     for n in range(5):
         for code in range(1 << (n*(n-1))):
-            structure_case(n, code)
-            trees.append((n, code))
+            trees.append(structure_case(n, code))
     assert trees == [(n,i) for n,count in enumerate((1,1,4,64,4096)) for i in range(count)], "tree sequence"
     return trees
 
@@ -705,9 +834,9 @@ def check_tree():
 def check_block():
     ratios = []
     for d in (3,4):
-        good, all_forms, ratio = block(d)
+        dim, good, all_forms, ratio = block(d)
         assert 0 < good < all_forms and ratio < 512
-        ratios.append((d, good, all_forms, ratio))
+        ratios.append((dim, good, all_forms, ratio))
     assert ratios == [(3,1308491776,2**32,F(9983,64)),(4,38583402496,2**40,F(9199,64))], "block sequence"
     return ratios
 
@@ -716,12 +845,12 @@ def check_mask():
     masks, omitted, both = [], 0, 0
     for m in range(4):
         for mat,base,family in it.product(range(1 << (m*(m-1)//2)), range(1 << m), range(4)):
-            skip, two = reverse_case(m,mat,base,family)
+            key, skip, two = reverse_case(m,mat,base,family)
             omitted += skip
             both += two
-            masks.append((m,mat,base,family))
+            masks.append(key)
     assert masks == [(m,*key) for m in (0,1,2,3) for key in mask_keys(m)], "mask sequence"
-    assert omitted and both
+    assert (omitted, both) == (141, 32)
     print(f"Reverse | {len(masks)} work checks, {omitted} guess-only, {both} dual-stream")
 
 
@@ -730,8 +859,9 @@ def check_degree():
     for k in range(2,5):
         rank = 0
         for mask in range(1 << (k*k)):
-            rank += degree_case(k, mask)
-            det.append((k,mask))
+            key, top = degree_case(k, mask)
+            rank += top
+            det.append(key)
         assert rank == math.prod((1 << k)-(1 << i) for i in range(k))
     assert det == [(k,i) for k,count in ((2,16),(3,512),(4,65536)) for i in range(count)], "degree sequence"
     print(f"Sampling | {len(det)} determinant checks, sign gap 1 and total variation 1/2")
@@ -740,8 +870,7 @@ def check_degree():
 def check_verifier():
     verifier = []
     for seed in range(96):
-        verifier_case(seed)
-        verifier.append(seed)
+        verifier.append(verifier_case(seed))
     assert verifier == list(range(0,96,1)), "verifier sequence"
     return verifier
 
@@ -749,34 +878,44 @@ def check_verifier():
 def check_tag():
     tags = []
     for tag in range(32):
-        splice_case(tag)
-        tags.append(tag)
+        tags.append(splice_case(tag))
     assert tags == list(range(2**5)), "tag sequence"
     return tags
 
 
 
+def additive_case(u,v):
+    # Unequal images use different observations and different predictors.
+    left = [u >> i & 1 for i in range(4)]
+    right = [v >> i & 1 for i in range(4)]
+    def best(word, labels):
+        def cost(p):
+            return sum(x != y for x,y in zip(word,p,strict=True))
+        def vote(label):
+            vals = [x for x,l in zip(word,labels,strict=True) if l == label]
+            return int(2*sum(vals)>len(vals))
+        prediction = [vote(l) for l in labels]
+        scores = [(table,cost([table[l] for l in labels])) for table in it.product(range(2),repeat=2)]
+        assert [t for t,_ in scores] == [(0,0),(0,1),(1,0),(1,1)]
+        assert cost(prediction) == min(c for _,c in scores)
+        return (word,labels),prediction,cost(prediction)
+    lhs,a,e = best(left,[0,0,1,1])
+    rhs,b,f = best(right,[0,1,0,1])
+    assert (lhs,rhs) == ((left,[0,0,1,1]),(right,[0,1,0,1])), "predictor sequence"
+    def distance(x,y):
+        pairs = list(zip(x,y,strict=True))
+        assert len(pairs) == 4
+        return (x,y), sum(it.starmap(int.__xor__,pairs))
+    raw, before = distance(left,right)
+    predicted, after = distance(a,b)
+    assert (raw,predicted) == ((left,right),(a,b)) and abs(before-after) <= e+f
+    return u,v
+
+
 def check_additive():
     completed = []
     for u,v in it.product(range(16),repeat=2):
-        # Unequal images use different observations and different predictors.
-        left = [u >> i & 1 for i in range(4)]
-        right = [v >> i & 1 for i in range(4)]
-        def best(word, labels):
-            def cost(p):
-                return sum(x != y for x,y in zip(word,p,strict=True))
-            def vote(label):
-                vals = [x for x,l in zip(word,labels,strict=True) if l == label]
-                return int(2*sum(vals)>len(vals))
-            prediction = [vote(l) for l in labels]
-            assert cost(prediction) == min(cost([table[l] for l in labels])
-                                           for table in it.product(range(2),repeat=2))
-            return prediction,cost(prediction)
-        a,e = best(left,[0,0,1,1])
-        b,f = best(right,[0,1,0,1])
-        distance = lambda x,y: sum(i^j for i,j in zip(x,y,strict=True))
-        assert abs(distance(left,right)-distance(a,b)) <= e+f
-        completed.append((u,v))
+        completed.append(additive_case(u,v))
     assert completed == [(i//16,i%16) for i in range(256)], "additive sequence"
     print(f"Additive | {len(completed)} unequal-image prediction comparisons")
 
@@ -785,7 +924,7 @@ def replay():
     # Compare ordered, completed identities. The reference domains below use
     # separate enumerations to detect shifted or repeated cases of equal size.
     certificates()
-    sampler()
+    assert sampler() == list(range(16))
     check_dispatch()
     trees = check_tree()
     ratios = check_block()
@@ -806,13 +945,18 @@ def val(row, x, z):
 
 def trace(program, x, side):
     z = 0
+    processed = []
     for i, (a, b, u, v) in enumerate(program):
+        processed.append((a,b,u,v))
         z |= (val(a, x, z) ^ u*side)*(val(b, x, z) ^ v*side) << i
-    return z
+    assert processed == program
+    return (program,x,side), z
 
 
 def row_map(rows):
-    return {selected(rows,t):t for t in range(1 << len(rows))}
+    result = {v:t for t,v in selections(rows)}
+    assert len(result) == 2**len(rows)
+    return result
 
 
 def history(program, d):
@@ -842,7 +986,7 @@ def history(program, d):
                 a, b, u, v = b, a, v, u
             else:
                 if d >> i & 1:
-                    return None
+                    return (program,d), None
                 idle.append(i)
         if two:
             assert len(basis)-start == 1+failure
@@ -854,7 +998,8 @@ def history(program, d):
                 assert b[1] in now
                 late += 1
         oriented.append((a, b, u, v))
-    return tuple(basis), answers, tuple(idle), tuple(oriented), zeros, late
+    assert len(oriented) == len(program)
+    return (program,d), (tuple(basis), answers, tuple(idle), tuple(oriented), zeros, late)
 
 
 def project(rows, z):
@@ -870,11 +1015,15 @@ def audit_leaf(program, leaf, domain):
                            and all(not (d >> i & 1) for i in idle)}
     assert len(domain) == 2**(s-f-u)
     fixed, reduced, actual = Counter(), Counter(), Counter()
+    xs = []
     for x in range(4):
-        left, right = trace(program, x, 0), trace(program, x, 1)
+        (lhs,left), (rhs,right) = trace(program, x, 0), trace(program, x, 1)
+        assert (lhs,rhs) == ((program,x,0),(program,x,1)), "trace sequence"
+        differences, assignments = [], []
         if left ^ right in domain:
             actual[x, left, right] += 1
         for d, z in it.product(domain, range(1 << s)):
+            differences.append((d,z))
             for i, (a, b, a1, b1) in enumerate(program):
                 al, be = a1 ^ parity(a[1] & d), b1 ^ parity(b[1] & d)
                 l, r, bit = val(a, x, z), val(b, x, z), d >> i & 1
@@ -885,7 +1034,9 @@ def audit_leaf(program, leaf, domain):
                     break
             else:
                 fixed[x, z, z ^ d] += 1
+        assert differences == [(d,z) for d in domain for z in range(2**s)], "difference sequence"
         for y, pins in it.product(range(1 << f), range(1 << u)):
+            assignments.append((y,pins))
             z = zz = k = skipped = 0
             for i, (a, b, _, b1) in enumerate(oriented):
                 known = row_map(list(rows)+[1 << j for j in idle[:k]])
@@ -911,41 +1062,61 @@ def audit_leaf(program, leaf, domain):
                 assert skipped >= zeros
                 if project(rows, z) == y and project(rows, z ^ zz) == w:
                     reduced[x, z, zz] += 1
-    assert fixed == reduced == actual and all(n == 1 for n in actual.values())
+        assert assignments == [(y,p) for y in range(2**f) for p in range(2**u)], "assignment sequence"
+        xs.append(x)
+    assert xs == [0,1,2,3], "history input sequence"
+    assert fixed == reduced == actual and set(actual.values()) <= {1}
+    return (program,leaf,tuple(domain)), xs
+
+
+def history_case(trial):
+    consumed, rng = replay_rng(115000, trial)
+    s = trial%6
+    operands = []
+    def row(i):
+        operands.append(i)
+        return rng.randrange(4), rng.randrange(1 << i), rng.randrange(2)
+    gates = [(row(i),row(i),rng.randrange(2),rng.randrange(2)) for i in range(s)]
+    assert len(gates) == trial%6 and operands == [i//2 for i in range(2*s)]
+    if trial == 5:
+        gates = [((1,0,0),(2,0,0),1,0), ((2,0,0),(1,0,0),1,0),
+                 ((0,1,0),(0,2,0),0,0)]
+    flats = defaultdict(list)
+    differences = []
+    for d in range(1 << len(gates)):
+        key, leaf = history(gates,d)
+        differences.append(key)
+        if leaf is not None:
+            flats[leaf].append(d)
+    assert differences == [(gates,d) for d in range(2**len(gates))], "history difference sequence"
+    assert sum(F(1, 2**len(l[0])) for l in flats) == 1
+    B, Z, T = F(1010702,10**6), F(940762,10**6), F(996137,10**6)
+    weights = {l:(B/2)**len(l[0])*Z**len(l[2])*T**l[4] for l in flats}
+    assert weights.keys() == flats.keys() and sum(weights.values()) <= 1
+    checked, inputs, late = [], 0, 0
+    for leaf, domain in flats.items():
+        key, xs = audit_leaf(gates,leaf,domain)
+        checked.append(key)
+        inputs += len(xs)
+        late += leaf[5]
+    assert checked == [(gates,key,tuple(values)) for key,values in flats.items()]
+    return consumed, len(checked), inputs, late
 
 
 def check_history():
     # Adapt Track 114's fixed-difference test, now substituting both
     # known operands and charging only locally guaranteed zero rows.
-    descriptions, total, late = [], 0, 0
+    descriptions, total, inputs, late = [], 0, 0, 0
     for trial in range(288):
-        rng = Random(trial+115000)
-        s = trial%6
-        def row(i):
-            return rng.randrange(4), rng.randrange(1 << i), rng.randrange(2)
-        gates = [(row(i),row(i),rng.randrange(2),rng.randrange(2)) for i in range(s)]
-        if trial == 5:
-            gates = [((1,0,0),(2,0,0),1,0), ((2,0,0),(1,0,0),1,0),
-                     ((0,1,0),(0,2,0),0,0)]
-        flats = defaultdict(list)
-        for d in range(1 << len(gates)):
-            leaf = history(gates,d)
-            if leaf is not None:
-                flats[leaf].append(d)
-        assert sum(F(1, 2**len(l[0])) for l in flats) == 1
-        B, Z, T = F(1010702,10**6), F(940762,10**6), F(996137,10**6)
-        assert sum((B/2)**len(l[0])*Z**len(l[2])*T**l[4] for l in flats) <= 1
-        checked = []
-        for leaf, domain in flats.items():
-            audit_leaf(gates,leaf,domain)
-            checked.append((leaf,tuple(domain)))
-            late += leaf[5]
-        assert checked == [(key,tuple(values)) for key,values in flats.items()]
-        total += len(checked)
-        descriptions.append(trial)
+        key, leaves, evaluations, successes = history_case(trial)
+        descriptions.append(key)
+        total += leaves
+        inputs += evaluations
+        late += successes
     assert descriptions == list(range(6*48)), "history sequence"
-    assert late > 0
-    print(f"History | {len(descriptions)} descriptions, {total} fixed/reduced/actual comparisons, {late} late successes")
+    assert (total, inputs, late) == (613, 2452, 99)
+    print(f"History | {len(descriptions)} descriptions, {total} fixed/reduced/actual comparisons, "
+          f"{inputs} inputs, {late} late successes")
 
 
 def must_fail(action, reason):
@@ -1005,36 +1176,71 @@ def inventory_controls():
         # Change live drivers, recompute the normalized source seal and run
         # the edited code. Each rejection must name the completed sequence.
         original = script.read_text()
+        replay_src, controls = original.split("def " + "inventory_controls():", 1)
+        def reject(name, before, after, reason):
+            assert replay_src.count(before) == 1 and before != after, before
+            data = (replay_src.replace(before, after) + "def inventory_controls():" + controls).encode()
+            assert data.count(SELF.encode()) == 1
+            norm = data.replace(SELF.encode(), b"0"*64)
+            script.write_bytes(data.replace(SELF.encode(), digest(norm).encode()))
+            changed = runpy.run_path(str(script))
+            changed["inventory"]()
+            action = changed["sampler" if name == "sampler" else "check_" + name]
+            must_fail(action, reason + " sequence")
+
         cases = {
-            "dispatch": ("range(7), repeat=3", "range(7)", 7),
-            "tree": ("range(5):\n        for code", "range(5)", 5),
-            "block": ("(3,4):\n        good", "(3,4)", 2),
-            "mask": ("range(4):\n        for mat", "range(4)", 4),
-            "history": ("range(288):\n        rng", "range(288)", 288),
-            "degree": ("range(2,5):\n        rank", "range(2,5)", 3),
-            "additive": ("range(16),repeat=2):\n        # Unequal", "range(16)", 16),
-            "verifier": ("range(96):\n        verifier_case", "range(96)", 96),
-            "tag": ("range(32):\n        splice_case", "range(32)", 32),
+            "dispatch": ("l,b,f in it.product(", "range(7)", range(7)),
+            "tree": ("n in ", "range(5)", range(5)),
+            "block": ("d in ", "(3,4)", (3,4)),
+            "mask": ("m in ", "range(4)", range(4)),
+            "history": ("trial in ", "range(288)", range(288)),
+            "degree": ("k in ", "range(2,5)", range(2,5)),
+            "additive": ("u,v in it.product(", "range(16)", range(16)),
+            "verifier": ("seed in ", "range(96)", range(96)),
+            "tag": ("tag in ", "range(32)", range(32)),
         }
         rejected = []
-        for name, (anchor, seq, n) in cases.items():
-            vals = list(range(2,5)) if name == "degree" else [3,4] if name == "block" else list(range(n))
+        for name, (prefix, seq, domain) in cases.items():
+            vals = list(domain)
             for kind, change in (("short", vals[:-1]), ("shift", vals[1:]+vals[:1]),
                                  ("duplicate", vals[:-1]+vals[:1])):
-                pattern = "for " + {"dispatch":"l,b,f in it.product(", "tree":"n in ", "block":"d in ",
-                                    "additive":"u,v in it.product(", "mask":"m in ", "history":"trial in ", "degree":"k in ", "verifier":"seed in ", "tag":"tag in "}[name]
-                marker = pattern + anchor
-                assert original.count(marker) == 1, marker
-                data = original.replace(marker, marker.replace(seq, repr(change))).encode()
-                norm = data.replace(SELF.encode(), b"0"*64)
-                assert norm != data and data.count(SELF.encode()) == 1
-                script.write_bytes(data.replace(SELF.encode(), digest(norm).encode()))
-                changed = runpy.run_path(str(script))
-                changed["inventory"]()
-                must_fail(changed["check_" + name], name + " sequence")
+                marker = "for " + prefix + seq
+                reject(name, marker, marker.replace(seq, repr(change)), name)
                 rejected.append((name,kind))
-        assert rejected == list(it.product("dispatch tree block mask history degree additive verifier tag".split(),
-                                           ("short","shift","duplicate")))
+        names = "dispatch tree block mask history degree additive verifier tag".split()
+        assert rejected == list(it.product(names, ("short","shift","duplicate")))
+
+        # Target the executed calls and inner loops with the outer drivers intact.
+        aliases = {
+            "dispatch": ("= dispatch(l,b,f,q,j)", "= dispatch(l,b,f,q,j % 6)"),
+            "tree": ("append(structure_case(n, code))", "append(structure_case(n, code % 4095))"),
+            "block": ("= block(d)", "= block(3)"),
+            "mask": ("= reverse_case(m,mat,base,family)", "= reverse_case(m,mat,base,family % 3)"),
+            "history": ("= history_case(trial)", "= history_case(trial % 287)"),
+            "degree": ("= degree_case(k, mask)", "= degree_case(k, mask % 65535)"),
+            "additive": ("append(additive_case(u,v))", "append(additive_case(u,u))"),
+            "verifier": ("append(" + "verifier_case(seed))", "append(verifier_case(seed % 95))"),
+            "tag": ("append(splice_case(tag))", "append(splice_case(tag % 31))"),
+        }
+        for name, (before, after) in aliases.items():
+            reject(name, before, after, name)
+            rejected.append((name,"alias"))
+        assert rejected[27:] == [(name,"alias") for name in names]
+        inner = [
+            ("history", "history input", "for x in " + "range(4):", "for x in range(0):"),
+            ("history", "trace", "trace(program, x, 1)", "trace(program, x, 0)"),
+            ("history", "difference", "it.product(domain, range(1 << s))", "it.product(domain, range(0))"),
+            ("history", "assignment", "it.product(range(1 << f), range(1 << u))", "it.product(range(0), range(1 << u))"),
+            ("verifier", "cylinder", "for k in range(4):", "for k in range(0):"),
+            ("tag", "slice", "tuple(reads(x,t)", "tuple(reads(x,0)"),
+            ("additive", "predictor", "best(right,[0,1,0,1])", "best(left,[0,1,0,1])"),
+            ("sampler", "sampler", "for a in range(16):", "for a in range(0):"),
+        ]
+        for name, reason, before, after in inner:
+            reject(name, before, after, reason)
+            rejected.append((name,reason))
+        assert [r for _,r in rejected[36:]] == [
+            "history input", "trace", "difference", "assignment", "cylinder", "slice", "predictor", "sampler"]
         print(f"Replay controls | {len(rejected)} refreshed-SELF mutations rejected")
 
 
