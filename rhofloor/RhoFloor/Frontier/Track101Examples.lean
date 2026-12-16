@@ -7,24 +7,25 @@ noncomputable section
 namespace RhoFloor.Track101
 open Real Finset
 
--- Use the actual implications on finite inputs. In the tree example the two upper
--- nodes are heavy and the threshold-level nodes are light.
+-- Two groups of eight children. Only slot zero in each group carries a parent
+-- at height one. Both parents are heavy, while loads equal to eight are light.
 theorem irregular_tail :
-    let f := fun (i : ℕ) (_ : Fin 2) => if i = 0 then (8:ℝ) else 9
+    let f := fun (i : ℕ) (v : Fin 2 × Fin 8) =>
+      if i = 0 then (if v.2 = 0 then (8:ℝ) else 2) else if v.2 = 0 then 9 else 0
     let X := ∑ i ∈ range 2, ∑ v with 8 < f i v, f i v
-    X = 18 ∧ X*8 ≤ 8*8*2^2*8^1/2^2 ∧ X ≤ 8*8*2/2 := by
+    X = 18 ∧ X*8 ≤ 8*16*2^2*8^1/2^2 ∧ X ≤ 8*16*2/2 := by
   intro f X
-  have h := tree_exposure f (P := 8) (B := 2) (q := 2) (G := 8)
+  have h := tree_exposure f (P := 16) (B := 2) (q := 2) (G := 8)
     (κ := 8) (r := 1/4) (C := 4) 1 (by norm_num) (by norm_num) (by norm_num)
     (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
     (by
       intro i hi
       have hv : i = 0 ∨ i = 1 := by omega
-      rcases hv with rfl|rfl <;> norm_num [f])
+      rcases hv with rfl|rfl <;> norm_num [f,Fintype.sum_prod_type,Fin.sum_univ_succ])
   have e : (4:ℝ)*(8*(1/4)/(8*(1/4)-1)) = 8 := by norm_num
   dsimp only at h
   rw [e] at h
-  exact ⟨by norm_num [X,f,sum_range_succ],h⟩
+  exact ⟨by norm_num [X,f,sum_range_succ,sum_filter,Fintype.sum_prod_type,Fin.sum_univ_succ],h⟩
 
 theorem root_example :
     let f := fun (i : ℕ) (_ : Fin 2) => (1/2:ℝ)^i
@@ -60,9 +61,20 @@ theorem protected_example :
   exact protected_cut U V h
 
 theorem actual_geometry :
-    (2:ℝ)^2/3+2^2 ≤ ell (2/5)*(1-2/5)*((7/5)^2+(7/5)^2)+
-      ell (2/5)*(2/5)*((2/5)^2+(2/5)^2)+(1-ell (2/5)*(2/5)*(1-2/5))*(1^2+1^2)+1^2+1^2 := by
-  apply six_party (AU := 1) (BV := 1) (MN := 0) <;> norm_num
+    let C : ℝ := 0
+    let D : ℝ := 3
+    let M : ℝ := 1
+    let N : ℝ := -1
+    let A : ℝ := 2
+    let B : ℝ := -2
+    let u : ℝ := 2/5
+    |A-B|^2/3+|C-D|^2 ≤ ell u*(1-u)*(|A-C|^2+|B-C|^2)+ell u*u*(|A-M|^2+|B-N|^2)+
+      (1-ell u*u*(1-u))*(|C-M|^2+|C-N|^2)+|D-N|^2+|D-M|^2 := by
+  intro C D M N A B u
+  let U := (1-u)*C+u*M
+  let V := (1-u)*C+u*N
+  apply six_party (AU := |A-U|) (BV := |B-V|) (MN := |M-N|) <;>
+    norm_num [U,V,C,D,M,N,A,B,u]
 
 theorem layer_example :
     (∑ _i : Fin 2, (3:ℝ)^2) ≤ 1*(1+1)*8*2^2*(8*(1/4))^1 ∧

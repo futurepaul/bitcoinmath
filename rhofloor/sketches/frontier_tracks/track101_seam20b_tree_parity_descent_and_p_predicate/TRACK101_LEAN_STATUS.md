@@ -106,7 +106,7 @@ PASS 14 modules 289 entries 214 public 75 private, 289 distinct kernel names
 PASS 120 source components + 1 capstone, 9 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 120/120
 PASS 43 kernel definitions reachable from RhoFloor.Track101.track101_master_capstone
-Closure 30668 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30679 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ## Executable audit
@@ -135,7 +135,7 @@ PASS 14 modules 289 entries 214 public 75 private, 289 distinct kernel names
 PASS 120 source components + 1 capstone, 9 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 120/120
 PASS 43 kernel definitions reachable from RhoFloor.Track101.track101_master_capstone
-Closure 30668 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30679 constants, assumptions #[propext, Classical.choice, Quot.sound]
 PASS 120 kernel signatures match BRIEF.md and explicit type hashes
 Module public private total publicSource privateSource publicThmInfo privateThmInfo
 RhoFloor.Frontier.Track101 1 0 1 1 0 1 0
@@ -156,7 +156,7 @@ PASS 14 modules 289 entries 214 public 75 private, 289 distinct kernel names
 PASS 120 source components + 1 capstone, 9 private source theorems, 50 public helpers
 PASS direct proof constants and isDefEq 120/120
 PASS 43 kernel definitions reachable from RhoFloor.Track101.track101_master_capstone
-Closure 30668 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 30679 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
 ## Repository foundation audit
@@ -185,7 +185,7 @@ PASS: all declarations use only [propext, Classical.choice, Quot.sound]
 ```text
 PASS CPU 2, 2 frozen inputs, 17 sealed files, 14 modules and Audit
 PASS 120 direct components plus capstone, 53 non-entry definitions, no unused functions
-PASS 441 negative controls and live counterparts
+PASS 519 negative controls and live counterparts
 PASS 288 strict ledgers and boundaries, corrected H = 3/2 at K = 160
 PASS H* 1.901387818866, 9856 shifted pairs, relaxed 0.0020776602 -> 0.0060422013
 PASS retention 0.9747005536 equal, 0.9739142159 unequal

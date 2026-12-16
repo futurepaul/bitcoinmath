@@ -282,20 +282,28 @@ RhoFloor.Track101.polynomial_endpoint : ∀ (cost : ((n : ℕ) → (Fin n → Bo
   0 < q → 0 < u → q ^ p ≤ w / u → K ≤ q ^ p → 0 ≤ K → B ≤ q * u → B * K ≤ w * q
 RhoFloor.Track101.load_model : (∀ i ≤ 1, ∑ _v, 3 ^ 2 ≤ 1 * 8 * 2 ^ 2 * (8 * (1 / 4)) ^ i) ∧
   (1 / 4) ^ 1 ≤ 1 / 2 ^ 2 ∧ 2 * 8 ^ 1 ≤ 8 * 2 ∧ 2 * 8 ^ 1 * 2 ≤ 32
-RhoFloor.Track101.irregular_tail : have f := fun i x => if i = 0 then 8 else 9;
+RhoFloor.Track101.irregular_tail : have f := fun i v =>
+  if i = 0 then if v.2 = 0 then 8 else 2 else if v.2 = 0 then 9 else 0;
 have X := ∑ i ∈ Finset.range 2, ∑ v with 8 < f i v, f i v;
-X = 18 ∧ X * 8 ≤ 8 * 8 * 2 ^ 2 * 8 ^ 1 / 2 ^ 2 ∧ X ≤ 8 * 8 * 2 / 2
+X = 18 ∧ X * 8 ≤ 8 * 16 * 2 ^ 2 * 8 ^ 1 / 2 ^ 2 ∧ X ≤ 8 * 16 * 2 / 2
 RhoFloor.Track101.root_example : have f := fun i x => (1 / 2) ^ i;
 √(∑ x, (∑ i ∈ Finset.range 4, f i x) ^ 2) ≤ √2 / (1 - 1 / 2) ∧ ∑ _x with 8 < 9, 9 ≤ 4 * 8 * 2 / 2
 RhoFloor.Track101.endpoint_budget_example : 4 * 8 ≤ 16 * 2 ∧
   ∑ i, 2 ^ ((if i = 0 then 1 else 0) + 1 + 2) ≤ 2 * 16 ^ 2 ∧ 240 ≤ (2 ^ 2 + 2) * 160 ∧ (2 + 1) * 8 ≤ 8 + 2 * 15
 RhoFloor.Track101.protected_example : 2 ^ 2 ≤ 1 * 2 ^ 2 ∧ 2 ≤ Nat.log 2 1 + 2
-RhoFloor.Track101.actual_geometry : 2 ^ 2 / 3 + 2 ^ 2 ≤
-  RhoFloor.Track101.ell (2 / 5) * (1 - 2 / 5) * ((7 / 5) ^ 2 + (7 / 5) ^ 2) +
-          RhoFloor.Track101.ell (2 / 5) * (2 / 5) * ((2 / 5) ^ 2 + (2 / 5) ^ 2) +
-        (1 - RhoFloor.Track101.ell (2 / 5) * (2 / 5) * (1 - 2 / 5)) * (1 ^ 2 + 1 ^ 2) +
-      1 ^ 2 +
-    1 ^ 2
+RhoFloor.Track101.actual_geometry : have C := 0;
+have D := 3;
+have M := 1;
+have N := -1;
+have A := 2;
+have B := -2;
+have u := 2 / 5;
+|A - B| ^ 2 / 3 + |C - D| ^ 2 ≤
+  RhoFloor.Track101.ell u * (1 - u) * (|A - C| ^ 2 + |B - C| ^ 2) +
+          RhoFloor.Track101.ell u * u * (|A - M| ^ 2 + |B - N| ^ 2) +
+        (1 - RhoFloor.Track101.ell u * u * (1 - u)) * (|C - M| ^ 2 + |C - N| ^ 2) +
+      |D - N| ^ 2 +
+    |D - M| ^ 2
 RhoFloor.Track101.layer_example : ∑ _i, 3 ^ 2 ≤ 1 * (1 + 1) * 8 * 2 ^ 2 * (8 * (1 / 4)) ^ 1 ∧
   ∑ i ∈ Finset.range 4, 8 * (1 / 2) ^ i ≤ 2 * (8 * (1 / 2) ^ 0)
 RhoFloor.Track101.ceiling_example : 18 * √(Real.logb 2 9) / 2 ≤ 1 * 1 * 36 * √(1 * Real.logb 2 36) ∧

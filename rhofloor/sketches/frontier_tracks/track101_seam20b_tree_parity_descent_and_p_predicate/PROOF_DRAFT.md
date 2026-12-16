@@ -267,8 +267,14 @@ e in this expression counts the original exterior legs.
 [Transport](../../../RhoFloor/Frontier/Track101Transport.lean) checks bin
 boundaries in increasing host order. The only allowed next bin is determined
 by the strict overflow test. Equality with capacity stays in the current
-bin. Nonlast used charges exceed half capacity, hence c+1 bins of capacity
-U satisfy (c+1)U ≤ U+2S if S bounds the total used charge. Canonical padding
+bin. `NextFit` alone permits oversized records and nonlast bins below half
+capacity. For instance, loads 2 and 7 split at capacity 8. The separate
+premise `half` of `bins_paid` requires 2·nextᵢ ≤ U at each boundary.
+[Stage 1, lines 914–916](../../blueprints/seam_20b_compressor_wall_and_qp_clock/SEAM_REPORT.md#L914-L916)
+supplies it for large n because each full record costs o(n) bits and U is
+a fixed positive fraction of n. Together with strict overflow this gives
+2·usedᵢ > U. Summing over the c nonlast bins yields (c+1)U ≤ U+2S
+when S bounds their total used charge. Canonical padding
 and a forced empty tail extend the trace to a fixed pool. For replica
 matching both the vector of lengths and the entire concatenation are
 required. Left cancellation with equal prefix length recovers each replica,
@@ -412,7 +418,7 @@ that entropy calculation. It does not upper-bound arbitrary predicates.
 | Packing and streams | `packing_instance` including a rejected early break, `certificate_model` and the constructive unique extensions |
 | Substitution | `descent_instance` has two rounds, a positive old bill and paid calls. `batch_model` works for every A |
 | Full transfer | `original_model`, `uniform_model` and `endpoint_models` instantiate the two alternatives over all sufficiently large lengths |
-| Finite applications | [Examples](../../../RhoFloor/Frontier/Track101Examples.lean) applies the general theorems to concrete geometry, protected cuts, table sizes, lifting, layer and root charges, ceilings and a nonzero checked forest |
+| Finite applications | [Examples](../../../RhoFloor/Frontier/Track101Examples.lean) checks protected cuts, table sizes, lifting, layer and root charges, ceilings and a nonzero checked forest. The tree has 16 children and two heavy parents. The metric example applies `six_party` on ℝ with (C, D, M, N, A, B) = (0, 3, 1, −1, 2, −2), u = 2/5 and segment points U = 2/5, V = −2/5 |
 
 The model costs are deliberately simple real functions. For example
 `original_model` uses old normalized price 2(log₂ n)², a = (log₂ n)²,
