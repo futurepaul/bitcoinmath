@@ -54,12 +54,19 @@ PINS = {
     "RhoFloor/Frontier/Track111Witnesses.lean": "d94b2d2aab78501d79ea21c11f3073077cf79710b5a51c804673ed20cbe01a4a",
     "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/Audit.lean": "8a5632b3efdf92ead1e884e280ee22470300af17a19f0b5a6dbfe07979f19599",
     "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_BRIEF.md": "f2e7fd7d95b36407a75aef79695017ef9967e3d0bdc1d1cd061784bdca4457f4",
-    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_LEAN_STATUS.md": "ea46dfd9d7790cdb5d0ed0ce18c6c01d94aa1a59e5c360695a6c1225a029d8b6",
+    "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_LEAN_STATUS.md": "042eb60af3efe35dfb37981881f07e118183591b005a9d9bd3fe018d0090a1cd",
     "sketches/frontier_tracks/track111_seam23c_adaptive_covers_affine_mixing_bridge_and_oracles/TRACK111_PROOF_DRAFT.md": "5811119e108bb7e945c01bc1dba691ba01ac09807aca9d485440084d4a1370aa",
 }
-SELF = "5d76b3f9a060a5d772bca117e0dadd708add56f617301cb8a15d3044d8f2cb5b"
+SELF = "6bbd446ad0ffc4a4597c718e95134389cef9d211c77887083509c0301d12752d"
 VERIFIER = TRACK + "verify_track111.py"
 MASTER = LIB + "Track111.lean"
+FORBIDDEN_LEAN = ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
+                  "extern", "maxheartbeats", "maxrecdepth", "linter.")
+AUDIT_PASS_BLOCK = """PASS 23 modules, 457 declarations (161 private)
+PASS 182 ordered signatures, kernel types, body hashes and direct proofs
+Closure 27406 constants, assumptions #[propext, Classical.choice, Quot.sound]
+Closure 27375 constants, assumptions #[propext, Classical.choice, Quot.sound]
+"""
 
 
 def digest(data):
@@ -68,6 +75,11 @@ def digest(data):
 
 def matches(data, pin):
     return digest(data) == pin
+
+
+def forbidden_lean_token(text):
+    lower = text.lower()
+    return next((token for token in FORBIDDEN_LEAN if token in lower), None)
 
 
 def valid_layout(paths, allowed):
@@ -120,9 +132,10 @@ def inventory():
         assert len(text.splitlines()) < 1500
         assert "file" + "://" not in text and "/ho" + "me/" not in text
         if name.endswith(".lean"):
-            for token in ("sorry", "admit", "axiom", "native_decide", "unsafe", "implemented_by",
-                          "extern", "maxheartbeats", "maxrecdepth", "linter."):
-                assert token not in text.lower(), (name, token)
+            token = forbidden_lean_token(text)
+            assert token is None, (name, token)
+            if name == TRACK + "Audit.lean":
+                assert "#exit" not in text, name
     imports = ["public import RhoFloor.Frontier.Track111" + stem for stem in ORDER]
     header = (BASE / MASTER).read_text().split("\n\n", 1)[0].splitlines()
     assert header == ["module", *imports]
@@ -218,10 +231,26 @@ def check_fixtures(f):
     assert p.returncode == 0 and not p.stderr, p.stdout + p.stderr
 
 
+def accepts_audit(source_text, proc, mode):
+    return (matches(source_text.encode(), PINS[TRACK + "Audit.lean"])
+            and forbidden_lean_token(source_text) is None and "#exit" not in source_text
+            and proc.returncode == 0 and proc.stderr == ""
+            and proc.stdout == AUDIT_PASS_BLOCK * (1 + len(mode)))
+
+
+def run_audit(cmd, path, data):
+    # Preserve exact bytes on both sides, including CR and the final newline.
+    path.write_bytes(data.encode())
+    proc = subprocess.run(cmd, cwd=BASE, capture_output=True, timeout=120)
+    proc.stdout = proc.stdout.decode()
+    proc.stderr = proc.stderr.decode()
+    return proc
+
+
 def audit_controls():
     # Run only in the explicitly requested controls mode. Each child inherits
     # the parent scope, CPU mask, swap restriction and thread setting.
-    text = (BASE / (TRACK + "Audit.lean")).read_text()
+    text = (BASE / (TRACK + "Audit.lean")).read_bytes().decode()
     row = next(x for x in text.splitlines(True)
                if x.startswith("  (`RhoFloor.Track111.spectral_edges,"))
     main = "def main :"
@@ -243,20 +272,42 @@ def audit_controls():
         "command": (text + "#check Nat\n", "Final body"),
         "bad": (text + "axiom RhoFloor.Track111.stray : False\n", "Final body"),
     }
+    first_guard = text.index("run_cmd do\n")
+    early_main = early.replace("set_option", "def main : IO Unit := pure ()\nset_option")
+    pre_guard = {
+        "exit-before-guard": text[:first_guard] + early + text[first_guard:],
+        "exit-before-guard-main": text[:first_guard] + early_main + text[first_guard:],
+    }
     with TemporaryDirectory(prefix="audit111-") as tmp:
         f = Path(tmp) / "Audit.lean"
         check_fixtures(f)
         for mode in ([], ["--run"]):
             cmd = ["lake", "env", "lean", "-DautoImplicit=false", "-DrelaxedAutoImplicit=false",
                    "-DwarningAsError=true", *mode, str(f)]
-            for name, (data, expected) in {"clean": (text, "PASS 182"), **mutants}.items():
-                f.write_text(data)
-                check = subprocess.run(cmd, cwd=BASE, capture_output=True, text=True, timeout=120)
-                log = check.stdout + check.stderr
-                assert (check.returncode == 0) == (name == "clean") and expected in log, (name, log)
-                if name == "clean":
-                    assert not check.stderr and log.count(expected) == 1+len(mode)
-    print(f"Audit | 2 live positives and {2 * len(mutants)} rejected mutations")
+            clean = run_audit(cmd, f, text)
+            assert accepts_audit(text, clean, mode), (mode, clean)
+            for name, (data, expected) in mutants.items():
+                check = run_audit(cmd, f, data)
+                assert check.returncode != 0 and expected in check.stdout + check.stderr, (name, check)
+                assert not accepts_audit(data, check, mode), name
+            for name, data in pre_guard.items():
+                check = run_audit(cmd, f, data)
+                # Lean 4.36 reports #exit on stdout. No audit output may accompany it.
+                line = data[:data.index("#exit")].count("\n") + 1
+                warning = f"{f}:{line}:0: warning: using 'exit' to interrupt Lean\n"
+                assert check.stdout == "" or check.stdout == warning, (name, check)
+                if mode and name == "exit-before-guard":
+                    assert check.returncode == 1 and "unknown declaration 'main'" in check.stderr, check
+                else:
+                    assert check.returncode == 0 and check.stderr == "", check
+                assert not matches(data.encode(), PINS[TRACK + "Audit.lean"]), name
+                assert forbidden_lean_token(data) == "axiom" and "#exit" in data, name
+                assert check.stdout != AUDIT_PASS_BLOCK * (1 + len(mode)), name
+                assert not accepts_audit(data, check, mode), name
+                # Each half must still reject when paired with the other clean half.
+                assert not accepts_audit(data, clean, mode), name
+                assert not accepts_audit(text, check, mode), name
+    print(f"Audit | 2 live positives and {2 * (len(mutants) + len(pre_guard))} rejected mutations")
 
 
 def limits():

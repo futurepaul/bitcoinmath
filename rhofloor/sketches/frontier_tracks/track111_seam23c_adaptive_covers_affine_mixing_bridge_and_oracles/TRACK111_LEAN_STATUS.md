@@ -10,7 +10,7 @@ The targeted build succeeded on Lean 4.36.0 and the pinned Mathlib. The 22 suppo
 | Kernel declarations in those modules | 457 |
 | Public and private declarations | 296 and 161 |
 | New paths including audit, verifier and three documents | 28 |
-| Clean audit controls and rejected audit mutations | 2 and 24 |
+| Clean audit controls and rejected audit mutations | 2 and 28 |
 | Rejected probe output mutations | 6 |
 | Paired byte controls | 19 pairs in both directions |
 | Python and Lean fixture variants | 26 and 12 |
@@ -66,6 +66,8 @@ Both SHA-256 pins match the immutable inputs.
 
 The first closure covers all declarations, including private and generated constants, and the second starts at the master alone. Each traversal follows types, definitions, proofs, opaque bodies, constructors and recursor rules, rejecting any other assumption. Public source theorem names come from declaration ranges, with the master removed. The audit walks the proof tree left to right and requires direct constants, exact kernel types and definitional equality, the ordered name and proof hash, and the hash of the complete kernel type representation. The printed signature ledger is independently rendered during elaboration. The fresh executable import repeats the kernel checks and ledger hashes. This avoids dependence on pretty-printer extensions in the fresh environment.
 
+An in-file Lean guard cannot execute after an earlier `#exit`. Lean can exit successfully without running the audit. Acceptance therefore requires `--audit-controls` to verify both the source and the transcript externally. The exact bytes of `Audit.lean` must match its SHA-256 pin, with no forbidden Lean substrings and no raw `#exit`. Lean must exit zero with empty stderr. Its stdout must match the following four-line block byte for byte, including the final newline, once in strict elaboration and twice in `--run` mode. The second block comes from the private-level reimport.
+
 ```text
 PASS 23 modules, 457 declarations (161 private)
 PASS 182 ordered signatures, kernel types, body hashes and direct proofs
@@ -73,15 +75,24 @@ Closure 27406 constants, assumptions #[propext, Classical.choice, Quot.sound]
 Closure 27375 constants, assumptions #[propext, Classical.choice, Quot.sound]
 ```
 
-The executable prints that block twice, once at elaboration and once on the private-level reimport. The first command after the imports and namespace opening scans the full source for `#exit`. The last command reparses `main`, checks adjacency, parses the remaining command body as a single term, checks actual EOF and verifies the preceding source digest. The audit allows only definitions and theorems among local declarations. Both modes rejected a local assumption outside the track namespace even in a separate copy with its preamble digest recomputed.
+The first command after the imports and namespace opening scans the full source for `#exit`. The last command reparses `main`, checks adjacency, parses the remaining command body as a single term, checks actual EOF and verifies the preceding source digest. The audit allows only definitions and theorems among local declarations. Both modes rejected a local assumption outside the track namespace even in a separate copy with its preamble digest recomputed.
 
-The controls use an isolated temporary directory. Both modes accepted the untouched file and rejected each of the following twelve changes.
+The controls run in an isolated temporary directory. Both modes accepted the untouched file and rejected all fourteen mutations. For the first twelve, Lean also exited nonzero with the expected diagnostic. The last two produced zero audit blocks. Lean 4.36.0 printed only its `using 'exit' to interrupt Lean` warning on stdout. Both strict runs and the executable with a replacement `main` exited zero. Without a `main`, `--run` exited 1 and reported the missing declaration on stderr. The negative controls allow only empty stdout or that exact warning with its source location. The acceptance check compares the unmodified stdout. All four cases independently failed the source checks and the transcript comparison.
 
-* Remove a component pin, change the full type pin, or change the proof hash.
-* Insert a theorem or a command between main and the guard.
-* Add an unapproved assumption before main, either inside or outside the track namespace.
-* Insert an assumption, disable warnings as errors and issue `#exit` before main or before the final guard.
-* Append a theorem, a command or an unapproved assumption after the guard.
+* Remove a component pin.
+* Change the full kernel type pin.
+* Change the proof hash.
+* Insert a theorem between `main` and the final guard.
+* Insert `#check Nat` between `main` and the final guard.
+* Add an assumption inside the track namespace before `main`.
+* Add an assumption outside the track namespace before `main`.
+* Insert an assumption, disable warnings as errors and issue `#exit` before `main`.
+* Insert the same sequence before the final guard.
+* Append a theorem after the final guard.
+* Append `#check Nat` after the final guard.
+* Append an assumption after the final guard.
+* Insert `axiom stray : False`, `set_option warningAsError false` and `#exit` immediately before the first `run_cmd do` guard on line 7 (`exit-before-guard`).
+* Repeat that insertion with `def main : IO Unit := pure ()` between the assumption and the option (`exit-before-guard-main`).
 
 ### Source and finite controls
 
@@ -93,7 +104,14 @@ The frozen probe’s raw stdout has SHA-256 `64563f4c89d4f3572d269536983b8c02397
 
 ### Verbatim verifier stdout
 
-Two consecutive live executions exited zero with empty stderr and identical stdout. The following is the full common stream.
+The `--audit-controls` run exited zero with empty stderr and printed the following two lines.
+
+```text
+Integrity | 28 additions, 2 frozen inputs, 23 library modules, exact import order
+Audit | 2 live positives and 28 rejected mutations
+```
+
+Two consecutive runs without arguments exited zero with empty stderr and identical stdout. The following is the full common stream.
 
 ```text
 Integrity | 28 additions, 2 frozen inputs, 23 library modules, exact import order
