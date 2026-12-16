@@ -25,7 +25,8 @@ SCAN = DIR + "/scan_track112.py"
 BRIEF = DIR + "/TRACK112_BRIEF.md"
 STATUS = DIR + "/TRACK112_LEAN_STATUS.md"
 PROOF = DIR + "/TRACK112_PROOF_DRAFT.md"
-FILES = MODULES + [AUDIT, VERIFY, SCAN, BRIEF, PROOF, STATUS]
+TRACK_FILES = [AUDIT, VERIFY, SCAN, BRIEF, PROOF, STATUS]
+FILES = MODULES + TRACK_FILES
 BANNED = ("sorry admit axiom native_decide unsafe implemented_by extern maxHeartbeats maxRecDepth linter.").lower().split()
 STRICT = ["-DautoImplicit=false", "-DrelaxedAutoImplicit=false", "-DwarningAsError=true"]
 
@@ -60,22 +61,97 @@ def checked_path(key, root=ROOT):
     return path
 
 
-def directory_check():
-    base = invoke(["git", "ls-tree", "-r", "--name-only", BASE, "--", FRONT]).splitlines()
-    folders = {p.as_posix() for key in base for p in Path(key).parents}
-    actual = []
-    for where in (checked_path(FRONT), checked_path(DIR)):
-        for path in where.rglob("*"):
-            key = path.relative_to(ROOT).as_posix()
-            checked_path(key)
-            if path.is_dir() and key in folders:
-                continue
-            check(path.is_file(), "unexpected directory")
-            actual.append(key)
-    exact_files(actual, base + FILES)
-    check([p for p in HERE.parent.iterdir() if p.name.lower().startswith("track112")] == [HERE],
+def frontier_base():
+    return set(invoke(["git", "ls-tree", "-r", "--name-only", BASE, "--", FRONT]).splitlines())
+
+
+def directory_check(root=ROOT):
+    checked_path(STAGE, root)
+    here = checked_path(DIR, root)
+    check([p for p in here.parent.iterdir() if p.name.lower().startswith("track112")] == [here],
           "second track directory")
-    check(HERE.name == "track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators", "wrong location")
+    check(here.name == "track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators", "wrong location")
+    actual = []
+    for path in here.iterdir():
+        key = path.relative_to(root).as_posix()
+        check(checked_path(key, root).is_file(), "unexpected track entry " + key)
+        actual.append(key)
+    exact_files(actual, TRACK_FILES)
+
+    base = frontier_base()
+    folders = {p.as_posix() for key in base for p in Path(key).parents}
+    required = []
+    pending = [checked_path(FRONT, root)]
+    while pending:
+        for path in pending.pop().iterdir():
+            key = path.relative_to(root).as_posix()
+            checked_path(key, root)
+            if key in folders:
+                check(path.is_dir(), "expected directory " + key)
+                pending.append(path)
+                continue
+            check(path.is_file(), "unexpected Frontier entry " + key)
+            if key in base or key in MODULES:
+                required.append(key)
+                continue
+            # Independent tracks may arrive after the frozen base, each with its own master.
+            other = re.fullmatch(r"RhoFloor/Frontier/Track([1-9]\d*)([A-Za-z][A-Za-z0-9_]*)?\.lean", key)
+            check(other and int(other[1]) > 108 and other[1] != "112", "unexpected Frontier file " + key)
+            master = f"{FRONT}/Track{other[1]}.lean"
+            check(checked_path(master, root).is_file(), "missing sibling master " + master)
+    exact_files(required, base | set(MODULES))
+
+
+def directory_controls():
+    with TemporaryDirectory(prefix="track112-inventory-") as scratch:
+        root = Path(scratch)
+        for key in frontier_base() | set(FILES):
+            path = root / key
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.touch()
+        (root / STAGE).mkdir(parents=True)
+        front = root / FRONT
+        rejected = 0
+
+        def reject(expected):
+            nonlocal rejected
+            try:
+                directory_check(root)
+            except ValueError as exc:
+                check(str(exc).startswith(expected), f"{exc} expected {expected}")
+                rejected += 1
+            else:
+                raise ValueError("directory control survived " + expected)
+
+        for name, error in (("Track109Orphan.lean", "missing sibling master"),
+                            ("Track112Extra.lean", "unexpected Frontier file"),
+                            ("Audit.lean", "unexpected Frontier file"),
+                            ("Other.lean", "unexpected Frontier file")):
+            path = front / name
+            path.touch()
+            reject(error)
+            path.unlink()
+        hidden = root / DIR / ".lake"
+        hidden.mkdir()
+        (hidden / "hidden").touch()
+        reject("unexpected track entry")
+        (hidden / "hidden").unlink()
+        hidden.rmdir()
+        for path in (root / "RhoFloor", root / STAGE):
+            target = path.rename(root / "original")
+            path.symlink_to(target, target_is_directory=True)
+            reject("symlink " + str(path))
+            path.unlink()
+            target.rename(path)
+        master = front / "Track109.lean"
+        (front / "Track109Helper.lean").touch()
+        master.symlink_to(root / MASTER)
+        reject("symlink " + str(master))
+        master.unlink()
+        master.touch()
+        directory_check(root)
+        check(rejected == 8, "directory control count")
+        return rejected
 
 
 def lean_inventory(files):

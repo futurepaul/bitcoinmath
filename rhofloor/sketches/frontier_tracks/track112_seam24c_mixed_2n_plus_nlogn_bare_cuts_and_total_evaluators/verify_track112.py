@@ -13,8 +13,8 @@ import subprocess
 import sys
 
 from scan_track112 import (AUDIT, BRIEF, FILES, ROOT, SCAN, STAGE, STRICT, VERIFY,
-                           check, checked_path, directory_check, exact_files, kernel, lean_inventory,
-                           live_python, python_controls, source_controls)
+                           check, checked_path, directory_check, directory_controls, exact_files,
+                           kernel, lean_inventory, live_python, python_controls, source_controls)
 
 FROZEN = {
     STAGE + "/SEAM_REPORT.md": "3ed9de045ba93760c76f01b66f042e9026c8a5f43a8f97c9f589f143a4845446",
@@ -39,12 +39,12 @@ SEALED = {
     "RhoFloor/Frontier/Track112Consequences.lean": "e68fe59bd0f8c6203ac0d3d755b289e7142571df37711cfad58730843c027686",
     "RhoFloor/Frontier/Track112.lean": "678ed5f22786f57615c3421b53a875c953b24ee08fab9610bbb0e6ce7985467c",
     "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/Audit.lean": "e421a37ee861db2b7aaa4cb44808e8a578db04c3dd205e38977c313ef72da361",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/scan_track112.py": "971604e5d460a3e9f42de9a79fb45021ad57b223787a34b22a5ed9f14c116c5e",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/scan_track112.py": "d87858c11da78cedfa0303fb1e36e47cae98ed62445844803fb3a7d6c12d78b4",
     "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_BRIEF.md": "63c237d66cfe893d3e72e116f09eab0fff2e95f7b0cc3e29b2bd17de8599767d",
     "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_PROOF_DRAFT.md": "d281797569918a5ce5a54e1a7771d5ab971cca42b3fdb1493d308d4cab20d8bd",
-    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_LEAN_STATUS.md": "cccf76abe031cdfdd31766f7d9cf689dad32b5b6b3f0dcdd69d32dbb3d4f107f",
+    "sketches/frontier_tracks/track112_seam24c_mixed_2n_plus_nlogn_bare_cuts_and_total_evaluators/TRACK112_LEAN_STATUS.md": "abc49bd30277b88704aaa8d6e619b618a933c327c83c4b3404cbb9ee248f9c51",
 }
-SELF_HASH = "67a7bb90d78e49c77c9aae4a942435b12b433c4e9e3ea1b0a494e67e0d951fd7"
+SELF_HASH = "927ea539376d09ad7dfeaffb4a142dd094a88399fe25d0f0e2d0449680a182fb"
 
 
 def limits():
@@ -90,6 +90,7 @@ def check_sources():
     print(f"PASS {resources}, {frozen} frozen inputs, {sealed} sealed additions")
     print(f"PASS {components} components, {definitions} definitions, {source_controls(files)} source mutations, "
           f"{sealed+frozen} hash controls, {python_controls()} Python dead/live pairs")
+    print(f"PASS sibling track coexistence and {directory_controls()} directory rejections")
     return files
 
 
@@ -975,7 +976,7 @@ def main():
     dfs_replay()
     kernel(files, audit_checks)
     executed = live_python(SEEN)
-    check(executed == 53, "Python function count")
+    check(executed == 56, "Python function count")
     print(f"PASS {executed} executed Python function bodies")
 
 
