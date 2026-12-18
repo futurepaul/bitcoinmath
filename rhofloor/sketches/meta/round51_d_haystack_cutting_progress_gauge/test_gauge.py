@@ -22,19 +22,20 @@ class Replay(unittest.TestCase):
 
     def test_archived_sources_and_render(self):
         refs = sources(self.facts)
-        self.assertEqual(len(refs), 47)
-        self.assertEqual(len(self.facts), 89)
+        self.assertEqual(len(refs), 52)
+        self.assertEqual(len(self.facts), 106)
         page = render(self.board, refs)
         self.assertEqual(page, (HERE / "index.html").read_text(encoding="utf-8"))
         self.assertEqual(page.count('<i class="hole"'), 18)
         self.assertEqual(page.count(">×</i>"), 2)
         self.assertEqual(page.count(">✓</i>"), 44)
-        self.assertEqual(page.count('<article><div class="row">'), 89)
+        self.assertEqual(page.count('<article><div class="row">'), 106)
         self.assertTrue(all(rev in page for rev in refs.values()))
-        for covered in ("frege", "frege_dag", "univ", "ips"):
+        for covered in ("frege", "frege_dag", "frege_replay", "univ", "ips"):
             self.assertTrue(self.board.complete(covered))
         for stop_key in ("window", "up_bin", "cut_pin", "rank3",
-                         "quad_aff", "scc_trial", "davenport", "short_blk", "all_move"):
+                         "quad_aff", "scc_trial", "davenport", "short_blk", "all_move",
+                         "part_cnt", "trial6", "local_adv", "coset_rep", "real_rank"):
             self.assertIn("STOP", self.card(stop_key))
 
     def test_wrong_citation(self):

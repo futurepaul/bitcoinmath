@@ -76,16 +76,25 @@ def render(board, refs):
             trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
     index, choices = [], []
     for s, rows in groups.items():
-        choices.append(f'<option{" selected" if s == "53F" else ""}>{s}</option>')
+        choices.append(f'<option{" selected" if s == "54S" else ""}>{s}</option>')
         index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
                      f'<code>git show {h(refs[s])}</code></details>')
     n = len(TABLES & board.cover["ip"])
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What changed · Rounds 44–53</title><style>{STYLE}</style>
+<title>What changed · Rounds 44–54</title><style>{STYLE}</style>
 <main>
-<div class="head"><h2>What changed in rounds 44–53</h2><span class="label">45 seams · paper evidence · 25-for-25 streak</span></div>
+<div class="head"><h2>What changed in rounds 44–54</h2><span class="label">50 seams · paper evidence · 30-for-30 streak · 102 straight zero-P0</span></div>
 <p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>Round 54 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 102 straight zero-P0!)</h3><big>Frege past Davenport · elementary cubic Θ(1/n) · separator reuse · Walsh tilt</big></div>
+<div class="compare">
+<article><h3 class="tag">54S · model covered (frege_replay)</h3><p>Nested DFS bins + temporary-center residue recovery strictly beat 53S's Davenport ceiling at every fixed depth h≥3 across <b>all three</b> unrestricted AC⁰[6]-Frege resources: S (5/3→<b>57/34</b>), shared-DAG W (3/2→<b>68/45</b>), and P+E (4/3→<b>35/26</b>). Closed Res(MOD₆) needs Ω(B⁴/log(2N)) reachable wide pairs.</p></article>
+<article><h3 class="tag">54X · all-prime cubic Θ(1/n) &amp; 1/(2d−1)</h3><p>Elementary all-prime punctured 4-bit cubic phase inequality (incl. p=2,3, zero Gowers inverse) yields exact Θ(1/n) isolation on linear-size 3-CNFs. Unrestricted candidate-dependent AC⁰[p] improves to n<sup>−1/(2d−1)+o(1)</sup> (d≥2) and n<sup>−1/2+o(1)</sup> (d=1), plus n<sup>4/3−ε</sup> De Morgan formulas and pure 3-XOR 1/(3d−2).</p></article>
+<article><h3 class="tag">54N · Core 7 11th straight 0/0</h3><p>Earliest-exposed-vertex separator replay gives L &gt; q<sup>(a−2−β−ε)k</sup> under unbounded reuse (width-2 semantic R(CP) &amp; width-3 stored SP); citation-tree centroid &amp; Horton–Strahler give 2<sup>d</sup>M &gt; q<sup>(a−3−ε)k</sup>; exact 6-sign repeated-backbone minimum (57 lines, 309,736 candidates); superpolynomial matching charge &amp; sharp Θ(m/(q²H)) local-advice barrier.</p></article>
+<article><h3 class="tag">54F &amp; 54W · Walsh tilt, arcsine B₂, &amp; signed TC⁰</h3><p>54F: Walsh tilting gives exact-label-independent row pricing (m+k−log 48, mixed 2k/3−O(√k)), arcsine detector drops covering arrays (whole-cube B=ω(Nd), few-copy Ω(N²/√(k log k)) beating Nečiporuk). 54W: exact #SAT on the entire n<sup>2.9</sup> all-move quadratic bank, k-sparse CAPP n<sup>5/2+1/(2k)−ε</sup> (E<sup>NP</sup>), &amp; exact (s−11)M real-rank barrier.</p></article>
+</div>
+</section>
 <section>
 <div class="head"><h3>Round 53 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 97 straight zero-P0)</h3><big>all-m U<sub>m</sub>⋄KW<sub>g</sub> · shared-DAG Frege · Θ(1/n) 3-CNF isolation</big></div>
 <div class="compare">
