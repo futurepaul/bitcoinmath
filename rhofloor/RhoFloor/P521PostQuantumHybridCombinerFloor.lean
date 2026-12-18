@@ -75,9 +75,6 @@ open RhoFloor.P521UnconditionalECPP
 open RhoFloor.P521UnconditionalWeil
 open RhoFloor.P521SchnorrAGMForkingSecurity
 
-private abbrev BH_SigScheme := @BitcoinHybridAndThresholdSchnorrFloor.SigScheme
-private abbrev BH_KeyDerivedSigScheme := @BitcoinHybridAndThresholdSchnorrFloor.KeyDerivedSigScheme
-
 /-! ## Section 1: Concrete `ZMod p521_n`-Module & Literal `NIST P-521` Schnorr `SigScheme` -/
 
 /-- Definitional identity between the `p521_n` definitions in `BitcoinPQShrincsVsP521Floor` and

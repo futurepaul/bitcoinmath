@@ -351,10 +351,6 @@ noncomputable def p521NonDLEQInv (stmt : P521DLEQStmt)
   let Δ := p521DleqDet stmt
   ((h₂ * u - h₁ * v) * Δ⁻¹, (-g₂ * u + g₁ * v) * Δ⁻¹)
 
-private theorem p521_smul_G_eq (k : ZMod p521_n) :
-    letI : Module (ZMod p521_n) p521_affCurve.Point := p521PointModule
-    k • p521_G = p521ScalarEquiv k := rfl
-
 private theorem p521_dleqDet_ne_zero_of_nonDLEQ {stmt : P521DLEQStmt}
     (hnz : stmt.1 ≠ 0 ∨ stmt.2.2.1 ≠ 0) (hnon : ¬ p521DLEQLang stmt) :
     p521DleqDet stmt ≠ 0 := by

@@ -304,6 +304,14 @@ open RhoFloor.CircuitDefs
 open RhoFloor.FullBasisGateElimFloor
 open RhoFloor.ForsterSignRankFloor
 
+/-- Non-2-torsion predicate on `NIST P-521` (`x³ - 3x + b₅₂₁ ≠ 0`). -/
+abbrev P521Non2Tors (x : ZMod p521_p) : Prop :=
+  x ^ 3 + (-3 : ZMod p521_p) * x + (p521_b : ZMod p521_p) ≠ 0
+
+/-- Non-2-torsion predicate on `secp256k1` (`x³ + 7 ≠ 0`). -/
+abbrev SecpNon2Tors (x : ZMod Secp256k1.p) : Prop :=
+  x ^ 3 + (0 : ZMod Secp256k1.p) * x + (7 : ZMod Secp256k1.p) ≠ 0
+
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
 /-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (30 SHIELDS):**
@@ -341,7 +349,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
      2 ^ 282 < Nat.choose 348 90 ∧
      2 ^ 271 < Nat.choose 390 75) ∧
     -- Shield 4: Unconditional Border Any-Order roABP-IPS & Unrestricted Formula Leaf-Size Floors
-    ((∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+    ((∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {W : ℕ} (ord : (Fin 174 ⊕ Fin 174) ≃ Fin 348)
           {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -351,7 +359,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) C →
           AnyOrderBorderRoABP (ZMod p521_p) (Fin 174 ⊕ Fin 174) ord W C →
           2 ^ 85 < W) ∧
-     (∀ (x_R : ZMod Secp256k1.p), x_R ^ 3 + 0 * x_R + 7 ≠ 0 →
+     (∀ (x_R : ZMod Secp256k1.p), SecpNon2Tors x_R →
         ∀ {W : ℕ} (ord : (Fin 85 ⊕ Fin 85) ≃ Fin 170)
           {enc₁ enc₂ : (Fin 85 → Bool) → ZMod Secp256k1.p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -361,7 +369,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) C →
           AnyOrderBorderRoABP (ZMod Secp256k1.p) (Fin 85 ⊕ Fin 85) ord W C →
           2 ^ 41 < W) ∧
-     (∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
           ∀ (F : ArithFormula (ZMod p521_p) (Fin 174 ⊕ Fin 174)),
@@ -369,7 +377,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
             (fun z => semaevS3 (-3) (p521_b : ZMod p521_p)
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) F.eval →
           172 < F.leafSize) ∧
-     (∀ (x_R : ZMod Secp256k1.p), x_R ^ 3 + 0 * x_R + 7 ≠ 0 →
+     (∀ (x_R : ZMod Secp256k1.p), SecpNon2Tors x_R →
         ∀ {enc₁ enc₂ : (Fin 85 → Bool) → ZMod Secp256k1.p},
           Function.Injective enc₁ → Function.Injective enc₂ →
           ∀ (F : ArithFormula (ZMod Secp256k1.p) (Fin 85 ⊕ Fin 85)),
@@ -378,7 +386,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) F.eval →
           83 < F.leafSize)) ∧
     -- Shield 5: Unconditional Constant-Depth Δ LST Set-Multilinear IPS_lin Floors (Δ = 2, 3)
-    ((∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+    ((∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {enc₁ : SubAssign (lstWord 19 3 2) (posSet (lstWord 19 3 2) Finset.univ) → ZMod p521_p}
           {enc₂ : SubAssign (lstWord 19 3 2) (negSet (lstWord 19 3 2) Finset.univ) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -386,7 +394,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
           (∀ u v, C.eval (combinePN (lstWord 19 3 2) Finset.univ u v) *
             semaevS3 (-3) (p521_b : ZMod p521_p) (enc₁ u) (enc₂ v) x_R = 1) →
           2 ^ 35 < C.fsize) ∧
-     (∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {enc₁ : SubAssign (lstWord 6 3 3) (posSet (lstWord 6 3 3) Finset.univ) → ZMod p521_p}
           {enc₂ : SubAssign (lstWord 6 3 3) (negSet (lstWord 6 3 3) Finset.univ) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -394,7 +402,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
           (∀ u v, C.eval (combinePN (lstWord 6 3 3) Finset.univ u v) *
             semaevS3 (-3) (p521_b : ZMod p521_p) (enc₁ u) (enc₂ v) x_R = 1) →
           2 ^ 9 < C.fsize) ∧
-     (∀ (x_R : ZMod Secp256k1.p), x_R ^ 3 + 0 * x_R + 7 ≠ 0 →
+     (∀ (x_R : ZMod Secp256k1.p), SecpNon2Tors x_R →
         ∀ {enc₁ : SubAssign (lstWord 9 3 2) (posSet (lstWord 9 3 2) Finset.univ) → ZMod Secp256k1.p}
           {enc₂ : SubAssign (lstWord 9 3 2) (negSet (lstWord 9 3 2) Finset.univ) → ZMod Secp256k1.p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -402,9 +410,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
           (∀ u v, C.eval (combinePN (lstWord 9 3 2) Finset.univ u v) *
             semaevS3 0 7 (enc₁ u) (enc₂ v) x_R = 1) →
           2 ^ 15 < C.fsize) ∧
-     (∀ (c₀ x_R : ZMod p521_p),
-        c₀ ^ 3 + (-3 : ZMod p521_p) * c₀ + (p521_b : ZMod p521_p) ≠ 0 →
-        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (c₀ x_R : ZMod p521_p), P521Non2Tors c₀ → P521Non2Tors x_R →
         ∀ {enc₁ : SubAssign (lstWord 14 3 2) (posSet (lstWord 14 3 2) Finset.univ) → ZMod p521_p}
           {enc₂ : SubAssign (lstWord 14 3 2) (negSet (lstWord 14 3 2) Finset.univ) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -431,7 +437,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
         ((2 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α → (4 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α) ∧
         ((3 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α → (9 : ℤ) ∣ QuadOrder.quadNorm p521_cm_disc α))) ∧
     -- Shield 8: Unconditional Multi-Order Border roABP Sums, Unrestricted-Mix Depth-3 ΣΠΣ, & Semaev S₅
-    ((∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+    ((∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ (ords : Fin 2 → ((Fin 174 ⊕ Fin 174) ≃ Fin 348)) (W : Fin 2 → ℕ)
           {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -441,23 +447,18 @@ theorem p521_and_secp256k1_unconditional_fortress :
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) C →
           IsSumOfBorderRoABPs (ZMod p521_p) (Fin 174 ⊕ Fin 174) 2 ords W C →
           2 ^ 41 < ∑ t : Fin 2, W t) ∧
-     (∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {s : ℕ} {enc₁ enc₂ : (Fin 174 → Bool) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
           ∀ {C : (Fin 174 → Bool) → (Fin 174 → Bool) → ZMod p521_p},
           (∀ u v, C u v * semaevS3 (-3) (p521_b : ZMod p521_p) (enc₁ u) (enc₂ v) x_R = 1) →
           IsUnrestrictedMixDegSPS s 100 C →
           2 ^ 72 < s) ∧
-     (∀ (x_R : ZMod p521_p),
-        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
-        (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) ^ 3 +
-          (-3 : ZMod p521_p) * (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) +
-          (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
+        P521Non2Tors (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) →
         ∀ (A₁ A₂ A₃ A₄ : Finset (ZMod p521_p)),
           2 ^ 104 ≤ A₁.card → 2 ^ 104 ≤ A₃.card →
-          ∀ (c₀ : ZMod p521_p), c₀ ∈ A₂ →
-          c₀ ^ 3 + (-3 : ZMod p521_p) * c₀ + (p521_b : ZMod p521_p) ≠ 0 →
-          x_R ∈ A₄ →
+          ∀ (c₀ : ZMod p521_p), c₀ ∈ A₂ → P521Non2Tors c₀ → x_R ∈ A₄ →
           (∀ x₁ ∈ A₁, ∀ x₂ ∈ A₂, ∀ x₃ ∈ A₃, ∀ x₄ ∈ A₄,
             semaevS5 (-3) (p521_b : ZMod p521_p) x₁ x₂ x₃ x₄ x_R ≠ 0) →
           ∀ (r : ℕ),
@@ -466,12 +467,8 @@ theorem p521_and_secp256k1_unconditional_fortress :
                  (x₃ : {z // z ∈ A₃}) (x₄ : {w // w ∈ A₄}) =>
               (semaevS5 (-3) (p521_b : ZMod p521_p) x₁.1 x₂.1 x₃.1 x₄.1 x_R)⁻¹) r →
           2 ^ 98 < r) ∧
-     (∀ (c₀ x_R : ZMod p521_p),
-        c₀ ^ 3 + (-3 : ZMod p521_p) * c₀ + (p521_b : ZMod p521_p) ≠ 0 →
-        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
-        (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) ^ 3 +
-          (-3 : ZMod p521_p) * (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) +
-          (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (c₀ x_R : ZMod p521_p), P521Non2Tors c₀ → P521Non2Tors x_R →
+        P521Non2Tors (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) →
         ∀ {enc₁ : SubAssign (lstWord 11 3 2) (posSet (lstWord 11 3 2) Finset.univ) → ZMod p521_p}
           {enc₂ : SubAssign (lstWord 11 3 2) (negSet (lstWord 11 3 2) Finset.univ) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
@@ -520,7 +517,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
       (2 ^ 257 < signRank (boolSignMatrix fX)) ∧
       (∀ P : UPPProtocol p521_affCurve.Point p521_affCurve.Point, P.Computes fX → 258 ≤ P.depth))) ∧
     -- Shield 11: Multi-Order S₄/S₅ Border roABP Sums & Multi-Block Unrestricted Formula Leaf-Size
-    ((∀ (x_R : ZMod p521_p), x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
+    ((∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
         ∀ {enc₁ enc₂ : (Fin 173 → Bool) → ZMod p521_p},
           Function.Injective enc₁ → Function.Injective enc₂ →
           ∀ (F : ArithFormula (ZMod p521_p) (Fin 173 ⊕ Fin 173)),
@@ -530,30 +527,25 @@ theorem p521_and_secp256k1_unconditional_fortress :
           343 < F.leafSize) ∧
      (∀ (enc : Fin 4 → (Fin 104 → Bool) → ZMod p521_p),
         (∀ j : Fin 4, Function.Injective (enc j)) →
-        (∀ j : Fin 4, (enc j (fun _ => false)) ^ 3 + (-3 : ZMod p521_p) * (enc j (fun _ => false)) +
-          (p521_b : ZMod p521_p) ≠ 0) →
+        (∀ j : Fin 4, P521Non2Tors (enc j (fun _ => false))) →
         ∀ (F : ArithFormula (ZMod p521_p) (Fin 4 × Fin 104)),
         IsFunctionalIPSLin
           (fun z => semaevS4 (-3) (p521_b : ZMod p521_p)
             (enc 0 (fun i => z (0, i))) (enc 1 (fun i => z (1, i)))
             (enc 2 (fun i => z (2, i))) (enc 3 (fun i => z (3, i)))) F.eval →
         403 < F.leafSize) ∧
-     (∀ (x_R : ZMod p521_p),
-        x_R ^ 3 + (-3 : ZMod p521_p) * x_R + (p521_b : ZMod p521_p) ≠ 0 →
-        (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) ^ 3 +
-          (-3 : ZMod p521_p) * (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) +
-          (p521_b : ZMod p521_p) ≠ 0 →
+     (∀ (x_R : ZMod p521_p), P521Non2Tors x_R →
+        P521Non2Tors (doubleAbscissa (-3 : ZMod p521_p) (p521_b : ZMod p521_p) x_R) →
         ∀ (enc : Fin 3 → (Fin 104 → Bool) → ZMod p521_p),
           (∀ j : Fin 3, Function.Injective (enc j)) →
-          (∀ j : Fin 3, (enc j (fun _ => false)) ^ 3 + (-3 : ZMod p521_p) * (enc j (fun _ => false)) +
-            (p521_b : ZMod p521_p) ≠ 0) →
+          (∀ j : Fin 3, P521Non2Tors (enc j (fun _ => false))) →
           ∀ (F : ArithFormula (ZMod p521_p) (Fin 3 × Fin 104)),
           IsFunctionalIPSLin
             (fun z => semaevS5 (-3) (p521_b : ZMod p521_p)
               (enc 0 (fun i => z (0, i))) (enc 1 (fun i => z (1, i)))
               (enc 2 (fun i => z (2, i))) x_R x_R) F.eval →
           296 < F.leafSize) ∧
-     (∀ (x_R : ZMod Secp256k1.p), x_R ^ 3 + 0 * x_R + 7 ≠ 0 →
+     (∀ (x_R : ZMod Secp256k1.p), SecpNon2Tors x_R →
         ∀ {enc₁ enc₂ : (Fin 85 → Bool) → ZMod Secp256k1.p},
           Function.Injective enc₁ → Function.Injective enc₂ →
           ∀ (F : ArithFormula (ZMod Secp256k1.p) (Fin 85 ⊕ Fin 85)),
@@ -859,59 +851,54 @@ theorem p521_and_secp256k1_unconditional_fortress :
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
+/-- Shared conclusion of the three late-2026 explicit-hypothesis bridges (`VP ≠ VNP` functional IPS,
+`abc` → Szpiro Xedni-lifting radical explosion, and `ERH` `NIST P-521` crater class number `> 2^254`). -/
+abbrev ConditionalLate2026Bridges (hClass : ℕ → ℕ) (ε : ℝ) : Prop :=
+  -- Bridge A: `VP ≠ VNP` (`AnthropicMainTheorem`) → superpolynomial functional-IPS bounds
+  (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ {V : Type} {C : MvPolynomial V (ZMod Secp256k1.p)} {s B : ℕ}
+      {σ : V → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)}
+      {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)},
+      ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
+      (MvPolynomial.aeval σ C = AnthropicHC (ZMod Secp256k1.p) m ∨
+       MvPolynomial.aeval σ C = AnthropicPerm (ZMod Secp256k1.p) m) →
+      AnthropicBeyond c m (B + 1 + s)) ∧
+  (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ {V : Type} {C : MvPolynomial V (ZMod p521_p)} {s B : ℕ}
+      {σ : V → MvPolynomial (Fin m × Fin m) (ZMod p521_p)}
+      {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod p521_p)},
+      ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
+      (MvPolynomial.aeval σ C = AnthropicHC (ZMod p521_p) m ∨
+       MvPolynomial.aeval σ C = AnthropicPerm (ZMod p521_p) m) →
+      AnthropicBeyond c m (B + 1 + s)) ∧
+  -- Bridge B: `openai/math` `ClassicalABC` → Szpiro Xedni-lifting bad-prime radical explosion
+  (∃ K : ℝ, 0 < K ∧
+    (∀ (L : IntegralLift p521_p (-3) (p521_b : ℤ)),
+      L.A ≠ 0 → L.B ≠ 0 →
+      Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
+      (L.A ≠ -3 ∨ L.B ≠ (p521_b : ℤ)) →
+      (2 : ℝ) ^ (1044 : ℕ) <
+        K ^ (6 / (1 - 5 * ε)) *
+          (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε))) ∧
+    (∀ (L : IntegralLift Secp256k1.p 0 7),
+      L.A ≠ 0 → L.B ≠ 0 →
+      Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
+      (2 : ℝ) ^ (769 : ℕ) <
+        K ^ (6 / (1 - 5 * ε)) *
+          (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε)))) ∧
+  -- Bridge C: ECPP `f = 1` + ERH Littlewood–Bach → `NIST P-521` crater class number `> 2^254`
+  (∀ {D_K f : ℕ}, p521_cm_disc = D_K * f ^ 2 →
+    f = 1 ∧ D_K = p521_cm_disc ∧ 2 ^ 254 < hClass D_K)
+
 /-- **MASTER CONDITIONAL LATE-2026 BRIDGE THEOREM FOR `NIST P-521` & `secp256k1`:**
-Takes the three external late-2026 Lean formalization statements as **explicit hypotheses**
-(zero custom axioms):
-1. `hmain : AnthropicMainTheorem.{0}` (`anthropics/formal-math/vp-vnp/Statement.lean`),
-2. `hcls : OAIClassicalABCLtConstantMul` (`openai/math/lean/ComparatorChallenges/ClassicalABC.lean`),
-3. `herh : ExplicitERHClassNumberLB 13 hClass` (Littlewood–Bach class-number bound under `ERH`),
-and produces simultaneously:
-* Superpolynomial `m ^ (c * (log₂ m)^(1/3))` general-circuit lower bounds for functional
-  `perm` / `hc` extraction over `ZMod Secp256k1.p` and `ZMod p521_p`,
-* Explicit `abc` → Szpiro Xedni-lifting bad-prime radical explosion (`> 2^1044` on `NIST P-521`,
-  `> 2^769` on `secp256k1`) for any `0 < ε < 1/5`, and
-* Unconditional `f = 1` + ERH isogeny-volcano crater class-number rigidity (`2^254 < hClass D_K`)
-  on `NIST P-521`! -/
+Takes `AnthropicMainTheorem`, `OAIClassicalABCLtConstantMul`, and `ExplicitERHClassNumberLB 13 hClass`
+as explicit hypotheses (zero custom axioms) and yields `ConditionalLate2026Bridges hClass ε`. -/
 theorem p521_and_secp256k1_conditional_late2026_bridges
     {hClass : ℕ → ℕ} {ε : ℝ} (hε : 0 < ε) (hε5 : ε < 1 / 5)
     (hmain : AnthropicMainTheorem.{0})
     (hcls : OAIClassicalABCLtConstantMul)
     (herh : ExplicitERHClassNumberLB 13 hClass) :
-    -- Bridge A: `VP ≠ VNP` (`AnthropicMainTheorem`) → superpolynomial functional-IPS bounds
-    (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-      ∀ {V : Type} {C : MvPolynomial V (ZMod Secp256k1.p)} {s B : ℕ}
-        {σ : V → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)}
-        {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)},
-        ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-        (MvPolynomial.aeval σ C = AnthropicHC (ZMod Secp256k1.p) m ∨
-         MvPolynomial.aeval σ C = AnthropicPerm (ZMod Secp256k1.p) m) →
-        AnthropicBeyond c m (B + 1 + s)) ∧
-    (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-      ∀ {V : Type} {C : MvPolynomial V (ZMod p521_p)} {s B : ℕ}
-        {σ : V → MvPolynomial (Fin m × Fin m) (ZMod p521_p)}
-        {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod p521_p)},
-        ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-        (MvPolynomial.aeval σ C = AnthropicHC (ZMod p521_p) m ∨
-         MvPolynomial.aeval σ C = AnthropicPerm (ZMod p521_p) m) →
-        AnthropicBeyond c m (B + 1 + s)) ∧
-    -- Bridge B: `openai/math` `ClassicalABC` → Szpiro Xedni-lifting bad-prime radical explosion
-    (∃ K : ℝ, 0 < K ∧
-      (∀ (L : IntegralLift p521_p (-3) (p521_b : ℤ)),
-        L.A ≠ 0 → L.B ≠ 0 →
-        Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
-        (L.A ≠ -3 ∨ L.B ≠ (p521_b : ℤ)) →
-        (2 : ℝ) ^ (1044 : ℕ) <
-          K ^ (6 / (1 - 5 * ε)) *
-            (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε))) ∧
-      (∀ (L : IntegralLift Secp256k1.p 0 7),
-        L.A ≠ 0 → L.B ≠ 0 →
-        Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
-        (2 : ℝ) ^ (769 : ℕ) <
-          K ^ (6 / (1 - 5 * ε)) *
-            (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε)))) ∧
-    -- Bridge C: ECPP `f = 1` + ERH Littlewood–Bach → `NIST P-521` crater class number `> 2^254`
-    (∀ {D_K f : ℕ}, p521_cm_disc = D_K * f ^ 2 →
-      f = 1 ∧ D_K = p521_cm_disc ∧ 2 ^ 254 < hClass D_K) :=
+    ConditionalLate2026Bridges hClass ε :=
   ⟨secp256k1_functional_IPS_superpoly_of_anthropicMainTheorem hmain,
    p521_functional_IPS_superpoly_of_anthropicMainTheorem hmain,
    oai_classical_abc_implies_p521_and_secp256k1_xedni_barrier hcls hε hε5,
@@ -920,51 +907,16 @@ theorem p521_and_secp256k1_conditional_late2026_bridges
      ⟨hf, hDK, p521_erh_unconditional_crater_gt_2_pow_254 herh hfac⟩⟩
 
 /-- **TEXTBOOK DIRICHLET–LITTLEWOOD VARIANT OF THE MASTER CONDITIONAL LATE-2026 BRIDGES:**
-Replaces the pre-combined `ExplicitERHClassNumberLB 13 hClass` hypothesis in Bridge C with the
-raw textbook analytic **Dirichlet Class Number Formula** (`h(-D) = √D / π · L(1, χ_{-D})`) and
-**Littlewood–Bach `ERH` `L(1, χ)` Lower Bound** (`L(1, χ_{-D}) ≥ 1 / (4 log log D)`), closing
-`4 * π < 13` unconditionally inside Lean via `Real.pi < 3.15`! -/
+Replaces `ExplicitERHClassNumberLB 13 hClass` with the raw textbook analytic
+**Dirichlet Class Number Formula** and **Littlewood–Bach `ERH` `L(1, χ)` Lower Bound**,
+closing `4 * π < 13` unconditionally inside Lean via `Real.pi < 3.15`. -/
 theorem p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood
     {hClass : ℕ → ℕ} {L1 : ℕ → ℝ} {ε : ℝ} (hε : 0 < ε) (hε5 : ε < 1 / 5)
     (hmain : AnthropicMainTheorem.{0})
     (hcls : OAIClassicalABCLtConstantMul)
     (hdir : DirichletClassNumberFormula hClass L1)
     (hlit : LittlewoodERHL1Bound 4 L1) :
-    -- Bridge A: `VP ≠ VNP` (`AnthropicMainTheorem`) → superpolynomial functional-IPS bounds
-    (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-      ∀ {V : Type} {C : MvPolynomial V (ZMod Secp256k1.p)} {s B : ℕ}
-        {σ : V → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)}
-        {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)},
-        ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-        (MvPolynomial.aeval σ C = AnthropicHC (ZMod Secp256k1.p) m ∨
-         MvPolynomial.aeval σ C = AnthropicPerm (ZMod Secp256k1.p) m) →
-        AnthropicBeyond c m (B + 1 + s)) ∧
-    (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-      ∀ {V : Type} {C : MvPolynomial V (ZMod p521_p)} {s B : ℕ}
-        {σ : V → MvPolynomial (Fin m × Fin m) (ZMod p521_p)}
-        {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod p521_p)},
-        ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-        (MvPolynomial.aeval σ C = AnthropicHC (ZMod p521_p) m ∨
-         MvPolynomial.aeval σ C = AnthropicPerm (ZMod p521_p) m) →
-        AnthropicBeyond c m (B + 1 + s)) ∧
-    -- Bridge B: `openai/math` `ClassicalABC` → Szpiro Xedni-lifting bad-prime radical explosion
-    (∃ K : ℝ, 0 < K ∧
-      (∀ (L : IntegralLift p521_p (-3) (p521_b : ℤ)),
-        L.A ≠ 0 → L.B ≠ 0 →
-        Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
-        (L.A ≠ -3 ∨ L.B ≠ (p521_b : ℤ)) →
-        (2 : ℝ) ^ (1044 : ℕ) <
-          K ^ (6 / (1 - 5 * ε)) *
-            (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε))) ∧
-      (∀ (L : IntegralLift Secp256k1.p 0 7),
-        L.A ≠ 0 → L.B ≠ 0 →
-        Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
-        (2 : ℝ) ^ (769 : ℕ) <
-          K ^ (6 / (1 - 5 * ε)) *
-            (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε)))) ∧
-    -- Bridge C: ECPP `f = 1` + Dirichlet CNF + Littlewood `C = 4` → `NIST P-521` crater `> 2^254`
-    (∀ {D_K f : ℕ}, p521_cm_disc = D_K * f ^ 2 →
-      f = 1 ∧ D_K = p521_cm_disc ∧ 2 ^ 254 < hClass D_K) :=
+    ConditionalLate2026Bridges hClass ε :=
   p521_and_secp256k1_conditional_late2026_bridges hε hε5 hmain hcls
     (dirichlet_and_littlewood4_implies_explicitERH13 hdir hlit)
 

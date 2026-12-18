@@ -101,10 +101,6 @@ def p521EncodeCompressed (P : p521_affCurve.Point) : Cube 523 :=
         else
           decide (y.val % 2 = 1)
 
-private theorem p521EncodeCompressed_zero_flag (x y : ZMod p521_p)
-    (h : p521_affCurve.Nonsingular x y) :
-    p521EncodeCompressed (.some x y h) ⟨0, by decide⟩ = true := rfl
-
 private theorem p521EncodeCompressed_x_bit (x y : ZMod p521_p)
     (h : p521_affCurve.Nonsingular x y) (j : Fin 521) :
     p521EncodeCompressed (.some x y h) ⟨j.val + 1, by omega⟩ = encodeNat 521 x.val j := by

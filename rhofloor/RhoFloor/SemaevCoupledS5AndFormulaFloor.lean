@@ -88,20 +88,62 @@ theorem semaevS5_swap12 {R : Type*} [CommRing R] (a b x₁ x₂ x₃ x₄ x₅ :
   unfold semaevS5
   rw [semaevS4Coeffs_swap12]
 
-/-- **HEADLINE 6A — Multi-Order Border `roABP` Sum `IPS_lin` Floor on Semaev `S₄`:**
-ANY sum of `s` completely arbitrary-order border `roABP`s refuting `S₄(x₁, c₀, x₂, x_R)` satisfies
-`min (((2 ^ (k / 2 ^ s) - 2) + 12) / 13) ((2 ^ (k / 2 ^ s) + 3) / 4) ≤ ∑ t, W t`! -/
-theorem sum_multiOrder_border_roABP_IPS_S4_lb {K : Type*} [Field K] [DecidableEq K]
-    (h2 : (2 : K) ≠ 0) (a b c₀ x_R : K)
-    (hc₀ : c₀ ^ 3 + a * c₀ + b ≠ 0) (hR : x_R ^ 3 + a * x_R + b ≠ 0)
+/-- Shared helper: from a factor-rank bound on `M : α → β → K` and pointwise `M u v * P (enc₁ u) (enc₂ v) = 1`,
+deduce nonvanishing of `P` on `S₁ × S₂` and the same factor-rank bound for `P⁻¹` on `S₁ × S₂`. -/
+private theorem hasFactorRank_inv_image_of_mul_eq_one {K : Type*} [Field K] [DecidableEq K]
+    {α β : Type*} [Fintype α] [Fintype β] (enc₁ : α → K) (enc₂ : β → K)
+    (P : K → K → K) {M : Matrix α β K} {r : ℕ}
+    (hfac : HasFactorRank M r)
+    (hips : ∀ u v, M u v * P (enc₁ u) (enc₂ v) = 1) :
+    let S₁ : Finset K := Finset.univ.image enc₁
+    let S₂ : Finset K := Finset.univ.image enc₂
+    (∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, P x₁ x₂ ≠ 0) ∧
+    HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) => (P x.1 y.1)⁻¹) r := by
+  classical
+  intro S₁ S₂
+  refine ⟨?_, ?_⟩
+  · intro x₁ hx₁ x₂ hx₂ h0
+    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
+    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
+    have h1 := hips u v
+    rw [h0, mul_zero] at h1
+    exact zero_ne_one h1
+  · let inv₁ : {x // x ∈ S₁} → α := fun x => Classical.choose (Finset.mem_image.mp x.2)
+    let inv₂ : {y // y ∈ S₂} → β := fun y => Classical.choose (Finset.mem_image.mp y.2)
+    have hinv₁ : ∀ x, enc₁ (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
+    have hinv₂ : ∀ y, enc₂ (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
+    refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
+    have h1 := hips (inv₁ x) (inv₂ y)
+    rw [hinv₁, hinv₂] at h1
+    exact eq_inv_of_mul_eq_one_left h1
+
+private theorem card_image_fin_bool {K : Type*} [DecidableEq K] {k : ℕ}
+    {enc : (Fin k → Bool) → K} (hinj : Function.Injective enc) :
+    (Finset.univ.image enc).card = 2 ^ k := by
+  rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, Fintype.card_fun,
+    Fintype.card_bool, Fintype.card_fin]
+
+private theorem nat_ge_of_two_pow_lt_le {L m b : ℕ} (hnum : 2 ^ m < b) (hle : b ≤ 2 ^ L) :
+    m + 1 ≤ L := by
+  by_contra hlt
+  have hpow : 2 ^ L ≤ 2 ^ m := Nat.pow_le_pow_right (by omega) (by omega)
+  omega
+
+/-- Generic multi-order border-`roABP` sum extraction: yields large subsets `S₁, S₂` of size
+`≥ 2 ^ (k / 2 ^ s)` on which `P` is nonzero and `P⁻¹` has factor rank `≤ ∑ W`. -/
+private theorem sum_multiOrder_border_roABP_IPS_extract {K : Type*} [Field K] [DecidableEq K]
     {k s : ℕ} (ords : Fin s → ((Fin k ⊕ Fin k) ≃ Fin (2 * k))) (W : Fin s → ℕ)
     {enc₁ enc₂ : (Fin k → Bool) → K}
     (h1_inj : Function.Injective enc₁) (h2_inj : Function.Injective enc₂)
-    {C : (Fin k ⊕ Fin k → Bool) → K}
+    {P : K → K → K} {C : (Fin k ⊕ Fin k → Bool) → K}
     (hips : IsFunctionalIPSLin
-      (fun z => semaevS4 a b (enc₁ (fun i => z (Sum.inl i))) c₀ (enc₂ (fun j => z (Sum.inr j))) x_R) C)
+      (fun z => P (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j)))) C)
     (hsum : IsSumOfBorderRoABPs K (Fin k ⊕ Fin k) s ords W C) :
-    min (((2 ^ (k / 2 ^ s) - 2) + 12) / 13) ((2 ^ (k / 2 ^ s) + 3) / 4) ≤ ∑ t : Fin s, W t := by
+    ∃ S₁ S₂ : Finset K,
+      2 ^ (k / 2 ^ s) ≤ S₁.card ∧ 2 ^ (k / 2 ^ s) ≤ S₂.card ∧
+      (∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, P x₁ x₂ ≠ 0) ∧
+      HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) => (P x.1 y.1)⁻¹)
+        (∑ t : Fin s, W t) := by
   classical
   let A₀ : Finset (Fin k ⊕ Fin k) := Finset.univ.image Sum.inl
   let B₀ : Finset (Fin k ⊕ Fin k) := Finset.univ.image Sum.inr
@@ -128,13 +170,11 @@ theorem sum_multiOrder_border_roABP_IPS_S4_lb {K : Type*} [Field K] [DecidableEq
   let pad₂ : ({b // b ∈ B} → Bool) → (Fin k → Bool) := fun v j =>
     if hB : (Sum.inr j : Fin k ⊕ Fin k) ∈ B then v ⟨Sum.inr j, hB⟩ else false
   have hpad₁_inj : Function.Injective pad₁ := by
-    intro u₁ u₂ heq
-    funext ⟨x, hxA⟩
+    intro u₁ u₂ heq; funext ⟨x, hxA⟩
     obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hAsub hxA)
     simpa [pad₁, hxA] using congrFun heq i
   have hpad₂_inj : Function.Injective pad₂ := by
-    intro v₁ v₂ heq
-    funext ⟨x, hxB⟩
+    intro v₁ v₂ heq; funext ⟨x, hxB⟩
     obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (hBsub hxB)
     simpa [pad₂, hxB] using congrFun heq j
   have hpatch_inl : ∀ u v i, patch u v (Sum.inl i) = pad₁ u i := by
@@ -149,40 +189,36 @@ theorem sum_multiOrder_border_roABP_IPS_S4_lb {K : Type*} [Field K] [DecidableEq
     have hA : (Sum.inr j : Fin k ⊕ Fin k) ∉ A := fun ha => by
       obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (hAsub ha); exact Sum.inl_ne_inr hi
     by_cases hB : (Sum.inr j : Fin k ⊕ Fin k) ∈ B <;> simp [hA, hB]
-  let S₁ : Finset K := Finset.univ.image (fun u => enc₁ (pad₁ u))
-  let S₂ : Finset K := Finset.univ.image (fun v => enc₂ (pad₂ v))
-  have hS₁_card : 2 ^ (k / 2 ^ s) ≤ S₁.card := by
-    dsimp only [S₁]
-    rw [Finset.card_image_of_injective _ (fun u₁ u₂ h => hpad₁_inj (h1_inj h)), Finset.card_univ,
+  have hips' : ∀ u v, C (patch u v) * P (enc₁ (pad₁ u)) (enc₂ (pad₂ v)) = 1 := fun u v => by
+    simpa only [hpatch_inl, hpatch_inr] using hips (patch u v)
+  obtain ⟨hnz, hfac_P⟩ := hasFactorRank_inv_image_of_mul_eq_one
+    (fun u => enc₁ (pad₁ u)) (fun v => enc₂ (pad₂ v)) P hfac_sum hips'
+  refine ⟨Finset.univ.image (fun u => enc₁ (pad₁ u)), Finset.univ.image (fun v => enc₂ (pad₂ v)),
+    ?_, ?_, hnz, hfac_P⟩
+  · rw [Finset.card_image_of_injective _ (fun u₁ u₂ h => hpad₁_inj (h1_inj h)), Finset.card_univ,
       Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
     exact Nat.pow_le_pow_right (by omega) hAc
-  have hS₂_card : 2 ^ (k / 2 ^ s) ≤ S₂.card := by
-    dsimp only [S₂]
-    rw [Finset.card_image_of_injective _ (fun v₁ v₂ h => hpad₂_inj (h2_inj h)), Finset.card_univ,
+  · rw [Finset.card_image_of_injective _ (fun v₁ v₂ h => hpad₂_inj (h2_inj h)), Finset.card_univ,
       Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
     exact Nat.pow_le_pow_right (by omega) hBc
-  have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS4 a b x₁ c₀ x₂ x_R ≠ 0 := by
-    intro x₁ hx₁ x₂ hx₂ h0
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-    have h1 := hips (patch u v)
-    simp only [hpatch_inl, hpatch_inr] at h1
-    rw [h0, mul_zero] at h1; exact zero_ne_one h1
-  let inv₁ : {x // x ∈ S₁} → ({a // a ∈ A} → Bool) :=
-    fun x => Classical.choose (Finset.mem_image.mp x.2)
-  let inv₂ : {y // y ∈ S₂} → ({b // b ∈ B} → Bool) :=
-    fun y => Classical.choose (Finset.mem_image.mp y.2)
-  have hinv₁ : ∀ x, enc₁ (pad₁ (inv₁ x)) = x.1 := fun x =>
-    (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-  have hinv₂ : ∀ y, enc₂ (pad₂ (inv₂ y)) = y.1 := fun y =>
-    (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-  have hfac_S4 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹) (∑ t : Fin s, W t) := by
-    refine hasFactorRank_congr (hasFactorRank_submatrix hfac_sum inv₁ inv₂) fun x y => ?_
-    change C (patch (inv₁ x) (inv₂ y)) = (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹
-    have h1 := hips (patch (inv₁ x) (inv₂ y))
-    simp only [hpatch_inl, hpatch_inr, hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
+
+/-- **HEADLINE 6A — Multi-Order Border `roABP` Sum `IPS_lin` Floor on Semaev `S₄`:**
+ANY sum of `s` completely arbitrary-order border `roABP`s refuting `S₄(x₁, c₀, x₂, x_R)` satisfies
+`min (((2 ^ (k / 2 ^ s) - 2) + 12) / 13) ((2 ^ (k / 2 ^ s) + 3) / 4) ≤ ∑ t, W t`! -/
+theorem sum_multiOrder_border_roABP_IPS_S4_lb {K : Type*} [Field K] [DecidableEq K]
+    (h2 : (2 : K) ≠ 0) (a b c₀ x_R : K)
+    (hc₀ : c₀ ^ 3 + a * c₀ + b ≠ 0) (hR : x_R ^ 3 + a * x_R + b ≠ 0)
+    {k s : ℕ} (ords : Fin s → ((Fin k ⊕ Fin k) ≃ Fin (2 * k))) (W : Fin s → ℕ)
+    {enc₁ enc₂ : (Fin k → Bool) → K}
+    (h1_inj : Function.Injective enc₁) (h2_inj : Function.Injective enc₂)
+    {C : (Fin k ⊕ Fin k → Bool) → K}
+    (hips : IsFunctionalIPSLin
+      (fun z => semaevS4 a b (enc₁ (fun i => z (Sum.inl i))) c₀ (enc₂ (fun j => z (Sum.inr j))) x_R) C)
+    (hsum : IsSumOfBorderRoABPs K (Fin k ⊕ Fin k) s ords W C) :
+    min (((2 ^ (k / 2 ^ s) - 2) + 12) / 13) ((2 ^ (k / 2 ^ s) + 3) / 4) ≤ ∑ t : Fin s, W t := by
+  obtain ⟨S₁, S₂, hS₁_card, hS₂_card, hnz, hfac_S4⟩ :=
+    sum_multiOrder_border_roABP_IPS_extract ords W h1_inj h2_inj
+      (P := fun x₁ x₂ => semaevS4 a b x₁ c₀ x₂ x_R) hips hsum
   have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR S₁ S₂ hnz
     (∑ t : Fin s, W t) hfac_S4
   exact le_trans (min_le_min (Nat.div_le_div_right (by omega)) (Nat.div_le_div_right (by omega))) hlb
@@ -202,87 +238,9 @@ theorem sum_multiOrder_border_roABP_IPS_S5_lb {K : Type*} [Field K] [DecidableEq
       (fun z => semaevS5 a b (enc₁ (fun i => z (Sum.inl i))) c₀ (enc₂ (fun j => z (Sum.inr j))) x_R x_R) C)
     (hsum : IsSumOfBorderRoABPs K (Fin k ⊕ Fin k) s ords W C) :
     min (((2 ^ (k / 2 ^ s) - 3) + 40) / 41) ((2 ^ (k / 2 ^ s) + 7) / 8) ≤ ∑ t : Fin s, W t := by
-  classical
-  let A₀ : Finset (Fin k ⊕ Fin k) := Finset.univ.image Sum.inl
-  let B₀ : Finset (Fin k ⊕ Fin k) := Finset.univ.image Sum.inr
-  have hA₀_card : k ≤ A₀.card := by
-    rw [Finset.card_image_of_injective _ Sum.inl_injective, Finset.card_univ, Fintype.card_fin]
-  have hB₀_card : k ≤ B₀.card := by
-    rw [Finset.card_image_of_injective _ Sum.inr_injective, Finset.card_univ, Fintype.card_fin]
-  obtain ⟨A, B, hAsub, hBsub, hAc, hBc, hsep⟩ :=
-    simultaneous_multiOrder_cut_separation A₀ B₀ k hA₀_card hB₀_card s ords
-  obtain ⟨R, hRborder, hCsum⟩ := hsum
-  let patch : ({a // a ∈ A} → Bool) → ({b // b ∈ B} → Bool) → (Fin k ⊕ Fin k → Bool) :=
-    fun u v x => if hA : x ∈ A then u ⟨x, hA⟩ else if hB : x ∈ B then v ⟨x, hB⟩ else false
-  have hfac_each : ∀ t : Fin s, HasFactorRank (fun u v => R t (patch u v)) (W t) := fun t => by
-    obtain ⟨ct, _, hdir⟩ := hsep t
-    exact factorRank_on_separated_subsets
-      (anyOrderRoABP_of_anyOrderBorderRoABP (hRborder t)) A B hdir
-  let M : Fin s → Matrix ({a // a ∈ A} → Bool) ({b // b ∈ B} → Bool) K :=
-    fun t u v => R t (patch u v)
-  have hfac_sum : HasFactorRank (fun u v => C (patch u v)) (∑ t : Fin s, W t) := by
-    refine hasFactorRank_congr (hasFactorRank_sum_pieces M W hfac_each) fun u v => ?_
-    rw [Matrix.sum_apply, hCsum (patch u v)]
-  let pad₁ : ({a // a ∈ A} → Bool) → (Fin k → Bool) := fun u i =>
-    if hA : (Sum.inl i : Fin k ⊕ Fin k) ∈ A then u ⟨Sum.inl i, hA⟩ else false
-  let pad₂ : ({b // b ∈ B} → Bool) → (Fin k → Bool) := fun v j =>
-    if hB : (Sum.inr j : Fin k ⊕ Fin k) ∈ B then v ⟨Sum.inr j, hB⟩ else false
-  have hpad₁_inj : Function.Injective pad₁ := by
-    intro u₁ u₂ heq
-    funext ⟨x, hxA⟩
-    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp (hAsub hxA)
-    simpa [pad₁, hxA] using congrFun heq i
-  have hpad₂_inj : Function.Injective pad₂ := by
-    intro v₁ v₂ heq
-    funext ⟨x, hxB⟩
-    obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp (hBsub hxB)
-    simpa [pad₂, hxB] using congrFun heq j
-  have hpatch_inl : ∀ u v i, patch u v (Sum.inl i) = pad₁ u i := by
-    intro u v i; dsimp only [patch, pad₁]
-    by_cases hA : (Sum.inl i : Fin k ⊕ Fin k) ∈ A
-    · simp [hA]
-    · have hB : (Sum.inl i : Fin k ⊕ Fin k) ∉ B := fun hb => by
-        obtain ⟨j, _, hj⟩ := Finset.mem_image.mp (hBsub hb); exact Sum.inl_ne_inr hj.symm
-      simp [hA, hB]
-  have hpatch_inr : ∀ u v j, patch u v (Sum.inr j) = pad₂ v j := by
-    intro u v j; dsimp only [patch, pad₂]
-    have hA : (Sum.inr j : Fin k ⊕ Fin k) ∉ A := fun ha => by
-      obtain ⟨i, _, hi⟩ := Finset.mem_image.mp (hAsub ha); exact Sum.inl_ne_inr hi
-    by_cases hB : (Sum.inr j : Fin k ⊕ Fin k) ∈ B <;> simp [hA, hB]
-  let S₁ : Finset K := Finset.univ.image (fun u => enc₁ (pad₁ u))
-  let S₂ : Finset K := Finset.univ.image (fun v => enc₂ (pad₂ v))
-  have hS₁_card : 2 ^ (k / 2 ^ s) ≤ S₁.card := by
-    dsimp only [S₁]
-    rw [Finset.card_image_of_injective _ (fun u₁ u₂ h => hpad₁_inj (h1_inj h)), Finset.card_univ,
-      Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
-    exact Nat.pow_le_pow_right (by omega) hAc
-  have hS₂_card : 2 ^ (k / 2 ^ s) ≤ S₂.card := by
-    dsimp only [S₂]
-    rw [Finset.card_image_of_injective _ (fun v₁ v₂ h => hpad₂_inj (h2_inj h)), Finset.card_univ,
-      Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
-    exact Nat.pow_le_pow_right (by omega) hBc
-  have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS5 a b x₁ c₀ x₂ x_R x_R ≠ 0 := by
-    intro x₁ hx₁ x₂ hx₂ h0
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-    have h1 := hips (patch u v)
-    simp only [hpatch_inl, hpatch_inr] at h1
-    rw [h0, mul_zero] at h1; exact zero_ne_one h1
-  let inv₁ : {x // x ∈ S₁} → ({a // a ∈ A} → Bool) :=
-    fun x => Classical.choose (Finset.mem_image.mp x.2)
-  let inv₂ : {y // y ∈ S₂} → ({b // b ∈ B} → Bool) :=
-    fun y => Classical.choose (Finset.mem_image.mp y.2)
-  have hinv₁ : ∀ x, enc₁ (pad₁ (inv₁ x)) = x.1 := fun x =>
-    (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-  have hinv₂ : ∀ y, enc₂ (pad₂ (inv₂ y)) = y.1 := fun y =>
-    (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-  have hfac_S5 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹) (∑ t : Fin s, W t) := by
-    refine hasFactorRank_congr (hasFactorRank_submatrix hfac_sum inv₁ inv₂) fun x y => ?_
-    change C (patch (inv₁ x) (inv₂ y)) = (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹
-    have h1 := hips (patch (inv₁ x) (inv₂ y))
-    simp only [hpatch_inl, hpatch_inr, hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
+  obtain ⟨S₁, S₂, hS₁_card, hS₂_card, hnz, hfac_S5⟩ :=
+    sum_multiOrder_border_roABP_IPS_extract ords W h1_inj h2_inj
+      (P := fun x₁ x₂ => semaevS5 a b x₁ c₀ x₂ x_R x_R) hips hsum
   have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R S₁ S₂ hnz
     (∑ t : Fin s, W t) hfac_S5
   exact le_trans (min_le_min (Nat.div_le_div_right (by omega)) (Nat.div_le_div_right (by omega))) hlb
@@ -393,6 +351,23 @@ theorem secp256k1_S5_sum2_border_roABP_IPS_gt_2_pow_6
 
 /-! ## Section 2: Unrestricted-Mix Depth-3 `ΣΠ^{[d]}Σ`-IPS on Semaev `S₄` & `S₅` -/
 
+/-- Generic depth-3 `ΣΠ^{[d]}Σ` factor-rank bound: `s` product gates of fan-in `≤ d` give
+factor rank `≤ s * 2 ^ d`. -/
+private theorem hasFactorRank_of_isUnrestrictedMixDegSPS {K : Type*} [CommRing K] {k s d : ℕ}
+    {C : (Fin k → Bool) → (Fin k → Bool) → K} (hsps : IsUnrestrictedMixDegSPS s d C) :
+    HasFactorRank C (s * 2 ^ d) := by
+  obtain ⟨m, hm, f, g, hCeq⟩ := hsps
+  have hpiece : ∀ t : Fin s,
+      HasFactorRank (fun u v => ∏ j : Fin (m t), (f t j u + g t j v)) (2 ^ d) := fun t =>
+    hasFactorRank_mono (hasFactorRank_prod_add_sep (f t) (g t))
+      (Nat.pow_le_pow_right (by omega) (hm t))
+  let M : Fin s → Matrix (Fin k → Bool) (Fin k → Bool) K :=
+    fun t u v => ∏ j : Fin (m t), (f t j u + g t j v)
+  have h := hasFactorRank_sum_pieces M (fun _ => 2 ^ d) hpiece
+  have hcard : (∑ _t : Fin s, 2 ^ d) = s * 2 ^ d := by simp
+  rw [hcard] at h
+  exact hasFactorRank_congr h fun u v => by rw [Matrix.sum_apply, hCeq u v]
+
 /-- **Unrestricted-Mix Depth-3 `ΣΠ^{[d]}Σ`-IPS on Semaev `S₄`:**
 ANY depth-3 `ΣΠΣ`-IPS refutation of `S₄` with `s` product gates of fan-in `≤ d` and completely
 arbitrary variable mixing satisfies `min (((2^k - 2) + 12) / 13) ((2^k + 3) / 4) ≤ s * 2 ^ d`! -/
@@ -406,46 +381,10 @@ theorem unrestrictedMix_degBounded_SPS_IPS_S4_lb {K : Type*} [Field K] [Decidabl
     (hips : ∀ u v, C u v * semaevS4 a b (enc₁ u) c₀ (enc₂ v) x_R = 1)
     (hsps : IsUnrestrictedMixDegSPS s d C) :
     min (((2 ^ k - 2) + 12) / 13) ((2 ^ k + 3) / 4) ≤ s * 2 ^ d := by
-  classical
-  obtain ⟨m, hm, f, g, hCeq⟩ := hsps
-  have hpiece : ∀ t : Fin s,
-      HasFactorRank (fun u v => ∏ j : Fin (m t), (f t j u + g t j v)) (2 ^ d) := fun t =>
-    hasFactorRank_mono (hasFactorRank_prod_add_sep (f t) (g t))
-      (Nat.pow_le_pow_right (by omega) (hm t))
-  let M : Fin s → Matrix (Fin k → Bool) (Fin k → Bool) K :=
-    fun t u v => ∏ j : Fin (m t), (f t j u + g t j v)
-  have hfac : HasFactorRank C (s * 2 ^ d) := by
-    have h := hasFactorRank_sum_pieces M (fun _ => 2 ^ d) hpiece
-    have hcard : (∑ _t : Fin s, 2 ^ d) = s * 2 ^ d := by simp
-    rw [hcard] at h
-    exact hasFactorRank_congr h fun u v => by rw [Matrix.sum_apply, hCeq u v]
-  let S₁ : Finset K := Finset.univ.image enc₁
-  let S₂ : Finset K := Finset.univ.image enc₂
-  have hS₁ : S₁.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h1_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hS₂ : S₂.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h2_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS4 a b x₁ c₀ x₂ x_R ≠ 0 := by
-    intro x₁ hx₁ x₂ hx₂ h0
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-    have h1 := hips u v
-    rw [h0, mul_zero] at h1; exact zero_ne_one h1
-  let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-  let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-  have hinv₁ : ∀ x, enc₁ (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-  have hinv₂ : ∀ y, enc₂ (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-  have hfac_S4 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹) (s * 2 ^ d) := by
-    refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-    change C (inv₁ x) (inv₂ y) = (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹
-    have h1 := hips (inv₁ x) (inv₂ y)
-    rw [hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
-  have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR S₁ S₂ hnz (s * 2 ^ d) hfac_S4
-  rwa [hS₁, hS₂] at hlb
+  obtain ⟨hnz, hfac_S4⟩ := hasFactorRank_inv_image_of_mul_eq_one enc₁ enc₂
+    (fun x₁ x₂ => semaevS4 a b x₁ c₀ x₂ x_R) (hasFactorRank_of_isUnrestrictedMixDegSPS hsps) hips
+  have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR _ _ hnz (s * 2 ^ d) hfac_S4
+  rwa [card_image_fin_bool h1_inj, card_image_fin_bool h2_inj] at hlb
 
 /-- **Unrestricted-Mix Depth-3 `ΣΠ^{[d]}Σ`-IPS on Semaev `S₅`:** -/
 theorem unrestrictedMix_degBounded_SPS_IPS_S5_lb {K : Type*} [Field K] [DecidableEq K]
@@ -459,46 +398,10 @@ theorem unrestrictedMix_degBounded_SPS_IPS_S5_lb {K : Type*} [Field K] [Decidabl
     (hips : ∀ u v, C u v * semaevS5 a b (enc₁ u) c₀ (enc₂ v) x_R x_R = 1)
     (hsps : IsUnrestrictedMixDegSPS s d C) :
     min (((2 ^ k - 3) + 40) / 41) ((2 ^ k + 7) / 8) ≤ s * 2 ^ d := by
-  classical
-  obtain ⟨m, hm, f, g, hCeq⟩ := hsps
-  have hpiece : ∀ t : Fin s,
-      HasFactorRank (fun u v => ∏ j : Fin (m t), (f t j u + g t j v)) (2 ^ d) := fun t =>
-    hasFactorRank_mono (hasFactorRank_prod_add_sep (f t) (g t))
-      (Nat.pow_le_pow_right (by omega) (hm t))
-  let M : Fin s → Matrix (Fin k → Bool) (Fin k → Bool) K :=
-    fun t u v => ∏ j : Fin (m t), (f t j u + g t j v)
-  have hfac : HasFactorRank C (s * 2 ^ d) := by
-    have h := hasFactorRank_sum_pieces M (fun _ => 2 ^ d) hpiece
-    have hcard : (∑ _t : Fin s, 2 ^ d) = s * 2 ^ d := by simp
-    rw [hcard] at h
-    exact hasFactorRank_congr h fun u v => by rw [Matrix.sum_apply, hCeq u v]
-  let S₁ : Finset K := Finset.univ.image enc₁
-  let S₂ : Finset K := Finset.univ.image enc₂
-  have hS₁ : S₁.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h1_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hS₂ : S₂.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h2_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS5 a b x₁ c₀ x₂ x_R x_R ≠ 0 := by
-    intro x₁ hx₁ x₂ hx₂ h0
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-    have h1 := hips u v
-    rw [h0, mul_zero] at h1; exact zero_ne_one h1
-  let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-  let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-  have hinv₁ : ∀ x, enc₁ (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-  have hinv₂ : ∀ y, enc₂ (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-  have hfac_S5 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹) (s * 2 ^ d) := by
-    refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-    change C (inv₁ x) (inv₂ y) = (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹
-    have h1 := hips (inv₁ x) (inv₂ y)
-    rw [hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
-  have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R S₁ S₂ hnz (s * 2 ^ d) hfac_S5
-  rwa [hS₁, hS₂] at hlb
+  obtain ⟨hnz, hfac_S5⟩ := hasFactorRank_inv_image_of_mul_eq_one enc₁ enc₂
+    (fun x₁ x₂ => semaevS5 a b x₁ c₀ x₂ x_R x_R) (hasFactorRank_of_isUnrestrictedMixDegSPS hsps) hips
+  have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R _ _ hnz (s * 2 ^ d) hfac_S5
+  rwa [card_image_fin_bool h1_inj, card_image_fin_bool h2_inj] at hlb
 
 /-- **CONCRETE — `NIST P-521` `S₄` (`k = 130`) Unrestricted-Mix `ΣΠ^{[80]}Σ`-IPS `> 2 ^ 46`:** -/
 theorem p521_S4_unrestrictedMix_deg80_SPS_IPS_gt_2_pow_46
@@ -829,105 +732,59 @@ theorem semaevS3_multiBlock_formula_leafSize_lb {K : Type*} [Field K] [Decidable
   let blocks : Fin 2 → Finset (Fin k ⊕ Fin k) := ![B₀, B₁]
   have hdisj : ∀ j₁ j₂ : Fin 2, j₁ ≠ j₂ → Disjoint (blocks j₁) (blocks j₂) := by
     intro j₁ j₂ hne
-    fin_cases j₁ <;> fin_cases j₂
-    · exact (hne rfl).elim
+    fin_cases j₁ <;> fin_cases j₂ <;> try exact (hne rfl).elim
     · rw [Finset.disjoint_left]; intro x hx0 hx1
-      obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hx0
-      obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hx1
+      obtain ⟨_, _, hi⟩ := Finset.mem_image.mp hx0; obtain ⟨_, _, hj⟩ := Finset.mem_image.mp hx1
       exact Sum.inl_ne_inr (hi.trans hj.symm)
     · rw [Finset.disjoint_left]; intro x hx1 hx0
-      obtain ⟨i, _, hi⟩ := Finset.mem_image.mp hx0
-      obtain ⟨j, _, hj⟩ := Finset.mem_image.mp hx1
+      obtain ⟨_, _, hi⟩ := Finset.mem_image.mp hx0; obtain ⟨_, _, hj⟩ := Finset.mem_image.mp hx1
       exact Sum.inl_ne_inr (hi.trans hj.symm)
-    · exact (hne rfl).elim
   have hsum_le : formulaBlockLeaves B₀ F + formulaBlockLeaves B₁ F ≤ F.leafSize := by
-    have h := formula_sum_blockLeaves_le_leafSize blocks hdisj F
-    simpa [blocks, Fin.sum_univ_two] using h
-  -- Helper: extract S₃ factor rank on B₀ (rows = x₁, cols = x₂)
-  let S₁ : Finset K := Finset.univ.image enc₁
-  let S₂ : Finset K := Finset.univ.image enc₂
-  have hS₁ : S₁.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h1_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hS₂ : S₂.card = 2 ^ k := by
-    rw [Finset.card_image_of_injective _ h2_inj, Finset.card_univ, Fintype.card_fun,
-      Fintype.card_bool, Fintype.card_fin]
-  have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS3 a b x₁ x₂ x_R ≠ 0 := by
-    intro x₁ hx₁ x₂ hx₂ h0
-    obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-    obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-    have h1 := hips (Sum.elim u v)
-    simp only [Sum.elim_inl, Sum.elim_inr] at h1
-    rw [h0, mul_zero] at h1; exact zero_ne_one h1
-  let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-  let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-  have hinv₁ : ∀ x, enc₁ (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-  have hinv₂ : ∀ y, enc₂ (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-  -- Map `Fin k → Bool` into `{x // x ∈ B₀} → Bool` and `{x // x ∉ B₀} → Bool`
-  let toB₀ : (Fin k → Bool) → ({x // x ∈ B₀} → Bool) := fun u x =>
-    match x.1 with | .inl i => u i | .inr _ => false
-  let toB₀c : (Fin k → Bool) → ({x // x ∉ B₀} → Bool) := fun v x =>
-    match x.1 with | .inl _ => false | .inr j => v j
-  have hmerge0 : ∀ u v, mergeBlock B₀ (toB₀ u) (toB₀c v) = Sum.elim u v := by
-    intro u v; funext x
-    cases x with
+    simpa [blocks, Fin.sum_univ_two] using formula_sum_blockLeaves_le_leafSize blocks hdisj F
+  have hips_uv : ∀ u v, F.eval (Sum.elim u v) * semaevS3 a b (enc₁ u) (enc₂ v) x_R = 1 := fun u v => by
+    simpa only [Sum.elim_inl, Sum.elim_inr] using hips (Sum.elim u v)
+  have hbound : ∀ {r : ℕ}, HasFactorRank (fun u v => F.eval (Sum.elim u v)) r →
+      (2 ^ k + 1) / 3 ≤ r := fun {r} hfac => by
+    obtain ⟨hnz, hfac_S3⟩ := hasFactorRank_inv_image_of_mul_eq_one enc₁ enc₂
+      (fun x₁ x₂ => semaevS3 a b x₁ x₂ x_R) hfac hips_uv
+    have h := semaevS3_inv_evalMatrix_factorRank_lb h2 a b x_R hR _ _ hnz r hfac_S3
+    have her : (Finset.univ.image enc₁).card - 1 ≤ ((Finset.univ.image enc₁).erase x_R).card :=
+      Finset.pred_card_le_card_erase
+    rw [card_image_fin_bool h1_inj] at her; rw [card_image_fin_bool h2_inj] at h
+    have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow _ _ (by omega)
+    exact le_trans (by omega : (2 ^ k + 1) / 3 ≤ min ((((Finset.univ.image enc₁).erase x_R).card + 2) / 3) ((2 ^ k + 1) / 2)) h
+  have hfac0 : HasFactorRank (fun u v => F.eval (Sum.elim u v)) (2 ^ formulaBlockLeaves B₀ F) := by
+    let toB₀ : (Fin k → Bool) → ({x // x ∈ B₀} → Bool) := fun u x =>
+      match x.1 with | .inl i => u i | .inr _ => false
+    let toB₀c : (Fin k → Bool) → ({x // x ∉ B₀} → Bool) := fun v x =>
+      match x.1 with | .inl _ => false | .inr j => v j
+    refine hasFactorRank_congr (hasFactorRank_submatrix (arithFormula_block_factorRank B₀ F) toB₀ toB₀c) fun u v => ?_
+    change F.eval (mergeBlock B₀ (toB₀ u) (toB₀c v)) = F.eval (Sum.elim u v)
+    congr 1; funext x; cases x with
     | inl i =>
       have hi : (Sum.inl i : Fin k ⊕ Fin k) ∈ B₀ := Finset.mem_image.mpr ⟨i, Finset.mem_univ i, rfl⟩
       simp [mergeBlock, hi, toB₀]
     | inr j =>
       have hj : (Sum.inr j : Fin k ⊕ Fin k) ∉ B₀ := fun h => by
-        obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h; exact Sum.inl_ne_inr hi
+        obtain ⟨_, _, hi⟩ := Finset.mem_image.mp h; exact Sum.inl_ne_inr hi
       simp [mergeBlock, hj, toB₀c]
-  have hfac0 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS3 a b x.1 y.1 x_R)⁻¹) (2 ^ formulaBlockLeaves B₀ F) := by
-    have hbase := arithFormula_block_factorRank B₀ F
+  have hfac1 : HasFactorRank (fun u v => F.eval (Sum.elim u v)) (2 ^ formulaBlockLeaves B₁ F) := by
+    let toB₁ : (Fin k → Bool) → ({x // x ∈ B₁} → Bool) := fun v x =>
+      match x.1 with | .inl _ => false | .inr j => v j
+    let toB₁c : (Fin k → Bool) → ({x // x ∉ B₁} → Bool) := fun u x =>
+      match x.1 with | .inl i => u i | .inr _ => false
     refine hasFactorRank_congr
-      (hasFactorRank_submatrix hbase (fun x => toB₀ (inv₁ x)) (fun y => toB₀c (inv₂ y))) fun x y => ?_
-    change F.eval (mergeBlock B₀ (toB₀ (inv₁ x)) (toB₀c (inv₂ y))) = (semaevS3 a b x.1 y.1 x_R)⁻¹
-    rw [hmerge0]
-    have h1 := hips (Sum.elim (inv₁ x) (inv₂ y))
-    simp only [Sum.elim_inl, Sum.elim_inr, hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
-  have hL0 : (2 ^ k + 1) / 3 ≤ 2 ^ formulaBlockLeaves B₀ F := by
-    have h := semaevS3_inv_evalMatrix_factorRank_lb h2 a b x_R hR S₁ S₂ hnz _ hfac0
-    have her : S₁.card - 1 ≤ (S₁.erase x_R).card := Finset.pred_card_le_card_erase
-    rw [hS₁] at her; rw [hS₂] at h
-    have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow _ _ (by omega)
-    have hmin : (2 ^ k + 1) / 3 ≤ min (((S₁.erase x_R).card + 2) / 3) ((2 ^ k + 1) / 2) := by omega
-    exact le_trans hmin h
-  -- Same on B₁ (rows = x₂, cols = x₁; transpose!)
-  let toB₁ : (Fin k → Bool) → ({x // x ∈ B₁} → Bool) := fun v x =>
-    match x.1 with | .inl _ => false | .inr j => v j
-  let toB₁c : (Fin k → Bool) → ({x // x ∉ B₁} → Bool) := fun u x =>
-    match x.1 with | .inl i => u i | .inr _ => false
-  have hmerge1 : ∀ v u, mergeBlock B₁ (toB₁ v) (toB₁c u) = Sum.elim u v := by
-    intro v u; funext x
-    cases x with
+      (hasFactorRank_submatrix (hasFactorRank_transpose (arithFormula_block_factorRank B₁ F)) toB₁c toB₁) fun u v => ?_
+    change F.eval (mergeBlock B₁ (toB₁ v) (toB₁c u)) = F.eval (Sum.elim u v)
+    congr 1; funext x; cases x with
     | inl i =>
       have hi : (Sum.inl i : Fin k ⊕ Fin k) ∉ B₁ := fun h => by
-        obtain ⟨j, _, hj⟩ := Finset.mem_image.mp h; exact Sum.inl_ne_inr hj.symm
+        obtain ⟨_, _, hj⟩ := Finset.mem_image.mp h; exact Sum.inl_ne_inr hj.symm
       simp [mergeBlock, hi, toB₁c]
     | inr j =>
       have hj : (Sum.inr j : Fin k ⊕ Fin k) ∈ B₁ := Finset.mem_image.mpr ⟨j, Finset.mem_univ j, rfl⟩
       simp [mergeBlock, hj, toB₁]
-  have hfac1 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-      (semaevS3 a b x.1 y.1 x_R)⁻¹) (2 ^ formulaBlockLeaves B₁ F) := by
-    have hbase := hasFactorRank_transpose (arithFormula_block_factorRank B₁ F)
-    refine hasFactorRank_congr
-      (hasFactorRank_submatrix hbase (fun x => toB₁c (inv₁ x)) (fun y => toB₁ (inv₂ y))) fun x y => ?_
-    change F.eval (mergeBlock B₁ (toB₁ (inv₂ y)) (toB₁c (inv₁ x))) = (semaevS3 a b x.1 y.1 x_R)⁻¹
-    rw [hmerge1]
-    have h1 := hips (Sum.elim (inv₁ x) (inv₂ y))
-    simp only [Sum.elim_inl, Sum.elim_inr, hinv₁, hinv₂] at h1
-    exact eq_inv_of_mul_eq_one_left h1
-  have hL1 : (2 ^ k + 1) / 3 ≤ 2 ^ formulaBlockLeaves B₁ F := by
-    have h := semaevS3_inv_evalMatrix_factorRank_lb h2 a b x_R hR S₁ S₂ hnz _ hfac1
-    have her : S₁.card - 1 ≤ (S₁.erase x_R).card := Finset.pred_card_le_card_erase
-    rw [hS₁] at her; rw [hS₂] at h
-    have hpos : 1 ≤ 2 ^ k := Nat.one_le_pow _ _ (by omega)
-    have hmin : (2 ^ k + 1) / 3 ≤ min (((S₁.erase x_R).card + 2) / 3) ((2 ^ k + 1) / 2) := by omega
-    exact le_trans hmin h
-  exact ⟨formulaBlockLeaves B₀ F, formulaBlockLeaves B₁ F, hL0, hL1, hsum_le⟩
+  exact ⟨formulaBlockLeaves B₀ F, formulaBlockLeaves B₁ F, hbound hfac0, hbound hfac1, hsum_le⟩
 
 /-- **CONCRETE — `NIST P-521` `S₃` Unrestricted Formula Leaf Size `> 343` (MORE THAN DOUBLING PR #6!):** -/
 theorem p521_S3_multiBlock_formula_leafSize_gt_343
@@ -944,18 +801,9 @@ theorem p521_S3_multiBlock_formula_leafSize_gt_343
   obtain ⟨L₀, L₁, h0, h1, hsum⟩ :=
     semaevS3_multiBlock_formula_leafSize_lb two_ne_zero_p521_c6
       (-3) (p521_b : ZMod p521_p) x_R hR h1_inj h2_inj F hips
-  have hge0 : 172 ≤ L₀ := by
-    by_contra hlt
-    have hle : L₀ ≤ 171 := by omega
-    have hpow : 2 ^ L₀ ≤ 2 ^ 171 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 171 < (2 ^ 173 + 1) / 3 := by norm_num
-    omega
-  have hge1 : 172 ≤ L₁ := by
-    by_contra hlt
-    have hle : L₁ ≤ 171 := by omega
-    have hpow : 2 ^ L₁ ≤ 2 ^ 171 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 171 < (2 ^ 173 + 1) / 3 := by norm_num
-    omega
+  have hnum : 2 ^ 171 < (2 ^ 173 + 1) / 3 := by norm_num
+  have hge0 := nat_ge_of_two_pow_lt_le hnum h0
+  have hge1 := nat_ge_of_two_pow_lt_le hnum h1
   omega
 
 /-- **CONCRETE — `secp256k1` `S₃` Unrestricted Formula Leaf Size `> 167` (DOUBLING PR #6!):** -/
@@ -973,47 +821,44 @@ theorem secp256k1_S3_multiBlock_formula_leafSize_gt_167
   obtain ⟨L₀, L₁, h0, h1, hsum⟩ :=
     semaevS3_multiBlock_formula_leafSize_lb two_ne_zero_secp_c6
       0 (7 : ZMod Secp256k1.p) x_R hR h1_inj h2_inj F hips
-  have hge0 : 84 ≤ L₀ := by
-    by_contra hlt
-    have hle : L₀ ≤ 83 := by omega
-    have hpow : 2 ^ L₀ ≤ 2 ^ 83 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 83 < (2 ^ 85 + 1) / 3 := by norm_num
-    omega
-  have hge1 : 84 ≤ L₁ := by
-    by_contra hlt
-    have hle : L₁ ≤ 83 := by omega
-    have hpow : 2 ^ L₁ ≤ 2 ^ 83 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 83 < (2 ^ 85 + 1) / 3 := by norm_num
-    omega
+  have hnum : 2 ^ 83 < (2 ^ 85 + 1) / 3 := by norm_num
+  have hge0 := nat_ge_of_two_pow_lt_le hnum h0
+  have hge1 := nat_ge_of_two_pow_lt_le hnum h1
   omega
 
-/-- Helper: extract a 2-block `HasFactorRank` bound from `arithFormula_block_factorRank` on a
-4-block variable type `Fin 4 × Fin k` by fixing two blocks and varying one block inside `B j` and
-one partner block `B j'` (`j ≠ j'`). -/
-private theorem formula_fourBlock_slice_factorRank {K : Type*} [CommRing K] {k : ℕ}
-    (F : ArithFormula K (Fin 4 × Fin k)) (j j' : Fin 4) (_hne : j ≠ j')
-    (fixed : Fin 4 → Fin k → Bool) :
-    let B : Finset (Fin 4 × Fin k) := Finset.univ.filter (fun p => p.1 = j)
-    let eval4 : (Fin k → Bool) → (Fin k → Bool) → K :=
+/-- Generic `m`-block slice factor rank on `Fin m × Fin k`: fixing all blocks outside `{j, j'}`
+gives factor rank `≤ 2 ^ formulaBlockLeaves (B j) F`. -/
+private theorem formula_nBlock_slice_factorRank {K : Type*} [CommRing K] {m k : ℕ}
+    (F : ArithFormula K (Fin m × Fin k)) (j j' : Fin m) (_hne : j ≠ j')
+    (fixed : Fin m → Fin k → Bool) :
+    let B : Finset (Fin m × Fin k) := Finset.univ.filter (fun p => p.1 = j)
+    let evalM : (Fin k → Bool) → (Fin k → Bool) → K :=
       fun u v => F.eval (fun p =>
         if p.1 = j then u p.2 else if p.1 = j' then v p.2 else fixed p.1 p.2)
-    HasFactorRank eval4 (2 ^ formulaBlockLeaves B F) := by
+    HasFactorRank evalM (2 ^ formulaBlockLeaves B F) := by
   classical
-  intro B eval4
-  have hbase := arithFormula_block_factorRank B F
+  intro B evalM
   let toB : (Fin k → Bool) → ({p // p ∈ B} → Bool) := fun u p => u p.1.2
   let toBc : (Fin k → Bool) → ({p // p ∉ B} → Bool) := fun v p =>
     if p.1.1 = j' then v p.1.2 else fixed p.1.1 p.1.2
-  refine hasFactorRank_congr (hasFactorRank_submatrix hbase toB toBc) fun u v => ?_
-  change F.eval (mergeBlock B (toB u) (toBc v)) = eval4 u v
-  dsimp only [eval4]
-  congr 1
-  funext p
+  refine hasFactorRank_congr
+    (hasFactorRank_submatrix (arithFormula_block_factorRank B F) toB toBc) fun u v => ?_
+  change F.eval (mergeBlock B (toB u) (toBc v)) = evalM u v
+  dsimp only [evalM]; congr 1; funext p
   by_cases hp : p.1 = j
   · have hmem : p ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩
     simp [mergeBlock, hmem, hp, toB]
   · have hmem : p ∉ B := fun h => hp (Finset.mem_filter.mp h).2
     simp [mergeBlock, hmem, hp, toBc]
+
+private theorem nBlock_disjoint {m k : ℕ} :
+    ∀ j₁ j₂ : Fin m, j₁ ≠ j₂ →
+      Disjoint (Finset.univ.filter (fun p : Fin m × Fin k => p.1 = j₁))
+               (Finset.univ.filter (fun p : Fin m × Fin k => p.1 = j₂)) := by
+  intro j₁ j₂ hne
+  rw [Finset.disjoint_left]
+  intro p hp1 hp2
+  exact hne ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
 
 /-- **HEADLINE 6E — Universal 4-Block Unrestricted Formula Leaf-Size Floor on Full 4-Variable Semaev `S₄`:**
 On ANY unrestricted `ArithFormula K (Fin 4 × Fin k)` refuting `S₄(enc₀ z₀, enc₁ z₁, enc₂ z₂, enc₃ z₃)`
@@ -1038,100 +883,43 @@ theorem semaevS4_fourBlock_formula_leafSize_lb {K : Type*} [Field K] [DecidableE
       ∑ j : Fin 4, L j ≤ F.leafSize := by
   classical
   let B : Fin 4 → Finset (Fin 4 × Fin k) := fun j => Finset.univ.filter (fun p => p.1 = j)
-  have hdisj : ∀ j₁ j₂ : Fin 4, j₁ ≠ j₂ → Disjoint (B j₁) (B j₂) := by
-    intro j₁ j₂ hne
-    rw [Finset.disjoint_left]
-    intro p hp1 hp2
-    exact hne ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
-  have hsum_le : ∑ j : Fin 4, formulaBlockLeaves (B j) F ≤ F.leafSize :=
-    formula_sum_blockLeaves_le_leafSize B hdisj F
   let zeroVec : Fin k → Bool := fun _ => false
   let fixed : Fin 4 → Fin k → Bool := fun _ => zeroVec
-  -- Helper: given a pair (j, j') with j ≠ j' whose evaluation equals S₄(enc j u, c₀, enc j' v, x_R)
   have hrank_of_eq : ∀ (j j' : Fin 4) (hne : j ≠ j') (c₀ x_R : K),
       c₀ ^ 3 + a * c₀ + b ≠ 0 → x_R ^ 3 + a * x_R + b ≠ 0 →
       (∀ u v, F.eval (fun p => if p.1 = j then u p.2 else if p.1 = j' then v p.2 else zeroVec p.2) *
         semaevS4 a b (enc j u) c₀ (enc j' v) x_R = 1) →
-      min (((2 ^ k - 2) + 12) / 13) ((2 ^ k + 3) / 4) ≤ 2 ^ formulaBlockLeaves (B j) F := by
-    intro j j' hne c₀ x_R hc₀ hR hslice
-    have hfac := formula_fourBlock_slice_factorRank F j j' hne fixed
-    let S₁ : Finset K := Finset.univ.image (enc j)
-    let S₂ : Finset K := Finset.univ.image (enc j')
-    have hS₁ : S₁.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hS₂ : S₂.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j'), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS4 a b x₁ c₀ x₂ x_R ≠ 0 := by
-      intro x₁ hx₁ x₂ hx₂ h0
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-      have h1 := hslice u v; rw [h0, mul_zero] at h1; exact zero_ne_one h1
-    let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-    let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-    have hinv₁ : ∀ x, enc j (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-    have hinv₂ : ∀ y, enc j' (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-    have hfac_S4 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-        (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹) (2 ^ formulaBlockLeaves (B j) F) := by
-      refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-      have h1 := hslice (inv₁ x) (inv₂ y)
-      rw [hinv₁, hinv₂] at h1
-      exact eq_inv_of_mul_eq_one_left h1
-    have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR S₁ S₂ hnz _ hfac_S4
-    rwa [hS₁, hS₂] at hlb
-  -- Helper: transpose version (when j is in the 3rd slot of S₄, j' is in the 1st slot!)
+      min (((2 ^ k - 2) + 12) / 13) ((2 ^ k + 3) / 4) ≤ 2 ^ formulaBlockLeaves (B j) F :=
+    fun j j' hne c₀ x_R hc₀ hR hslice => by
+      obtain ⟨hnz, hfac⟩ := hasFactorRank_inv_image_of_mul_eq_one (enc j) (enc j')
+        (fun x₁ x₂ => semaevS4 a b x₁ c₀ x₂ x_R)
+        (formula_nBlock_slice_factorRank F j j' hne fixed) hslice
+      have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR _ _ hnz _ hfac
+      rwa [card_image_fin_bool (hinj j), card_image_fin_bool (hinj j')] at hlb
   have hrank_of_eq_T : ∀ (j j' : Fin 4) (hne : j ≠ j') (c₀ x_R : K),
       c₀ ^ 3 + a * c₀ + b ≠ 0 → x_R ^ 3 + a * x_R + b ≠ 0 →
       (∀ u v, F.eval (fun p => if p.1 = j then u p.2 else if p.1 = j' then v p.2 else zeroVec p.2) *
         semaevS4 a b (enc j' v) c₀ (enc j u) x_R = 1) →
-      min (((2 ^ k - 2) + 12) / 13) ((2 ^ k + 3) / 4) ≤ 2 ^ formulaBlockLeaves (B j) F := by
-    intro j j' hne c₀ x_R hc₀ hR hslice
-    have hfac := hasFactorRank_transpose (formula_fourBlock_slice_factorRank F j j' hne fixed)
-    let S₁ : Finset K := Finset.univ.image (enc j')
-    let S₂ : Finset K := Finset.univ.image (enc j)
-    have hS₁ : S₁.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j'), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hS₂ : S₂.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS4 a b x₁ c₀ x₂ x_R ≠ 0 := by
-      intro x₁ hx₁ x₂ hx₂ h0
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₁
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₂
-      have h1 := hslice u v; rw [h0, mul_zero] at h1; exact zero_ne_one h1
-    let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-    let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-    have hinv₁ : ∀ x, enc j' (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-    have hinv₂ : ∀ y, enc j (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-    have hfac_S4 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-        (semaevS4 a b x.1 c₀ y.1 x_R)⁻¹) (2 ^ formulaBlockLeaves (B j) F) := by
-      refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-      have h1 := hslice (inv₂ y) (inv₁ x)
-      rw [hinv₁, hinv₂] at h1
-      exact eq_inv_of_mul_eq_one_left h1
-    have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR S₁ S₂ hnz _ hfac_S4
-    rwa [hS₁, hS₂] at hlb
-  refine ⟨fun j => formulaBlockLeaves (B j) F, ?_, hsum_le⟩
-  intro j
-  fin_cases j
-  · -- Block 0 vs Block 2 (fixing 1, 3)
-    refine hrank_of_eq 0 2 (by decide) (enc 1 zeroVec) (enc 3 zeroVec) (hnon2 1) (hnon2 3) fun u v => ?_
+      min (((2 ^ k - 2) + 12) / 13) ((2 ^ k + 3) / 4) ≤ 2 ^ formulaBlockLeaves (B j) F :=
+    fun j j' hne c₀ x_R hc₀ hR hslice => by
+      obtain ⟨hnz, hfac⟩ := hasFactorRank_inv_image_of_mul_eq_one (enc j') (enc j)
+        (fun x₁ x₂ => semaevS4 a b x₁ c₀ x₂ x_R)
+        (hasFactorRank_transpose (formula_nBlock_slice_factorRank F j j' hne fixed))
+        (fun v u => hslice u v)
+      have hlb := semaevS4_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR _ _ hnz _ hfac
+      rwa [card_image_fin_bool (hinj j'), card_image_fin_bool (hinj j)] at hlb
+  refine ⟨fun j => formulaBlockLeaves (B j) F, ?_, formula_sum_blockLeaves_le_leafSize B nBlock_disjoint F⟩
+  intro j; fin_cases j
+  · refine hrank_of_eq 0 2 (by decide) (enc 1 zeroVec) (enc 3 zeroVec) (hnon2 1) (hnon2 3) fun u v => ?_
     simpa [zeroVec] using hips (fun p => if p.1 = 0 then u p.2 else if p.1 = 2 then v p.2 else zeroVec p.2)
-  · -- Block 1 vs Block 2 (fixing 0, 3; swap 1 & 2 via `semaevS4_swap12`!)
-    refine hrank_of_eq 1 2 (by decide) (enc 0 zeroVec) (enc 3 zeroVec) (hnon2 0) (hnon2 3) fun u v => ?_
+  · refine hrank_of_eq 1 2 (by decide) (enc 0 zeroVec) (enc 3 zeroVec) (hnon2 0) (hnon2 3) fun u v => ?_
     have h := hips (fun p => if p.1 = 1 then u p.2 else if p.1 = 2 then v p.2 else zeroVec p.2)
-    simp only [Fin.reduceEq, ↓reduceIte] at h
-    rwa [semaevS4_swap12]
-  · -- Block 2 vs Block 0 (transpose of Block 0 vs Block 2!)
-    refine hrank_of_eq_T 2 0 (by decide) (enc 1 zeroVec) (enc 3 zeroVec) (hnon2 1) (hnon2 3) fun u v => ?_
+    simp only [Fin.reduceEq, ↓reduceIte] at h; rwa [semaevS4_swap12]
+  · refine hrank_of_eq_T 2 0 (by decide) (enc 1 zeroVec) (enc 3 zeroVec) (hnon2 1) (hnon2 3) fun u v => ?_
     simpa [zeroVec] using hips (fun p => if p.1 = 2 then u p.2 else if p.1 = 0 then v p.2 else zeroVec p.2)
-  · -- Block 3 vs Block 0 (fixing 1, 2; swap 3 & 4 via `semaevS4_swap34`!)
-    refine hrank_of_eq_T 3 0 (by decide) (enc 1 zeroVec) (enc 2 zeroVec) (hnon2 1) (hnon2 2) fun u v => ?_
+  · refine hrank_of_eq_T 3 0 (by decide) (enc 1 zeroVec) (enc 2 zeroVec) (hnon2 1) (hnon2 2) fun u v => ?_
     have h := hips (fun p => if p.1 = 3 then u p.2 else if p.1 = 0 then v p.2 else zeroVec p.2)
-    simp only [Fin.reduceEq, ↓reduceIte] at h
-    rwa [semaevS4_swap34]
+    simp only [Fin.reduceEq, ↓reduceIte] at h; rwa [semaevS4_swap34]
 
 /-- **CONCRETE — `NIST P-521` Full 4-Variable `S₄` (`4 × 104` bits) Unrestricted Formula Leaf Size `> 403`:** -/
 theorem p521_S4_multiBlock_formula_leafSize_gt_403
@@ -1152,16 +940,10 @@ theorem p521_S4_multiBlock_formula_leafSize_gt_403
   have : Fact (Nat.Prime p521_p) := ⟨p521_p_prime⟩
   obtain ⟨L, hL, hsum⟩ := semaevS4_fourBlock_formula_leafSize_lb two_ne_zero_p521_c6
     (-3) (p521_b : ZMod p521_p) enc hinj hnon2 F hips
-  have hge : ∀ j : Fin 4, 101 ≤ L j := fun j => by
-    by_contra hlt
-    have hle : L j ≤ 100 := by omega
-    have hpow : 2 ^ L j ≤ 2 ^ 100 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 100 < min (((2 ^ 104 - 2) + 12) / 13) ((2 ^ 104 + 3) / 4) := by norm_num
-    have hj := hL j
-    omega
+  have hnum : 2 ^ 100 < min (((2 ^ 104 - 2) + 12) / 13) ((2 ^ 104 + 3) / 4) := by norm_num
   have h4 : 404 ≤ ∑ j : Fin 4, L j := by
     calc 404 = ∑ _j : Fin 4, 101 := by decide
-      _ ≤ ∑ j : Fin 4, L j := Finset.sum_le_sum fun j _ => hge j
+      _ ≤ ∑ j : Fin 4, L j := Finset.sum_le_sum fun j _ => nat_ge_of_two_pow_lt_le hnum (hL j)
   omega
 
 /-- **CONCRETE — `secp256k1` Full 4-Variable `S₄` (`4 × 51` bits) Unrestricted Formula Leaf Size `> 191`:** -/
@@ -1183,43 +965,11 @@ theorem secp256k1_S4_multiBlock_formula_leafSize_gt_191
   have : Fact (Nat.Prime Secp256k1.p) := ⟨Secp256k1.p_prime⟩
   obtain ⟨L, hL, hsum⟩ := semaevS4_fourBlock_formula_leafSize_lb two_ne_zero_secp_c6
     0 (7 : ZMod Secp256k1.p) enc hinj hnon2 F hips
-  have hge : ∀ j : Fin 4, 48 ≤ L j := fun j => by
-    by_contra hlt
-    have hle : L j ≤ 47 := by omega
-    have hpow : 2 ^ L j ≤ 2 ^ 47 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 47 < min (((2 ^ 51 - 2) + 12) / 13) ((2 ^ 51 + 3) / 4) := by norm_num
-    have hj := hL j
-    omega
+  have hnum : 2 ^ 47 < min (((2 ^ 51 - 2) + 12) / 13) ((2 ^ 51 + 3) / 4) := by norm_num
   have h4 : 192 ≤ ∑ j : Fin 4, L j := by
     calc 192 = ∑ _j : Fin 4, 48 := by decide
-      _ ≤ ∑ j : Fin 4, L j := Finset.sum_le_sum fun j _ => hge j
+      _ ≤ ∑ j : Fin 4, L j := Finset.sum_le_sum fun j _ => nat_ge_of_two_pow_lt_le hnum (hL j)
   omega
-
-/-- Helper: 3-block slice factor rank on `Fin 3 × Fin k`. -/
-private theorem formula_threeBlock_slice_factorRank {K : Type*} [CommRing K] {k : ℕ}
-    (F : ArithFormula K (Fin 3 × Fin k)) (j j' : Fin 3) (_hne : j ≠ j')
-    (fixed : Fin 3 → Fin k → Bool) :
-    let B : Finset (Fin 3 × Fin k) := Finset.univ.filter (fun p => p.1 = j)
-    let eval3 : (Fin k → Bool) → (Fin k → Bool) → K :=
-      fun u v => F.eval (fun p =>
-        if p.1 = j then u p.2 else if p.1 = j' then v p.2 else fixed p.1 p.2)
-    HasFactorRank eval3 (2 ^ formulaBlockLeaves B F) := by
-  classical
-  intro B eval3
-  have hbase := arithFormula_block_factorRank B F
-  let toB : (Fin k → Bool) → ({p // p ∈ B} → Bool) := fun u p => u p.1.2
-  let toBc : (Fin k → Bool) → ({p // p ∉ B} → Bool) := fun v p =>
-    if p.1.1 = j' then v p.1.2 else fixed p.1.1 p.1.2
-  refine hasFactorRank_congr (hasFactorRank_submatrix hbase toB toBc) fun u v => ?_
-  change F.eval (mergeBlock B (toB u) (toBc v)) = eval3 u v
-  dsimp only [eval3]
-  congr 1
-  funext p
-  by_cases hp : p.1 = j
-  · have hmem : p ∈ B := Finset.mem_filter.mpr ⟨Finset.mem_univ p, hp⟩
-    simp [mergeBlock, hmem, hp, toB]
-  · have hmem : p ∉ B := fun h => hp (Finset.mem_filter.mp h).2
-    simp [mergeBlock, hmem, hp, toBc]
 
 /-- **HEADLINE 6F — Universal 3-Block Unrestricted Formula Leaf-Size Floor on Semaev `S₅`:**
 On ANY unrestricted `ArithFormula K (Fin 3 × Fin k)` refuting `S₅(enc₀ z₀, enc₁ z₁, enc₂ z₂, x_R, x_R)`:
@@ -1244,88 +994,38 @@ theorem semaevS5_threeBlock_formula_leafSize_lb {K : Type*} [Field K] [Decidable
       ∑ j : Fin 3, L j ≤ F.leafSize := by
   classical
   let B : Fin 3 → Finset (Fin 3 × Fin k) := fun j => Finset.univ.filter (fun p => p.1 = j)
-  have hdisj : ∀ j₁ j₂ : Fin 3, j₁ ≠ j₂ → Disjoint (B j₁) (B j₂) := by
-    intro j₁ j₂ hne
-    rw [Finset.disjoint_left]
-    intro p hp1 hp2
-    exact hne ((Finset.mem_filter.mp hp1).2.symm.trans (Finset.mem_filter.mp hp2).2)
-  have hsum_le : ∑ j : Fin 3, formulaBlockLeaves (B j) F ≤ F.leafSize :=
-    formula_sum_blockLeaves_le_leafSize B hdisj F
   let zeroVec : Fin k → Bool := fun _ => false
   let fixed : Fin 3 → Fin k → Bool := fun _ => zeroVec
   have hrank_of_eq : ∀ (j j' : Fin 3) (hne : j ≠ j') (c₀ : K),
       c₀ ^ 3 + a * c₀ + b ≠ 0 →
       (∀ u v, F.eval (fun p => if p.1 = j then u p.2 else if p.1 = j' then v p.2 else zeroVec p.2) *
         semaevS5 a b (enc j u) c₀ (enc j' v) x_R x_R = 1) →
-      min (((2 ^ k - 3) + 40) / 41) ((2 ^ k + 7) / 8) ≤ 2 ^ formulaBlockLeaves (B j) F := by
-    intro j j' hne c₀ hc₀ hslice
-    have hfac := formula_threeBlock_slice_factorRank F j j' hne fixed
-    let S₁ : Finset K := Finset.univ.image (enc j)
-    let S₂ : Finset K := Finset.univ.image (enc j')
-    have hS₁ : S₁.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hS₂ : S₂.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j'), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS5 a b x₁ c₀ x₂ x_R x_R ≠ 0 := by
-      intro x₁ hx₁ x₂ hx₂ h0
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₁
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₂
-      have h1 := hslice u v; rw [h0, mul_zero] at h1; exact zero_ne_one h1
-    let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-    let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-    have hinv₁ : ∀ x, enc j (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-    have hinv₂ : ∀ y, enc j' (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-    have hfac_S5 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-        (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹) (2 ^ formulaBlockLeaves (B j) F) := by
-      refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-      have h1 := hslice (inv₁ x) (inv₂ y)
-      rw [hinv₁, hinv₂] at h1
-      exact eq_inv_of_mul_eq_one_left h1
-    have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R S₁ S₂ hnz _ hfac_S5
-    rwa [hS₁, hS₂] at hlb
+      min (((2 ^ k - 3) + 40) / 41) ((2 ^ k + 7) / 8) ≤ 2 ^ formulaBlockLeaves (B j) F :=
+    fun j j' hne c₀ hc₀ hslice => by
+      obtain ⟨hnz, hfac⟩ := hasFactorRank_inv_image_of_mul_eq_one (enc j) (enc j')
+        (fun x₁ x₂ => semaevS5 a b x₁ c₀ x₂ x_R x_R)
+        (formula_nBlock_slice_factorRank F j j' hne fixed) hslice
+      have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R _ _ hnz _ hfac
+      rwa [card_image_fin_bool (hinj j), card_image_fin_bool (hinj j')] at hlb
   have hrank_of_eq_T : ∀ (j j' : Fin 3) (hne : j ≠ j') (c₀ : K),
       c₀ ^ 3 + a * c₀ + b ≠ 0 →
       (∀ u v, F.eval (fun p => if p.1 = j then u p.2 else if p.1 = j' then v p.2 else zeroVec p.2) *
         semaevS5 a b (enc j' v) c₀ (enc j u) x_R x_R = 1) →
-      min (((2 ^ k - 3) + 40) / 41) ((2 ^ k + 7) / 8) ≤ 2 ^ formulaBlockLeaves (B j) F := by
-    intro j j' hne c₀ hc₀ hslice
-    have hfac := hasFactorRank_transpose (formula_threeBlock_slice_factorRank F j j' hne fixed)
-    let S₁ : Finset K := Finset.univ.image (enc j')
-    let S₂ : Finset K := Finset.univ.image (enc j)
-    have hS₁ : S₁.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j'), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hS₂ : S₂.card = 2 ^ k := by
-      rw [Finset.card_image_of_injective _ (hinj j), Finset.card_univ, Fintype.card_fun,
-        Fintype.card_bool, Fintype.card_fin]
-    have hnz : ∀ x₁ ∈ S₁, ∀ x₂ ∈ S₂, semaevS5 a b x₁ c₀ x₂ x_R x_R ≠ 0 := by
-      intro x₁ hx₁ x₂ hx₂ h0
-      obtain ⟨v, _, rfl⟩ := Finset.mem_image.mp hx₁
-      obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hx₂
-      have h1 := hslice u v; rw [h0, mul_zero] at h1; exact zero_ne_one h1
-    let inv₁ : {x // x ∈ S₁} → (Fin k → Bool) := fun x => Classical.choose (Finset.mem_image.mp x.2)
-    let inv₂ : {y // y ∈ S₂} → (Fin k → Bool) := fun y => Classical.choose (Finset.mem_image.mp y.2)
-    have hinv₁ : ∀ x, enc j' (inv₁ x) = x.1 := fun x => (Classical.choose_spec (Finset.mem_image.mp x.2)).2
-    have hinv₂ : ∀ y, enc j (inv₂ y) = y.1 := fun y => (Classical.choose_spec (Finset.mem_image.mp y.2)).2
-    have hfac_S5 : HasFactorRank (fun (x : {x // x ∈ S₁}) (y : {y // y ∈ S₂}) =>
-        (semaevS5 a b x.1 c₀ y.1 x_R x_R)⁻¹) (2 ^ formulaBlockLeaves (B j) F) := by
-      refine hasFactorRank_congr (hasFactorRank_submatrix hfac inv₁ inv₂) fun x y => ?_
-      have h1 := hslice (inv₂ y) (inv₁ x)
-      rw [hinv₁, hinv₂] at h1
-      exact eq_inv_of_mul_eq_one_left h1
-    have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R S₁ S₂ hnz _ hfac_S5
-    rwa [hS₁, hS₂] at hlb
-  refine ⟨fun j => formulaBlockLeaves (B j) F, ?_, hsum_le⟩
-  intro j
-  fin_cases j
+      min (((2 ^ k - 3) + 40) / 41) ((2 ^ k + 7) / 8) ≤ 2 ^ formulaBlockLeaves (B j) F :=
+    fun j j' hne c₀ hc₀ hslice => by
+      obtain ⟨hnz, hfac⟩ := hasFactorRank_inv_image_of_mul_eq_one (enc j') (enc j)
+        (fun x₁ x₂ => semaevS5 a b x₁ c₀ x₂ x_R x_R)
+        (hasFactorRank_transpose (formula_nBlock_slice_factorRank F j j' hne fixed))
+        (fun v u => hslice u v)
+      have hlb := semaevS5_inv_evalMatrix_factorRank_lb h2 a b c₀ x_R hc₀ hR h2R _ _ hnz _ hfac
+      rwa [card_image_fin_bool (hinj j'), card_image_fin_bool (hinj j)] at hlb
+  refine ⟨fun j => formulaBlockLeaves (B j) F, ?_, formula_sum_blockLeaves_le_leafSize B nBlock_disjoint F⟩
+  intro j; fin_cases j
   · refine hrank_of_eq 0 2 (by decide) (enc 1 zeroVec) (hnon2 1) fun u v => ?_
     simpa [zeroVec] using hips (fun p => if p.1 = 0 then u p.2 else if p.1 = 2 then v p.2 else zeroVec p.2)
   · refine hrank_of_eq 1 2 (by decide) (enc 0 zeroVec) (hnon2 0) fun u v => ?_
     have h := hips (fun p => if p.1 = 1 then u p.2 else if p.1 = 2 then v p.2 else zeroVec p.2)
-    simp only [Fin.reduceEq, ↓reduceIte] at h
-    rwa [semaevS5_swap12]
+    simp only [Fin.reduceEq, ↓reduceIte] at h; rwa [semaevS5_swap12]
   · refine hrank_of_eq_T 2 0 (by decide) (enc 1 zeroVec) (hnon2 1) fun u v => ?_
     simpa [zeroVec] using hips (fun p => if p.1 = 2 then u p.2 else if p.1 = 0 then v p.2 else zeroVec p.2)
 
@@ -1353,16 +1053,10 @@ theorem p521_S5_multiBlock_formula_leafSize_gt_296
   have : Fact (Nat.Prime p521_p) := ⟨p521_p_prime⟩
   obtain ⟨L, hL, hsum⟩ := semaevS5_threeBlock_formula_leafSize_lb two_ne_zero_p521_c6
     (-3) (p521_b : ZMod p521_p) x_R hR h2R enc hinj hnon2 F hips
-  have hge : ∀ j : Fin 3, 99 ≤ L j := fun j => by
-    by_contra hlt
-    have hle : L j ≤ 98 := by omega
-    have hpow : 2 ^ L j ≤ 2 ^ 98 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 98 < min (((2 ^ 104 - 3) + 40) / 41) ((2 ^ 104 + 7) / 8) := by norm_num
-    have hj := hL j
-    omega
+  have hnum : 2 ^ 98 < min (((2 ^ 104 - 3) + 40) / 41) ((2 ^ 104 + 7) / 8) := by norm_num
   have h3 : 297 ≤ ∑ j : Fin 3, L j := by
     calc 297 = ∑ _j : Fin 3, 99 := by decide
-      _ ≤ ∑ j : Fin 3, L j := Finset.sum_le_sum fun j _ => hge j
+      _ ≤ ∑ j : Fin 3, L j := Finset.sum_le_sum fun j _ => nat_ge_of_two_pow_lt_le hnum (hL j)
   omega
 
 /-- **CONCRETE — `secp256k1` `S₅` (`3 × 51` bits) Unrestricted Formula Leaf Size `> 137`:** -/
@@ -1389,16 +1083,10 @@ theorem secp256k1_S5_multiBlock_formula_leafSize_gt_137
   have : Fact (Nat.Prime Secp256k1.p) := ⟨Secp256k1.p_prime⟩
   obtain ⟨L, hL, hsum⟩ := semaevS5_threeBlock_formula_leafSize_lb two_ne_zero_secp_c6
     0 (7 : ZMod Secp256k1.p) x_R hR h2R enc hinj hnon2 F hips
-  have hge : ∀ j : Fin 3, 46 ≤ L j := fun j => by
-    by_contra hlt
-    have hle : L j ≤ 45 := by omega
-    have hpow : 2 ^ L j ≤ 2 ^ 45 := Nat.pow_le_pow_right (by omega) hle
-    have hnum : 2 ^ 45 < min (((2 ^ 51 - 3) + 40) / 41) ((2 ^ 51 + 7) / 8) := by norm_num
-    have hj := hL j
-    omega
+  have hnum : 2 ^ 45 < min (((2 ^ 51 - 3) + 40) / 41) ((2 ^ 51 + 7) / 8) := by norm_num
   have h3 : 138 ≤ ∑ j : Fin 3, L j := by
     calc 138 = ∑ _j : Fin 3, 46 := by decide
-      _ ≤ ∑ j : Fin 3, L j := Finset.sum_le_sum fun j _ => hge j
+      _ ≤ ∑ j : Fin 3, L j := Finset.sum_le_sum fun j _ => nat_ge_of_two_pow_lt_le hnum (hL j)
   omega
 
 /-- **CONCRETE — Coupled Multi-Equation Shared-Factor-Base Semaev `S₃` Unrestricted Formula Floor (`> 343` on `NIST P-521`):**

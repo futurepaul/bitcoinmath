@@ -82,12 +82,6 @@ private theorem p521_mc_ge_of_pow_lt_four_pow {e k : ℕ} (h : 2 ^ e < 4 ^ k) : 
   have hlt := (Nat.pow_lt_pow_iff_right (by decide : 1 < 2)).mp h
   omega
 
-private theorem p521_mc_ge_of_pow_le_four_pow {e k : ℕ} (h : 2 ^ e ≤ 4 ^ k) : (e + 1) / 2 ≤ k := by
-  have h4 : 4 ^ k = 2 ^ (2 * k) := by rw [show (4 : ℕ) = 2 ^ 2 by decide, ← pow_mul]
-  rw [h4] at h
-  have hle := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp h
-  omega
-
 /-! ## Section 1: Single-Key Unbounded-Depth Free-`XOR` `MC` Floor (`31 ≤ C.mcSize`) on `NIST P-521` -/
 
 /-- **HEADLINE 30A — Single-Key Unbounded-Depth Free-`XOR` `MC` Floor (`31 ≤ C.mcSize`) on
@@ -238,12 +232,6 @@ theorem p521_schnorr_adaptor_mc_ge_129 {nR nT : ℕ}
 /-- Concatenated `(b + b)`-bit inner product `ipConcat b z = ⟨left z, right z⟩ mod 2`. -/
 def ipConcat (b : ℕ) (z : Fin (b + b) → Bool) : Bool :=
   innerProdMod2 (fun i : Fin b => z (Fin.castAdd b i)) (fun i : Fin b => z (Fin.natAdd b i))
-
-private theorem boolToZ2_xor_30 (a b : Bool) : boolToZ2 (xor a b) = boolToZ2 a + boolToZ2 b := by
-  cases a <;> cases b <;> decide
-
-private theorem boolToZ2_and_30 (a b : Bool) : boolToZ2 (a && b) = boolToZ2 a * boolToZ2 b := by
-  cases a <;> cases b <;> decide
 
 private theorem boolToZ2_ipConcat (b : ℕ) (z : Fin (b + b) → Bool) :
     boolToZ2 (ipConcat b z) =

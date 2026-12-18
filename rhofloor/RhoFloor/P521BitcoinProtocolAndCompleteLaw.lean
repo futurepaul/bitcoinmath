@@ -94,6 +94,13 @@ def rcbCompleteAdd {K : Type*} [CommRing K] (a b : K) (P Q : K × K × K) : K ×
   let F := Y1 * Y2 + a * (X1 * Z2 + X2 * Z1) + 3 * b * Z1 * Z2
   (A * C - B * D, E * D + F * C, B * F + A * E)
 
+/-- Exact commutativity of `rcbCompleteAdd` in `(P, Q)`. -/
+theorem rcbCompleteAdd_comm {K : Type*} [CommRing K] (a b : K) (P Q : K × K × K) :
+    rcbCompleteAdd a b P Q = rcbCompleteAdd a b Q P := by
+  rcases P with ⟨X1, Y1, Z1⟩; rcases Q with ⟨X2, Y2, Z2⟩
+  simp only [rcbCompleteAdd, Prod.mk.injEq]
+  exact ⟨by ring, by ring, by ring⟩
+
 /-- Exact projective bidegree-`(2, 2)` homogeneity of `rcbCompleteAdd`. -/
 theorem rcbCompleteAdd_projScale {K : Type*} [CommRing K] (a b c d : K) (P Q : K × K × K) :
     rcbCompleteAdd a b (projScale c P) (projScale d Q) =
@@ -224,49 +231,33 @@ private theorem rcbCompleteAdd_normalized {K : Type*} [Field K] [DecidableEq K] 
     intro x y hy heq0
     rw [heq0, zero_pow (by norm_num)] at hy
     exact hno2 x hy.symm
+  have h_inf_aff : ∀ {R : K × K × K} (hR : ProjOnCurve a b R), R.2.2 = 1 →
+      ∃ hOut : ProjOnCurve a b (rcbCompleteAdd a b (0, 1, 0) R),
+        projToAff hΔ (rcbCompleteAdd a b (0, 1, 0) R) hOut =
+          projToAff hΔ (0, 1, 0) ⟨by ring, Or.inr (Or.inl one_ne_zero)⟩ + projToAff hΔ R hR := by
+    rintro ⟨x2, y2, z2⟩ hQ hQZ
+    dsimp only at hQZ; subst hQZ
+    have hy2 : y2 ≠ 0 := hy_ne_zero_of_eq x2 y2 (by have h := hQ.1; dsimp only at h; linear_combination h)
+    have hres : rcbCompleteAdd a b (0, 1, 0) (x2, y2, 1) = projScale y2 (x2, y2, 1) := by
+      simp only [rcbCompleteAdd, projScale, Prod.mk.injEq]; exact ⟨by ring, by ring, by ring⟩
+    refine ⟨by rw [hres]; exact projOnCurve_projScale hy2 hQ, ?_⟩
+    rw [show projToAff hΔ (0, 1, 0) ⟨by ring, Or.inr (Or.inl one_ne_zero)⟩ = 0 by simp [projToAff],
+      zero_add]
+    simpa only [hres] using projToAff_projScale hΔ hy2 hQ
   rcases hPnorm with rfl | hPZ
   · -- Case P = (0, 1, 0) = ∞
     rcases hQnorm with rfl | hQZ
     · -- Subcase 1: ∞ + ∞
-      have hres : rcbCompleteAdd a b (0, 1, 0) (0, 1, 0) = (0, 1, 0) := by
-        simp [rcbCompleteAdd]
-      have hR : ProjOnCurve a b (rcbCompleteAdd a b (0, 1, 0) (0, 1, 0)) := by
-        rw [hres]; exact ⟨by ring, Or.inr (Or.inl one_ne_zero)⟩
-      refine ⟨hR, ?_⟩
-      simp [projToAff, hres]
+      have hres : rcbCompleteAdd a b (0, 1, 0) (0, 1, 0) = (0, 1, 0) := by simp [rcbCompleteAdd]
+      exact ⟨by rw [hres]; exact ⟨by ring, Or.inr (Or.inl one_ne_zero)⟩, by simp [projToAff, hres]⟩
     · -- Subcase 2: ∞ + (x2, y2, 1)
-      rcases Q with ⟨x2, y2, z2⟩
-      dsimp only at hQZ; subst hQZ
-      have heq2 : y2 ^ 2 = x2 ^ 3 + a * x2 + b := by
-        have h := hQ.1; dsimp only at h; linear_combination h
-      have hy2 : y2 ≠ 0 := hy_ne_zero_of_eq x2 y2 heq2
-      have hres : rcbCompleteAdd a b (0, 1, 0) (x2, y2, 1) = projScale y2 (x2, y2, 1) := by
-        simp only [rcbCompleteAdd, projScale, Prod.mk.injEq]
-        refine ⟨by ring, by ring, by ring⟩
-      have hR : ProjOnCurve a b (rcbCompleteAdd a b (0, 1, 0) (x2, y2, 1)) := by
-        rw [hres]; exact projOnCurve_projScale hy2 hQ
-      refine ⟨hR, ?_⟩
-      have hP0 : projToAff hΔ (0, 1, 0) hP = 0 := by simp [projToAff]
-      rw [hP0, zero_add]
-      have hsc := projToAff_projScale hΔ hy2 hQ
-      simpa only [hres] using hsc
+      exact h_inf_aff hQ hQZ
   · rcases hQnorm with rfl | hQZ
-    · -- Subcase 3: (x1, y1, 1) + ∞
-      rcases P with ⟨x1, y1, z1⟩
-      dsimp only at hPZ; subst hPZ
-      have heq1 : y1 ^ 2 = x1 ^ 3 + a * x1 + b := by
-        have h := hP.1; dsimp only at h; linear_combination h
-      have hy1 : y1 ≠ 0 := hy_ne_zero_of_eq x1 y1 heq1
-      have hres : rcbCompleteAdd a b (x1, y1, 1) (0, 1, 0) = projScale y1 (x1, y1, 1) := by
-        simp only [rcbCompleteAdd, projScale, Prod.mk.injEq]
-        refine ⟨by ring, by ring, by ring⟩
-      have hR : ProjOnCurve a b (rcbCompleteAdd a b (x1, y1, 1) (0, 1, 0)) := by
-        rw [hres]; exact projOnCurve_projScale hy1 hP
-      refine ⟨hR, ?_⟩
-      have hQ0 : projToAff hΔ (0, 1, 0) hQ = 0 := by simp [projToAff]
-      rw [hQ0, add_zero]
-      have hsc := projToAff_projScale hΔ hy1 hP
-      simpa only [hres] using hsc
+    · -- Subcase 3: (x1, y1, 1) + ∞ (by exact commutativity of `rcbCompleteAdd`!)
+      obtain ⟨hR, heq⟩ := h_inf_aff hP hPZ
+      have hcomm := rcbCompleteAdd_comm a b (0, 1, 0) P
+      refine ⟨hcomm ▸ hR, ?_⟩
+      simpa only [hcomm, add_comm] using heq
     · -- Both affine: P = (x1, y1, 1), Q = (x2, y2, 1)
       rcases P with ⟨x1, y1, z1⟩
       rcases Q with ⟨x2, y2, z2⟩
@@ -287,103 +278,54 @@ private theorem rcbCompleteAdd_normalized {K : Type*} [Field K] [DecidableEq K] 
         simp [projToAff]
       by_cases hx : x1 = x2
       · subst hx
-        have hy_sq : y1 ^ 2 = y2 ^ 2 := by rw [heq1, heq2]
-        rcases sq_eq_sq_iff_eq_or_eq_neg.mp hy_sq with rfl | hyneg
+        have hyne : y1 ≠ -y1 := fun h => mul_ne_zero h2 hy1 (by linear_combination h)
+        have h8 : (8 : K) ≠ 0 := fun h =>
+          h2 (eq_zero_of_pow_eq_zero (show (2 : K) ^ 3 = 0 by linear_combination h))
+        set L : K := (3 * x1 ^ 2 + a) / (2 * y1)
+        set x3 : K := L ^ 2 - x1 - x1
+        set y3 : K := L * (x1 - x3) - y1
+        have hns3 : (shortW a b).toAffine.Nonsingular x3 y3 := by
+          have hns := WeierstrassCurve.Affine.nonsingular_add hns1 hns1
+            (fun h => hyne (by simpa [shortW_negY] using h.2))
+          simpa only [shortW_addX, shortW_addY, shortW_slope_self hyne] using hns
+        have hY3_poly : (8 * y1 ^ 3) * y3 =
+            (3 * x1 ^ 2 + a) * (12 * x1 * y1 ^ 2 - (3 * x1 ^ 2 + a) ^ 2) - 8 * y1 ^ 4 := by
+          dsimp only [y3, x3, L]; field_simp [h2, hy1]; ring
+        rcases sq_eq_sq_iff_eq_or_eq_neg.mp (heq1.trans heq2.symm) with rfl | hyneg
         · -- Subcase 4: Doubling P + P (scaling factor μ = 8 * y1^3 ≠ 0!)
-          have h2y1 : 2 * y1 ≠ 0 := mul_ne_zero h2 hy1
-          have hyne : y1 ≠ -y1 := by
-            intro h; apply h2y1; linear_combination h
-          set L : K := (3 * x1 ^ 2 + a) / (2 * y1)
-          set x3 : K := L ^ 2 - x1 - x1
-          set y3 : K := L * (x1 - x3) - y1
-          have h8 : (8 : K) ≠ 0 := by
-            intro h
-            exact h2 (eq_zero_of_pow_eq_zero (show (2 : K) ^ 3 = 0 by linear_combination h))
           have hmu : 8 * y1 ^ 3 ≠ 0 := mul_ne_zero h8 (pow_ne_zero 3 hy1)
-          have hX3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1)).1 = (8 * y1 ^ 3) * x3 := by
-            have hnum : (8 * y1 ^ 3) * x3 =
+          have hres : rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1) = projScale (8 * y1 ^ 3) (x3, y3, 1) := by
+            have hX3_poly : (8 * y1 ^ 3) * x3 =
                 2 * y1 * ((3 * x1 ^ 2 + a) ^ 2 - 8 * x1 * y1 ^ 2) := by
               dsimp only [x3, L]; field_simp [h2, hy1]; ring
-            rw [hnum]
-            simp only [rcbCompleteAdd]
-            linear_combination (18 * x1 * y1) * heq1
-          have hY3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1)).2.1 = (8 * y1 ^ 3) * y3 := by
-            have hnum : (8 * y1 ^ 3) * y3 =
-                (3 * x1 ^ 2 + a) * (12 * x1 * y1 ^ 2 - (3 * x1 ^ 2 + a) ^ 2) - 8 * y1 ^ 4 := by
-              dsimp only [y3, x3, L]; field_simp [h2, hy1]; ring
-            rw [hnum]
-            simp only [rcbCompleteAdd]
-            linear_combination (9 * y1 ^ 2 - 27 * x1 ^ 3 + 9 * b - 3 * a * x1) * heq1
-          have hZ3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1)).2.2 = 8 * y1 ^ 3 := by
-            simp only [rcbCompleteAdd]
-            linear_combination (-6 * y1) * heq1
-          have haff_add : projToAff hΔ (x1, y1, 1) hP + projToAff hΔ (x1, y1, 1) hQ =
-              WeierstrassCurve.Affine.Point.some x3 y3
-                (by
-                  have hns := WeierstrassCurve.Affine.nonsingular_add hns1 hns1
-                    (fun h => hyne (by simpa [shortW_negY] using h.2))
-                  simpa only [shortW_addX, shortW_addY, shortW_slope_self hyne] using hns) := by
-            rw [hPaff]
-            have h := WeierstrassCurve.Affine.Point.add_self_of_Y_ne (h₁ := hns1)
-              (by rwa [shortW_negY])
-            convert h using 2 <;> simp [x3, y3, L, shortW_addY, shortW_slope_self hyne]
-          have heq3 : y3 ^ 2 = x3 ^ 3 + a * x3 + b := by
-            have hns := WeierstrassCurve.Affine.nonsingular_add hns1 hns1
-              (fun h => hyne (by simpa [shortW_negY] using h.2))
-            rw [shortW_addX, shortW_addY, shortW_slope_self hyne] at hns
-            exact shortW_eq_iff.mp hns.1
+            ext <;> simp only [projScale, mul_one]
+            · rw [hX3_poly]; simp only [rcbCompleteAdd]; linear_combination (18 * x1 * y1) * heq1
+            · rw [hY3_poly]; simp only [rcbCompleteAdd]
+              linear_combination (9 * y1 ^ 2 - 27 * x1 ^ 3 + 9 * b - 3 * a * x1) * heq1
+            · simp only [rcbCompleteAdd]; linear_combination (-6 * y1) * heq1
           have hR_aff : ProjOnCurve a b (x3, y3, 1) :=
-            ⟨by linear_combination heq3, Or.inr (Or.inr one_ne_zero)⟩
-          have hres : rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1) = projScale (8 * y1 ^ 3) (x3, y3, 1) := by
-            ext
-            · simpa [projScale] using hX3
-            · simpa [projScale] using hY3
-            · simpa [projScale] using hZ3
-          have hR : ProjOnCurve a b (rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1)) := by
-            rw [hres]; exact projOnCurve_projScale hmu hR_aff
-          refine ⟨hR, ?_⟩
-          rw [haff_add]
+            ⟨by linear_combination shortW_eq_iff.mp hns3.1, Or.inr (Or.inr one_ne_zero)⟩
+          refine ⟨by rw [hres]; exact projOnCurve_projScale hmu hR_aff, ?_⟩
+          rw [hPaff]
+          have hadd := WeierstrassCurve.Affine.Point.add_self_of_Y_ne (h₁ := hns1) (by rwa [shortW_negY])
           have hsc := projToAff_projScale hΔ hmu hR_aff
-          simpa only [hres, projToAff, one_ne_zero, ↓reduceDIte, div_one] using hsc
+          rw [show projToAff hΔ (rcbCompleteAdd a b (x1, y1, 1) (x1, y1, 1)) _ =
+              WeierstrassCurve.Affine.Point.some x3 y3 hns3 by
+            simpa only [hres, projToAff, one_ne_zero, ↓reduceDIte, div_one] using hsc, hadd]
+          congr 1 <;> simp [x3, y3, L, shortW_addY, shortW_slope_self hyne]
         · -- Subcase 5: Opposite points P + (-P) = ∞ (Y3 = 8 * y1^3 * y(2P) ≠ 0!)
           have hy2eq : y2 = -y1 := by linear_combination hyneg
           subst hy2eq
-          have h2y1 : 2 * y1 ≠ 0 := mul_ne_zero h2 hy1
-          have hyne : y1 ≠ -y1 := by intro h; apply h2y1; linear_combination h
-          set L : K := (3 * x1 ^ 2 + a) / (2 * y1)
-          set xd : K := L ^ 2 - x1 - x1
-          set yd : K := L * (x1 - xd) - y1
-          have hnsd := WeierstrassCurve.Affine.nonsingular_add hns1 hns1
-            (fun h => hyne (by simpa [shortW_negY] using h.2))
-          rw [shortW_addX, shortW_addY, shortW_slope_self hyne] at hnsd
-          have hyd : yd ≠ 0 := hy_ne_zero_of_eq xd yd (shortW_eq_iff.mp hnsd.1)
-          have h8 : (8 : K) ≠ 0 := by
-            intro h
-            exact h2 (eq_zero_of_pow_eq_zero (show (2 : K) ^ 3 = 0 by linear_combination h))
-          have hmu : 8 * y1 ^ 3 * yd ≠ 0 :=
-            mul_ne_zero (mul_ne_zero h8 (pow_ne_zero 3 hy1)) hyd
-          have hX3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).1 = 0 := by
-            simp only [rcbCompleteAdd]; ring
-          have hZ3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).2.2 = 0 := by
-            simp only [rcbCompleteAdd]; ring
-          have hY3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).2.1 = 8 * y1 ^ 3 * yd := by
-            have hnum : 8 * y1 ^ 3 * yd =
-                (3 * x1 ^ 2 + a) * (12 * x1 * y1 ^ 2 - (3 * x1 ^ 2 + a) ^ 2) - 8 * y1 ^ 4 := by
-              dsimp only [yd, xd, L]; field_simp [h2, hy1]; ring
-            rw [hnum]
-            simp only [rcbCompleteAdd]
+          have hy3 : y3 ≠ 0 := hy_ne_zero_of_eq x3 y3 (shortW_eq_iff.mp hns3.1)
+          have hmu : 8 * y1 ^ 3 * y3 ≠ 0 := mul_ne_zero (mul_ne_zero h8 (pow_ne_zero 3 hy1)) hy3
+          have hX3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).1 = 0 := by simp [rcbCompleteAdd]
+          have hZ3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).2.2 = 0 := by simp [rcbCompleteAdd]
+          have hY3 : (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)).2.1 = 8 * y1 ^ 3 * y3 := by
+            rw [hY3_poly]; simp only [rcbCompleteAdd]
             linear_combination (9 * y1 ^ 2 - 27 * x1 ^ 3 + 9 * b - 3 * a * x1) * heq1
-          have hR : ProjOnCurve a b (rcbCompleteAdd a b (x1, y1, 1) (x1, -y1, 1)) := by
-            refine ⟨?_, Or.inr (Or.inl (by rw [hY3]; exact hmu))⟩
-            rw [hX3, hZ3]; ring
-          refine ⟨hR, ?_⟩
-          rw [hPaff, hQaff]
-          have hsum0 : WeierstrassCurve.Affine.Point.some x1 y1 hns1 +
-              WeierstrassCurve.Affine.Point.some x1 (-y1) hns2 = 0 :=
-            WeierstrassCurve.Affine.Point.add_of_Y_eq rfl (by rw [shortW_negY]; ring)
-          rw [hsum0]
-          unfold projToAff
-          simp [hZ3]
+          refine ⟨⟨by rw [hX3, hZ3]; ring, Or.inr (Or.inl (by rw [hY3]; exact hmu))⟩, ?_⟩
+          rw [hPaff, hQaff, WeierstrassCurve.Affine.Point.add_of_Y_eq rfl (by rw [shortW_negY]; ring)]
+          simp [projToAff, hZ3]
       · -- Subcase 6: Distinct x-coordinates x1 ≠ x2 (scaling factor μ = (x2 - x1)^3 * y(P - Q) ≠ 0!)
         have hdx : x2 - x1 ≠ 0 := sub_ne_zero.mpr (Ne.symm hx)
         set L : K := (y1 - y2) / (x1 - x2)
