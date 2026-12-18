@@ -19,6 +19,9 @@ public import RhoFloor.P521SchnorrAGMForkingSecurity
 public import RhoFloor.P521GGMAndHardCoreSecurity
 public import RhoFloor.P521BatchAndPrecomputationRigidity
 public import RhoFloor.ERHLittlewoodBachClosure
+public import RhoFloor.P521SubexponentialAndGLVSplittingRigidity
+public import RhoFloor.P521ArithmeticVPFloor
+public import RhoFloor.P521SingleKeyCircuitFloor
 
 /-!
 # Unified Master Fortress for `NIST P-521` and `secp256k1`
@@ -29,7 +32,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (14 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (16 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -128,6 +131,23 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
      - Exact `p521_n + 1` factorization with zero small factors `< 1000` in the 488-bit cofactor,
        full-size Frobenius traces (`2^258 < t₅₂₁`, `2^128 < t_secp`), strict Hasse bounds, and
        `p521_j ≠ 0, 1728`.
+   * **Shield 15 (100% Unconditional Dec-2026 Subexponential `L[1/2, c]` Margin & GLV-Splitting
+     Rigidity — `NIST P-521` vs `secp256k1`):**
+     - Explicit `secp256k1` `ℤ[ζ₃]` short norm splitting `π · π̄ = Secp256k1.n` (`u < 2^126`,
+       `v < 2^128`, `u ≡ v λ`), contrasted with unconditional `NIST P-521` `End(E) = ℤ[Frob]`
+       (`f = 1`) and exact 4-element norm-`p521_n` classification (`±(Frob - 1)`, `±(conj(Frob) - 1)`),
+       blocking the `j = 0` / bounded-CM GLV `c ↦ c / √2` speedup on `NIST P-521`.
+     - Verified bare leading-term `L[1/2, c]` separation: `secp256k1 < 2^88` at Kiltz `c = 2`
+       (`< 2^108` at GLV `√6`, `< 2^62` at `√2`), every 384-bit curve `< 2^112` at `c = 2`, while
+       **`NIST P-521 > 2^133 > 2^128` at `c = 2`** (`> 2^230` at Zhang `√12`, `> 2^45 ×` above
+       `secp256k1` at `c = 2`).
+   * **Shield 16 (100% Unconditional Literal `NIST P-521` Border Arithmetic-Circuit `ValiantCircuit`
+     Floors, Tight `< 2^520` Lagrange Degree Ceiling, & Single-Key Input-Support Floors):**
+     - Unrestricted border arithmetic SLP floors on literal `NIST P-521`: `517 ≤ mulSize ∧ 517 ≤ mulDepth`
+       (exact), `515` (`7/8`-approx), paired with the explicit Lagrange interpolant ceiling
+       `P.totalDegree ≤ (p521_n - 1) / 2 < 2^520`.
+     - Single-key De Morgan (`BoolCircuit 1043 521`) & full-basis (`B2Circuit 1043 521`)
+       unconditional input-support floors (`521 ≤ C.inputSupport.card`).
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges` &
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood` (EXPLICIT-HYPOTHESIS BRIDGES — ZERO CUSTOM AXIOMS):**
@@ -169,6 +189,12 @@ open RhoFloor.P521SchnorrAGMForkingSecurity
 open RhoFloor.P521GGMAndHardCoreSecurity
 open RhoFloor.P521BatchAndPrecomputationRigidity
 open RhoFloor.ERHLittlewoodBachClosure
+open RhoFloor.P521SubexponentialAndGLVSplittingRigidity
+open RhoFloor.P521ArithmeticVPFloor
+open RhoFloor.P521SingleKeyCircuitFloor
+open RhoFloor.ArithmeticVPFloor
+open RhoFloor.CircuitDefs
+open RhoFloor.FullBasisGateElimFloor
 open RhoFloor.ForsterSignRankFloor
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
@@ -503,8 +529,42 @@ theorem p521_and_secp256k1_unconditional_fortress :
       (2 ^ 128 < tsecp ∧ tsecp ≠ 0 ∧ tsecp ≠ 1 ∧ tsecp ≠ 2 ∧ tsecp ^ 2 < 4 * Secp256k1.p) ∧
       (shortWeierstrassJ (-3 : ZMod p521_p) (p521_b : ZMod p521_p) ≠ 0 ∧
        shortWeierstrassJ (-3 : ZMod p521_p) (p521_b : ZMod p521_p) ≠ 1728 ∧
-       shortWeierstrassJ (0 : ZMod Secp256k1.p) (7 : ZMod Secp256k1.p) = 0))) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+       shortWeierstrassJ (0 : ZMod Secp256k1.p) (7 : ZMod Secp256k1.p) = 0))) ∧
+    -- Shield 15: Dec-2026 Subexponential L[1/2, c] Margin & GLV-Splitting Rigidity (P-521 vs secp256k1)
+    ((secp256k1_glv_pi * secp256k1_glv_pi.conj = (Secp256k1.n : QuadOrder 3) ∧
+      secp256k1_glv_u < 2 ^ 126 ∧ secp256k1_glv_v < 2 ^ 128 ∧
+      (secp256k1_glv_u : ZMod Secp256k1.n) =
+        (secp256k1_glv_v : ZMod Secp256k1.n) * (secp256k1_glv_lambda : ZMod Secp256k1.n)) ∧
+     ((∀ α : QuadOrder p521_cm_disc,
+        α = ((α.re - α.im * ((P521EndomorphismAndIsogenyRigidity.p521_trace - 1) / 2) : ℤ) :
+              QuadOrder p521_cm_disc) +
+            (α.im : QuadOrder p521_cm_disc) * p521_frobenius) ∧
+      (∀ α : QuadOrder p521_cm_disc, α.im ≠ 0 → 2 ^ 520 < QuadOrder.quadNormNat p521_cm_disc α) ∧
+      (∀ α : QuadOrder p521_cm_disc,
+        QuadOrder.quadNormNat p521_cm_disc α = p521_n ↔
+          α = p521_frobenius - 1 ∨ α = -(p521_frobenius - 1) ∨
+          α = p521_frobenius.conj - 1 ∨ α = -(p521_frobenius.conj - 1))) ∧
+     ((Lhalf 2 Secp256k1.n < (2 : ℝ) ^ (88 : ℕ) ∧
+       Lhalf (Real.sqrt 6) Secp256k1.n < (2 : ℝ) ^ (108 : ℕ) ∧
+       Lhalf (Real.sqrt 2) Secp256k1.n < (2 : ℝ) ^ (62 : ℕ)) ∧
+      (∀ N : ℕ, 3 ≤ N → N ≤ 2 ^ 384 → Lhalf 2 N < (2 : ℝ) ^ (112 : ℕ)) ∧
+      ((2 : ℝ) ^ (133 : ℕ) < Lhalf 2 p521_n ∧
+       (2 : ℝ) ^ (230 : ℕ) < Lhalf (Real.sqrt 12) p521_n ∧
+       (2 : ℝ) ^ (45 : ℕ) * Lhalf 2 Secp256k1.n < Lhalf 2 p521_n))) ∧
+    -- Shield 16: Literal NIST P-521 Border Arithmetic-Circuit Floors (517/515), < 2^520 Ceiling, & 521 Input-Support Floors
+    ((∀ {f : MvPolynomial (Fin 2) (ZMod p521_p)}
+        {c : ValiantCircuit (LaurentSeries (ZMod p521_p)) (Fin 2)},
+        BorderOutput f c.toPoly →
+        (∀ k : ℕ, 1 ≤ k → k < p521_n → P521PolyMatchesAt f k) →
+        517 ≤ c.mulSize ∧ 517 ≤ c.mulDepth) ∧
+     (∃ P : MvPolynomial (Fin 2) (ZMod p521_p),
+        (∀ k : ℕ, 1 ≤ k → k < p521_n → P521PolyMatchesAt P k) ∧
+        P.totalDegree ≤ (p521_n - 1) / 2 ∧
+        P.totalDegree < 2 ^ 520) ∧
+     (∀ (C : BoolCircuit 1043 521), SolvesP521Exact C → 521 ≤ C.inputSupport.card) ∧
+     (∀ (C : B2Circuit 1043 521),
+        SolvesP521ExactB2 C → 521 ≤ (b2Circuit_to_boolCircuit C).inputSupport.card)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -561,6 +621,11 @@ theorem p521_and_secp256k1_unconditional_fortress :
       p521_every_nonzero_point_generates,
       p521_np1_factorization_and_small_prime_free,
       p521_and_secp256k1_trace_and_j_rigidity⟩
+  · exact p521_subexponential_and_glv_splitting_rigidity
+  · exact ⟨fun h hf => p521_exact_ecdlp_border_floor h hf,
+      p521_exact_interpolant_degree_ceiling,
+      p521_exact_inputSupport_ge_521,
+      p521_exact_b2_inputSupport_ge_521⟩
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
