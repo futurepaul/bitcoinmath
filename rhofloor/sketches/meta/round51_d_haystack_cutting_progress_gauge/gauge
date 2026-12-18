@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+cd -- "$(dirname -- "$0")"
+ulimit -v 1048576
+exec nice -n 10 taskset -c 6 python3 -W error -B gauge.py "$@"

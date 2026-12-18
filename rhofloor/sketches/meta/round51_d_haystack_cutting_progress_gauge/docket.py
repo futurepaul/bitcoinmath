@@ -1,0 +1,108 @@
+"""Referee-owned comparisons. A key fixes the question before a hunt."""
+from dataclasses import dataclass
+from itertools import product
+
+# Two rows in binary order, three columns in ternary order.
+TABLES = frozenset(product(("00", "01", "10", "11"), repeat=3))
+MIXED = frozenset(t for t in TABLES if {"01", "10"} <= set(t))
+CHAIN = TABLES - MIXED
+CONSTANT = frozenset(t for t in TABLES if len(set("".join(t))) == 1)
+
+
+@dataclass(frozen=True)
+class Goal:
+    title: str
+    next: str
+    # Each admitted result covers named cases of this question only.
+    # Empty tuples are real results outside the comparison.
+    cases: dict
+    mode: str = "model"
+
+
+def target(title, pivot, success, *outside):
+    return Goal(title, pivot, {success: ("yes",), **dict.fromkeys(outside, ())})
+
+
+def stop(title, pivot):
+    return Goal(title, pivot, {"excluded": ("yes",)}, "method")
+
+
+GOALS = {
+    "ip": Goal("IP₅ depth 3 · 2^Ω(√N) distinct ANDs, arbitrary tests, uniform error ≤ 1/100",
+               "Charge actual ANDs on both switch orientations. One term can encode Disjointness.",
+               {"chain.cqw": CHAIN, "chain.geometry": CHAIN, "mixed": MIXED, "all": TABLES,
+                "rank": (), "tensor": (), "equality": (), "tradeoff": ()}, "tables"),
+    "eq": target("IP₅ · 18 mixed tables, equality-type binary terms, error ≤ N⁻ᵃ",
+                 "Remove the equality promise and retain a superlinear term count.", "superlinear"),
+    "rank": target("IP₅ XOR · both polynomial native ranks Ω(N log N), error 1/100",
+                   "Obtain a power gain at constant error or charge gates.", "constant", "exact"),
+    "sp": target("Pointer–color · width-2 stored-context DAG SP, q^Ω(q), all coefficients",
+                 "General SP still needs joint certificates using more than two signs.", "all", "range"),
+    "rcp": target("Pointer–color · unrestricted Boolean-semantic width-2 DAG R(CP), q^Ω(q)",
+                  "Handle ternary and quaternary exclusions at merges. Try the pairs test.",
+                  "all", "diagonals", "records", "edges", "treewidth", "profiles", "range", "routing"),
+    "lines": Goal("Mod-5 expander · syntactic Res(MOD₆) DAG lines, ω(n²)",
+                  "Keep arbitrary reuse. Force volume beyond n² using dependent marks.",
+                  {"thin": ()}, "bound"),
+    "nodes": Goal("Mod-5 expander · depth-2 AC⁰[6]-Frege written nodes, ω(n²)",
+                  "At depth 3 a computed child can defeat the affine query reduction.", {}, "bound"),
+    "space": Goal("All fan-in-two circuits · o(B) ordinary space by depth window",
+                  "Remove the bounded-near-degree promise at D=o(Bu).",
+                  {"Bv": ("Bv",), "Bu/v": ("Bv", "Bu/v"), "Bu": ("Bv", "Bu/v", "Bu"),
+                   "bank": (), "near": ()}),
+    "formula": target("Explicit unrestricted B₂ formulas · ω(n²/log n)",
+                      "Charge repeated outer uses with the table on input.", "explicit",
+                      "variation", "hardwired"),
+    "xor": target("Random G · unrestricted two-copy XOR composition, Ω(d·2ᵏ/log k)",
+                  "Replace translation dimension d by a genuine outer-size multiplier.", "dimension"),
+    "thr": target("Arbitrary-weight depth-2 THR · pair CAPP past n^(5/2)",
+                  "Keep both queries and arbitrary independent top weights.", "pair", "activity", "mass"),
+    "neg": target("Scalar NP · feasible F−2 superpolynomial size at all large lengths",
+                  "Check f2-all before promoting the quantifier.", "all", "dense"),
+    "semantic": stop("Superlinear semantic degree-⌈B/2⌉ proofs on 44Q mod-3 Tseitin",
+                     "Change the semantic degree or proof system. 44Q has linear refutations."),
+    "mod3": stop("Superpolynomial log-depth Frege on 45Q abelian mod-3 Tseitin",
+                 "Change contradictions. A radius improvement cannot defeat the short proofs."),
+    "a5": stop("Superpoly log-depth Frege on bounded-degree ordered A₅ with nonempty conjugacy-invariant allowed sets",
+               "Change the predicates. Nonabelian labels alone leave short proofs."),
+    "recode": stop("Diverging stage gain by overlapping monotone recoding of 45R’s two laws",
+                   "Change the source law. Overlap is already allowed."),
+    "php": stop("Functional tree PHP · local evaluation beyond ⌈n/2⌉ at D≥3",
+                "Ordinary PHP lacks row exclusions. Examine growth there separately."),
+    "growth": stop("Ordinary PHP · bounded growth at a ≫ √n under 47Q §3 budgets",
+                   "Test a below √n and state the spare query budget."),
+    "add": stop("Linear storage for 48P §2 additive histories at a fixed modulus",
+                "Change interface or let the modulus grow. The general simulation is open."),
+    "sink": stop("Force a fixed power above B² from 49S §4 designated-sink graph tests",
+                 "Demand nonempty wide ancestry at every blocked target."),
+    "keys": stop("Polynomial all-target decoys with the independent keys of 50S §3",
+                 "Break joint prescribability. Input constraints already correlate real scores."),
+    "measure": stop("Beat n²/log n using only 50F (10) calibrated vector aggregation",
+                    "Use the arrangement of strings or leave vector subadditivity."),
+    "pairs": stop("Recover every semantic width-2 merge from pair exclusions on its signs",
+                  "Carry a genuine ternary exclusion or prove an affordable guard reduction."),
+    "marginals": stop("Exclude the 18 mixed tables by native marginals alone",
+                      "Condition on a joint event. Separate marginals permit perfect couplings."),
+    "oracle": stop("41M §6 black-box boundary recovery below its adaptive answer budget",
+                   "Use verifier syntax or change the oracle interface."),
+}
+
+# Entries here are implications or conditional warnings, never achieved results.
+QUESTIONS = {
+    "f2-all": "Feasible scalar NP at F−2, finite superpolynomial bound for all large N",
+    "f2-power": "Scalar NP · feasible F−2 superpolynomial bound at all large powers of two",
+    "f2-dense": "Scalar NP · feasible F−2 superpolynomial bound on density-one lengths",
+    "f1": "Some feasible scalar NP family at F−1 lacks a polynomial size bound",
+    "nonuniform": "NP ⊄ P/poly",
+    "clay": "P ≠ NP",
+    "natural": "Table-poly constructive, large, P/poly-useful property AND matching strong PRF security",
+}
+
+# Missing transfer obligations. These are debt, never impossibility theorems.
+GAPS = {
+    ("ip", "eq"): "binary equalities → arbitrary tests, N⁻ᵃ → 1/100, N log log N → 2^Ω(√N)",
+    ("ip", "rank"): "native ranks → distinct AND count, linear-log → stretched exponential",
+    ("rcp", "sp"): "stored signs → Boolean-semantic merges. Test pairs first",
+    ("lines", "nodes"): "written nodes → distinct DAG lines. Reuse can change the charge",
+    ("formula", "xor"): "random shared G → explicit family, translation dimension → repeated outer cost",
+}
