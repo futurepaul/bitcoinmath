@@ -306,20 +306,6 @@ theorem p521_rate_distortion_concrete_bits :
 /-! ## Section 3: Public-Coin `DLEQ ∈ NP ∩ coNP` & `DLEQ ∈ AM ∩ coAM` (`Soundness < 2⁻⁵²⁰`),
     `BPP ⊆ P/poly ∩ Σ₂ ∩ Π₂`, & Valiant–Vazirani Isolation on Literal `NIST P-521` -/
 
-/-- Exact scalar-to-point bijection `ZMod p521_n ≃ p521_affCurve.Point` (`k ↦ k.val • p521_G`). -/
-noncomputable def p521ScalarEquiv : ZMod p521_n ≃ p521_affCurve.Point where
-  toFun k := k.val • p521_G
-  invFun P := (p521Dlog P : ZMod p521_n)
-  left_inv k := by
-    have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
-    dsimp only
-    rw [p521Dlog_nsmul (ZMod.val_lt k), ZMod.natCast_zmod_val]
-  right_inv P := by
-    have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
-    dsimp only
-    rw [ZMod.val_natCast_of_lt (p521Dlog_lt P)]
-    exact p521Dlog_spec P
-
 /-- Literal `NIST P-521` DLEQ tuple `(G₁, H₁, G₂, H₂) ∈ p521_affCurve.Point⁴`. -/
 abbrev P521DLEQStmt : Type :=
   p521_affCurve.Point × p521_affCurve.Point × p521_affCurve.Point × p521_affCurve.Point

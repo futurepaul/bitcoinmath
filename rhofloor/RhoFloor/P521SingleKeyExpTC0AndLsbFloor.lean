@@ -778,67 +778,47 @@ private theorem p521_split_nonconstant :
     simp only [mul_zero, add_zero]
     rw [decodeNat_encodeNat 521 u.val (u.isLt.trans (by decide : 2 ^ 396 < 2 ^ 521))]
   have hlt272 : (2 : ℝ) ^ 272 < (2 : ℝ) ^ 396 := by
-    have hsplit : (2 : ℝ) ^ 396 = (2 : ℝ) ^ 124 * (2 : ℝ) ^ 272 := by rw [← pow_add]
-    rw [hsplit]
+    rw [show (2 : ℝ) ^ 396 = (2 : ℝ) ^ 124 * (2 : ℝ) ^ 272 by rw [← pow_add]]
     have h1 : (1 : ℝ) < (2 : ℝ) ^ 124 := one_lt_pow₀ (by norm_num) (by decide)
     have hpos : (0 : ℝ) < (2 : ℝ) ^ 272 := by positivity
     nlinarith
-  constructor
-  · by_contra hno
-    push Not at hno
-    have hall : ∀ u : Fin (2 ^ 396),
+  have hcontra : ∀ (c : ℝ), |c| = 1 →
+      (∀ u : Fin (2 ^ 396),
         (quadraticChar (ZMod p521_p)
-          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) : ℝ) =
-        -1 := fun u => by
-      have hf : isValidP521XNat u.val = false := by
-        have h1 := hno ⟨0, Nat.two_pow_pos 124⟩ u
-        rw [hdecode0 u] at h1
-        exact Bool.eq_false_iff.mpr h1
-      have hnot : ¬ IsSquare ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) +
-          (p521_b : ZMod p521_p)) := by
-        rintro ⟨y, hy⟩
-        have ht := (isValidP521XNat_eq_true_iff u.val).mpr
-          ⟨u.isLt.trans_le hH, y, by rw [sq, ← hy]⟩
-        rw [hf] at ht; exact Bool.noConfusion ht
-      have hq : quadraticChar (ZMod p521_p)
-          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) = -1 :=
-        quadraticChar_neg_one_iff_not_isSquare.mpr hnot
-      simp [hq]
+          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) : ℝ) = c) →
+      False := fun c hc hall => by
     have hval : ∑ u : Fin (2 ^ 396),
         (quadraticChar (ZMod p521_p)
           ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) : ℝ) =
-        -((2 : ℝ) ^ 396) := by
+        (2 : ℝ) ^ 396 * c := by
       rw [Finset.sum_congr rfl fun u _ => hall u, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
         Nat.cast_pow, Nat.cast_ofNat]
-      ring
-    rw [hval, abs_neg, abs_of_nonneg (by positivity)] at hsum_le
+    rw [hval, abs_mul, abs_of_nonneg (by positivity), hc, mul_one] at hsum_le
     linarith
-  · by_contra hno
-    push Not at hno
-    have hall : ∀ u : Fin (2 ^ 396),
-        (quadraticChar (ZMod p521_p)
-          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) : ℝ) =
-        1 := fun u => by
-      have ht : isValidP521XNat u.val = true := by
-        have h1 := hno ⟨0, Nat.two_pow_pos 124⟩ u
-        rw [hdecode0 u] at h1
-        cases hx : isValidP521XNat u.val <;> simp_all
-      obtain ⟨_, y, hy⟩ := (isValidP521XNat_eq_true_iff u.val).mp ht
-      have hsq : IsSquare ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) +
-          (p521_b : ZMod p521_p)) := ⟨y, by rw [← sq, hy]⟩
-      have hne := p521_cubic_ne_zero (u.val : ZMod p521_p)
-      have hq : quadraticChar (ZMod p521_p)
-          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) = 1 := by
-        rw [quadraticChar_apply, quadraticCharFun, ite_eq_right hne, ite_eq_left hsq]
-      simp [hq]
-    have hval : ∑ u : Fin (2 ^ 396),
-        (quadraticChar (ZMod p521_p)
-          ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) : ℝ) =
-        (2 : ℝ) ^ 396 := by
-      rw [Finset.sum_congr rfl fun u _ => hall u, Finset.sum_const, Finset.card_fin, nsmul_eq_mul,
-        mul_one, Nat.cast_pow, Nat.cast_ofNat]
-    rw [hval, abs_of_nonneg (by positivity)] at hsum_le
-    linarith
+  constructor
+  · by_contra hno; push Not at hno
+    refine hcontra (-1) (by norm_num) fun u => ?_
+    have hf : isValidP521XNat u.val = false := by
+      have h1 := hno ⟨0, Nat.two_pow_pos 124⟩ u
+      rw [hdecode0 u] at h1
+      exact Bool.eq_false_iff.mpr h1
+    have hnot : ¬ IsSquare ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) +
+        (p521_b : ZMod p521_p)) := by
+      rintro ⟨y, hy⟩
+      have ht := (isValidP521XNat_eq_true_iff u.val).mpr ⟨u.isLt.trans_le hH, y, by rw [sq, ← hy]⟩
+      rw [hf] at ht; exact Bool.noConfusion ht
+    simp [quadraticChar_neg_one_iff_not_isSquare.mpr hnot]
+  · by_contra hno; push Not at hno
+    refine hcontra 1 (by norm_num) fun u => ?_
+    have ht : isValidP521XNat u.val = true := by
+      have h1 := hno ⟨0, Nat.two_pow_pos 124⟩ u
+      rw [hdecode0 u] at h1; cases hx : isValidP521XNat u.val <;> simp_all
+    obtain ⟨_, y, hy⟩ := (isValidP521XNat_eq_true_iff u.val).mp ht
+    have hq : quadraticChar (ZMod p521_p)
+        ((u.val : ZMod p521_p) ^ 3 - 3 * (u.val : ZMod p521_p) + (p521_b : ZMod p521_p)) = 1 := by
+      rw [quadraticChar_apply, quadraticCharFun, ite_eq_right (p521_cubic_ne_zero _),
+        ite_eq_left ⟨y, by rw [← sq, hy]⟩]
+    simp [hq]
 
 /-- **HEADLINE — Unconditional Single-Key Exponential `signRank`, `UPP`, `THR_W ∘ RealLTF`, &
 `MAJ_s ∘ RealLTF` Floors on Literal `NIST P-521` (ZERO Weight Restriction on Bottom `RealLTF`!):**

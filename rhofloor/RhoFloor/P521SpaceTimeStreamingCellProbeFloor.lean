@@ -533,25 +533,16 @@ theorem p521_split_key_inner_prod_pPass_rand_streaming_ge
 
 /-! ## Section 4: Quadratic `MultiOutputBP` Time-Space Tradeoff on Compressed `NIST P-521` Cauchy Multi-Scalar Multiplication -/
 
-private theorem nsmul_mod_p521_local (k : ℕ) (P : p521_affCurve.Point) :
-    (k % p521_n) • P = k • P := by
-  have hdiv := Nat.div_add_mod k p521_n
-  conv_rhs =>
-    rw [← hdiv, add_nsmul, mul_comm, mul_nsmul, p521_point_order_dvd_n, zero_add]
-
 private theorem p521ScalarEquiv_add (a b : ZMod p521_n) :
-    p521ScalarEquiv (a + b) = p521ScalarEquiv a + p521ScalarEquiv b := by
-  change (a + b).val • p521_G = a.val • p521_G + b.val • p521_G
-  rw [ZMod.val_add, nsmul_mod_p521_local, add_nsmul]
+    p521ScalarEquiv (a + b) = p521ScalarEquiv a + p521ScalarEquiv b :=
+  p521_zmodSMul_add a b p521_G
 
 private theorem p521ScalarEquiv_mul (a b : ZMod p521_n) :
-    p521ScalarEquiv (a * b) = zmodSMul p521_n a (p521ScalarEquiv b) := by
-  change (a * b).val • p521_G = a.val • (b.val • p521_G)
-  rw [ZMod.val_mul, nsmul_mod_p521_local, mul_comm, mul_nsmul]
+    p521ScalarEquiv (a * b) = zmodSMul p521_n a (p521ScalarEquiv b) :=
+  p521_zmodSMul_mul a b p521_G
 
-private theorem p521ScalarEquiv_zero : p521ScalarEquiv 0 = 0 := by
-  change (0 : ZMod p521_n).val • p521_G = 0
-  rw [ZMod.val_zero, zero_nsmul]
+private theorem p521ScalarEquiv_zero : p521ScalarEquiv 0 = 0 :=
+  p521_zmodSMul_zero p521_G
 
 private theorem p521_sum_scalar {m : ℕ} (c : Fin m → ZMod p521_n)
     (x : Fin m → p521_affCurve.Point) :

@@ -303,6 +303,11 @@ open RhoFloor.ArithmeticVPFloor
 open RhoFloor.CircuitDefs
 open RhoFloor.FullBasisGateElimFloor
 open RhoFloor.ForsterSignRankFloor
+open RhoFloor.P521RationalAndDivisionGateFloor
+open RhoFloor.P521CircuitAC0TC0PTFAndGateElimFloor
+open RhoFloor.P521QuantumQueryAndProofComplexityFloor
+open RhoFloor.P521SpaceTimeStreamingCellProbeFloor
+open RhoFloor.P521ComplexityBarriers
 
 /-- Non-2-torsion predicate on `NIST P-521` (`x³ - 3x + b₅₂₁ ≠ 0`). -/
 abbrev P521Non2Tors (x : ZMod p521_p) : Prop :=
@@ -621,30 +626,24 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 17: BIP-340 x-Only lift_x, Euler Sqrt, FROST t-of-n Threshold Schnorr, & Boneh–Venkatesan HNP Lattice
     P521ProtocolFrostBIP340AndHNPFloor.P521Shield17Suite ∧
     -- Shield 18: Unrestricted Division-Gate Arithmetic Circuit Depth Floors (516 Exact / 513 9/10-Approx)
-    ((∀ C : P521RationalAndDivisionGateFloor.P521RatArithCircuit,
+    ((∀ C : P521RatArithCircuit,
         (∀ k : ℕ, 1 ≤ k → k < p521_n →
           C.evalOpt (pt521X k) (pt521Y k) = some (k : ZMod p521_p)) →
         516 ≤ C.depth) ∧
-     (∀ C : P521RationalAndDivisionGateFloor.P521RatArithCircuit,
+     (∀ C : P521RatArithCircuit,
         10 * (open Classical in
           ((Finset.Icc 1 (p521_n - 1)).filter fun k =>
             C.evalOpt (pt521X k) (pt521Y k) ≠ some (k : ZMod p521_p)).card) ≤ p521_n - 1 →
         513 ≤ C.depth)) ∧
     -- Shield 19: Forster Sign-Rank (>= 2^260), UPP (>= 260), MAJ o LTF (> 2^250), Depth-1 TC0, & Cone-Depth
-    ((2 ^ 260 ≤ signRank P521CircuitAC0TC0PTFAndGateElimFloor.p521SplitInnerProdMatrix) ∧
-     (∀ P : UPPProtocol P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521
-          P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521,
-        P.Computes P521CircuitAC0TC0PTFAndGateElimFloor.p521SplitInnerProd → 260 ≤ P.depth) ∧
-     (∀ {s : ℕ} (C : MajOfLTF s P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521
-          P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521),
-        (∀ P Q, C.eval P Q = P521CircuitAC0TC0PTFAndGateElimFloor.p521SplitInnerProd P Q) →
-        2 ^ 250 < s) ∧
+    ((2 ^ 260 ≤ signRank p521SplitInnerProdMatrix) ∧
+     (∀ P : UPPProtocol ShortKeys521 ShortKeys521, P.Computes p521SplitInnerProd → 260 ≤ P.depth) ∧
+     (∀ {s : ℕ} (C : MajOfLTF s ShortKeys521 ShortKeys521),
+        (∀ P Q, C.eval P Q = p521SplitInnerProd P Q) → 2 ^ 250 < s) ∧
      (∀ C : RhoFloor.RangeAvoidance.TC0Circuit 522 1,
         ¬ (∀ k : ℕ, 1 ≤ k → k < p521_n →
-          C.eval (P521CircuitAC0TC0PTFAndGateElimFloor.encodeCompressedP521 k) =
-            decide (k % 2 = 1))) ∧
-     (∀ (C : BoolCircuit 1043 521), SolvesP521Exact C →
-        521 ≤ ∑ j : Fin 521, 2 ^ (C.outputDepths j))) ∧
+          C.eval (encodeCompressedP521 k) = decide (k % 2 = 1))) ∧
+     (∀ (C : BoolCircuit 1043 521), SolvesP521Exact C → 521 ≤ ∑ j : Fin 521, 2 ^ (C.outputDepths j))) ∧
     -- Shield 20: BBBV Quantum Search (> 2^254), Shor Contrast, Zhandry 173-Bit, Paley-Cayley λ < 2^-259, & SoS
     ((∀ {T : ℕ} (A : RhoFloor.QuantumQueryFloor.QuantumQueryAlgo (2 ^ 520) T),
         RhoFloor.QuantumQueryFloor.Computes A (1 / 3) (RhoFloor.QuantumQueryFloor.queryOR (2 ^ 520)) →
@@ -657,44 +656,33 @@ theorem p521_and_secp256k1_unconditional_fortress :
      (RhoFloor.ExpanderSpectralFloor.paleyLambda p521_n < (1 : ℝ) / 2 ^ 259) ∧
      (∀ v₀ : p521_affCurve.Point,
         RhoFloor.ExpanderSpectralFloor.tvDist
-          (RhoFloor.ExpanderSpectralFloor.walkPow
-            P521QuantumQueryAndProofComplexityFloor.p521PaleyCayley 2
+          (RhoFloor.ExpanderSpectralFloor.walkPow p521PaleyCayley 2
             (RhoFloor.ExpanderSpectralFloor.pointMass v₀))
           (RhoFloor.ExpanderSpectralFloor.unifDist p521_affCurve.Point) ≤ (1 : ℝ) / 2 ^ 258) ∧
      (∀ (v₀ : p521_affCurve.Point) {D : ℕ},
         RhoFloor.SumOfSquaresFloor.SoSRefutation
-          (RhoFloor.SumOfSquaresFloor.expanderCurvePolyAxioms
-            P521QuantumQueryAndProofComplexityFloor.p521PaleyCayley v₀) D →
+          (RhoFloor.SumOfSquaresFloor.expanderCurvePolyAxioms p521PaleyCayley v₀) D →
         ((1 - (1 : ℝ) / 2 ^ 259) * (((p521_n - 1) / 2 : ℕ) : ℝ) / 24) * (p521_n : ℝ) ≤ (D : ℝ))) ∧
     -- Shield 21: Nečiporuk Quadratic BP, p-Pass Streaming (521), Cell-Probe (520), & Entangled Quantum Comm (130)
     ((∀ {m : ℕ} (P : RhoFloor.BranchingProgramFloor.BranchingProgram (m * 523)),
-        P521SpaceTimeStreamingCellProbeFloor.BatchP521Correct P.eval →
-        m ≤ 2 ^ 260 → 2 ≤ m → m * m ≤ 8 * P.size) ∧
+        BatchP521Correct P.eval → m ≤ 2 ^ 260 → 2 ≤ m → m * m ≤ 8 * P.size) ∧
      (∀ {Γ : Type} {p S : ℕ}, 1 ≤ p →
         ∀ (A : RhoFloor.StreamingSketchFloor.StreamingAlgo Γ S Bool)
           (streamA streamB : p521_affCurve.Point → List Γ),
-        (∀ x y : p521_affCurve.Point,
-          A.runPasses p (streamA x ++ streamB y) = decide (x = y)) →
+        (∀ x y : p521_affCurve.Point, A.runPasses p (streamA x ++ streamB y) = decide (x = y)) →
         521 ≤ (2 * p - 1) * S) ∧
-     (∀ {S w t : ℕ}
-        (D : P521SpaceTimeStreamingCellProbeFloor.AdaptiveCellProbeDataStruct
-          P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521
-          P521CircuitAC0TC0PTFAndGateElimFloor.ShortKeys521 S w Bool t),
-        (∀ P Q, D.eval P Q = P521CircuitAC0TC0PTFAndGateElimFloor.p521SplitInnerProd P Q) →
-        520 ≤ t * (Nat.clog 2 S + w)) ∧
+     (∀ {S w t : ℕ} (D : AdaptiveCellProbeDataStruct ShortKeys521 ShortKeys521 S w Bool t),
+        (∀ P Q, D.eval P Q = p521SplitInnerProd P Q) → 520 ≤ t * (Nat.clog 2 S + w)) ∧
      (∀ {q : ℕ},
-        P521SpaceTimeStreamingCellProbeFloor.ApproxGamma2Fact
-          (boolSignMatrix P521CircuitAC0TC0PTFAndGateElimFloor.p521SplitInnerProd)
-          (1 / 3 : ℝ) ((2 : ℝ) ^ (2 * q)) →
+        ApproxGamma2Fact (boolSignMatrix p521SplitInnerProd) (1 / 3 : ℝ) ((2 : ℝ) ^ (2 * q)) →
         130 ≤ q)) ∧
     -- Shield 22: Complexity Barriers (OOM-Free UP ∩ coUP / UniqueTFNP, Relativization, Algebrization, Natural Proofs)
     ((∀ (qBits : Fin 1043 → Bool) (j : Fin 521),
         ∃! bw : Bool × (Fin 521 → Bool),
-          if bw.1 then P521ComplexityBarriers.p521VerifyYESProp qBits j bw.2
-          else P521ComplexityBarriers.p521VerifyNOProp qBits j bw.2) ∧
-     (∀ {d_U : ℕ}, P521ComplexityBarriers.HasStretchedSubexpECPRF d_U →
+          if bw.1 then p521VerifyYESProp qBits j bw.2 else p521VerifyNOProp qBits j bw.2) ∧
+     (∀ {d_U : ℕ}, HasStretchedSubexpECPRF d_U →
         ¬ ∃ P : ∀ m : ℕ, RhoFloor.NaturalProofs.TruthTable m → Prop,
-          P521ComplexityBarriers.IsPpolyNaturalPropertyFamily d_U P)) ∧
+          IsPpolyNaturalPropertyFamily d_U P)) ∧
     -- Shield 23: Single-Key Exponential TC⁰ (Sign-Rank > 2^61), Unrestricted THR ∘ THR (≥ 32 / 103), & 2D LSB Fourier
     P521SingleKeyExpTC0AndLsbFloor.P521Shield23Suite ∧
     -- Shield 24: Single-Bit LSB Rational/Division Depth (≥ 517) & Translation-by-G 519-Gate Border Arithmetic Sharpening
@@ -774,25 +762,17 @@ theorem p521_and_secp256k1_unconditional_fortress :
       p521_exact_inputSupport_ge_521,
       p521_exact_b2_inputSupport_ge_521⟩
   · exact P521ProtocolFrostBIP340AndHNPFloor.p521_protocol_frost_bip340_and_hnp_suite
-  · exact ⟨P521RationalAndDivisionGateFloor.p521_exact_rat_arith_depth_ge_516,
-      P521RationalAndDivisionGateFloor.p521_partial_rat_arith_depth_ge_513⟩
-  · exact ⟨P521CircuitAC0TC0PTFAndGateElimFloor.p521_split_innerProd_signRank_ge_2pow260,
-      P521CircuitAC0TC0PTFAndGateElimFloor.p521_split_innerProd_upp_ge_260,
-      P521CircuitAC0TC0PTFAndGateElimFloor.p521_split_innerProd_maj_ltf_gt_2pow250,
-      P521CircuitAC0TC0PTFAndGateElimFloor.p521_compressed_lsb_not_in_TC0_depth1,
-      fun C hC => (P521CircuitAC0TC0PTFAndGateElimFloor.p521_exact_cone_depth_bound C hC).2⟩
-  · exact ⟨P521QuantumQueryAndProofComplexityFloor.p521_unstructured_search_quantum_lower,
-      P521QuantumQueryAndProofComplexityFloor.p521_zhandry_collision_173bit_floor,
-      P521QuantumQueryAndProofComplexityFloor.p521PaleyCayley_lam_lt,
-      P521QuantumQueryAndProofComplexityFloor.p521PaleyCayley_mixing_2,
-      P521QuantumQueryAndProofComplexityFloor.p521_paley_cayley_tseitin_sos_degree_lower⟩
-  · exact ⟨P521SpaceTimeStreamingCellProbeFloor.p521_batch_distinct_bp_quadratic,
-      fun hp A sA sB hA =>
-        (P521SpaceTimeStreamingCellProbeFloor.p521_split_key_eq_pPass_streaming_ge hp A sA sB hA).2,
-      fun D hD => (P521SpaceTimeStreamingCellProbeFloor.p521_cellProbe_floor D hD).2,
-      P521SpaceTimeStreamingCellProbeFloor.p521_entangled_quantum_comm_floor⟩
-  · exact ⟨fun qBits j => (P521ComplexityBarriers.p521_ecdlp_unique_up_coup_tfnp qBits j).1.2.2,
-      P521ComplexityBarriers.subexp_ecdlp_prf_forbids_all_ppoly_natural_proofs⟩
+  · exact ⟨p521_exact_rat_arith_depth_ge_516, p521_partial_rat_arith_depth_ge_513⟩
+  · exact ⟨p521_split_innerProd_signRank_ge_2pow260, p521_split_innerProd_upp_ge_260,
+      p521_split_innerProd_maj_ltf_gt_2pow250, p521_compressed_lsb_not_in_TC0_depth1,
+      fun C hC => (p521_exact_cone_depth_bound C hC).2⟩
+  · exact ⟨p521_unstructured_search_quantum_lower, p521_zhandry_collision_173bit_floor,
+      p521PaleyCayley_lam_lt, p521PaleyCayley_mixing_2, p521_paley_cayley_tseitin_sos_degree_lower⟩
+  · exact ⟨p521_batch_distinct_bp_quadratic,
+      fun hp A sA sB hA => (p521_split_key_eq_pPass_streaming_ge hp A sA sB hA).2,
+      fun D hD => (p521_cellProbe_floor D hD).2, p521_entangled_quantum_comm_floor⟩
+  · exact ⟨fun qBits j => (p521_ecdlp_unique_up_coup_tfnp qBits j).1.2.2,
+      subexp_ecdlp_prf_forbids_all_ppoly_natural_proofs⟩
   · exact P521SingleKeyExpTC0AndLsbFloor.p521_shield23_suite
   · exact P521SingleBitRationalAnd519Sharpening.p521_shield24_suite
   · exact P521HigherProofsYaoAndCircuitReductions.p521_shield25_suite
@@ -804,26 +784,22 @@ theorem p521_and_secp256k1_unconditional_fortress :
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
+/-- Superpolynomial functional-IPS extraction bound over a field `F` from `AnthropicMainTheorem`. -/
+abbrev FunctionalIPSSuperpoly (F : Type) [Field F] : Prop :=
+  ∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
+    ∀ {V : Type} {C : MvPolynomial V F} {s B : ℕ}
+      {σ : V → MvPolynomial (Fin m × Fin m) F}
+      {base : ℕ → MvPolynomial (Fin m × Fin m) F},
+      ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
+      (MvPolynomial.aeval σ C = AnthropicHC F m ∨ MvPolynomial.aeval σ C = AnthropicPerm F m) →
+      AnthropicBeyond c m (B + 1 + s)
+
 /-- Shared conclusion of the three late-2026 explicit-hypothesis bridges (`VP ≠ VNP` functional IPS,
 `abc` → Szpiro Xedni-lifting radical explosion, and `ERH` `NIST P-521` crater class number `> 2^254`). -/
 abbrev ConditionalLate2026Bridges (hClass : ℕ → ℕ) (ε : ℝ) : Prop :=
   -- Bridge A: `VP ≠ VNP` (`AnthropicMainTheorem`) → superpolynomial functional-IPS bounds
-  (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-    ∀ {V : Type} {C : MvPolynomial V (ZMod Secp256k1.p)} {s B : ℕ}
-      {σ : V → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)}
-      {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod Secp256k1.p)},
-      ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-      (MvPolynomial.aeval σ C = AnthropicHC (ZMod Secp256k1.p) m ∨
-       MvPolynomial.aeval σ C = AnthropicPerm (ZMod Secp256k1.p) m) →
-      AnthropicBeyond c m (B + 1 + s)) ∧
-  (∃ c : ℝ, 0 < c ∧ ∃ m₀ : ℕ, ∀ m ≥ m₀,
-    ∀ {V : Type} {C : MvPolynomial V (ZMod p521_p)} {s B : ℕ}
-      {σ : V → MvPolynomial (Fin m × Fin m) (ZMod p521_p)}
-      {base : ℕ → MvPolynomial (Fin m × Fin m) (ZMod p521_p)},
-      ValidProgram base B → (∀ v : V, ∃ i < B, base i = σ v) → AnthropicComputes C s →
-      (MvPolynomial.aeval σ C = AnthropicHC (ZMod p521_p) m ∨
-       MvPolynomial.aeval σ C = AnthropicPerm (ZMod p521_p) m) →
-      AnthropicBeyond c m (B + 1 + s)) ∧
+  FunctionalIPSSuperpoly (ZMod Secp256k1.p) ∧
+  FunctionalIPSSuperpoly (ZMod p521_p) ∧
   -- Bridge B: `openai/math` `ClassicalABC` → Szpiro Xedni-lifting bad-prime radical explosion
   (∃ K : ℝ, 0 < K ∧
     (∀ (L : IntegralLift p521_p (-3) (p521_b : ℤ)),
