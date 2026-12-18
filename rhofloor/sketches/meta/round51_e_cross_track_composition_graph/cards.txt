@@ -1,0 +1,55 @@
+# name +/-type inputs ... output | evidence start-end:literal[,more] | short scope
+# + gives output under inputs, - requests output with these available inputs.
+# ?type is a hypothetical or retrospective test, never a reported use.
+# Methods abstract away the local proof. Their best possible match is ADAPT.
+type decision term law accuracy output | lemma | One affine MOD6 conjunction. eta is positive and at most 1/2.
+47I.tree +decision mod6 fair eta logdepth | 240-250:single,254-254:independent fair bits,262-266:decision depth | O(log(1/eta)) bit/residue depth before conditioning
+48I.tree +decision mod6 fair eta logdepth | 282-286:independent fair input bits,297-302:total depth | Same tree via 47I. Restrict only after the simulation.
+48S.products -decision mod6 fair eta logdepth | 273-283:47I | Products remain conjunctions. Need eta exponentially small.
+48S.identity ?decision mod6 fair zero polyrank | 285-285:identity | Exact low-rank replacement fails on equality.
+49I.sim -decision mod6 fair eta logdepth | 24-24:48I | Budget eta/(s+1) per term on the original cube.
+50I.sim -decision mod6 fair eta logdepth | 49-49:48I | Use before grid selection, union bound across terms.
+50S.short ?decision mod6 admissible zero bitcert | 27-27:one-hot,204-210:admissible readings,246-246:certifying | Test the complement of an OR of short signed modular tests. Need a certificate on every compatible flow.
+
+type cuts graph order exclude result | method | Earliest expensive pivot with a local no-stall proof
+48N.cuts +cuts closed premises whole disjoint | 131-140:never gets stuck,148-148:strict ancestor | Reassemble cheap clipped row sets in one bag.
+49S.cuts -cuts closed premises whole disjoint | 19-19:48N,105-121:no-stalling | Block positives, hit earlier siblings. No-hit alone fails.
+49S.freeze +cuts closed premises whole disjoint | 109-121:earliest,134-134:eligibility | Separate the selection-time blocker from the final leaf witness.
+50S.freeze -cuts closed premises whole disjoint | 117-123:fixed extension,127-133:across different levels | Freeze the child, maintain a separate list. Rank across levels.
+type eligible graph witness result | method | Filter padding by testing every strict search descendant
+49S.filter +eligible closed earliest prune | 134-136:strict search descendant | An empty reset invalidates a diamond pivot.
+50N.filter -eligible closed earliest prune | 85-96:49S,105-105:full reset | Need downward closure. A descendant containing the slice kills eligibility.
+
+type volume indegree orientation price balls logpower | lemma | Same graph and scale, single-target black price, every forward ball, log gain over b^2
+49S.ball +volume two proof linear small 1/12 | 29-34:forward balls,83-87:1/12 | Contrapositive of (1) gives log exponent 1/12.
+50S.ball +volume two proof linear small 4/21 | 37-43:4/21,29-29:one target,95-97:exceptional cost | Two covers give log exponent 4/21. Fix A before b grows.
+48S.phase ?volume two proof linear small 1/12 | 58-66:single targets,74-78:same stages | Select one good stage. Price and all balls use one restriction, S bounds order.
+50N.conditional ?volume two proof linear small 1/12 | 109-109:assumes both | Conditional implication only. Assumes price and confinement.
+50N.hard ?volume two proof ? ? 1/12 | 109-111:Neither input | General induced hard graph. No transferred extension law.
+50N.benes -volume two proof sublinear large 1/12 | 109-111:Beneš | Network alone, b = wires. DFS price <= 2h+1, radius alpha*b sees Theta(bh).
+
+type sweep family coverage advice charge descriptions success result | lemma | 49N prefix sweep with p and r as in its section 4
+49N.sweep +sweep pointer closed fits quarter fits above contradiction | 63-68:advice choices | Advice and each description count <= 2^(p/64), charge <= 1/4, success > 2^(-p/2).
+50N.paths -sweep pointer closed fits quarter fits above contradiction | 22-26:49N,34-40:One advice | Two opposite implication paths, fixed guard orders, total charge o(1).
+50N.semantic ?sweep pointer closed ? ? ? ? contradiction | 42-42:ternary,49-50:guard | A width-two semantic merge can require a ternary exclusion.
+
+type boxes target error ternary input result | lemma | Weighted box theorem with the requisite ternary rigidity estimate
+49I.charge +boxes ip5 invpoly poly xorboxes cost | 118-120:grid error,147-157:cost | Sum of square-root rectangle masses is Omega_a(N log log N).
+50I.charge -boxes ip5 invpoly poly xorboxes cost | 207-211:49I | Use Loop 1 rigidity and participation <= 2^b_j. Cost is not gate count.
+
+type exact features scores budget description result | lemma | Exact Boolean lookup counts, supplied description within W envelope
+50W.one +exact basic one cubic fits count | 9-15:one lookup,66-68:basic feature,116-122:one score | Signed mass <= n^(3-eps). Fixed-depth Boolean gates on linear mod tests qualify.
+50I.raw ?exact basic two cubic fits count | 5-5:affine forms | Proposed audit. Two separate scores at cubic budget exceed W's joint cap.
+50I.packed ?exact basic one cubic fits count | 5-5:3u+4v | Proposed bounded audit. Pack W mod 5 and circuit mod 6 in one lookup.
+50I.full ?exact basic one ? ? count | 5-5:arbitrarily many | Original unrestricted syntax supplies neither mass nor description cap.
+type influence weights width bill law result | lemma | 49W B with d_j full fan-in
+49W.capp +influence arbitrary subquad subcubic uniform capp | 14-21:influence | max d_j <= n^(2-eps), sum d_j I(h_j) <= n^(3-eps).
+50W.old -influence arbitrary subquad subcubic uniform capp | 192-195:recovers 49W | No exempt wires or bit sparsity in this specialization.
+
+type formula table leaves variation result | lemma | Charge outer formula occurrences
+49F.restricted +formula randomscalar restricted bounded multiplier | 12-21:restriction,29-33:class bounds | Multiplier depends on the two representative lists.
+50F.repeat -formula randomvector unrestricted ? multiplier | 12-28:once,607-613:repeated uses | Translation dimension counts essential blocks, misses repeated uses.
+type simulation machine proposal result | lemma | Weighted window simulation
+48P.windows +simulation multitape covering space | 217-234:path charge | Charge small and large imports on a covering proposal. Retired.
+type radius family syntax result | lemma | Local evaluation cutoff
+48Q.php +radius functionalphp binaryor half | 7-7:binary OR trees | D >= 3. Cutoff ceil(n/2) is specific to functional PHP. Retired.
