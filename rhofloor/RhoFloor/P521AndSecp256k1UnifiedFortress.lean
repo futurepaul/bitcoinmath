@@ -33,6 +33,9 @@ public import RhoFloor.P521SingleBitRationalAnd519Sharpening
 public import RhoFloor.P521HigherProofsYaoAndCircuitReductions
 public import RhoFloor.P521SeedVerificationAndZeroBackdoorCert
 public import RhoFloor.P521PostQuantumHybridCombinerFloor
+public import RhoFloor.P521InverseU3Qac0AndNOFFloor
+public import RhoFloor.P521InteractivePCPMetaAndDerandomizationFloor
+public import RhoFloor.P521MultiplicativeComplexityAndLayerSliceFloor
 
 /-!
 # Unified Master Fortress for `NIST P-521` and `secp256k1`
@@ -43,7 +46,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (27 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (30 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -228,6 +231,30 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
        oracle on `NIST P-521` AND a 0-cost classical break of `PQ`, 0-query OR-combiner failure
        counterexample, quantum-safe 2-phase commit-reveal rescue, unconditional `FROST` threshold
        Schnorr, and exact `#3338` block-weight / migration bounds (`+102 WU` for `P-521 + ML-DSA-44`).
+   * **Shield 28 (100% Unconditional Single-Key Quantum `QAC⁰` Degree-21 Obstruction, Sparse-PTF
+     `L₁ ≥ 2^61`, Inverse-Map `U³` Closure `< 2⁻⁵⁰³`, & Multiparty NOF / `SYM ∘ AND` on Literal `NIST P-521`):**
+     - Feeds Shield 23's unconditional hyperelliptic Weil pair sum into `walsh_coeff_le_bilinear_gram_bound`
+       to prove `|f̂(S)| ≤ 2⁻⁶¹` for ALL `2^520` Walsh coefficients on ONE SINGLE `NIST P-521` key,
+       yielding `walshWeightLt < 1/4` up to degree `20`, quantum `QAC⁰` degree-`21` correlation
+       obstruction (`< 1/2 + √τ`, `> 2×` `secp256k1`'s degree `10`), and sparse-PTF `L₁ ≥ 2^61`.
+     - Inverse-map `U³` bad-pair fraction `< 2⁻⁵⁰³` (`+265` bits sharper than `secp256k1`),
+       multiparty NOF `520 ≤ 4^d · c` (`≥ 33` for 3-party), and `SYM ∘ AND` (`≥ 2^129` 2-party,
+       `≥ 2^17 = 131,072` 3-party — `514×` `secp256k1`'s `255`).
+   * **Shield 29 (100% Unconditional Constant-Query Hadamard PCP `q = 4`, Circuit-Kolmogorov
+     Incompressibility, Shannon Rate-Distortion, `BPP ⊆ P/poly`, Valiant–Vazirani, & Public-Coin
+     `DLEQ ∈ AM ∩ coAM` with Soundness `< 2⁻⁵²⁰` on Literal `NIST P-521`):**
+     - 4-query Hadamard PCP (`≤ 79/80`; `≤ 1/2` in 224 queries) on full-group `p521PaleyCayley`.
+     - `circuitK > 25` for `> 1 - 2⁻¹⁹⁷` and `circuitK > 36` for `> 1 - 2⁻²⁹` of 521-bit keys;
+       Shannon rate-distortion bottleneck `≥ 348 / 241 / 102` bits at Hamming distortion `d = 32 / 64 / 128`.
+     - Concrete public-coin `p521NonDLEQAM` (`completeness = 1`, `soundness ≤ 1 / p521_n < 2⁻⁵²⁰`),
+       `DLEQ ∈ AM ∩ coAM`, `BPP ⊆ P/poly` on 1043-bit inputs, and Valiant–Vazirani isolation on 521-bit witnesses.
+   * **Shield 30 (100% Unconditional Free-`XOR` Multiplicative Complexity `MC` & Mirwald–Schnorr
+     Symplectic Bilinear-Rank Breakthrough `520 ≤ MC` on Literal `NIST P-521`):**
+     - Unbounded-depth free-`XOR` `MCCircuit` (`AND`-gate) floors: `31 ≤ MC` on ONE SINGLE `NIST P-521`
+       key (`> 2×` `secp256k1`'s `14`), `130 / 260 ≤ MC` on arbitrary-encoding split-key IP, `260 ≤ MC`
+       on public-key equality, `129 ≤ MC` on Schnorr Adaptor / Taproot `R + T`, AND **exact `520 ≤ MC`**
+       (`520 ≤ B2Circuit.nonlinearGateCount`) via involutive symplectic matrix `M² = 1` of exact rank `1040`
+       (`2×` above the `260` real-rank/communication ceiling!).
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges` &
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood` (EXPLICIT-HYPOTHESIS BRIDGES — ZERO CUSTOM AXIOMS):**
@@ -279,11 +306,12 @@ open RhoFloor.ForsterSignRankFloor
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
-/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (27 SHIELDS):**
-Combines all twenty-seven 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
+/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (30 SHIELDS):**
+Combines all thirty 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
 information-theoretic, quantum-query, proof-complexity, circuit-complexity, space-time,
-complexity-barrier, SHA-1 provenance, and post-quantum hybrid-combiner shields into a single
-kernel-verified theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
+complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/NOF, interactive-PCP/AM,
+and beyond-rank multiplicative-complexity shields into a single kernel-verified theorem (strictly
+within `[propext, Classical.choice, Quot.sound]`). -/
 theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 1: Primality, Cofactor-1 Order, Exact MOV/Doubling/Twist Degrees, & Exact CM Conductors
     (Nat.Prime p521_p ∧
@@ -731,8 +759,14 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 26: Pure Lean 4 Kernel-Verified FIPS 186-4 SHA-1 Seed Derivation (b²·c ≡ -27), p-Adic Hensel, & 12-Invariant Cert
     P521SeedVerificationAndZeroBackdoorCert.P521Shield26Suite ∧
     -- Shield 27: Concrete P-521 Schnorr SigScheme, Post-Quantum Hybrid AND-Combiner, Commit-Reveal, FROST, & #3338 Weights
-    P521PostQuantumHybridCombinerFloor.P521Shield27Suite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521PostQuantumHybridCombinerFloor.P521Shield27Suite ∧
+    -- Shield 28: Unconditional Single-Key QAC⁰ Degree-21 Obstruction, Sparse-PTF L₁ ≥ 2^61, U³ < 2⁻⁵⁰³, & Multiparty NOF
+    P521InverseU3Qac0AndNOFFloor.P521Shield28Suite ∧
+    -- Shield 29: 4-Query Hadamard PCP, Circuit-K Incompressibility, Shannon Rate-Distortion, BPP, & AM ∩ coAM (< 2⁻⁵²⁰)
+    P521InteractivePCPMetaAndDerandomizationFloor.P521Shield29Suite ∧
+    -- Shield 30: Free-XOR Multiplicative Complexity (Single-Key ≥ 31, Arbitrary-Enc ≥ 260, Symplectic Rank Breakthrough ≥ 520!)
+    P521MultiplicativeComplexityAndLayerSliceFloor.P521Shield30Suite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -819,6 +853,9 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521HigherProofsYaoAndCircuitReductions.p521_shield25_suite
   · exact P521SeedVerificationAndZeroBackdoorCert.p521_shield26_suite
   · exact P521PostQuantumHybridCombinerFloor.p521_shield27_suite
+  · exact P521InverseU3Qac0AndNOFFloor.p521_shield28_suite
+  · exact P521InteractivePCPMetaAndDerandomizationFloor.p521_shield29_suite
+  · exact P521MultiplicativeComplexityAndLayerSliceFloor.p521_shield30_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
