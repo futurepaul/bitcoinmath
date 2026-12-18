@@ -3,6 +3,7 @@ from html import escape as h
 
 from briefing import STEPS, by_seam, featured, pivot, stops, targets
 from docket import ACTIVE, CONSTANT, GOALS, LANES, QUESTIONS, TABLES
+from stack_view import render_stacks
 from frontier import CAMPAIGN, HERE, TOOLING, campaign_seams, parse_bound
 
 STYLE = (HERE / "board.css").read_text(encoding="utf-8")
@@ -167,18 +168,25 @@ def baselines(board):
 def render(board, refs):
     groups = by_seam(board)
     end = board.changes[-1][0].round
+    stacks, earlier, illustrated = render_stacks(board, refs)
+    newer = f" · Ledger through round {end}" if end > illustrated else ""
     total = sum(d.tag == "RETIRE" for _, d in board.changes)
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gauge · Round {end} frontier</title><style>{STYLE}</style></head>
+<title>P ≠ NP · Progress stacks · Round {end} frontier</title><style>{STYLE}</style></head>
 <body><main id="top">
 <header class="mast">
-<div><div class="brand"><span aria-hidden="true">▂▅▇</span> Gauge / Research ledger</div>
-<h1>Round {end} frontier</h1></div>
+<div><h1><em>P ≠ NP</em> Progress stacks</h1>
+<p>Five active approaches and one banked foundation · Audited research drafts through round {illustrated}{newer}</p></div>
+<div class="actions"><span id="instructions">Select a block to read its story</span>
+<a href="#technical-ledger">Audit ledger ↓</a></div>
+</header>
+{stacks}
+<details id="technical-ledger">
+<summary>Under the hood · Verified audit ledger, {total} retired walls &amp; seam inspector</summary>
 <nav><a href="#archive">Archive</a><a href="#walls">Retired walls</a>
 <a href="#inspect">Inspect a claim</a><a href="#baselines">Baselines</a></nav>
-</header>
 <div class="scores">{scorecard(board, groups)}</div>
 <section aria-labelledby="active">
 <div class="row"><h2 id="active">Active lanes</h2><small>Scoped results only · P ≠ NP and NP ≠ coNP remain open</small></div>
@@ -192,8 +200,10 @@ def render(board, refs):
 <p class="sub">Includes earlier rounds. An exclusion applies to the stated method only.</p>{graveyard(board)}</section>
 </div>
 <section id="inspect" class="panel">{inspector(groups, refs)}</section>
+{earlier}
 <div id="baselines">{baselines(board)}</div>
 <footer class="sub"><a href="#top">Back to top ↑</a> · MODEL changes a specified regime. INPUT changes a proof dependency. RETIRE rules out a route.
 PRICE, SCOPE and REPEAT leave the chosen question unchanged. HARD flags an implication, IF a conditional warning. BASE initializes a comparison.</footer>
+</details>
 </main><script>{SCRIPT}</script></body></html>
 """

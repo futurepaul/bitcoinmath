@@ -1,54 +1,74 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Gauge · Round 56 frontier</title><style>:root {
+<title>P ≠ NP · Progress stacks · Round 56 frontier</title><style>/* Notebook and ink. Shape as well as color identifies each technique. */
+:root {
   color-scheme: light dark;
-  --ink: var(--foreground, #17283c);
-  --dim: #566679;
-  --paper: var(--card, #fff);
-  --wash: var(--muted, #f1f5f7);
-  --line: var(--border, #d9e2e8);
   --sea: #006f65;
   --blue: #2858b4;
   --violet: #7046a5;
   --amber: #9b5300;
   --red: #af3544;
-  --mono: var(--font-mono, ui-monospace, monospace);
+  --ink: #202734;
+  --dim: #525c69;
+  --paper: #fffefa;
+  --wash: #f3f2ea;
+  --page: #f9f8f2;
+  --line: #d7d8d1;
+  --pencil: #646978;
+  --accent: #a33a22;
+  --dot: #29375317;
+  --outline: #232937;
+  --peg: #303746;
+  --face: #19232c;
+  --serif: Georgia, "Times New Roman", serif;
+  --mono: ui-monospace, "Cascadia Mono", monospace;
 }
+.vc { --fill: #98ccf9; --trace: #1461a5 }
+.wave { --fill: #ffcc71; --trace: #a5530a }
+.core { --fill: #90dfcc; --trace: #02725e }
+.sample { --fill: #ffac98; --trace: #a83722 }
+.play { --fill: #c8b3f2; --trace: #63438f }
+.rank { --fill: #b9da88; --trace: #516b07 }
+.code { --fill: #f3b6d7; --trace: #9d246b }
 @media (prefers-color-scheme: dark) {
   :root {
-    --ink: var(--foreground, #e9eef5);
-    --dim: #a5b4c4;
-    --paper: var(--card, #18212c);
-    --wash: var(--muted, #202d3c);
-    --line: var(--border, #354354);
     --sea: #57d4bf;
     --blue: #8fb7ff;
     --violet: #ceb1ff;
     --amber: #f4b86b;
     --red: #ff9198;
+    --page: #151922;
+    --paper: #1d2430;
+    --wash: #272f3b;
+    --ink: #f4efe6;
+    --dim: #b9c4d1;
+    --line: #414954;
+    --pencil: #adb6c3;
+    --accent: #ffa783;
+    --dot: #d5e3ff1b;
+    --outline: #0d121b;
+    --peg: #394457;
   }
+  .piece, .method { --trace: var(--fill) }
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { margin: 0; color: var(--ink); font: 14px/1.45 var(--font-sans, system-ui, sans-serif) }
-main { width: min(96%, 1420px); margin: 18px auto; overflow-wrap: anywhere }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 var(--font-sans, system-ui, sans-serif) }
+main { width: min(97%, 1580px); margin: 16px auto 28px; overflow-wrap: anywhere }
 h1, h2, h3, p, dl, dd, ul { margin: 0 }
 h1 { font-size: clamp(25px, 3vw, 35px); letter-spacing: -.05em; line-height: 1.2 }
 h2 { font-size: 18px; letter-spacing: -.025em }
 h3 { font-size: 14px; letter-spacing: -.02em; line-height: 1.2 }
 small, .sub, dt { font-size: 12px; color: var(--dim); font-weight: 450 }
-code, .label, .brand, .stop { font: 12px/1.45 var(--mono) }
+code, .label, .stop { font: 12px/1.45 var(--mono) }
 a { color: var(--blue); text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 30%, transparent) }
 a:hover, summary:hover { text-decoration: underline }
 :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px }
 [id] { scroll-margin-top: 12px }
 .mast, nav, .row, .lane header, .lane footer, .filters { display: flex; align-items: center; gap: 8px; flex-wrap: wrap }
 .mast, .row, .lane footer { justify-content: space-between }
-.mast { align-items: end }
-.brand, .pivot b { font-weight: 650; color: var(--sea); letter-spacing: .07em; text-transform: uppercase }
-.brand { margin-bottom: 5px; font-size: 11px }
-.brand span { letter-spacing: .2em; margin-right: 5px }
+.pivot b { font-weight: 650; color: var(--sea); letter-spacing: .07em; text-transform: uppercase }
 nav { gap: 6px 16px; font-size: 13px; font-weight: 550 }
 nav a, .lane a { text-decoration: none }
 nav a { color: var(--dim) }
@@ -116,7 +136,6 @@ button[aria-pressed=true] { background: var(--ink); color: var(--paper) }
 .price div { display: grid; gap: 6px; text-align: center }
 .price i { height: 8px; background: var(--amber); display: block; border-radius: 2px }
 .price span { background: var(--wash); height: 8px }
-main > footer { margin-top: 14px }
 @media (max-width: 1130px) {
   .lanes { grid-template-columns: 1fr }
   .lane { display: grid; grid-template-columns: 20% 39% 1fr; grid-template-rows: 1fr auto; border-top: 1px solid var(--line); border-left: 3px solid var(--tone); gap: 8px 15px }
@@ -148,14 +167,609 @@ main > footer { margin-top: 14px }
   .price { gap: 4px }
   .row { gap: 5px }
 }
+
+.mast { align-items: center; padding: 0 8px }
+.mast h1 { font-weight: 780; font-size: clamp(26px, 2.3vw, 37px); letter-spacing: -.05em }
+.mast h1 em { margin-right: .14em; font: italic bold 1.12em/1 var(--serif); letter-spacing: -.06em }
+.mast p, .actions { font-size: 13px; color: var(--dim) }
+.mast p { margin-top: 3px }
+.actions, .legend, .method, .guide, .guide span, .datum, .datum > span, .tower-heads h2, .jump {
+  display: flex; align-items: center;
+}
+.actions { gap: 18px }
+.actions a { font-weight: 650; color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--pencil) }
+.legend { gap: clamp(4px, 1vw, 16px); margin: 14px 0 10px; padding: 8px 6px; flex-wrap: wrap; justify-content: center;
+  border-block: 1px solid var(--line) }
+.legend strong, .kicker, .datum, .tower-heads em {
+  font: bold 11px/1.3 var(--mono); letter-spacing: .08em; text-transform: uppercase;
+}
+.legend strong { color: var(--dim) }
+.method { font-size: 13px; font-weight: 625; color: var(--ink); background: var(--paper); gap: 7px;
+  border-radius: 22px; padding: 4px 11px 4px 5px; text-decoration: none; border: 1px solid var(--line) }
+.swatch { flex: none; display: grid; place-items: center; font: bold 15px/1 system-ui, sans-serif;
+  width: 19px; height: 19px; color: var(--face); border-radius: 50%; background: var(--fill) }
+.method .swatch { border: 1.4px solid var(--outline) }
+.method:hover, .method.matched { border-color: var(--trace); box-shadow: 0 0 0 1px var(--trace) }
+.map-scroll { overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--pencil) transparent }
+.map { min-width: 1200px; container-type: inline-size }
+.tower-heads, .drawing { display: grid; grid-template-columns: repeat(6, 1fr) }
+.tower-heads { text-align: center; padding: 2px 0 9px }
+.tower-heads h2 { justify-content: center; gap: 6px; font-size: clamp(15px, 1.21cqw, 19px); letter-spacing: -.04em }
+.tower-heads h2 > span { width: 21px; height: 22px; font: 700 15px/21px var(--serif); border: 1.6px solid;
+  border-radius: 17% 9% 13% 10%; transform: rotate(-5deg) }
+.tower-heads div:nth-child(even) h2 > span { transform: rotate(4deg) }
+.tower-heads em { font-size: 9px; color: var(--sea); letter-spacing: .025em; padding: 2px 3px;
+  border: 1px solid currentColor; transform: rotate(-5deg) }
+.tower-heads p { font-size: clamp(12px, .9cqw, 14px); color: var(--dim); line-height: 1.22; margin: 5px auto 0;
+  max-width: 17em; padding-inline: 8px; text-wrap: balance }
+.drawing { position: relative; isolation: isolate; height: clamp(560px, 61vh, 635px); overflow: hidden;
+  background: radial-gradient(var(--dot) .95px, transparent 1.1px) center / 16px 16px; border-radius: 4px }
+.tower { position: relative }
+.datum { position: absolute; justify-content: center; width: 100%; z-index: 1; transform: translateY(-50%); pointer-events: none }
+.datum::before, .datum::after { content: ""; flex: 1; height: 0; border-top: 3px solid }
+.datum > span { gap: 11px; background: var(--page); padding-inline: 14px }
+.datum i { font: 500 12px/1.2 system-ui, sans-serif; letter-spacing: 0; text-transform: none; color: var(--dim) }
+#summit { top: 4.285714% }
+#summit b { font: italic 700 21px/1.2 var(--serif); text-transform: none; letter-spacing: -.04em }
+#summit strong { color: var(--accent); font-size: 10px }
+#summit svg { width: 32px; height: 32px; fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round }
+#summit .flag { fill: #fe7452 }
+#outside-frontier { top: var(--frontier); color: var(--ink) }
+#outside-frontier::before, #outside-frontier::after { border-top: 3px dotted var(--pencil) }
+#outside-frontier span { gap: 5px }
+.sky, .pointers, .web { width: 100%; height: 100%; position: absolute; inset: 0; pointer-events: none; fill: none;
+  stroke-linejoin: round; stroke-linecap: round }
+.sky { top: 4%; height: 12%; stroke: var(--pencil); opacity: .55; stroke-width: 1.6 }
+.pointers { stroke: var(--ink); stroke-width: 1.6 }
+.ground { stroke-width: 2 }
+.piece {
+  display: flex; align-items: center; justify-content: center; position: absolute; gap: 4px; text-align: center;
+  text-decoration: none; overflow-wrap: normal; font-size: clamp(12px, .98cqw, 14.5px); font-weight: 665;
+  color: var(--ink); letter-spacing: -.015em; line-height: 1.12; scroll-margin-block: 15vh 25vh;
+  transition: opacity .14s, box-shadow .14s; border-radius: 4px 6px 3px 5px / 6px 4px 5px 3px;
+}
+.brick, .peg { background: var(--fill); color: var(--face); border: 1.7px solid var(--outline);
+  box-shadow: inset 0 -3px 0 #1f213213, inset 0 2px 0 #ffffff44; z-index: 1 }
+.brick:nth-child(odd) { border-radius: 7px 3px 6px 4px / 4px 6px 3px 4px }
+.brick .swatch { font-size: 14px; width: 15px; background: none }
+.peg { font-size: clamp(11px, .9cqw, 13px); color: #fff; background: var(--peg); letter-spacing: 0 }
+.peg::before, .peg::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 6%;
+  background: repeating-linear-gradient(-40deg, transparent 0 4px, #ffffff4f 4px 5px) }
+.peg::after { inset-inline: auto 0 }
+.reference { font: 600 clamp(11px, .9cqw, 13px)/1.05 var(--mono); color: var(--dim);
+  text-decoration: underline dotted; text-underline-offset: 3px }
+.goal, .slot { color: var(--dim); background: var(--paper); border: 1.7px dashed var(--pencil) }
+.goal { font-size: clamp(12px, .96cqw, 14px); font-weight: 580 }
+.slot { font-size: clamp(10px, .84cqw, 12px); line-height: 1.04 }
+.drawing.tracing .piece:not(.matched), .tracing .pointers { opacity: .31 }
+.drawing.tracing .reference:not(.matched) { opacity: .55 }
+.piece.matched { box-shadow: 0 0 0 1px var(--trace, var(--ink)), 0 0 10px color-mix(in srgb, var(--trace, var(--ink)) 38%, transparent); z-index: 4 }
+.piece.chosen, .piece:focus-visible, .piece:hover { z-index: 5; outline: 2.5px solid var(--ink);
+  outline-offset: 1px; box-shadow: 0 0 0 5px var(--page); opacity: 1 !important }
+.piece.pinned::after { content: ""; position: absolute; top: -6px; right: -5px; bottom: auto; left: auto;
+  width: 10px; height: 10px; background: #ff764d; border: 1.5px solid var(--outline); border-radius: 50% }
+.web { z-index: 3; overflow: visible; stroke: var(--ink); stroke-width: 2px }
+.web .thread { stroke-width: 1.6px; stroke-dasharray: 1 5; opacity: .75 }
+.web .TRY { stroke: var(--accent); stroke-dasharray: 6 5 }
+.web .PORT { stroke: var(--sea) }
+.web .halo { stroke: var(--page); stroke-width: 4px; opacity: .85 }
+.web circle { stroke: var(--paper); stroke-width: 1.4px; fill: var(--ink) }
+.reader { display: grid; grid-template-columns: 3.2fr 1fr; gap: 20px; z-index: 5; position: relative;
+  padding: 15px 20px; background: var(--paper); margin: 11px 3px 4px; border: 1.5px solid var(--ink);
+  border-radius: 8px; box-shadow: 2px 3px 0 var(--ink); font-size: 13px; line-height: 1.36 }
+.reader.active { position: sticky; bottom: 6px; max-height: min(40vh, 230px); overflow: auto }
+.story { display: none; grid-template-columns: 1fr 2.25fr; gap: 18px }
+.introduction, .story:target, .interactive .story.current { display: grid }
+.story:target ~ .introduction, .interactive .story:not(.current) { display: none }
+.kicker { color: var(--sea); font-size: 10px; margin: 1px 0 6px }
+.story h3 { font: bold clamp(18px, 1.45vw, 23px)/1.08 var(--serif); text-wrap: balance; letter-spacing: -.024em }
+.story small { display: block; margin-top: 8px }
+.story p + p { margin-top: 4px; color: var(--dim) }
+.story b { color: var(--ink); margin-right: 4px }
+.footnote { color: var(--dim); font: 11px/1.35 var(--mono); margin-top: 6px }
+.footnote a { display: inline-block; margin-right: 4px; font-weight: 700 }
+.reader aside { padding-left: 17px; border-left: 1px solid var(--line); min-width: 0 }
+#connections { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; align-items: start }
+.jump, #clear { background: var(--wash); color: var(--ink); border: 1px solid var(--line); border-radius: 6px;
+  font: 600 11px/1.2 system-ui, sans-serif; text-decoration: none; padding: 5px 7px }
+.jump:hover, #clear:hover { border-color: var(--ink) }
+.jump.Trial { border: 1px dashed currentColor; color: var(--accent) }
+.jump.Adapted, .jump.Used { color: var(--sea) }
+#clear { padding: 3px 7px }
+.guide { justify-content: center; flex-wrap: wrap; margin: 12px 0 15px; gap: 6px 17px; font-size: 12px; color: var(--dim) }
+.guide span { gap: 5px }
+.solid-key::before, .peg-key::before, .dashed-key::before { content: ""; width: 16px; height: 10px; border: 1.5px solid var(--ink); border-radius: 2px }
+.solid-key::before { background: #98ccf9 }
+.peg-key::before { width: 10px; background: var(--peg) }
+.dashed-key::before { border-style: dashed }
+#technical-ledger { padding: 4px 8px; border-bottom: 1px solid var(--line) }
+#technical-ledger > summary { font-size: 14px }
+#technical-ledger nav { margin: 10px 0 }
+#technical-ledger footer { margin-block: 15px }
+@media (max-width: 1199px) {
+  .legend { gap: 6px }
+  .method { font-size: 12px; padding-right: 8px }
+  .mast p, .actions { font-size: 12px }
+  .map-scroll { padding-bottom: 6px }
+  .datum > span { position: sticky; left: 0 }
+  .datum { justify-content: start }
+  .datum::before { flex: 0 0 16px }
+  .reader { grid-template-columns: 3fr 1fr; gap: 10px; padding: 12px }
+}
+@media (max-width: 840px) {
+  .actions { width: 100%; justify-content: space-between; gap: 4px }
+  .mast { padding: 0 3px }
+  .mast p { margin: 5px 0 1px }
+  .legend strong { display: none }
+  .legend { justify-content: flex-start }
+  .reader { grid-template-columns: 1fr; font-size: 12px }
+  .story { grid-template-columns: 1fr; gap: 6px }
+  .story small { display: none }
+  .reader aside { border: 0; padding: 0 }
+  .reader.active { max-height: 42vh }
+  .reader.active aside .row { position: absolute; top: 6px; right: 9px }
+  .reader.active aside b { display: none }
+  .kicker { max-width: 80% }
+  .guide { text-align: center }
+  .datum > span { padding: 0 6px; gap: 7px }
+  .datum i, #summit strong { display: none }
+  #summit b { font-size: 17px }
+  .datum { font-size: 10px }
+  #summit svg { width: 25px }
+}
+@media (prefers-reduced-motion: reduce) {
+  .piece { transition: none }
+}
+.reader.above { position: fixed; bottom: auto; top: 3px; left: 50%; transform: translateX(-50%); margin: 0;
+  width: min(96%, 1574px) }
+.reader.active .jump { padding: 5px 8px }
+@media (max-height: 850px) and (min-width: 1200px) {
+  main { margin-top: 8px }
+  .mast h1 { font-size: 26px }
+  .legend { padding: 5px 0; margin: 7px 0 }
+  .tower-heads { padding-bottom: 3px }
+  .reader { margin-top: 6px; padding: 9px 14px; font-size: 12px }
+}
+
+@media (max-height: 755px) and (min-width: 1240px) {
+  .drawing { height: 525px }
+  .swatch { height: 17px }
+  .slot { font-size: 10px }
+}
+@media (pointer: coarse) {
+  .map-scroll { scroll-snap-type: x proximity }
+  .tower { scroll-snap-align: start }
+}
 </style></head>
 <body><main id="top">
 <header class="mast">
-<div><div class="brand"><span aria-hidden="true">▂▅▇</span> Gauge / Research ledger</div>
-<h1>Round 56 frontier</h1></div>
+<div><h1><em>P ≠ NP</em> Progress stacks</h1>
+<p>Five active approaches and one banked foundation · Audited research drafts through round 56</p></div>
+<div class="actions"><span id="instructions">Select a block to read its story</span>
+<a href="#technical-ledger">Audit ledger ↓</a></div>
+</header>
+<section id="stacks" aria-label="Interactive progress stacks">
+<div class="legend" aria-label="Highlight a shared technique"><strong>Techniques</strong><a class="method" data-method="vc" href="#story-vc" aria-label="Shattering &amp; VC geometry"><span class="swatch vc" aria-hidden="true">◆</span>Shattering</a><a class="method" data-method="wave" href="#story-wave" aria-label="Spectral, Walsh &amp; Chebyshev filters"><span class="swatch wave" aria-hidden="true">∿</span>Spectral filters</a><a class="method" data-method="core" href="#story-core" aria-label="Spread, peeling &amp; hypergraph cores"><span class="swatch core" aria-hidden="true">✱</span>Spread &amp; peeling</a><a class="method" data-method="sample" href="#story-sample" aria-label="Empirical sampling &amp; random domination"><span class="swatch sample" aria-hidden="true">⠿</span>Sampling</a><a class="method" data-method="play" href="#story-play" aria-label="Replay, erasure &amp; local games"><span class="swatch play" aria-hidden="true">↻</span>Replay</a><a class="method" data-method="rank" href="#story-rank" aria-label="Cross-field rank &amp; bilinear rigidity"><span class="swatch rank" aria-hidden="true">▥</span>Rank</a><a class="method" data-method="code" href="#story-code" aria-label="Algebraic codes &amp; punctured phases"><span class="swatch code" aria-hidden="true">⬡</span>Codes &amp; phases</a></div>
+<div class="map-scroll" tabindex="0" role="region" aria-label="Six stacks, scroll sideways on small screens">
+<div class="map">
+<header class="tower-heads"><div><h2 id="name-F"><span>F</span>Formula Towers</h2><p>Make formulas pay for every copy</p></div><div><h2 id="name-N"><span>N</span>Geometric Proofs</h2><p>Force long proofs with cuts and branches</p></div><div><h2 id="name-S"><span>S</span>Modular Proofs</h2><p>Show why mixing primes still takes work</p></div><div><h2 id="name-W"><span>W</span>Threshold Circuits</h2><p>Turn fast vote counting into hard problems</p></div><div><h2 id="name-X"><span>X</span>Witness Isolation</h2><p>Stop a circuit from picking one winner</p></div><div><h2 id="name-I"><span>I</span>Mod-6 Circuits <em>Banked</em></h2><p>Count by five using gates that count by six</p></div></header>
+<div class="drawing" style="--frontier:75.5357%">
+<div id="summit" class="datum">
+<span><svg viewBox="0 0 35 32" aria-hidden="true"><path d="M2 30 13 15 20 24 24 20 33 30 M13 15 13 2"/>
+<path class="flag" d="M13 2 Q20 -1 26 4 L21 7 26 11 Q19 7 13 10Z"/></svg>
+The summit <b>P ≠ NP</b> <i>or the stronger</i> <b>NP ≠ coNP</b> <strong>Both open</strong></span></div>
+<svg class="sky" viewBox="0 0 1200 68" preserveAspectRatio="none" aria-hidden="true">
+<path d="M36 38 q2 -8 11 -7 c-1 -14 23 -18 27 -5 q10 -4 13 8 q9 -2 12 5 l-65 0 M55 44h26
+M1043 50 q1 -9 15 -8 c3 -18 30 -18 34 -3 q12 -5 16 6 q14 -1 17 6 l-85 0 M1078 56h17
+M903 27 q5 -4 11 2 q4 -7 10 -5 M934 40 q4 -3 9 2 q3 -6 7 -5 M266 31 q6 -3 11 4 q4 -6 9 -5"/></svg>
+<div id="outside-frontier" class="datum"><span>Known outside frontier <i>· best published comparisons</i></span></div>
+<section class="tower" aria-labelledby="name-F" data-stack="F">
+<a class="piece brick vc" id="b-49F" href="#story-49F" data-key="49F" data-methods="vc" style="left:2%;width:91.5%;top:93.0357%;height:5.53571%" aria-label="Foundation · When does copying cost extra?"><span class="swatch vc" aria-hidden="true">◆</span><span>Count repeated work</span></a><a class="piece brick rank" id="b-50F" href="#story-50F" data-key="50F" data-methods="rank" style="left:14.5%;width:75%;top:87.5%;height:5.53571%" aria-label="Foundation · Two copies of one random table"><span class="swatch rank" aria-hidden="true">▥</span><span>Two copies</span></a><a class="piece brick sample" id="b-52F" href="#story-52F" data-key="52F" data-methods="sample" style="left:6.5%;width:85.5%;top:81.4286%;height:6.07143%" aria-label="Foundation · The lookup scales to much larger tables"><span class="swatch sample" aria-hidden="true">⠿</span><span>More rows at once</span></a><a class="piece brick play" id="b-53F" href="#story-53F" data-key="53F" data-methods="play" style="left:1%;width:93%;top:65%;height:8.21429%" aria-label="Past outside frontier · One guarantee for every table size"><span class="swatch play" aria-hidden="true">↻</span><span>Every size · ½k</span></a><a class="piece brick wave" id="b-54F" href="#story-54F" data-key="54F" data-methods="wave" style="left:13%;width:78.5%;top:60.1786%;height:4.82143%" aria-label="Step up · A peek gives nothing away"><span class="swatch wave" aria-hidden="true">∿</span><span>Hide the label</span></a><a class="piece brick sample" id="b-55F" href="#story-55F" data-key="55F" data-methods="sample wave" style="left:5.5%;width:87%;top:53.2143%;height:6.96429%" aria-label="Landmark · A small gain breaks a hard ceiling"><span class="swatch sample" aria-hidden="true">⠿</span><span>Past half · 0.502k</span></a><a class="piece brick wave" id="b-56F-clips" href="#story-56F-clips" data-key="56F-clips" data-methods="wave vc" style="left:11.5%;width:83%;top:48.5714%;height:4.64286%" aria-label="Step up · Test the lookup twice"><span class="swatch wave" aria-hidden="true">∿</span><span>Check two inputs</span></a><a class="piece brick vc" id="b-56F-read" href="#story-56F-read" data-key="56F-read" data-methods="vc" style="left:2%;width:92.5%;top:41.4286%;height:7.14286%" aria-label="Landmark · Repeated reads now pay automatically"><span class="swatch vc" aria-hidden="true">◆</span><span>Copies alone cost extra</span></a><a class="piece peg wave" id="b-56F-peg" href="#story-56F-peg" data-key="56F-peg" data-methods="wave" style="left:7.5%;width:47%;top:34.8214%;height:6.60714%" aria-label="Assumption · How the address is built matters"><span>AND + OR<br>addresses</span></a><a class="piece slot wave" id="b-F-xor" href="#story-F-xor" data-key="F-xor" data-methods="wave" data-target="56F-peg" style="left:67.5%;width:31.5%;top:35%;height:6.25%" aria-label="Missing piece (slot-in) · Let the address use any gate"><span>Allow<br>XOR</span></a><a class="piece brick wave" id="b-56F" href="#story-56F" data-key="56F" data-methods="wave sample" style="left:1.5%;width:59.5%;top:23.75%;height:11.0714%" aria-label="Landmark · Three fifths of an extra row, every time"><span class="swatch wave" aria-hidden="true">∿</span><span>Three fifths<br>+ 3k/5</span></a><a class="piece slot wave" id="b-F-cost" href="#story-F-cost" data-key="F-cost" data-methods="wave sample" data-target="56F" style="left:67.5%;width:31.5%;top:25.5357%;height:7.5%" aria-label="Missing piece (slot-in) · Can we keep two thirds of a row?"><span>Reach<br>two thirds</span></a><a class="piece goal vc" id="b-F-top" href="#story-F-top" data-key="F-top" data-methods="vc" data-target="56F-read" style="left:6.5%;width:87%;top:14.8214%;height:7.5%" aria-label="Missing piece (top) · Find a task no small circuit can solve"><span>Prove every shortcut<br>fails on one NP task</span></a><a class="piece reference " id="b-F-ref" href="#story-F-ref" data-key="F-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · A lookup has a price"><span>Limited rows · n² / log n</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="56F-peg" d="M134 210 Q118 219 110 213 m5 -3 -5 3 4 5"/><path data-points-to="56F" d="M134 161 Q131 170 123 164 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section><section class="tower" aria-labelledby="name-N" data-stack="N">
+<a class="piece brick vc" id="b-42N" href="#story-42N" data-key="42N" data-methods="vc" style="left:7%;width:92%;top:92.8571%;height:5.71429%" aria-label="Foundation · One big deduction still costs work"><span class="swatch vc" aria-hidden="true">◆</span><span>Many premises</span></a><a class="piece brick rank" id="b-44N" href="#story-44N" data-key="44N" data-methods="rank" style="left:11.5%;width:73%;top:87.5%;height:5.35714%" aria-label="Foundation · One path can expose a bottleneck"><span class="swatch rank" aria-hidden="true">▥</span><span>Trace one path</span></a><a class="piece brick play" id="b-48N" href="#story-48N" data-key="48N" data-methods="play" style="left:3.5%;width:88%;top:81.4286%;height:6.07143%" aria-label="Foundation · Record what feeds a shared step"><span class="swatch play" aria-hidden="true">↻</span><span>Track reused steps</span></a><a class="piece brick core" id="b-49N" href="#story-49N" data-key="49N" data-methods="core" style="left:11%;width:84%;top:67.8571%;height:5.35714%" aria-label="Past outside frontier · Clear away failed choices in batches"><span class="swatch core" aria-hidden="true">✱</span><span>Sweep the choices</span></a><a class="piece brick core" id="b-50N" href="#story-50N" data-key="50N" data-methods="core vc" style="left:0.5%;width:95%;top:58.0357%;height:9.82143%" aria-label="Landmark · Two saved comparisons force a huge proof"><span class="swatch core" aria-hidden="true">✱</span><span>Two tests, any reuse<br>Exponential cost</span></a><a class="piece brick play" id="b-52N" href="#story-52N" data-key="52N" data-methods="play core" style="left:8%;width:79%;top:52.8571%;height:5.17857%" aria-label="Step up · Save a third comparison"><span class="swatch play" aria-hidden="true">↻</span><span>A third test</span></a><a class="piece brick core" id="b-53N" href="#story-53N" data-key="53N" data-methods="core play" style="left:14%;width:76.5%;top:48.2143%;height:4.64286%" aria-label="Step up · Long loops of implications can be replayed"><span class="swatch core" aria-hidden="true">✱</span><span>Replay cycles</span></a><a class="piece brick play" id="b-54N" href="#story-54N" data-key="54N" data-methods="play" style="left:5%;width:88%;top:43.2143%;height:5%" aria-label="Step up · Cut a huge proof into manageable halves"><span class="swatch play" aria-hidden="true">↻</span><span>Split the proof</span></a><a class="piece brick vc" id="b-55N" href="#story-55N" data-key="55N" data-methods="vc play" style="left:1.5%;width:59%;top:35.8929%;height:7.32143%" aria-label="Step up · Count ways in, even across a wide boundary"><span class="swatch vc" aria-hidden="true">◆</span><span>Count entry<br>patterns</span></a><a class="piece slot vc" id="b-N-reuse" href="#story-N-reuse" data-key="N-reuse" data-methods="vc play" data-target="55N" style="left:67.5%;width:31.5%;top:36.0714%;height:6.96429%" aria-label="Missing piece (slot-in) · Make branches spend distinct steps"><span>Force<br>new steps</span></a><a class="piece peg vc" id="b-56N-peg" href="#story-56N-peg" data-key="56N-peg" data-methods="vc" style="left:10%;width:42.5%;top:30.7143%;height:5.17857%" aria-label="Assumption · One limit on possible patterns"><span>Pattern cap</span></a><a class="piece slot vc" id="b-N-cap" href="#story-N-cap" data-key="N-cap" data-methods="vc" data-target="56N-peg" style="left:67.5%;width:31.5%;top:30.8929%;height:4.82143%" aria-label="Missing piece (slot-in) · Remove the pattern limit"><span>Lift the<br>cap</span></a><a class="piece brick vc" id="b-56N" href="#story-56N" data-key="56N" data-methods="vc core" style="left:2.5%;width:90.5%;top:21.7857%;height:8.92857%" aria-label="Landmark · Save as many comparisons as you like"><span class="swatch vc" aria-hidden="true">◆</span><span>Any number of tests</span></a><a class="piece goal vc" id="b-N-top" href="#story-N-top" data-key="N-top" data-methods="vc core" data-target="56N" style="left:6.5%;width:87%;top:12.8571%;height:7.5%" aria-label="Missing piece (top) · From one proof language to all of them"><span>Rule out short proofs<br>in every system</span></a><a class="piece reference " id="b-N-ref" href="#story-N-ref" data-key="N-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · What if proof branches meet again?"><span>Trees · limited reuse</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="55N" d="M134 218 Q130 227 122 221 m5 -3 -5 3 4 5"/><path data-points-to="56N-peg" d="M134 183 Q114 192 106 186 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section><section class="tower" aria-labelledby="name-S" data-stack="S">
+<a class="piece brick play" id="b-45S" href="#story-45S" data-key="45S" data-methods="play" style="left:7.5%;width:91.5%;top:94.2857%;height:4.28571%" aria-label="Foundation · Count the steps a proof writes down"><span class="swatch play" aria-hidden="true">↻</span><span>Count proof lines</span></a><a class="piece brick rank" id="b-48S" href="#story-48S" data-key="48S" data-methods="rank play" style="left:9.5%;width:77%;top:90%;height:4.28571%" aria-label="Foundation · A narrow proof graph grows rapidly"><span class="swatch rank" aria-hidden="true">▥</span><span>Thin proof graphs</span></a><a class="piece brick play" id="b-49S" href="#story-49S" data-key="49S" data-methods="play" style="left:5%;width:85%;top:85.7143%;height:4.28571%" aria-label="Foundation · Find an expensive step"><span class="swatch play" aria-hidden="true">↻</span><span>Block shortcuts</span></a><a class="piece brick play" id="b-50S" href="#story-50S" data-key="50S" data-methods="play" style="left:13%;width:78%;top:81.4286%;height:4.28571%" aria-label="Foundation · Every blocked target has a cost"><span class="swatch play" aria-hidden="true">↻</span><span>Every blocked step</span></a><a class="piece brick play" id="b-52S" href="#story-52S" data-key="52S" data-methods="play" style="left:6%;width:94%;top:64.1071%;height:9.10714%" aria-label="Landmark · Break through the two-layer limit"><span class="swatch play" aria-hidden="true">↻</span><span>Written proofs at<br>every fixed depth</span></a><a class="piece brick play" id="b-53S" href="#story-53S" data-key="53S" data-methods="play" style="left:7%;width:82%;top:57.1429%;height:6.96429%" aria-label="Past outside frontier · Pay for a shared expression just once"><span class="swatch play" aria-hidden="true">↻</span><span>Count shared work</span></a><a class="piece brick sample" id="b-54S" href="#story-54S" data-key="54S" data-methods="sample play" style="left:3%;width:89.5%;top:51.9643%;height:5.17857%" aria-label="Step up · Replay beats a fixed checklist"><span class="swatch sample" aria-hidden="true">⠿</span><span>Beat the old limit</span></a><a class="piece brick play" id="b-55S" href="#story-55S" data-key="55S" data-methods="play sample" style="left:12%;width:80.5%;top:45.5357%;height:6.42857%" aria-label="Step up · Give larger groups a bigger budget"><span class="swatch play" aria-hidden="true">↻</span><span>Pay by group size</span></a><a class="piece brick sample" id="b-56S-drop" href="#story-56S-drop" data-key="56S-drop" data-methods="sample core" style="left:1.5%;width:59.5%;top:38.0357%;height:7.5%" aria-label="Step up · Two losses can share a cause"><span class="swatch sample" aria-hidden="true">⠿</span><span>Track paired<br>losses</span></a><a class="piece slot sample" id="b-S-drops" href="#story-S-drops" data-key="S-drops" data-methods="sample core" data-target="56S-drop" style="left:67.5%;width:31.5%;top:38.2143%;height:7.14286%" aria-label="Missing piece (slot-in) · Limit how much a shared step can erase"><span>Limit joint<br>losses</span></a><a class="piece peg play" id="b-56S-peg" href="#story-56S-peg" data-key="56S-peg" data-methods="play" style="left:9%;width:44%;top:32.3214%;height:5.71429%" aria-label="Assumption · Distant edits need a budget"><span>Edit cap</span></a><a class="piece slot play" id="b-S-edits" href="#story-S-edits" data-key="S-edits" data-methods="play" data-target="56S-peg" style="left:67.5%;width:31.5%;top:32.5%;height:5.35714%" aria-label="Missing piece (slot-in) · Let edits reach anywhere"><span>Free all<br>edits</span></a><a class="piece brick play" id="b-56S" href="#story-56S" data-key="56S" data-methods="play sample" style="left:4.5%;width:87.5%;top:23.75%;height:8.57143%" aria-label="Landmark · Even short lines have to be numerous"><span class="swatch play" aria-hidden="true">↻</span><span>Count lines alone</span></a><a class="piece goal play" id="b-S-top" href="#story-S-top" data-key="S-top" data-methods="play sample" data-target="56S" style="left:6.5%;width:87%;top:14.8214%;height:7.5%" aria-label="Missing piece (top) · Can any proof language stay short?"><span>Outgrow every<br>efficient proof system</span></a><a class="piece reference " id="b-S-ref" href="#story-S-ref" data-key="S-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · What happens when two kinds of counting mix?"><span>One prime · shallow proofs</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="56S-drop" d="M134 231 Q131 240 123 234 m5 -3 -5 3 4 5"/><path data-points-to="56S-peg" d="M134 194 Q115 203 107 197 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section><section class="tower" aria-labelledby="name-W" data-stack="W">
+<a class="piece brick rank" id="b-40K" href="#story-40K" data-key="40K" data-methods="rank" style="left:3.5%;width:91%;top:94.2857%;height:4.28571%" aria-label="Foundation · Even weighted votes need wiring"><span class="swatch rank" aria-hidden="true">▥</span><span>Count the wires</span></a><a class="piece brick rank" id="b-40L" href="#story-40L" data-key="40L" data-methods="rank" style="left:15.5%;width:75%;top:90%;height:4.28571%" aria-label="Foundation · Change the final counting rule"><span class="swatch rank" aria-hidden="true">▥</span><span>A modular vote</span></a><a class="piece brick sample" id="b-49W" href="#story-49W" data-key="49W" data-methods="sample" style="left:5.5%;width:85%;top:85.7143%;height:4.28571%" aria-label="Foundation · Skip votes that barely change"><span class="swatch sample" aria-hidden="true">⠿</span><span>Count active votes</span></a><a class="piece brick rank" id="b-50W" href="#story-50W" data-key="50W" data-methods="rank" style="left:8.5%;width:78%;top:81.4286%;height:4.28571%" aria-label="Foundation · Limit the total voting power"><span class="swatch rank" aria-hidden="true">▥</span><span>Pool the weights</span></a><a class="piece brick sample" id="b-52W" href="#story-52W" data-key="52W" data-methods="sample rank" style="left:3.5%;width:91.5%;top:66.25%;height:6.96429%" aria-label="Past outside frontier · Choose every final weight freely"><span class="swatch sample" aria-hidden="true">⠿</span><span>Free final weights</span></a><a class="piece brick rank" id="b-53W" href="#story-53W" data-key="53W" data-methods="rank" style="left:16%;width:74.5%;top:61.4286%;height:4.82143%" aria-label="Step up · Even a tiny move changes many votes"><span class="swatch rank" aria-hidden="true">▥</span><span>Every move hurts</span></a><a class="piece brick wave" id="b-54W" href="#story-54W" data-key="54W" data-methods="wave" style="left:3%;width:90.5%;top:55%;height:6.42857%" aria-label="Landmark · Count the whole unstable family exactly"><span class="swatch wave" aria-hidden="true">∿</span><span>Count them exactly</span></a><a class="piece brick wave" id="b-55W" href="#story-55W" data-key="55W" data-methods="wave rank" style="left:5.5%;width:84%;top:49.2857%;height:5.71429%" aria-label="Step up · The winner is easier than the score"><span class="swatch wave" aria-hidden="true">∿</span><span>Keep only the verdict</span></a><a class="piece brick rank" id="b-56W-orders" href="#story-56W-orders" data-key="56W-orders" data-methods="rank" style="left:9.5%;width:85.5%;top:44.8214%;height:4.46429%" aria-label="Step up · Each reader can choose its own order"><span class="swatch rank" aria-hidden="true">▥</span><span>Read in any order</span></a><a class="piece brick rank" id="b-56W-rank" href="#story-56W-rank" data-key="56W-rank" data-methods="rank" style="left:1.5%;width:59%;top:38.0357%;height:6.78571%" aria-label="Step up · The last bit defeats every balanced split"><span class="swatch rank" aria-hidden="true">▥</span><span>Parity resists<br>every split</span></a><a class="piece slot rank" id="b-W-depth" href="#story-W-depth" data-key="W-depth" data-methods="rank" data-target="56W-rank" style="left:67.5%;width:31.5%;top:38.2143%;height:6.42857%" aria-label="Missing piece (slot-in) · Does the same obstacle survive one layer less?"><span>Two<br>layers?</span></a><a class="piece peg wave" id="b-56W-peg" href="#story-56W-peg" data-key="56W-peg" data-methods="wave" style="left:7.5%;width:47%;top:31.9643%;height:6.07143%" aria-label="Assumption · Choose the allowed weights first"><span>Preset<br>weights</span></a><a class="piece slot wave" id="b-W-free" href="#story-W-free" data-key="W-free" data-methods="wave" data-target="56W-peg" style="left:67.5%;width:31.5%;top:32.1429%;height:5.71429%" aria-label="Missing piece (slot-in) · Pick weights after seeing all the voters"><span>Any<br>weights</span></a><a class="piece brick wave" id="b-56W" href="#story-56W" data-key="56W" data-methods="wave rank" style="left:2.5%;width:91.5%;top:24.2857%;height:7.67857%" aria-label="Landmark · A fast estimate even at a tie"><span class="swatch wave" aria-hidden="true">∿</span><span>Fast estimates,<br>even at a tie</span></a><a class="piece goal wave" id="b-W-top" href="#story-W-top" data-key="W-top" data-methods="wave rank" data-target="56W" style="left:6.5%;width:87%;top:15.3571%;height:7.5%" aria-label="Missing piece (top) · Make fast counting rule out all small circuits"><span>Turn counting into<br>a hard NP problem</span></a><a class="piece reference " id="b-W-ref" href="#story-W-ref" data-key="W-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · How fast can we count weighted votes?"><span>Two layers · n^2.5</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="56W-rank" d="M134 229 Q130 238 122 232 m5 -3 -5 3 4 5"/><path data-points-to="56W-peg" d="M134 193 Q118 202 110 196 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section><section class="tower" aria-labelledby="name-X" data-stack="X">
+<a class="piece brick rank" id="b-39F" href="#story-39F" data-key="39F" data-methods="rank" style="left:7%;width:92.5%;top:94.2857%;height:4.28571%" aria-label="Foundation · One extra degree opens a shortcut"><span class="swatch rank" aria-hidden="true">▥</span><span>A fragile proof test</span></a><a class="piece brick code" id="b-41F" href="#story-41F" data-key="41F" data-methods="code" style="left:8%;width:80.5%;top:90%;height:4.28571%" aria-label="Foundation · Make the hard example concrete"><span class="swatch code" aria-hidden="true">⬡</span><span>Explicit puzzles</span></a><a class="piece brick rank" id="b-52X-rank" href="#story-52X-rank" data-key="52X-rank" data-methods="rank" style="left:10%;width:75%;top:85.7143%;height:4.28571%" aria-label="Foundation · A proof with only two local directions"><span class="swatch rank" aria-hidden="true">▥</span><span>Two directions</span></a><a class="piece brick rank" id="b-52X" href="#story-52X" data-key="52X" data-methods="rank code" style="left:8.5%;width:87.5%;top:81.4286%;height:4.28571%" aria-label="Foundation · A reader can inspect the puzzle and still fail"><span class="swatch rank" aria-hidden="true">▥</span><span>Pick one solution</span></a><a class="piece brick code" id="b-53X" href="#story-53X" data-key="53X" data-methods="code rank" style="left:8%;width:90%;top:66.9643%;height:6.25%" aria-label="Past outside frontier · Even looking at pairs barely helps"><span class="swatch code" aria-hidden="true">⬡</span><span>Pairs · one in n</span></a><a class="piece brick code" id="b-54X" href="#story-54X" data-key="54X" data-methods="code" style="left:9.5%;width:77.5%;top:61.6071%;height:5.35714%" aria-label="Step up · Triples do no better"><span class="swatch code" aria-hidden="true">⬡</span><span>Triples · one in n</span></a><a class="piece brick code" id="b-55X" href="#story-55X" data-key="55X" data-methods="code core" style="left:0.5%;width:94.5%;top:50.3571%;height:11.25%" aria-label="Landmark · One page covers every fixed degree"><span class="swatch code" aria-hidden="true">⬡</span><span>Every fixed degree<br>One page · one in n</span></a><a class="piece brick code" id="b-56X-code" href="#story-56X-code" data-key="56X-code" data-methods="code" style="left:9.5%;width:85%;top:43.9286%;height:6.42857%" aria-label="Step up · Keep the hidden choices private"><span class="swatch code" aria-hidden="true">⬡</span><span>Hide a solution’s trail</span></a><a class="piece brick code" id="b-56X-depth" href="#story-56X-depth" data-key="56X-depth" data-methods="code play" style="left:1.5%;width:59.5%;top:35.8929%;height:8.03571%" aria-label="Step up · A different filter for every candidate"><span class="swatch code" aria-hidden="true">⬡</span><span>Three layers<br>1/5 → 1/3</span></a><a class="piece slot code" id="b-X-two" href="#story-X-two" data-key="X-two" data-methods="code play" data-target="56X-depth" style="left:67.5%;width:31.5%;top:36.0714%;height:7.5%" aria-label="Missing piece (slot-in) · Make two layers fall below the one-third limit"><span>Beat ⅓<br>at two</span></a><a class="piece brick wave" id="b-56X" href="#story-56X" data-key="56X" data-methods="wave code" style="left:2%;width:58.5%;top:26.4286%;height:9.46429%" aria-label="Landmark · Much bigger formulas still miss"><span class="swatch wave" aria-hidden="true">∿</span><span>Bigger filters<br>near n²</span></a><a class="piece slot wave" id="b-X-gates" href="#story-X-gates" data-key="X-gates" data-methods="wave code" data-target="56X" style="left:67.5%;width:31.5%;top:27.3214%;height:7.5%" aria-label="Missing piece (slot-in) · Allow every two-input gate"><span>Any<br>gates</span></a><a class="piece goal wave" id="b-X-top" href="#story-X-top" data-key="X-top" data-methods="wave code" data-target="56X" style="left:6.5%;width:87%;top:17.5%;height:7.5%" aria-label="Missing piece (top) · Link isolation to solving the puzzle"><span>Connect picking one<br>to solving any puzzle</span></a><a class="piece reference " id="b-X-ref" href="#story-X-ref" data-key="X-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · What does picking one winner mean?"><span>Simple filters · low rank</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="56X-depth" d="M134 220 Q131 229 123 223 m5 -3 -5 3 4 5"/><path data-points-to="56X" d="M134 171 Q130 180 122 174 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section><section class="tower" aria-labelledby="name-I" data-stack="I">
+<a class="piece brick rank" id="b-39I" href="#story-39I" data-key="39I" data-methods="rank" style="left:7%;width:92%;top:93.2143%;height:5.35714%" aria-label="Foundation · A mismatch between five and six"><span class="swatch rank" aria-hidden="true">▥</span><span>Limit the bottom row</span></a><a class="piece brick rank" id="b-41I" href="#story-41I" data-key="41I" data-methods="rank" style="left:11.5%;width:73.5%;top:87.6786%;height:5.53571%" aria-label="Foundation · Unlimited tests, one final rule"><span class="swatch rank" aria-hidden="true">▥</span><span>Three layers</span></a><a class="piece brick rank" id="b-42I" href="#story-42I" data-key="42I" data-methods="rank sample" style="left:2.5%;width:90%;top:81.4286%;height:6.25%" aria-label="Foundation · Add another layer and keep the cost"><span class="swatch rank" aria-hidden="true">▥</span><span>A fourth layer</span></a><a class="piece brick rank" id="b-47I" href="#story-47I" data-key="47I" data-methods="rank" style="left:13%;width:80.5%;top:67.8571%;height:5.35714%" aria-label="Past outside frontier · An exact answer needs many patterns"><span class="swatch rank" aria-hidden="true">▥</span><span>Exact patterns</span></a><a class="piece brick rank" id="b-48I" href="#story-48I" data-key="48I" data-methods="rank" style="left:3.5%;width:89%;top:62.6786%;height:5.17857%" aria-label="Step up · A little error still leaves structure"><span class="swatch rank" aria-hidden="true">▥</span><span>Allow a few errors</span></a><a class="piece brick code" id="b-49I" href="#story-49I" data-key="49I" data-methods="code rank" style="left:9.5%;width:76.5%;top:56.7857%;height:5.89286%" aria-label="Step up · A partial result for the stubborn 18"><span class="swatch code" aria-hidden="true">⬡</span><span>Test the holdouts</span></a><a class="piece peg rank" id="b-50I-peg" href="#story-50I-peg" data-key="50I-peg" data-methods="rank" style="left:8.5%;width:45%;top:50.3571%;height:6.42857%" aria-label="Assumption · One family of final rules"><span>46 of 64<br>rules</span></a><a class="piece slot rank" id="b-I-tables" href="#story-I-tables" data-key="I-tables" data-methods="rank" data-target="50I-peg" style="left:67.5%;width:31.5%;top:50.5357%;height:6.07143%" aria-label="Missing piece (slot-in) · Cover the last 18 final rules"><span>Close the<br>last 18</span></a><a class="piece brick wave" id="b-50I" href="#story-50I" data-key="50I" data-methods="wave rank" style="left:3%;width:92%;top:40.8929%;height:9.46429%" aria-label="Landmark · The same result with fewer assumptions"><span class="swatch wave" aria-hidden="true">∿</span><span>Same 46, one fewer<br>assumption</span></a><a class="piece goal wave" id="b-I-top" href="#story-I-top" data-key="I-top" data-methods="wave rank" data-target="50I" style="left:6.5%;width:87%;top:31.9643%;height:7.5%" aria-label="Missing piece (top) · Move beyond a handful of layers"><span>Handle all depths,<br>then general circuits</span></a><a class="piece reference " id="b-I-ref" href="#story-I-ref" data-key="I-ref" data-methods="" style="left:1.5%;width:97%;top:77.3214%;height:4.10714%" aria-label="Outside frontier · An outside theorem held up the first version"><span>46 tables · with CQW</span></a>
+<svg class="pointers" viewBox="0 0 200 560" preserveAspectRatio="none" aria-hidden="true">
+<path data-points-to="50I-peg" d="M134 297 Q116 306 108 300 m5 -3 -5 3 4 5"/><path class="ground" d="M3 553 Q85 550 198 553 M30 557 Q100 555 169 557"/></svg></section>
+<svg class="web" aria-hidden="true"></svg>
+</div></div></div>
+<div class="reader" id="reader">
+<div class="notes" aria-live="polite">
+<article id="story-vc" class="story">
+<div><div class="kicker">Shared technique</div><h3>Shattering &amp; VC geometry</h3>
+<small></small></div>
+<div><p>Which patterns of yes and no can the system realize?</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-wave" class="story">
+<div><div class="kicker">Shared technique</div><h3>Spectral, Walsh &amp; Chebyshev filters</h3>
+<small></small></div>
+<div><p>Separate a signal into simpler waves to pick out the part that matters.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-core" class="story">
+<div><div class="kicker">Shared technique</div><h3>Spread, peeling &amp; hypergraph cores</h3>
+<small></small></div>
+<div><p>Strip away special cases to expose a large collection of choices that stay spread out.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-sample" class="story">
+<div><div class="kicker">Shared technique</div><h3>Empirical sampling &amp; random domination</h3>
+<small></small></div>
+<div><p>Use a small random sample to control many possibilities at once.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-play" class="story">
+<div><div class="kicker">Shared technique</div><h3>Replay, erasure &amp; local games</h3>
+<small></small></div>
+<div><p>Forget most of a proof, then replay just the steps needed to catch it making a mistake.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-rank" class="story">
+<div><div class="kicker">Shared technique</div><h3>Cross-field rank &amp; bilinear rigidity</h3>
+<small></small></div>
+<div><p>Ask how many independent patterns survive a change in arithmetic or a little error.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-code" class="story">
+<div><div class="kicker">Shared technique</div><h3>Algebraic codes &amp; punctured phases</h3>
+<small></small></div>
+<div><p>Encode choices so a simple test barely notices when one option disappears.</p><p><b>Why it matters</b> Matching symbols show related ideas. Only links marked Used or Adapted record a transfer.</p>
+<div class="footnote"> Trial links are proposed experiments.</div></div></article><article id="story-49F" class="story">
+<div><div class="kicker">Foundation</div><h3>When does copying cost extra?</h3>
+<small>Shattering</small></div>
+<div><p>We built an explicit task where repeating a computation is costly if the formula follows a particular path rule.</p><p><b>Why it matters</b> The task is public. The path rule still limits which shortcuts we can rule out.</p>
+<div class="footnote"><a href="#s49F">49F L12-23 · bd4ce2f</a> Explicit iteration · restricted paths</div></div></article><article id="story-50F" class="story">
+<div><div class="kicker">Foundation</div><h3>Two copies of one random table</h3>
+<small>Rank</small></div>
+<div><p>Even with every two-input gate available, the formula must pay for the different ways shifting the table changes the answer.</p><p><b>Why it matters</b> This counts distinct shifts. The full cost of the outer calculation is still missing.</p>
+<div class="footnote"><a href="#s50F">50F L15-19 · 129cf14</a> Random G · Ω(d·2ᵏ/log k)</div></div></article><article id="story-52F" class="story">
+<div><div class="kicker">Foundation</div><h3>The lookup scales to much larger tables</h3>
+<small>Sampling</small></div>
+<div><p>The extra cost stays substantial even when the number of rows grows exponentially.</p><p><b>Why it matters</b> This improves the large-table range in TR26-348. The next step removes the upper cutoff entirely.</p>
+<div class="footnote"><a href="#s52F">52F L15-28 · 63177d1</a> k ≤ m ≤ 2^(k/2−8) · gain k−2 log m−O(√k)</div></div></article><article id="story-53F" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>One guarantee for every table size</h3>
+<small>Replay</small></div>
+<div><p>Choose one random lookup rule. With high probability, no matter how many rows we ask it to handle, finding a disagreement costs at least half an extra row of information, up to a small loss.</p><p><b>Why it matters</b> Earlier guarantees weakened as the number of rows grew. This one never runs out.</p>
+<div class="footnote"><a href="#s53F">53F L14-26 · a9bcb15</a> All m ≥ 1 · gain ≥ max(k−log m, k/2)−O(√k)</div></div></article><article id="story-54F" class="story">
+<div><div class="kicker">Step up</div><h3>A peek gives nothing away</h3>
+<small>Spectral filters</small></div>
+<div><p>We can rebalance the inputs so that reading slightly less than half a row reveals nothing about its label.</p><p><b>Why it matters</b> Two thirds becomes possible with a reading rule. Counting partitions alone stalls at half.</p>
+<div class="footnote"><a href="#s54F">54F L15-27 · 4b58e3e</a> Mixed reads · gain 2k/3−O(√k)</div></div></article><article id="story-55F" class="story">
+<div><div class="kicker">Landmark</div><h3>A small gain breaks a hard ceiling</h3>
+<small>Sampling · Spectral filters</small></div>
+<div><p>By charging the cost of computing answers, we pushed the guarantee past one half for every row count.</p><p><b>Why it matters</b> The tiny extra 0.002 matters because a whole class of counting arguments provably stops at 0.5.</p>
+<div class="footnote"><a href="#s55F">55F L13-25 · 3b498a0</a> All m · log T ≥ m+0.502k−O(√k)</div></div></article><article id="story-56F-clips" class="story">
+<div><div class="kicker">Step up</div><h3>Test the lookup twice</h3>
+<small>Spectral filters · Shattering</small></div>
+<div><p>A formula can be sensitive to many input changes at a few exceptional addresses. Two checks still expose its cost if the average sensitivity stays low.</p><p><b>Why it matters</b> This is another way past the classical benchmark under restrictions. We still need short certificates at the relevant inputs.</p>
+<div class="footnote"><a href="#s56F">56F L40-51 · e2e35e1</a> B₂ · influence ≤ √N on average · Ω(N²/√(k log k)) for B = Θ(N), d = O(1)</div></div></article><article id="story-56F-read" class="story">
+<div><div class="kicker">Landmark</div><h3>Repeated reads now pay automatically</h3>
+<small>Shattering</small></div>
+<div><p>For an explicit lookup task, the formula can use any two-input gate. If each data bit appears in at most h pieces, the size bound follows without extra certificates.</p><p><b>Why it matters</b> For fixed h this beats the classical near-quadratic benchmark. The unrestricted formula question remains open.</p>
+<div class="footnote"><a href="#s56F">56F L26-39 · e2e35e1</a> B₂ · Ω(N^(2+1/h)/(hk⁵)) · payload read-h</div></div></article><article id="story-56F-peg" class="story">
+<div><div class="kicker">Assumption</div><h3>How the address is built matters</h3>
+<small>Spectral filters</small></div>
+<div><p>The three-fifths argument needs address trees built from AND, OR and negated inputs.</p><p><b>Why it matters</b> The game itself allows unrestricted row reads. The separate limited-copy result below allows arbitrary two-input gates.</p>
+<div class="footnote"><a href="#s56F">56F L14-25 · e2e35e1</a> De Morgan addresses · 56F L24</div></div></article><article id="story-F-xor" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Let the address use any gate</h3>
+<small>Spectral filters</small></div>
+<div><p>Allow a single operation to test whether two bits differ, even deep inside the address tree.</p><p><b>Why it matters</b> A parity shortcut can spoil the estimate that keeps the current proof small.</p>
+<div class="footnote"><a href="#s56F">56F L14-25 · e2e35e1</a> De Morgan → B₂ address computations</div></div></article><article id="story-56F" class="story">
+<div><div class="kicker">Landmark</div><h3>Three fifths of an extra row, every time</h3>
+<small>Spectral filters · Sampling</small></div>
+<div><p>To find where two lookups disagree, even the best strategy typically pays an extra three fifths of a row, up to a small loss. The same random rule works for every row count.</p><p><b>Why it matters</b> The old all-size guarantee was barely over half. We still need a rule that works for general formulas.</p>
+<div class="footnote"><a href="#s56F">56F L14-25 · e2e35e1</a> All m ≥ 1 · log T ≥ m + 3k/5 − O(√k)</div></div></article><article id="story-F-cost" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Can we keep two thirds of a row?</h3>
+<small>Spectral filters · Sampling</small></div>
+<div><p>The present estimate loses ground when it pays for the worst possible parity pattern. Find a way to avoid that charge.</p><p><b>Why it matters</b> The stronger result with a special reading rule gives a target for the unrestricted game.</p>
+<div class="footnote"><a href="#s56F">56F L14-25 · e2e35e1</a> Remove √H loss · aim for m + 2k/3</div></div></article><article id="story-F-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>Find a task no small circuit can solve</h3>
+<small>Shattering</small></div>
+<div><p>First make repeated work costly for general formulas. Then show that even circuits that share every intermediate answer cannot solve one explicit, easily checked task with polynomial size.</p><p><b>Why it matters</b> That last step would separate P from NP. A formula bound alone leaves sharing wide open.</p>
+<div class="footnote"><a href="#s56F">56F L26-39 · e2e35e1</a> General KRW → new circuit argument needed · NP ⊄ P/poly would suffice</div></div></article><article id="story-F-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>A lookup has a price</h3>
+<small></small></div>
+<div><p>TR26-348 gets nearly the full extra cost for m ≤ k² rows and gives weaker guarantees in an exponential range. Nečiporuk’s separate benchmark concerns explicit formulas with any two-input gates.</p><p><b>Why it matters</b> We now have one guarantee for all row counts. The fully general two-input formula problem remains open.</p>
+<div class="footnote"> TR26-348 §6 · 52F L64–73 · Nečiporuk Ω(n²/log n)</div></div></article><article id="story-42N" class="story">
+<div><div class="kicker">Foundation</div><h3>One big deduction still costs work</h3>
+<small>Shattering</small></div>
+<div><p>Even combining many inequalities in one step can leave the clique-versus-coloring proof enormous.</p><p><b>Why it matters</b> This starts with a different hard instance from the later branching results.</p>
+<div class="footnote"><a href="#s42N">42N L7-12 · ccf57c7</a> Semantic Cutting Planes · up to N premises</div></div></article><article id="story-44N" class="story">
+<div><div class="kicker">Foundation</div><h3>One path can expose a bottleneck</h3>
+<small>Rank</small></div>
+<div><p>Follow a proof backwards. Several large patterns along the same path put a limit on how short it can be.</p><p><b>Why it matters</b> A single path can miss what happens where many paths meet.</p>
+<div class="footnote"><a href="#s44N">44N L7-13 · 55a6291</a> Width-2 semantic R(CP) · induced diagonals</div></div></article><article id="story-48N" class="story">
+<div><div class="kicker">Foundation</div><h3>Record what feeds a shared step</h3>
+<small>Replay</small></div>
+<div><p>A small description of a step’s predecessors can be enough to make short proofs impossible.</p><p><b>Why it matters</b> The test for a dead end also supplied a way to organize cuts in modular proofs.</p>
+<div class="footnote"><a href="#s48N">48N L11-16 · 5f6c66b</a> Ancestor profiles · polynomial capacity</div></div></article><article id="story-49N" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>Clear away failed choices in batches</h3>
+<small>Spread &amp; peeling</small></div>
+<div><p>A sweep inspired by Park and Pham lets one of two comparisons be completely free while limiting the range of the other.</p><p><b>Why it matters</b> The next proof keeps the sweep and drops that last range limit.</p>
+<div class="footnote"><a href="#s49N">49N L7-9 · cb14343</a> Stored SP and semantic R(CP) · q^Ω(q) with range cap</div></div></article><article id="story-50N" class="story">
+<div><div class="kicker">Landmark</div><h3>Two saved comparisons force a huge proof</h3>
+<small>Spread &amp; peeling · Shattering</small></div>
+<div><p>A branching proof that stores two comparisons needs exponentially many steps on our examples. It can reuse branches freely and choose any coefficients.</p><p><b>Why it matters</b> This settles the two-comparison storage model. Arbitrary deductions based on meaning can still evade it.</p>
+<div class="footnote"><a href="#s50N">50N L7-8 · c79a9cf</a> Width-2 stored-context DAG SP · q^Ω(q)</div></div></article><article id="story-52N" class="story">
+<div><div class="kicker">Step up</div><h3>Save a third comparison</h3>
+<small>Replay · Spread &amp; peeling</small></div>
+<div><p>The bound survives a third saved test when simple forced choices can expose the contradiction at the end of a path.</p><p><b>Why it matters</b> The end-of-path rule replaces the old two-test limit.</p>
+<div class="footnote"><a href="#s52N">52N L9-13 · 034a7e3</a> Width-3 stored DAG SP · unit propagation</div></div></article><article id="story-53N" class="story">
+<div><div class="kicker">Step up</div><h3>Long loops of implications can be replayed</h3>
+<small>Spread &amp; peeling · Replay</small></div>
+<div><p>Trace how each forced choice leads to the next. The method can now follow cycles of any length.</p><p><b>Why it matters</b> This resolves a small loop that stopped the earlier replay argument.</p>
+<div class="footnote"><a href="#s53N">53N L9-14 · b1e7709</a> Width-2 semantic R(CP) · SCC replay</div></div></article><article id="story-54N" class="story">
+<div><div class="kicker">Step up</div><h3>Cut a huge proof into manageable halves</h3>
+<small>Replay</small></div>
+<div><p>We can handle arbitrarily many paths if each half connects to the other through a small boundary.</p><p><b>Why it matters</b> A bound on the boundary replaces a bound on the number of times a step is used.</p>
+<div class="footnote"><a href="#s54N">54N L9-13 · e509fbb</a> Separator width O(q^β) · L &gt; q^((a−2−β−ε)k)</div></div></article><article id="story-55N" class="story">
+<div><div class="kicker">Step up</div><h3>Count ways in, even across a wide boundary</h3>
+<small>Shattering · Replay</small></div>
+<div><p>A proof can have many entrances. What matters here is how many different combinations of entrances it can activate.</p><p><b>Why it matters</b> This removes the narrow-boundary requirement for two-test semantic proofs.</p>
+<div class="footnote"><a href="#s55N">55N L9-13 · 37a865f</a> Entrance-union VC ≤ q^β · N &gt; q^((a−3−β−ε)k)</div></div></article><article id="story-N-reuse" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Make branches spend distinct steps</h3>
+<small>Shattering · Replay</small></div>
+<div><p>A tiny graph can imitate a vast branching tree by recycling the same steps. Use the obligation to finish every proof path to rule this out.</p><p><b>Why it matters</b> Counting branches alone has a known counterexample.</p>
+<div class="footnote"><a href="#s56N">56N L18 · 5a24fab</a> 56N (13) · O(t) vertices can serve (T+1)^t leaves</div></div></article><article id="story-56N-peg" class="story">
+<div><div class="kicker">Assumption</div><h3>One limit on possible patterns</h3>
+<small>Shattering</small></div>
+<div><p>The argument limits how many rows can realize every possible pattern of forced answers at a split.</p><p><b>Why it matters</b> Optional answers are free. Removing this limit is a major open step.</p>
+<div class="footnote"><a href="#s56N">56N L8-12 · 5a24fab</a> Partial shattering h = ⌊q^β⌋</div></div></article><article id="story-N-cap" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Remove the pattern limit</h3>
+<small>Shattering</small></div>
+<div><p>Make the size argument survive a split that allows every possible pattern on many rows.</p><p><b>Why it matters</b> This would extend the arbitrary-width result to much freer branching.</p>
+<div class="footnote"><a href="#s56N">56N L8-12 · 5a24fab</a> Drop partial shattering cap h</div></div></article><article id="story-56N" class="story">
+<div><div class="kicker">Landmark</div><h3>Save as many comparisons as you like</h3>
+<small>Shattering · Spread &amp; peeling</small></div>
+<div><p>The branching proof can now keep an arbitrarily wide set of tests together. It still needs enormous size when the forced patterns stay simple.</p><p><b>Why it matters</b> Width is gone from the assumptions. The pattern cap under this block is doing real work.</p>
+<div class="footnote"><a href="#s56N">56N L8-12 · 5a24fab</a> Stored DAG SP · L &gt; q^((a−4−β−ε)k)</div></div></article><article id="story-N-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>From one proof language to all of them</h3>
+<small>Shattering · Spread &amp; peeling</small></div>
+<div><p>Handle unrestricted branching and deduction, then find an argument that rules out a polynomial bound for every efficient proof system for tautologies.</p><p><b>Why it matters</b> The universal statement would give NP ≠ coNP. Even a complete result for one geometric system would leave that leap.</p>
+<div class="footnote"><a href="#s56N">56N L8-12 · 5a24fab</a> All Cook–Reckhow systems → NP ≠ coNP ⇒ P ≠ NP</div></div></article><article id="story-N-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>What if proof branches meet again?</h3>
+<small></small></div>
+<div><p>Classical Stabbing Planes branches like a tree. Semantic Cutting Planes lets a step follow from the meaning of earlier inequalities. Sharing whole branches changes the size question.</p><p><b>Why it matters</b> We measure what happens when stored comparisons and entire proof branches can be reused.</p>
+<div class="footnote"> Beame et al. · Gläser–Pfetsch · semantic CP · 42N L20–27</div></div></article><article id="story-45S" class="story">
+<div><div class="kicker">Foundation</div><h3>Count the steps a proof writes down</h3>
+<small>Replay</small></div>
+<div><p>A puzzle built from counting by five forces many lines in a proof system that counts by six, even when lines can be reused.</p><p><b>Why it matters</b> Counting all the symbols on a line gives a different measure.</p>
+<div class="footnote"><a href="#s45S">45S L9-15 · 2910176</a> Res(MOD₆) · Ω(n²/log³ n) lines</div></div></article><article id="story-48S" class="story">
+<div><div class="kicker">Foundation</div><h3>A narrow proof graph grows rapidly</h3>
+<small>Rank · Replay</small></div>
+<div><p>When the part of the proof with long lines has few connections across a cut, the proof needs far more lines.</p><p><b>Why it matters</b> A decision tree borrowed from Mod‑6 Circuits also helps a separate decoding argument here. That argument still needs an overlap bound.</p>
+<div class="footnote"><a href="#s48S">48S L9-18 · 8ec0163</a> Wide subgraph treewidth ≤ n^(1−ε) · 48S (1), (9)</div></div></article><article id="story-49S" class="story">
+<div><div class="kicker">Foundation</div><h3>Find an expensive step</h3>
+<small>Replay</small></div>
+<div><p>We adapt a test from geometric proofs to stop short lists of steps from evading the count.</p><p><b>Why it matters</b> The line bound improves even without the thin-graph assumption.</p>
+<div class="footnote"><a href="#s49S">49S L7-11 · 39ee638</a> Ω(n²/log^(23/12) n) lines</div></div></article><article id="story-50S" class="story">
+<div><div class="kicker">Foundation</div><h3>Every blocked target has a cost</h3>
+<small>Replay</small></div>
+<div><p>The counting argument now applies around each blocked target in the proof.</p><p><b>Why it matters</b> The remaining logarithmic loss still puts the general line count below quadratic.</p>
+<div class="footnote"><a href="#s50S">50S L7-12 · 1f019e2</a> Ω(n²/log^(38/21) n) lines</div></div></article><article id="story-52S" class="story">
+<div><div class="kicker">Landmark</div><h3>Break through the two-layer limit</h3>
+<small>Replay</small></div>
+<div><p>For the first time in this series, even unrestricted mixed-prime proofs at any fixed depth of three or more must write more than a linear amount.</p><p><b>Why it matters</b> The result counts every written copy. Proofs can save space by sharing repeated expressions.</p>
+<div class="footnote"><a href="#s52S">52S L7-11 · cabcb67</a> AC⁰[6]-Frege · Ω((n/log n)^(1+2/(2h−3))) · h ≥ 3</div></div></article><article id="story-53S" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>Pay for a shared expression just once</h3>
+<small>Replay</small></div>
+<div><p>Proofs can now reuse expressions as often as they like. Even counting only distinct gates and incoming wires, the cost still grows faster than linearly.</p><p><b>Why it matters</b> The earlier written-size argument could count the same work many times.</p>
+<div class="footnote"><a href="#s53S">53S L7-13 · 3594e74</a> Shared formula DAG · Ω(B^(3/2)) at depth 3</div></div></article><article id="story-54S" class="story">
+<div><div class="kicker">Step up</div><h3>Replay beats a fixed checklist</h3>
+<small>Sampling · Replay</small></div>
+<div><p>Choosing which parts to revisit as the proof unfolds improves all three measures of proof size.</p><p><b>Why it matters</b> A family of examples had blocked strategies that decide everything to inspect in advance.</p>
+<div class="footnote"><a href="#s54S">54S L9-17 · 4158c6e</a> Past Davenport · depth-3 written exponent 5/3 → 57/34</div></div></article><article id="story-55S" class="story">
+<div><div class="kicker">Step up</div><h3>Give larger groups a bigger budget</h3>
+<small>Replay · Sampling</small></div>
+<div><p>Sharing the available checks in proportion to group size raises the cost of even the most economical proofs.</p><p><b>Why it matters</b> Written size and shared size both improve at every fixed depth of three or more.</p>
+<div class="footnote"><a href="#s55S">55S L9-15 · d858c7e</a> Depth 3 · written 32/19 · shared 38/25 · edits 19/14</div></div></article><article id="story-56S-drop" class="story">
+<div><div class="kicker">Step up</div><h3>Two losses can share a cause</h3>
+<small>Sampling · Spread &amp; peeling</small></div>
+<div><p>In a separate proof system, sampling pairs lets a large class of steps drop out of the bill entirely.</p><p><b>Why it matters</b> The line count beats quadratic if the remaining simultaneous losses stay small.</p>
+<div class="footnote"><a href="#s56S">56S L20-25 · 4c25696</a> Res(MOD₆) · N(b^(7/4)√L + R) = Ω(b⁴)</div></div></article><article id="story-S-drops" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Limit how much a shared step can erase</h3>
+<small>Sampling · Spread &amp; peeling</small></div>
+<div><p>Several parts of a proof can hide their work in a single shared companion. Bound how much can disappear at once.</p><p><b>Why it matters</b> This could push the general line count above quadratic without an extra assumption.</p>
+<div class="footnote"><a href="#s56S">56S L20-25 · 4c25696</a> Bound ρ or R · target ω(n²) in Res(MOD₆)</div></div></article><article id="story-56S-peg" class="story">
+<div><div class="kicker">Assumption</div><h3>Distant edits need a budget</h3>
+<small>Replay</small></div>
+<div><p>The proof can change paired terms freely, but it can only reach so many other edited children at once.</p><p><b>Why it matters</b> This is the extra condition behind the pure line count above.</p>
+<div class="footnote"><a href="#s56S">56S L11-19 · 4c25696</a> Nonlocal edited-child purchase cap · 56S L15–19</div></div></article><article id="story-S-edits" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Let edits reach anywhere</h3>
+<small>Replay</small></div>
+<div><p>Find a way to handle distant edits without paying for each one separately.</p><p><b>Why it matters</b> Then the depth-three count could stand on its own for unrestricted proofs.</p>
+<div class="footnote"><a href="#s56S">56S L11-19 · 4c25696</a> Remove the nonlocal purchase cap</div></div></article><article id="story-56S" class="story">
+<div><div class="kicker">Landmark</div><h3>Even short lines have to be numerous</h3>
+<small>Replay · Sampling</small></div>
+<div><p>For three layers, the proof needs more than a linear number of lines even when we stop charging for each written symbol. The limit on distant edits still applies.</p><p><b>Why it matters</b> We can finally separate the number of steps from the amount written inside them in this setting.</p>
+<div class="footnote"><a href="#s56S">56S L11-19 · 4c25696</a> Depth-3 lines or distinct gates · Ω((B/L)^(3/2))</div></div></article><article id="story-S-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>Can any proof language stay short?</h3>
+<small>Replay · Sampling</small></div>
+<div><p>First push modular proofs beyond every fixed polynomial. Then find a reason every efficient proof checker must sometimes need a very long proof.</p><p><b>Why it matters</b> This second step would give NP ≠ coNP. Changing the proof language could still defeat every bound here.</p>
+<div class="footnote"><a href="#s56S">56S L11-19 · 4c25696</a> No polynomially bounded propositional proof system ⇒ NP ≠ coNP</div></div></article><article id="story-S-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>What happens when two kinds of counting mix?</h3>
+<small></small></div>
+<div><p>Prime-field results handle one kind of arithmetic at a time. Counting by six mixes twos and threes. Our starting comparisons are depth two and proofs that limit how the two interact.</p><p><b>Why it matters</b> The large step here covers every fixed depth from three up while allowing mixed arithmetic.</p>
+<div class="footnote"> Xiao · Pang · Alekseev et al. · 45S L49–55</div></div></article><article id="story-40K" class="story">
+<div><div class="kicker">Foundation</div><h3>Even weighted votes need wiring</h3>
+<small>Rank</small></div>
+<div><p>One explicit function requires many input wires in a two-layer voting circuit, even with arbitrary real weights.</p><p><b>Why it matters</b> A heavily connected vote can use many wires. Counting votes is a different problem.</p>
+<div class="footnote"><a href="#s40K">40K L7 · 094ec00</a> Andreev · Ω(n^(5/2)/log² n) wires</div></div></article><article id="story-40L" class="story">
+<div><div class="kicker">Foundation</div><h3>Change the final counting rule</h3>
+<small>Rank</small></div>
+<div><p>With a final test for a multiple of six, some simple tasks need an enormous number of weighted votes under a result of Cao, Qi and Wang.</p><p><b>Why it matters</b> This shows what is possible when the top gate has a particular form.</p>
+<div class="footnote"><a href="#s40L">40L L26-36 · ba654d0</a> CQW · MOD₆ ∘ THR · 2^Ω(√m)</div></div></article><article id="story-49W" class="story">
+<div><div class="kicker">Foundation</div><h3>Skip votes that barely change</h3>
+<small>Sampling</small></div>
+<div><p>When only a limited number of votes matter at each digit, we can count satisfying inputs faster than checking them one by one.</p><p><b>Why it matters</b> A counting speedup can be turned into evidence that certain circuits cannot solve a problem.</p>
+<div class="footnote"><a href="#s49W">49W L14-20 · 36eeca8</a> Exact #SAT under activity and digit budgets</div></div></article><article id="story-50W" class="story">
+<div><div class="kicker">Foundation</div><h3>Limit the total voting power</h3>
+<small>Rank</small></div>
+<div><p>Integer weights can be grouped into a single score. A budget on their total size gives a faster way to estimate agreement.</p><p><b>Why it matters</b> This still restricts how much weight individual voters may carry.</p>
+<div class="footnote"><a href="#s50W">50W L9-17 · 5170e27</a> Pair CAPP · integer mass n^(3−ε)</div></div></article><article id="story-52W" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>Choose every final weight freely</h3>
+<small>Sampling · Rank</small></div>
+<div><p>We can count exactly with roughly n²·⁷⁵ dense voters when local predictions pass a check. A separate test reaches n²·⁹ influential middle gates in three layers.</p><p><b>Why it matters</b> Both counts go above the 2.5 benchmark in structured cases. Completely arbitrary voters remain open.</p>
+<div class="footnote"><a href="#s52W">52W L7 · c6a6c4d</a> #SAT · n^(11/4) regular LTFs · depth-3 J₂ at n^2.9</div></div></article><article id="story-53W" class="story">
+<div><div class="kicker">Step up</div><h3>Even a tiny move changes many votes</h3>
+<small>Rank</small></div>
+<div><p>We found a family in which any change of input flips at least three eighths of the gates.</p><p><b>Why it matters</b> This rules out seeking a quick count just by changing a few votes at a time.</p>
+<div class="footnote"><a href="#s53W">53W L9-11 · 069ad03</a> Shifted quadratic gates · M = ⌊n^2.9⌋ · ≥ 3M/8 flips</div></div></article><article id="story-54W" class="story">
+<div><div class="kicker">Landmark</div><h3>Count the whole unstable family exactly</h3>
+<small>Spectral filters</small></div>
+<div><p>Even though every input change flips many votes, a short table of wave patterns gives exact joint counts for the whole family.</p><p><b>Why it matters</b> Instability blocks the old shortcut. It does not make counting inherently hard.</p>
+<div class="footnote"><a href="#s54W">54W L7-8 · 38f20d5</a> Joint #SAT · n^2.9 all-move bank · O(n) Walsh lookups</div></div></article><article id="story-55W" class="story">
+<div><div class="kicker">Step up</div><h3>The winner is easier than the score</h3>
+<small>Spectral filters · Rank</small></div>
+<div><p>A full numerical score can be very hard to compress. A much simpler approximation can still get the final yes or no right most of the time.</p><p><b>Why it matters</b> This bypasses the earlier obstacle for raw scores on the same random family of voters.</p>
+<div class="footnote"><a href="#s55W">55W L7-8 · 15504d3</a> Approximate decision rank O(n²) · M = ⌊n^(11/4)⌋</div></div></article><article id="story-56W-orders" class="story">
+<div><div class="kicker">Step up</div><h3>Each reader can choose its own order</h3>
+<small>Rank</small></div>
+<div><p>We can estimate agreement faster than exhaustive search even when different programs read the inputs in completely different orders.</p><p><b>Why it matters</b> This covers short products of programs. An explicit cubic function remains hard for this class.</p>
+<div class="footnote"><a href="#s56W">56W L14 · bf43aa6</a> Logarithmic product length · 2^(n−Ω(n^(7/8)))</div></div></article><article id="story-56W-rank" class="story">
+<div><div class="kicker">Step up</div><h3>The last bit defeats every balanced split</h3>
+<small>Rank</small></div>
+<div><p>Ask whether the vote total is odd. Even a huge low-rank approximation misses almost all the signal, however we divide the input into two balanced parts.</p><p><b>Why it matters</b> The obstacle holds for three layers. A single threshold at the top could behave differently.</p>
+<div class="footnote"><a href="#s56W">56W L10 · bf43aa6</a> Depth 3 · L² error squared ≥ 1−o(1) at rank 2^((1−ε)s)</div></div></article><article id="story-W-depth" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Does the same obstacle survive one layer less?</h3>
+<small>Rank</small></div>
+<div><p>Replace the final parity test with one weighted vote. Can every balanced split still be hard to approximate?</p><p><b>Why it matters</b> The answer would tell us whether compression is worth pursuing for these simpler circuits.</p>
+<div class="footnote"><a href="#s56W">56W L10 · bf43aa6</a> Depth-2 THR∘THR · superpolynomial all-split L² rank?</div></div></article><article id="story-56W-peg" class="story">
+<div><div class="kicker">Assumption</div><h3>Choose the allowed weights first</h3>
+<small>Spectral filters</small></div>
+<div><p>For the fastest guarantee the weights are fixed in advance. A slower version allows later choices within preselected low-dimensional spaces.</p><p><b>Why it matters</b> Choosing any possible weights after seeing the voters is still open.</p>
+<div class="footnote"><a href="#s56W">56W L9 · bf43aa6</a> Fixed weights or 2^t prescribed p-dimensional subspaces</div></div></article><article id="story-W-free" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Pick weights after seeing all the voters</h3>
+<small>Spectral filters</small></div>
+<div><p>Allow every combination of real weights, even one designed around this exact collection of voters.</p><p><b>Why it matters</b> Preselected small spaces cover only a sliver of that freedom.</p>
+<div class="footnote"><a href="#s56W">56W L9 · bf43aa6</a> Prescribed p-dimensional subspaces → all ℝᴹ</div></div></article><article id="story-56W" class="story">
+<div><div class="kicker">Landmark</div><h3>A fast estimate even at a tie</h3>
+<small>Spectral filters · Rank</small></div>
+<div><p>For a random collection of dense majority gates, we can estimate how often two votes disagree at every cutoff, even right in the middle.</p><p><b>Why it matters</b> The fastest version takes quasipolynomial time with preselected weights. It needs no promise that votes stay away from a tie.</p>
+<div class="footnote"><a href="#s56W">56W L9 · bf43aa6</a> Pair CAPP · θ = Mμ included · subspaces cost 2^(n^(1/2+o(1)))</div></div></article><article id="story-W-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>Make fast counting rule out all small circuits</h3>
+<small>Spectral filters · Rank</small></div>
+<div><p>Extend the speedup to much richer circuits and turn it into a task in NP that no polynomial-size circuit can solve.</p><p><b>Why it matters</b> The current transfers cover particular circuit classes. Getting the right hard problem and removing those limits are both big gaps.</p>
+<div class="footnote"><a href="#s56W">56W L9 · bf43aa6</a> Beyond TC⁰ and E^NP transfers · target NP ⊄ P/poly</div></div></article><article id="story-W-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>How fast can we count weighted votes?</h3>
+<small></small></div>
+<div><p>Chen, Tal and Wang handle unrestricted two-layer votes up to just below the 2.5 exponent. Our larger counts require extra structure, so the unrestricted record is still a target.</p><p><b>Why it matters</b> Bigger structured examples help identify which features still prevent a general speedup.</p>
+<div class="footnote"> CTW TR26-039 §6 · XOR-CAPP at n^(5/2−2ε) · 52W L18</div></div></article><article id="story-39F" class="story">
+<div><div class="kicker">Foundation</div><h3>One extra degree opens a shortcut</h3>
+<small>Rank</small></div>
+<div><p>In an algebraic proof, limiting one special variable can expose a hard polynomial. Increasing its allowed degree from four to five permits a short proof.</p><p><b>Why it matters</b> This is the start of a separate proof thread. It supplies a technique for the rank-two result.</p>
+<div class="footnote"><a href="#s39F">39F L8 · 05f7b9e</a> Restricted IPS · pivot degree 4 vs. 5</div></div></article><article id="story-41F" class="story">
+<div><div class="kicker">Foundation</div><h3>Make the hard example concrete</h3>
+<small>Codes &amp; phases</small></div>
+<div><p>A short ordinary algebraic proof can still be extremely costly for a reader that has to follow restricted orders and combine only certain tests.</p><p><b>Why it matters</b> 40F separated reading orders on equations. The next example uses explicit clauses.</p>
+<div class="footnote"><a href="#s41F">41F L7-9 · 68ec458</a> · <a href="#s40F">40F L7-14 · 8a95b3b</a> 40F → 41F · restricted nonlinear IPS over 𝔽₂</div></div></article><article id="story-52X-rank" class="story">
+<div><div class="kicker">Foundation</div><h3>A proof with only two local directions</h3>
+<small>Rank</small></div>
+<div><p>A result of Alderliefste would force long proofs under local rank and degree limits. The argument adapts the older pivot trick.</p><p><b>Why it matters</b> A third direction already allows short proofs in some cases. This is a conditional transfer.</p>
+<div class="footnote"><a href="#s52X">52X L11 · fdbae87</a> Formal IPS · local rank ≤ 2 · conditional</div></div></article><article id="story-52X" class="story">
+<div><div class="kicker">Foundation</div><h3>A reader can inspect the puzzle and still fail</h3>
+<small>Rank · Codes &amp; phases</small></div>
+<div><p>We built circuit puzzles on which several kinds of simple filters can keep exactly one solution only about twice in n tries in the worst case.</p><p><b>Why it matters</b> Turning these into short lists of three-variable clauses initially weakened the guarantee.</p>
+<div class="footnote"><a href="#s52X">52X L7 · fdbae87</a> Circuit inputs · (2+o(1))/n · linear 3-CNF at 1/(2d+6)</div></div></article><article id="story-53X" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>Even looking at pairs barely helps</h3>
+<small>Codes &amp; phases · Rank</small></div>
+<div><p>On short puzzles made of three-variable clauses, filters using quadratic rejection tests can isolate one solution only about once in n tries in the hardest case.</p><p><b>Why it matters</b> This is tight in order even counting the extra variables. A separate result for stronger readers adapts the Mod‑6 shift decoder.</p>
+<div class="footnote"><a href="#s53X">53X L7 · 95f6882</a> · <a href="#s53X">53X L9 · 95f6882</a> Linear 3-CNF · quadratic 𝔽ₚ rejection · Θ(1/n)</div></div></article><article id="story-54X" class="story">
+<div><div class="kicker">Step up</div><h3>Triples do no better</h3>
+<small>Codes &amp; phases</small></div>
+<div><p>Even filters that multiply three variables at a time hit the same limit. The proof works for every fixed prime, including two and three.</p><p><b>Why it matters</b> A separate test for formulas counts how often changing one input flips the answer. The Formula Towers lane could try that idea.</p>
+<div class="footnote"><a href="#s54X">54X L12 · 898338c</a> · <a href="#s54X">54X L11 · 898338c</a> Cubic rejection Θ(1/n) · De Morgan n^(4/3−ε)</div></div></article><article id="story-55X" class="story">
+<div><div class="kicker">Landmark</div><h3>One page covers every fixed degree</h3>
+<small>Codes &amp; phases · Spread &amp; peeling</small></div>
+<div><p>One short argument shows that every fixed-degree list of polynomial rejection tests hits the same one-in-n limit on these puzzles.</p><p><b>Why it matters</b> The proof covers every fixed prime and degree in one stroke. Reversing which test result counts as rejection changes the problem.</p>
+<div class="footnote"><a href="#s55X">55X L7 · 6ebb92a</a> Punctured phase · Θₚ,ᴰ(1/n) on linear-size 3-CNFs</div></div></article><article id="story-56X-code" class="story">
+<div><div class="kicker">Step up</div><h3>Keep the hidden choices private</h3>
+<small>Codes &amp; phases</small></div>
+<div><p>A code hides a constant fraction of records even from someone who knows a full solution and chooses what to inspect next.</p><p><b>Why it matters</b> The puzzle now needs only slightly more than a linear number of clauses instead of a quadratic number.</p>
+<div class="footnote"><a href="#s56X">56X L8 · 4e635b2</a> Schur-square AG codes · O_ε(t^(1+ε)) clauses</div></div></article><article id="story-56X-depth" class="story">
+<div><div class="kicker">Step up</div><h3>A different filter for every candidate</h3>
+<small>Codes &amp; phases · Replay</small></div>
+<div><p>Even if each candidate gets its own shallow circuit, the chance of isolating a winner shrinks. For three layers, the exponent improves from a fifth to a third.</p><p><b>Why it matters</b> Two layers are stuck at the same one-third exponent.</p>
+<div class="footnote"><a href="#s56X">56X L7 · 4e635b2</a> AC⁰[p] · d ≥ 3 · n^(−1/(2d−3)+o(1))</div></div></article><article id="story-X-two" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Make two layers fall below the one-third limit</h3>
+<small>Codes &amp; phases · Replay</small></div>
+<div><p>Find puzzles where a two-layer reader’s chance of picking exactly one solution shrinks faster than the inverse cube root.</p><p><b>Why it matters</b> A matching improvement for long lists of zero tests is also missing.</p>
+<div class="footnote"><a href="#s56X">56X L7 · 4e635b2</a> Depth-2 AC⁰[p] · seek exponent &gt; 1/3</div></div></article><article id="story-56X" class="story">
+<div><div class="kicker">Landmark</div><h3>Much bigger formulas still miss</h3>
+<small>Spectral filters · Codes &amp; phases</small></div>
+<div><p>Even a formula with nearly the square of the number of variables in leaves fails reliably on some puzzles. It can use AND, OR and negated inputs.</p><p><b>Why it matters</b> The old size exponent was 1.5. Allowing every kind of two-input gate is still a challenge.</p>
+<div class="footnote"><a href="#s56X">56X L9 · 4e635b2</a> De Morgan · n^(2−ε) leaves · polynomially small success</div></div></article><article id="story-X-gates" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Allow every two-input gate</h3>
+<small>Spectral filters · Codes &amp; phases</small></div>
+<div><p>Show that even a formula using shortcuts like XOR needs more than a linear number of leaves to isolate reliably.</p><p><b>Why it matters</b> The current argument depends on how AND and OR shrink when some inputs are fixed.</p>
+<div class="footnote"><a href="#s56X">56X L9 · 4e635b2</a> Superlinear full-basis B₂ isolation</div></div></article><article id="story-X-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>Link isolation to solving the puzzle</h3>
+<small>Spectral filters · Codes &amp; phases</small></div>
+<div><p>Extend these limits to general efficient readers, then prove that an efficient solver would give a reader that breaks the limit.</p><p><b>Why it matters</b> Picking one solution with a weak filter and deciding whether a solution exists are different tasks. The bridge is missing.</p>
+<div class="footnote"><a href="#s56X">56X L9 · 4e635b2</a> General isolation lower bound + solver transfer needed</div></div></article><article id="story-X-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>What does picking one winner mean?</h3>
+<small></small></div>
+<div><p>Given a puzzle with many valid solutions, keep exactly one. We compare small-degree filters with stronger readers. A separate algebraic proof thread uses an outside result for a restricted rank-two transfer.</p><p><b>Why it matters</b> For short puzzles the leap is from pairs and triples to every fixed degree of rejection test.</p>
+<div class="footnote"> Ben Daniel · Dolotov–Gorev · Alderliefste · 52X L19–25</div></div></article><article id="story-39I" class="story">
+<div><div class="kicker">Foundation</div><h3>A mismatch between five and six</h3>
+<small>Rank</small></div>
+<div><p>With only a linear supply of different first-layer sums, counting by six needs an enormous middle layer to recognize multiples of five.</p><p><b>Why it matters</b> The next examples drop the limit on the supply of tests for a different task.</p>
+<div class="footnote"><a href="#s39I">39I L13 · cdba0c8</a> MOD₅ vs. MOD₆ ∘ AND ∘ MOD₆ · M = O(n)</div></div></article><article id="story-41I" class="story">
+<div><div class="kicker">Foundation</div><h3>Unlimited tests, one final rule</h3>
+<small>Rank</small></div>
+<div><p>Using an outside rank theorem, even unlimited first-layer tests cannot save a three-layer circuit with a single final residue test on the new problem.</p><p><b>Why it matters</b> The new task counts positions where two input strings both have a one, modulo five.</p>
+<div class="footnote"><a href="#s41I">41I L18-25 · 1e467a3</a> IP₅ · 2^Ω(√m) middle ANDs · CQW</div></div></article><article id="story-42I" class="story">
+<div><div class="kicker">Foundation</div><h3>Add another layer and keep the cost</h3>
+<small>Rank · Sampling</small></div>
+<div><p>The lower bound survives particular four-layer arrangements. At three layers it covers 46 of the 64 possible final rules, including two trivial cases.</p><p><b>Why it matters</b> This establishes the comparison set under the outside rank theorem.</p>
+<div class="footnote"><a href="#s42I">42I L162 · db4c4b8</a> Structured depth 4 · 2^Ω(√m) inner ANDs · CQW</div></div></article><article id="story-47I" class="story">
+<div><div class="kicker">Past outside frontier</div><h3>An exact answer needs many patterns</h3>
+<small>Rank</small></div>
+<div><p>Two ways of doing arithmetic both need many independent patterns to describe the exact answer.</p><p><b>Why it matters</b> A small decision tree developed here was also used to decode products in Modular Proofs.</p>
+<div class="footnote"><a href="#s47I">47I L9-13 · 74e6cb8</a> Both exact native ranks Ω(m²/log m)</div></div></article><article id="story-48I" class="story">
+<div><div class="kicker">Step up</div><h3>A little error still leaves structure</h3>
+<small>Rank</small></div>
+<div><p>Even an answer that is wrong one time in a hundred still needs many independent patterns, assuming the outside theorem.</p><p><b>Why it matters</b> This counts patterns. A single circuit gate may generate many of them.</p>
+<div class="footnote"><a href="#s48I">48I L14 · c2a3c93</a> CQW · both native ranks Ω(N log N) at error 1/100</div></div></article><article id="story-49I" class="story">
+<div><div class="kicker">Step up</div><h3>A partial result for the stubborn 18</h3>
+<small>Codes &amp; phases · Rank</small></div>
+<div><p>We can force more than a linear number of terms when binary tests are equality checks and the allowed error shrinks.</p><p><b>Why it matters</b> Those extra restrictions keep all 18 outside the main count.</p>
+<div class="footnote"><a href="#s49I">49I L11 · c1e1db0</a> CQW · equality terms · Ωₐ(N log log N) at error N⁻ᵃ</div></div></article><article id="story-50I-peg" class="story">
+<div><div class="kicker">Assumption</div><h3>One family of final rules</h3>
+<small>Rank</small></div>
+<div><p>The two rows of the final truth table must fit inside one another. Eighteen tables allow switches both ways.</p><p><b>Why it matters</b> Two of the 46 covered tables are constants, so their implications are vacuous.</p>
+<div class="footnote"><a href="#s50I">50I L7-12 · f52ddc6</a> 46 nested · 18 mixed</div></div></article><article id="story-I-tables" class="story">
+<div><div class="kicker">Missing piece (slot-in)</div><h3>Cover the last 18 final rules</h3>
+<small>Rank</small></div>
+<div><p>Allow switches in both directions while keeping arbitrary bottom tests and the same error allowance.</p><p><b>Why it matters</b> We need to count actual gates. One gate can look expensive when measured only by its patterns.</p>
+<div class="footnote"><a href="#s50I">50I L7-12 · f52ddc6</a> 18 mixed tables · target 2^Ω(√N) ANDs at error 1/100</div></div></article><article id="story-50I" class="story">
+<div><div class="kicker">Landmark</div><h3>The same result with fewer assumptions</h3>
+<small>Spectral filters · Rank</small></div>
+<div><p>The same 46 cases now follow directly from earlier results about waves and rectangles. The proof no longer depends on the Cao–Qi–Wang theorem.</p><p><b>Why it matters</b> Coverage stays put. The argument is less dependent on outside work, and its shift decoder found a new use in Witness Isolation.</p>
+<div class="footnote"><a href="#s50I">50I L7-12 · f52ddc6</a> CQW-free · IP₅ · 2^Ω(√N) terms at error ≤ 1/10−γ</div></div></article><article id="story-I-top" class="story">
+<div><div class="kicker">Missing piece (top)</div><h3>Move beyond a handful of layers</h3>
+<small>Spectral filters · Rank</small></div>
+<div><p>Show that counting by six fails at every fixed depth, then develop a different hard problem and argument for arbitrary circuits.</p><p><b>Why it matters</b> The present task itself has an efficient algorithm. Even closing all 64 cases would leave a huge gap to P ≠ NP.</p>
+<div class="footnote"><a href="#s50I">50I L7-12 · f52ddc6</a> General AC⁰[6] open · IP₅ ∈ P</div></div></article><article id="story-I-ref" class="story">
+<div><div class="kicker">Outside frontier</div><h3>An outside theorem held up the first version</h3>
+<small></small></div>
+<div><p>The original local proof used a rank theorem by Cao, Qi and Wang. Its 46 cases are our comparison point. The other 18 have two different kinds of switch in the final rule.</p><p><b>Why it matters</b> We can now recover the same cases without that particular theorem.</p>
+<div class="footnote"> CQW Thm 3.1(5) · 42I L60, L162 · IP₅ depth 3</div></div></article>
+<article class="story introduction">
+<div><div class="kicker">Reading the stacks</div><h3>What would it take to reach the top?</h3></div>
+<div><p>We can check a solution quickly. Can we always find one quickly too? Each stack rules out shortcuts in a particular setting.</p>
+<p><b>The leap</b> A proof needs to rule them out in general. The dotted line marks the comparison in each report. A higher block can mean a bigger result under extra assumptions.</p></div>
+</article></div>
+<aside><div class="row"><b id="connection-title">Follow an idea</b><button type="button" id="clear" hidden>Clear ×</button></div>
+<div id="connections"><a class="jump" href="#story-47I" data-jump="47I">Used in Modular Proofs →</a><a class="jump" href="#story-50I" data-jump="50I">Adapted in Witness Isolation →</a></div></aside>
+</div>
+<div class="guide"><span class="solid-key">Result</span><span class="peg-key">Assumption</span>
+<span class="dashed-key">Missing piece</span><span>Heights show significance within a lane. The distance to a proof is unknown.</span></div>
+<script type="application/json" id="bridges">[{"kind":"USED","a":"47I","b":"48S","route":"USED 47I.tree 48S.products","detail":"fair-bit tree on products · decoder bound (9) only. Search lacks decoder + overlap cap."},{"kind":"PORT","a":"48N","b":"49S","route":"PORT 48N.cuts 49S.cuts","detail":"replace rows by blocking lists · disjoint cuts. No-hit alone fails."},{"kind":"PORT","a":"49S","b":"50N","route":"PORT 49S.filter 50N.filter","detail":"downward-close cheap clips · full resets erase diamond profiles."},{"kind":"TRY","a":"50S","b":"50N","route":"TRY 50S.ball 50N.conditional","detail":"if both graph premises hold · log exponent 1/12 to 4/21, conditional."},{"kind":"TRY","a":"50W","b":"50I","route":"TRY 50W.one 50I.packed","detail":"pack mod 5 and 6 · count errors on bounded candidates, all 64 tables."},{"kind":"PORT","a":"39F","b":"52X-rank","route":"PORT 39F.pivot 52X.pivot","detail":"specialize the pivot on the cube · one main equation, still needs degree at most four"},{"kind":"PORT","a":"50I","b":"53X","route":"PORT 50I.shifts 53X.shifts","detail":"decode a shift from translated tests · fresh rigidity needed for each field"},{"kind":"TRY","a":"56F-read","b":"56N","route":"TRY 56F.codes 56N.codes","detail":"code d forced rows with ceil(log2 d) columns · check for duplicate slot traces on those rows"},{"kind":"TRY","a":"56N","b":"56F-read","route":"TRY 56N.complete 56F.partial","detail":"mark unused clipped entries optional · flip all stars on a fiber and check every required output"},{"kind":"TRY","a":"56F","b":"56S-drop","route":"TRY 56F.mean 56S.loads","detail":"redraw indices iid, prelist star neighborhoods · reject if 4s UB+tau exceeds the load cap"},{"kind":"TRY","a":"56S-drop","b":"56W","route":"TRY 56S.local 56W.local","detail":"measure atom error delta on supports of D² · reject if delta times unsigned mass eats L2 slack"},{"kind":"TRY","a":"56X","b":"56F-clips","route":"TRY 56X.tail 56F.clips","detail":"require small De Morgan clips · test E I(restricted)/rho ≤sqrt N over addresses, plus fiber certs"},{"kind":"TRY","a":"56F-clips","b":"56X","route":"TRY 56F.blocks 56X.pairs","detail":"preserve disjoint sensitive pairs · test whether rho² times pair count dominates r² at degree r"},{"kind":"TRY","a":"56F","b":"56W","route":"TRY 56F.edge 56W.edge","detail":"map cutoff distance x to 1-x² · check kernel mean and outlier penalty under the degree cap"},{"kind":"TRY","a":"56W-orders","b":"53X","route":"TRY 56W.split 53X.private","detail":"halve per private order before pinning · measure surviving cut rank and total face error"},{"kind":"TRY","a":"54X","b":"56F-clips","route":"TRY 54X.mean 56F.light","detail":"price a De Morgan expansion at each address · test mean sqrt(leaves) ≤sqrt N and fiber certificates"}]</script></section>
+<details id="technical-ledger">
+<summary>Under the hood · Verified audit ledger, 36 retired walls &amp; seam inspector</summary>
 <nav><a href="#archive">Archive</a><a href="#walls">Retired walls</a>
 <a href="#inspect">Inspect a claim</a><a href="#baselines">Baselines</a></nav>
-</header>
 <div class="scores"><div><strong>60</strong> audited seams<small>Rounds 44–56</small></div><div><strong>138</strong> anchored claims<small>62 reports incl. prior checks</small></div><div><strong>23</strong> retired walls<small>Since round 51</small></div><div><strong>8</strong> covered models<small>Since round 51</small></div></div>
 <section aria-labelledby="active">
 <div class="row"><h2 id="active">Active lanes</h2><small>Scoped results only · P ≠ NP and NP ≠ coNP remain open</small></div>
@@ -337,6 +951,7 @@ main > footer { margin-top: 14px }
     <code>42I L162 · ip</code></div><b>IP₅ depth 3 · 2^Ω(√N) distinct ANDs, arbitrary tests, uniform error ≤ 1/100</b><p>Baseline from (1) for one top gate. Both row orders count once. CQW enters at line 60.</p></article><article><div class="row"><span class="tag label RETIRE">RETIRE · untested → excluded</span>
     <code>42I L21-28 · marginals</code></div><b>Exclude the 18 mixed tables by native marginals alone</b><p>Each nonchain table has a checkerboard. The same two marginals can realize either label.</p></article><code class="locator">git show db4c4b8:rhofloor/sketches/blueprints/seam_42i_depth4_ac0_6_and_all_top_mod6_tables/SEAM_REPORT.md</code></details><details id="s41M"><summary>41M · 9126b9a<small>1 claims</small></summary><article><div class="row"><span class="tag label RETIRE">RETIRE · untested → excluded</span>
     <code>41M L67-83 · oracle</code></div><b>41M §6 black-box boundary recovery below its adaptive answer budget</b><p>A g-bit chain can need g adaptive answers under §6 probe budgets. The oracle separation leaves syntax open.</p></article><code class="locator">git show 9126b9a:rhofloor/sketches/blueprints/seam_41m_below_enp_or_tc0_extended_basis_ae_lbs/SEAM_REPORT.md</code></details></section>
+<section class="panel" id="earlier"><h2>Earlier foundations</h2><p class="sub">Additional report excerpts checked for the stacks, outside the replay totals.</p><details id="s39F"><summary>39F · 05f7b9e</summary><p>39F L8 · A restricted algebraic proof can expose a hard polynomial. Degree five admits a shortcut.</p><code class="locator">git show 05f7b9e:rhofloor/sketches/blueprints/seam_39f_unrestricted_depth_ips_from_nov2026_vp_vnp/SEAM_REPORT.md</code></details><details id="s40F"><summary>40F · 8a95b3b</summary><p>40F L7-14 · A short general proof can be hard for programs with separate reading orders.</p><code class="locator">git show 8a95b3b:rhofloor/sketches/blueprints/seam_40f_easy_input_fixed_f2_ext_roabp_ips/SEAM_REPORT.md</code></details><details id="s41F"><summary>41F · 68ec458</summary><p>41F L7-9 · Explicit clauses separate general proofs from restricted ones with limited mixed tests.</p><code class="locator">git show 68ec458:rhofloor/sketches/blueprints/seam_41f_explicit_cnf_fixed_f2_nonlinear_ext_roabp_ips/SEAM_REPORT.md</code></details><details id="s42N"><summary>42N · ccf57c7</summary><p>42N L7-12 · Clique versus coloring remains costly with many premises per step.</p><code class="locator">git show ccf57c7:rhofloor/sketches/blueprints/seam_42n_stabbing_planes_and_large_fanin_monotone_real_proofs/SEAM_REPORT.md</code></details><details id="s40K"><summary>40K · 094ec00</summary><p>40K L7 · A two-layer weighted vote needs many wires for the Andreev function.</p><code class="locator">git show 094ec00:rhofloor/sketches/blueprints/seam_40k_unrestricted_weight_thr_of_thr_tc0_2/SEAM_REPORT.md</code></details><details id="s40L"><summary>40L · ba654d0</summary><p>40L L26-36 · A modular output above real thresholds can require stretched exponential size, using CQW.</p><code class="locator">git show ba654d0:rhofloor/sketches/blueprints/seam_40l_dec2026_nof_phcc_lifting_to_circuits/SEAM_REPORT.md</code></details><details id="s39I"><summary>39I · cdba0c8</summary><p>39I L13 · Counting modulo five is hard with a limited supply of bottom forms.</p><code class="locator">git show cdba0c8:rhofloor/sketches/blueprints/seam_39i_mod5_vs_ac0_6_joint_signed_rows/SEAM_REPORT.md</code></details><details id="s41I"><summary>41I · 1e467a3</summary><p>41I L18-25 · A single residue or its complement at the top is costly even with unlimited bottom tests, using CQW.</p><code class="locator">git show 1e467a3:rhofloor/sketches/blueprints/seam_41i_unrestricted_depth3_mod6_and_mod6_via_ternary_char/SEAM_REPORT.md</code></details></section>
 <div id="baselines"><div class="split">
 <section class="panel">
 <div class="row"><h2>IP₅ · depth 3</h2><b>46 covered · 18 open</b></div>
@@ -355,7 +970,210 @@ main > footer { margin-top: 14px }
 </section></div></div>
 <footer class="sub"><a href="#top">Back to top ↑</a> · MODEL changes a specified regime. INPUT changes a proof dependency. RETIRE rules out a route.
 PRICE, SCOPE and REPEAT leave the chosen question unchanged. HARD flags an implication, IF a conditional warning. BASE initializes a comparison.</footer>
-</main><script>// Without scripts the archive, every lane of stops, and every report remain native details.
+</details>
+</main><script>// The HTML is also the no-script edition. Each piece links to its own story.
+const board = document.getElementById("stacks");
+const map = board.querySelector(".drawing");
+const web = map.querySelector(".web");
+const reader = document.getElementById("reader");
+const clearButton = document.getElementById("clear");
+const connections = document.getElementById("connections");
+const defaultLinks = [...connections.children];
+const edges = JSON.parse(document.getElementById("bridges").textContent);
+const pieces = [...map.querySelectorAll(".piece")];
+const legend = [...board.querySelectorAll(".method")];
+const byKey = new Map(pieces.map(p => [p.dataset.key, p]));
+const methods = p => p.dataset.methods.split(" ").filter(Boolean);
+const lane = p => p.closest(".tower").dataset.stack;
+const label = p => p.querySelector("span:last-child").innerText.replaceAll("\n", " ");
+const source = p => byKey.get(p.dataset.target) || p;
+const control = key => byKey.get(key) || legend.find(el => el.dataset.method === key);
+let pinned = null;
+let selection = null;
+let routes = [];
+board.classList.add("interactive");
+document.getElementById("instructions").textContent = matchMedia("(pointer: coarse)").matches
+  ? "Swipe to explore · Tap to pin" : "Hover to trace · Click to pin · Esc to clear";
+reader.querySelector(".introduction").classList.add("current");
+
+// Use the page's own SVG namespace. End the curves at the edges of the
+// rectangles, with a small dot at each end and a halo over the paper grid.
+function svg(tag, attributes) {
+  const el = document.createElementNS(web.namespaceURI, tag);
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  web.append(el);
+}
+function draw() {
+  web.replaceChildren();
+  const origin = map.getBoundingClientRect();
+  for (const [a, b, kind] of [...routes].reverse()) {
+    const s = a.getBoundingClientRect();
+    const t = b.getBoundingClientRect();
+    const same = lane(a) === lane(b);
+    const right = !same && s.left < t.left;
+    const x = (right ? s.right : s.left) - origin.left;
+    const y = s.top + s.height / 2 - origin.top;
+    const u = (right || same ? t.left : t.right) - origin.left;
+    const v = t.top + t.height / 2 - origin.top;
+    // Borrow the empty sky for long links. Rise along the edges of the
+    // columns, leaving the text in the intervening towers unobstructed.
+    const start = a.closest(".tower").getBoundingClientRect();
+    const end = b.closest(".tower").getBoundingClientRect();
+    const l = (right ? start.right : start.left) - origin.left;
+    const r = (right || same ? end.left : end.right) - origin.left;
+    const turn = right ? 14 : -14;
+    const sky = origin.height * (kind === "thread" ? .112 : .087);
+    const mid = (y + v) / 2;
+    const d = Math.abs(l-r) < 1
+      ? `M${x} ${y} C${l+turn*.7} ${y-10} ${l} ${mid-10} ${l} ${mid} S${l-turn*.5} ${v-8} ${u} ${v}`
+      : `M${x} ${y} Q${l} ${y} ${l} ${y-12} V${sky+15} Q${l} ${sky} ${l+turn} ${sky}
+         Q${(l+r)/2} ${sky+12} ${r-turn} ${sky} Q${r} ${sky} ${r} ${sky+15}
+         V${v-12} Q${r} ${v} ${u} ${v}`;
+    svg("path", {d, class: "halo"});
+    svg("path", {d, class: kind});
+    for (const [cx, cy] of [[x, y], [u, v]]) svg("circle", {cx, cy, r: 3.4});
+  }
+}
+function chip(p, kind, explanation) {
+  const link = document.createElement("a");
+  link.dataset.jump = p.dataset.key;
+  link.href = "#story-" + p.dataset.key;
+  link.className = "jump " + kind;
+  link.title = label(p) + " · " + explanation;
+  const destination = ["Trial", "Adapted", "Used"].includes(kind) ? p.dataset.key.split("-")[0] : lane(p);
+  link.textContent = kind + " · " + destination;
+  link.setAttribute("aria-label", link.textContent + " · " + label(p));
+  connections.append(link);
+}
+function trace(item, family) {
+  const origin = item && source(item);
+  const tags = item ? methods(item) : [family];
+  const related = new Set();
+  const parallels = new Map();
+  const direct = new Map();
+  if (item) {
+    related.add(item);
+    related.add(origin);
+  }
+  for (const p of pieces) {
+    if (!methods(p).some(tag => tags.includes(tag))) continue;
+    related.add(p);
+    if (!p.matches(".brick") || (item && lane(item) === lane(p))) continue;
+    // Use a single representative per lane for the dotted color links.
+    // This keeps the labels readable even for very widely shared methods.
+    const previous = parallels.get(lane(p));
+    if (!previous || p.offsetHeight > previous.offsetHeight) parallels.set(lane(p), p);
+  }
+  for (const el of legend) el.classList.toggle("matched", tags.includes(el.dataset.method));
+  if (origin) {
+    for (const e of edges) {
+      if (e.a !== origin.dataset.key && e.b !== origin.dataset.key) continue;
+      const peer = byKey.get(e.a === origin.dataset.key ? e.b : e.a);
+      related.add(peer);
+      parallels.delete(lane(peer));
+      if (!direct.has(peer)) direct.set(peer, []);
+      direct.get(peer).push(e);
+    }
+  }
+  for (const p of pieces) p.classList.toggle("matched", related.has(p));
+  for (const [p, receipts] of direct) {
+    const kind = receipts[0].kind;
+    routes.push([item, p, kind]);
+    chip(p, {USED: "Used", PORT: "Adapted", TRY: "Trial"}[kind],
+         receipts.map(e => e.route + " · " + e.detail).join("\n"));
+  }
+  let from = item;
+  for (const p of parallels.values()) {
+    if (from) routes.push([from, p, "thread"]);
+    if (!item) from = p;
+    chip(p, "Similar", "Shared method only");
+  }
+  if (item?.dataset.target) chip(origin, "Fits", "See the result this would extend");
+  if (!tags.length) chip(item.closest(".tower").querySelector(".brick"), "Start", "See this lane’s foundation");
+  document.getElementById("connection-title").textContent = (pinned ? "Pinned · " : "") +
+    (item ? lane(item) + " connections" : "Across the stacks");
+  draw();
+}
+function show(key) {
+  selection = key;
+  const el = control(key);
+  for (const p of [...pieces, ...legend]) {
+    p.classList.remove("matched");
+    p.classList.toggle("chosen", p === el);
+    p.classList.toggle("pinned", p === el && !!pinned);
+    if (p === el && pinned) p.setAttribute("aria-current", "true");
+    else p.removeAttribute("aria-current");
+  }
+  reader.querySelector(".current").classList.remove("current");
+  const note = el ? document.getElementById("story-" + key) : reader.querySelector(".introduction");
+  note.classList.add("current");
+  reader.classList.toggle("active", !!el);
+  reader.classList.remove("above");
+  reader.scrollTop = 0;
+  map.classList.toggle("tracing", !!el);
+  clearButton.hidden = !el;
+  connections.replaceChildren();
+  routes = [];
+  if (el) {
+    trace(byKey.get(key), key);
+    if (byKey.has(key) && el.getBoundingClientRect().bottom > reader.getBoundingClientRect().top) {
+      reader.classList.add("above");
+    }
+  } else {
+    web.replaceChildren();
+    document.getElementById("connection-title").textContent = "Follow an idea";
+    connections.append(...defaultLinks);
+  }
+}
+function pin(key, jump = false) {
+  pinned = jump || key !== pinned ? key : null;
+  show(pinned);
+  if (jump) {
+    const el = control(key);
+    el.focus({preventScroll: true});
+    el.scrollIntoView({block: "center", inline: "center"});
+    reader.classList.remove("above");
+  }
+}
+for (const el of [...pieces, ...legend]) {
+  const key = el.dataset.key || el.dataset.method;
+  el.addEventListener("pointerenter", event => {
+    if (!pinned && event.pointerType !== "touch") show(key);
+  });
+  el.addEventListener("focus", () => {
+    if (!pinned) show(key);
+  });
+  el.addEventListener("click", event => {
+    event.preventDefault();
+    pin(key);
+  });
+}
+board.addEventListener("pointerleave", () => {
+  if (!pinned && selection) show(null);
+});
+board.addEventListener("focusout", event => {
+  if (!pinned && !board.contains(event.relatedTarget)) show(null);
+});
+board.addEventListener("click", event => {
+  const link = event.target.closest("[data-jump]");
+  if (link) {
+    event.preventDefault();
+    pin(link.dataset.jump, true);
+  } else if (event.target === clearButton || !event.target.closest("a, .reader")) {
+    pin(null);
+  }
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && selection) pin(null);
+});
+new ResizeObserver(draw).observe(map);
+window.addEventListener("scroll", () => {
+  if (reader.classList.contains("above") && map.getBoundingClientRect().bottom < innerHeight * .55) {
+    reader.classList.remove("above");
+  }
+}, {passive: true});
+
+// Without scripts the archive, every lane of stops, and every report remain native details.
 const inspector = document.getElementById("inspect");
 const select = inspector.querySelector("select");
 const reports = inspector.querySelectorAll("details");
@@ -389,6 +1207,16 @@ filters.hidden = false;
 function follow() {
   const target = document.getElementById(location.hash.slice(1));
   if (!target) return;
+  if (target.id.startsWith("story-")) {
+    pin(target.id.slice(6), true);
+    return;
+  }
+  const drawer = target.closest("#technical-ledger");
+  if (drawer) {
+    if (selection) pin(null);
+    drawer.open = true;
+  }
+  if (target.matches("details")) target.open = true;
   if (target.matches("#inspect details")) {
     choose(target.id.slice(1));
     inspector.scrollIntoView();
