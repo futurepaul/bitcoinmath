@@ -70,3 +70,21 @@
 52X | 8 | iso | cnf3 | width-three CNFs | Θ(n^(-1/(2d+6))) isolation bound on O(n)-clause 3-CNFs; DG transfers to full polynomial witnesses; BD lossless shallow-writer attack.
 52X | 11 | ips | rank2 | rank at most two | Local-rank-≤2 formal inversion transfers Alderliefste HC^Q border bound to restricted nonlinear/linear IPS (conditional on A; DG for graphs).
 52X | 11 | rank3 | excluded | pivot degree five | Explicit polynomial-size formal IPS escapes at local rank 3 (keeping pivot 3) and at pivot degree 5 (keeping rank 2).
+53F | 14-26 | univ | all | all** positive integers | Simultaneously for EVERY m≥1, CC(U_m ⋄ KW_g) ≥ m + max(k−log m, k/2) − O(√k) charging raw leaves alone, smashing TR26-348 Cor. 6.8.
+53F | 56-70 | formula | masks | total-size | Cross-cut mask freezing gives T_0 T_P = Ω(N³B/(k³d)), beating Nečiporuk for B=ω(Nkd) even at full payload overlap b=N.
+53F | 148-165 | quad_aff | excluded | Hostile varying mask | Varying quadratic mask H(P)=A·P ⊕ (B·P)(C·P) enforces sharp ≤1/r success for every common affine restriction.
+53N | 9-14 | rcp | scc | Unbounded cycles | Nested-pool heavy-light SCC replay gives 2^d L > q^((a−2−ε)k) (flat unbounded cycles), 2^d L² > q^((a−3−ε)k) (iterated SCCs), and L³ with failed-literal trials.
+53N | 15 | scc_trial | excluded | five signs, nine words | Exact next minimum: 4 signs/8 words formally, 5 signs/9 words closed under arity-4 saturation (43 lines), and ≥6 signs with repeated trial-backbone import.
+53N | 16 | rcp | match_charge | distinct vertices | Interval matching charge forces >q^τ distinct high-price vertices; closed O(m+k log m) independent-product control forces ≥m^(k−1) thin price across all pair shortcuts.
+53S | 7-13 | frege_dag | all | distinct incoming wires | First unconditional shared formula-DAG (gates+wires) lower bound Ω_h(B^(1+2/(3·2^m−2))) for 100% unrestricted depth-h (h≥3) AC⁰[6]-Frege (B^(3/2) at depth 3).
+53S | 15-21 | frege_dag | lines_edits | every OR wire | Passive-name pruning frees all OR and literal wires, proving P+E = Ω_h((B/L³)^(1+1/(2^(m+1)−1))) (depth-3 exponent 4/3).
+53S | 23 | davenport | excluded | line and gate count | Davenport constant inner-product hierarchy matches both written and shared-wire preprocessing power rates against every fixed-list local interpretation.
+53S | 25 | lines | closed4 | sharing the same hard ancestry | Derives all old 4-reading sides inside O(B² log B) hard ancestry, pushing the first open price failure from 4 to 4+⌊log₂ B⌋ readings.
+53W | 7-8 | thr | joint_sum | cutoff zero | Post-lift joint-sum predictors give exact pair counting at n^(11/4) zero-cut majorities + pair CAPP with n^(2/3) reversals from n^(1/25) directions.
+53W | 9-11 | thr | quad_d3 | shifted quadratic parities | Fiber-conditioned grouping E_t^A gives depth-3 pair CAPP + advice-free E^NP for n^(2.9) shifted quadratic middle gates defeating all distance ≤n^(1/50) adaptive moves.
+53W | 9 | all_move | excluded | $3/8$ of its gates | Explicit n^(2.9)-gate shifted quadratic bank forces ≥3/8 of gates to change between every distinct pair of inputs, defeating unlimited adaptive moves.
+53X | 7 | iso | quad_3cnf | quadratic rejection equations | One-step potential + punctured-cube symmetric completion prove sharp Θ(1/n) isolation on linear-size 3-CNFs (n=t+1) for quadratic F_p rejection systems.
+53X | 8 | iso | shared_bank | n^{-1+o(1)} | Shared poly-size AC⁰[p] bank + polylog-degree tests give n^(−1+o(1)) on O(n)-clause 3-CNFs; unrestricted candidate-dependent AC⁰[p] improves to 1/(2d+1); unate to Θ(n^(−1/4)).
+53X | 9 | iso | stronger | Beyond one prime | Simultaneous hiding against every fixed prime over mixed modular/symmetric/threshold bottoms, bounded THR∘THR, k-pass oblivious BPs, and n^(1−δ)-gate joint threshold circuits.
+53X | 111-115 | short_blk | excluded | \sqrt{tg} | Certified-sampling AC⁰[p] attack achieves Ω_p(1/(√(tg) log t)) even under random free sets, ruling out n^(−1+o(1)) on short independent product blocks.
+53X | 10 | ips | defect_filter | rank three everywhere | Commuting Boolean-defect count annihilators break past rank-3 IPS when vanishing-factor counts avoid multiples of p^a (conditional on Alderliefste).

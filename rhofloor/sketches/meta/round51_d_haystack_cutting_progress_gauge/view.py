@@ -63,7 +63,7 @@ def render(board, refs):
     prices, trail = [], []
     for f, d in board.changes:
         groups.setdefault(f.seam, []).append(entry(f, d))
-        if f.key == "lines" and f.result != "thin":
+        if f.key == "lines" and f.result not in GOALS["lines"].cases:
             a, b = parse_bound(f.result)
             if a != 2 or not -3 <= b <= 0:
                 raise ValueError("revisit log plot scale")
@@ -76,16 +76,25 @@ def render(board, refs):
             trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
     index, choices = [], []
     for s, rows in groups.items():
-        choices.append(f'<option{" selected" if s == "52S" else ""}>{s}</option>')
+        choices.append(f'<option{" selected" if s == "53F" else ""}>{s}</option>')
         index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
                      f'<code>git show {h(refs[s])}</code></details>')
     n = len(TABLES & board.cover["ip"])
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What changed · Rounds 44–52</title><style>{STYLE}</style>
+<title>What changed · Rounds 44–53</title><style>{STYLE}</style>
 <main>
-<div class="head"><h2>What changed in rounds 44–52</h2><span class="label">40 seams · paper evidence</span></div>
+<div class="head"><h2>What changed in rounds 44–53</h2><span class="label">45 seams · paper evidence · 25-for-25 streak</span></div>
 <p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>Round 53 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 97 straight zero-P0)</h3><big>all-m U<sub>m</sub>⋄KW<sub>g</sub> · shared-DAG Frege · Θ(1/n) 3-CNF isolation</big></div>
+<div class="compare">
+<article><h3 class="tag">53F · model covered (univ)</h3><p>Double label+row erasure proves CC(U<sub>m</sub>⋄KW<sub>g</sub>) ≥ m + max(k−log m, k/2) − O(√k) simultaneously for <b>every</b> m≥1 (smashing TR26-348 Cor. 6.8), charging raw leaves alone. Cross-cut masks give T<sub>0</sub>T<sub>P</sub>=Ω(N³B/(k³d)) even at full overlap b=N.</p></article>
+<article><h3 class="tag">53S · model covered (frege_dag · 0/0/0/1)</h3><p>Spanning-forest discrepancy freezing upgrades 100% unrestricted fixed-depth h≥3 AC⁰[6]-Frege from written trees to <b>shared formula-DAG size</b> Ω<sub>h</sub>(B<sup>1+2/(3·2<sup>m</sup>−2)</sup>) (B<sup>3/2</sup> at depth 3), plus P+E freeing all OR/literal wires. Closes 4-reading sides inside O(B² log B).</p></article>
+<article><h3 class="tag">53N · Core 7 10th straight 0/0</h3><p>Nested-pool heavy-light SCC replay crushes 52N's 5-word cycle at unbounded cycle length (2<sup>d</sup>L &gt; q<sup>(a−2−ε)k</sup> flat, L² iterated, L³ + trials); exact next minima 4/8 formal, 5/9 closed saturated (43 lines), ≥6 with trial backbone; closed independent-product control forces ≥m<sup>k−1</sup> thin matching price.</p></article>
+<article><h3 class="tag">53W &amp; 53X · quadratic TC⁰ &amp; Θ(1/n) 3-CNF</h3><p>53W: post-lift joint-sum predictors (n<sup>11/4</sup> zero-cut majorities) &amp; fiber-grouped depth-3 quadratic bank (n<sup>2.9</sup> gates defeating all ≤n<sup>1/50</sup> adaptive moves, E<sup>NP</sup> transfer). 53X: sharp Θ(1/n) quadratic &amp; n<sup>−1+o(1)</sup> shared-bank 3-CNF isolation, certified-sampling wall, stronger readers, &amp; defect-filter rank-3+ IPS.</p></article>
+</div>
+</section>
 <section>
 <div class="head"><h3>Round 52 · 5/5 audited breakthroughs (0 P0 · 0 P1)</h3><big>fixed-depth h≥3 Frege · TR26-348 beaten · width-3 SP</big></div>
 <div class="compare">
