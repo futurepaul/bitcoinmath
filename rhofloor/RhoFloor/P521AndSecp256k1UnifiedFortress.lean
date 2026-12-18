@@ -36,6 +36,11 @@ public import RhoFloor.P521PostQuantumHybridCombinerFloor
 public import RhoFloor.P521InverseU3Qac0AndNOFFloor
 public import RhoFloor.P521InteractivePCPMetaAndDerandomizationFloor
 public import RhoFloor.P521MultiplicativeComplexityAndLayerSliceFloor
+public import RhoFloor.P521ConcretePvsNPBridge
+public import RhoFloor.P521ConcreteBoolCircuitFloors
+public import RhoFloor.P521Beyond521MCFloor
+public import RhoFloor.P521NonNaturalWilliamsAvoidBridge
+public import RhoFloor.Frontier.Track78Cutoff
 
 /-!
 # Unified Master Fortress for `NIST P-521` and `secp256k1`
@@ -46,7 +51,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (30 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (34 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -256,11 +261,41 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
        (`520 ≤ B2Circuit.nonlinearGateCount`) via involutive symplectic matrix `M² = 1` of exact rank `1040`
        (`2×` above the `260` real-rank/communication ceiling!).
 
-2. **`p521_and_secp256k1_conditional_late2026_bridges` &
-   `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood` (EXPLICIT-HYPOTHESIS BRIDGES — ZERO CUSTOM AXIOMS):**
-   Takes `AnthropicMainTheorem`, `OAIClassicalABCLtConstantMul`, and either `ExplicitERHClassNumberLB 13 hClass`
-   or the textbook `DirichletClassNumberFormula hClass L1` + `LittlewoodERHL1Bound 4 L1` as explicit
-   hypotheses and proves:
+   * **Shield 31 (100% Unconditional Concrete `O(521³)` `Cslib` `UP` Verifier Circuits, Concrete
+     Karp–Lipton Witness-Circuit Collapse, & `NIST P-521` PRF → `MCSP ∉ P/poly`):**
+     - Explicit `Cslib` De Morgan `BoolCircuit (1043 + 521) 1` verifier for `NIST P-521` `UP` via
+       branch-free 521-step Jacobian double-and-add (`V.size ≤ p521VerifierSizeBound`, zero abstract
+       oracle assumptions), constructive greedy-prefix Karp–Lipton witness-circuit collapse, and
+       `p521_prf_security_forbids_mcsp_circuit`.
+   * **Shield 32 (100% Unconditional Concrete `Cslib` `BoolCircuit` Size, Depth, Markov `NOT`,
+     Sensitivity, Decision-Tree, & Real-Degree Floors on Literal `NIST P-521`):**
+     - On `isValidP521XBool521` (`BoolCircuit 521 1`): **`522 ≤ binaryGateCount C`**, Markov
+       **`9 ≤ notGateCount C`**, **`531 ≤ C.size`**, **`10 ≤ C.outputDepths 0 ∧ 10 ≤ C.depth`**,
+       **`290 ≤ maxSensitivity, blockSensitivity, certComplexity, dtDepth`**, **`13 ≤ exactRealDeg`**.
+     - On single-key exact `SolvesP521Exact C` (`BoolCircuit 1043 521`): **`782 ≤ C.size`**,
+       **`∀ j : Fin 521, 2 ≤ C.outputDepths j`**, **`2 ≤ C.depth`**.
+   * **Shield 33 (100% Unconditional Beyond-`521` Free-`XOR` Multiplicative Complexity `1,040 ≤ MC`,
+     Full-`B₂` Nonlinear Gates, & De Morgan Binary Gates on Literal `NIST P-521` Field Arithmetic):**
+     - Closed-form zero-table Mersenne (`2^521 - 1`) rotation permutation matrices + graded degree-`d`
+       quotient `MC`: **`1,040 ≤ MC`**, `1,040 ≤ B2Circuit.nonlinearGateCount ≤ size`, and
+       `1,040 ≤ binaryGateCount ≤ size` on BOTH `(x + y) mod p521_p` (within **1 `AND` gate** of
+       optimal!) and `(x · y) mod p521_p`, plus **`525 ≤ MC`** (`+4` strictly past width `521`) on
+       unary `521 → 521` `x² mod p521_p`.
+   * **Shield 34 (100% Unconditional Non-Natural Williams `#SAT`/`CAPP` & Range-Avoidance (`Avoid`)
+     Bridge on Literal `NIST P-521`):**
+     - Exact `#SAT` disagreement/agreement & single-query equivalence certifiers + `CAPP`
+       distinguisher-gap detector on `isValidP521XBool521` and `p521CurveEqBool` (`y² = x³ - 3x + b₅₂₁`).
+     - Simultaneous usefulness, Razborov–Rudich non-naturality, and Razborov–Pich proof-naturality
+       bypass at literal `n = 521`, plus finite-instance `521`-bit and `P-521`-anchored uniform
+       `explicitHardFamily A → ECDLP ∉ P/poly` reduction bridges.
+
+2. **`p521_and_secp256k1_conditional_late2026_bridges`,
+   `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood`, &
+   `p521_and_secp256k1_conditional_late2026_bridges_zero_tower_erh` (EXPLICIT-HYPOTHESIS BRIDGES — ZERO CUSTOM AXIOMS):**
+   Takes `AnthropicMainTheorem`, `OAIClassicalABCLtConstantMul`, and either `ExplicitERHClassNumberLB 13 hClass`,
+   `DirichletClassNumberFormula` + `LittlewoodERHL1Bound`, or raw `Track78.ExtendedRiemannHypothesis.Statement`
+   (zero-tower analytic Dedekind-zeta cutoff directly proving `2^254 < NumberField.classNumber Track78.K521`!)
+   as explicit hypotheses and proves:
    * Superpolynomial `m ^ (c * (log₂ m)^(1/3))` general-circuit lower bounds for functional `perm`/`hc`
      extraction over literal `ZMod Secp256k1.p` and `ZMod p521_p`;
    * Explicit `abc` → Szpiro Xedni-lifting bad-prime radical explosion (`> 2^1044` on `NIST P-521`,
@@ -685,7 +720,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
           IsPpolyNaturalPropertyFamily d_U P)) ∧
     -- Shield 23: Single-Key Exponential TC⁰ (Sign-Rank > 2^61), Unrestricted THR ∘ THR (≥ 32 / 103), & 2D LSB Fourier
     P521SingleKeyExpTC0AndLsbFloor.P521Shield23Suite ∧
-    -- Shield 24: Single-Bit LSB Rational/Division Depth (≥ 517) & Translation-by-G 519-Gate Border Arithmetic Sharpening
+    -- Shield 24: Single-Bit LSB Rational/Division Depth (≥ 517), Unconditional 519/254 Division-Gate Depth, & 519-Gate Border Arithmetic
     P521SingleBitRationalAnd519Sharpening.P521Shield24Suite ∧
     -- Shield 25: Higher Proof Complexity (Res(k), Cutting Planes), Yao-XOR, 256-Bit LHL, Pedersen ZK, NC¹, & 521-Shift RSR
     P521HigherProofsYaoAndCircuitReductions.P521Shield25Suite ∧
@@ -698,8 +733,16 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 29: 4-Query Hadamard PCP, Circuit-K Incompressibility, Shannon Rate-Distortion, BPP, & AM ∩ coAM (< 2⁻⁵²⁰)
     P521InteractivePCPMetaAndDerandomizationFloor.P521Shield29Suite ∧
     -- Shield 30: Free-XOR Multiplicative Complexity (Single-Key ≥ 31, Arbitrary-Enc ≥ 260, Symplectic Rank Breakthrough ≥ 520!)
-    P521MultiplicativeComplexityAndLayerSliceFloor.P521Shield30Suite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521MultiplicativeComplexityAndLayerSliceFloor.P521Shield30Suite ∧
+    -- Shield 31: Concrete O(521³) Cslib UP Verifier, Concrete Karp–Lipton Witness Collapse, & P-521 PRF → MCSP ∉ P/poly
+    P521ConcretePvsNPBridge.P521Shield31Suite ∧
+    -- Shield 32: Concrete Cslib BoolCircuit Size (≥ 531 / 782), Depth (≥ 10 / 2), Markov NOT (≥ 9), Sensitivity (≥ 290), & deg_ℝ (≥ 13)
+    P521ConcreteBoolCircuitFloors.P521Shield32Suite ∧
+    -- Shield 33: Beyond-521 Free-XOR MC & B₂ Nonlinear Gates (1,040 ≤ MC on AddMod & MulMod, 525 ≤ MC on Unary SquareMod!)
+    P521Beyond521MCFloor.P521Shield33Suite ∧
+    -- Shield 34: Non-Natural Williams #SAT/CAPP Curve Certifiers, Razborov–Rudich & Razborov–Pich Bypass, & Avoid → ECDLP Bridge
+    P521NonNaturalWilliamsAvoidBridge.P521Shield34Suite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -781,6 +824,10 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521InverseU3Qac0AndNOFFloor.p521_shield28_suite
   · exact P521InteractivePCPMetaAndDerandomizationFloor.p521_shield29_suite
   · exact P521MultiplicativeComplexityAndLayerSliceFloor.p521_shield30_suite
+  · exact P521ConcretePvsNPBridge.p521_shield31_suite
+  · exact P521ConcreteBoolCircuitFloors.p521_shield32_suite
+  · exact P521Beyond521MCFloor.p521_shield33_suite
+  · exact P521NonNaturalWilliamsAvoidBridge.p521_shield34_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
@@ -848,5 +895,49 @@ theorem p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood
     ConditionalLate2026Bridges hClass ε :=
   p521_and_secp256k1_conditional_late2026_bridges hε hε5 hmain hcls
     (dirichlet_and_littlewood4_implies_explicitERH13 hdir hlit)
+
+/-- Shared conclusion of the late-2026 bridges using Track 78's **zero-tower analytic ERH**
+Dedekind-zeta cutoff directly on Mathlib's `NumberField.classNumber Track78.K521`
+(eliminating BOTH `DirichletClassNumberFormula` and `LittlewoodERHL1Bound`!). -/
+abbrev ConditionalLate2026BridgesZeroTowerERH (ε : ℝ) : Prop :=
+  -- Bridge A: `VP ≠ VNP` (`AnthropicMainTheorem`) → superpolynomial functional-IPS bounds
+  FunctionalIPSSuperpoly (ZMod Secp256k1.p) ∧
+  FunctionalIPSSuperpoly (ZMod p521_p) ∧
+  -- Bridge B: `openai/math` `ClassicalABC` → Szpiro Xedni-lifting bad-prime radical explosion
+  (∃ K : ℝ, 0 < K ∧
+    (∀ (L : IntegralLift p521_p (-3) (p521_b : ℤ)),
+      L.A ≠ 0 → L.B ≠ 0 →
+      Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
+      (L.A ≠ -3 ∨ L.B ≠ (p521_b : ℤ)) →
+      (2 : ℝ) ^ (1044 : ℕ) <
+        K ^ (6 / (1 - 5 * ε)) *
+          (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε))) ∧
+    (∀ (L : IntegralLift Secp256k1.p 0 7),
+      L.A ≠ 0 → L.B ≠ 0 →
+      Nat.Coprime (4 * L.A.natAbs ^ 3) (27 * L.B.natAbs ^ 2) →
+      (2 : ℝ) ^ (769 : ℕ) <
+        K ^ (6 / (1 - 5 * ε)) *
+          (natRad (4 * L.A ^ 3 + 27 * L.B ^ 2).natAbs : ℝ) ^ (6 * (1 + ε) / (1 - 5 * ε)))) ∧
+  -- Bridge C (Zero-Tower Analytic ERH): ECPP `f = 1` + raw `Track78.ExtendedRiemannHypothesis.Statement`
+  -- → literal `2^254 < NumberField.classNumber Track78.K521`!
+  ((∀ {D_K f : ℕ}, p521_cm_disc = D_K * f ^ 2 → f = 1 ∧ D_K = p521_cm_disc) ∧
+   2 ^ 254 < NumberField.classNumber RhoFloor.Frontier.Track78.K521)
+
+/-- **ZERO-TOWER ANALYTIC ERH VARIANT OF THE MASTER CONDITIONAL LATE-2026 BRIDGES:**
+Takes ONLY raw `Track78.ExtendedRiemannHypothesis.Statement` (zero `DirichletClassNumberFormula`
+or `LittlewoodERHL1Bound` wrapper hypotheses!), wiring directly into `Track78.p521_class_gt_254`. -/
+theorem p521_and_secp256k1_conditional_late2026_bridges_zero_tower_erh
+    {ε : ℝ} (hε : 0 < ε) (hε5 : ε < 1 / 5)
+    (hmain : AnthropicMainTheorem.{0})
+    (hcls : OAIClassicalABCLtConstantMul)
+    (erh : ExtendedRiemannHypothesis.Statement) :
+    ConditionalLate2026BridgesZeroTowerERH ε :=
+  ⟨secp256k1_functional_IPS_superpoly_of_anthropicMainTheorem hmain,
+   p521_functional_IPS_superpoly_of_anthropicMainTheorem hmain,
+   oai_classical_abc_implies_p521_and_secp256k1_xedni_barrier hcls hε hε5,
+   ⟨fun hfac =>
+      let ⟨hf, hDK, _⟩ := p521_exact_conductor_one hfac
+      ⟨hf, hDK⟩,
+    RhoFloor.Frontier.Track78.p521_class_gt_254 erh⟩⟩
 
 end RhoFloor.P521AndSecp256k1UnifiedFortress
