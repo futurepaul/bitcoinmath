@@ -1,4 +1,4 @@
-"""Small exact linear systems. Coefficients are ints, or also Fractions over Q."""
+"""Exact linear systems, row spaces and transforms. Coefficients are ints, or also Fractions over Q."""
 from fractions import Fraction
 from math import gcd, isqrt, lcm
 from typing import NamedTuple
@@ -157,3 +157,80 @@ def solve(A, b, p=None):
     factor = pow(gap, -1, p) if p else 1 / Fraction(gap)
     conflict = tuple(u*factor % p if p else u*factor for u in y)
     return Solution(rows, cols, None, kernel, conflict)
+
+
+def basis(rows, p=None):
+    """Independent original rows in pivot order, reduced modulo p if supplied."""
+    rows = tuple(map(tuple, rows))
+    _, pivots, _ = _reduce(rows, (0,)*len(rows), p)
+    chosen = (rows[pivots[k][0]] for k in sorted(pivots))
+    return tuple(tuple(x % p for x in row) if p else row for row in chosen)
+
+
+def intersection(A, B, p=None):
+    """Basis of the common row span over Q or F_p. Empty families span zero."""
+    A, B = tuple(map(tuple, A)), tuple(map(tuple, B))
+    if A and B and len(A[0]) != len(B[0]):
+        raise ValueError("different ambient dimensions")
+    U, V = basis(A, p), basis(B, p)
+    if not U or not V:
+        return ()
+    # A relation u U + v V = 0 maps bijectively to u U since both
+    # coefficient maps on the independent families are injective.
+    columns = tuple(zip(*U, *V, strict=True))
+    relations = solve(columns, (0,)*len(columns), p).kernel
+
+    def project(row, col):
+        value = sum(row[i]*col[i] for i in range(len(U)))
+        return value % p if p else value
+
+    return tuple(tuple(project(r, c) for c in columns) for r in relations)
+
+
+def walsh(values, *, inverse=False):
+    """Unnormalized Walsh–Hadamard transform in binary mask order. Inverse divides by n."""
+    a = list(values)
+    n = len(a)
+    if not n or n & (n-1):
+        raise ValueError("expected a positive power of two")
+    if any(type(x) not in (int, Fraction) for x in a):
+        raise TypeError("use int or Fraction")
+    step = 1
+    while step < n:
+        for start in range(0, n, 2*step):
+            for i in range(start, start+step):
+                x, y = a[i], a[i+step]
+                a[i], a[i+step] = x+y, x-y
+        step *= 2
+    return tuple(Fraction(x, n) for x in a) if inverse else tuple(a)
+
+
+def poly_mul(a, b, p=None):
+    """Dense product, constant first, length m+n-1. Empty input gives ()."""
+    _field(p)
+    a, b = tuple(a), tuple(b)
+    allowed = (int,) if p else (int, Fraction)
+    if any(type(x) not in allowed for x in (*a, *b)):
+        raise TypeError("int required, Fraction also allowed over Q")
+    if not a or not b:
+        return ()
+    c = [0]*(len(a)+len(b)-1)
+    for i, x in enumerate(a):
+        if x:
+            for j, y in enumerate(b):
+                c[i+j] += x*y
+    return tuple(v % p for v in c) if p else tuple(c)
+
+
+def chebyshev(n):
+    """Integer coefficients of T_n, constant first, including intervening zeros."""
+    if type(n) is not int or n < 0:
+        raise ValueError("expected a nonnegative integer degree")
+    prev, cur = (1,), (0, 1)
+    for _ in range(1, n):
+        # T_(k+1) = 2x T_k - T_(k-1)
+        new = [0] + [2*c for c in cur]
+        for i, c in enumerate(prev):
+            new[i] -= c
+        prev, cur = cur, tuple(new)
+    return cur if n else prev
