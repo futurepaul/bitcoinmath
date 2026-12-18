@@ -214,15 +214,18 @@ class LocalTests(unittest.TestCase):
     def test_referee_coverage_and_commit_guard(self):
         history = r.git("show", "main:HISTORY.md")
         ledger = {sid: (sha, line) for sid, sha, _, line in r.ledger(history).values()}
+        expected = {sid for sid in ledger if int(sid[:-1]) >= 52}
         records = [a for _, a in r.read_audits()]
-        self.assertEqual(len(records), 25)
-        self.assertEqual({a["seam"] for a in records},
-                         {str(n) + lane for n in range(52, 57) for lane in r.LANES})
-        self.assertEqual([sum(len(a[k]) for a in records) for k in ("P2", "P3")], [39, 75])
+        self.assertGreaterEqual(len(records), 25)
+        self.assertEqual({a["seam"] for a in records}, expected)
+        self.assertEqual([sum(len(a[k]) for a in records if int(a["seam"][:-1]) <= 56)
+                          for k in ("P2", "P3")], [39, 75])
         for a in records:
             sid = a["seam"]
             sha, line = ledger[sid]
             self.assertEqual(r.git("rev-parse", sha).strip(), a["commit"])
+            _, _, p2, p3 = map(int, a["tally"].split("/"))
+            self.assertEqual((len(a["P2"]), len(a["P3"])), (p2, p3), sid)
             for key in ("verdict", "tally"):
                 self.assertIn(a[key], history.splitlines()[line-1])
             for k in ("P2", "P3"):
