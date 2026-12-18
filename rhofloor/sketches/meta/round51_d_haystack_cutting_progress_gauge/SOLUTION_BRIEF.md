@@ -1,6 +1,6 @@
 # What did this round rule out?
 
-**Open the [board](index.html) and select 50S.** Two better bounds leave the chosen regimes unchanged. A third result eliminates an entire family of countermodels. One verdict for the seam would hide that distinction.
+**Start with `tools/gauge briefing S` or the [board](index.html).** See the [upgrade report](V2_UPGRADE_REPORT.md) for lane coverage and counts. Select 50S for an example. Two better bounds leave the chosen regimes unchanged. A third result eliminates an entire family of countermodels. One verdict for the seam would hide that distinction.
 
 | Rank | Built here | Decision it changes |
 |---|---|---|
@@ -11,10 +11,13 @@
 
 ## Run it
 
-From this directory, the [launcher](gauge) pins Python to core 6 and applies the memory and warning settings. No packages or server. An agent needs one assigned question ID and one short command at a time.
+From this directory, the [launcher](gauge) pins Python to core 6 and applies the memory and warning settings. No packages or server required. Start with a lane, then inspect an individual question.
 
 ```sh
-./gauge hunt ip                       # before searching
+./gauge briefing S                    # targets, three recent seams, every stop and gap
+./gauge --through 50 briefing N        # replay an earlier frontier
+./gauge briefing all                  # include archived lanes
+./gauge hunt ip                       # check an individual target
 ./gauge hunt ip --via eq              # test a proposed transfer
 ./gauge hunt ip equality tradeoff     # two tries against one frozen question
 ./gauge hunt rcp --via pairs          # replay the smallest counterexample
@@ -67,7 +70,7 @@ The board enumerates all 4³ possible triples of two-bit columns. A table is mix
 
 1. **Freeze before launch.** The dispatcher owns the accepted Git revision and goal ID. Record any new inclusion, threshold or method scope in the docket before making it eligible. The historical selection here is retrospective. A different research question can change a PRICE into a crossing.
 2. **During a hunt**, send only `goal observation` or `goal --via premise`. Use `./gauge list` for the vocabulary on demand. A proposed change returns REVIEW without writing. After two unchanged observations, pivot to a different witness or end this route. Two is a suggested scheduling budget. A valid new counterexample can go straight to review.
-3. **At return**, emit one line such as `50S 101-113 keys excluded`. The independent referee checks the actual quantifiers, units, assumptions, prior coverage and a surviving case. Only the referee admits an entry in [evidence.psv](evidence.psv). Its six fields are seam, inclusive lines, frozen goal, observation, literal source anchor and scoped note. Order by seam. Rebuild with `./gauge render`. For future rounds advance the pinned history revision, roster, round cutoff and snapshot tests together. Corrections replace the bad entry in a new reviewed revision and replay its successors. Recheck downstream proofs manually.
+3. **At return**, emit one line such as `50S 101-113 keys excluded`. The independent referee checks the actual quantifiers, units, assumptions, prior coverage and a surviving case. Only the referee admits an entry in [evidence.psv](evidence.psv). Its six fields are seam, inclusive lines, frozen goal, observation, literal source anchor and scoped note. Order by numeric round and then lane. Register new goals and their lane in the docket. Once the audited rows are in history, rebuild with `./gauge render`. The roster, cutoff, archive and totals follow the data. Corrections replace the bad entry in a new reviewed revision and replay its successors. Recheck downstream proofs manually.
 4. **Trust boundary.** A hunter could relabel an equality theorem as arbitrary, hide an extra assumption, invent a tiny goal, omit failed tries or edit both tool and data. Run the trusted revision outside the hunter’s write path. Have the dispatcher retain the attempt sequence per assignment and pass it back on each call. Review new scopes and implications independently. The local CLI is stateless and advisory. It cannot enforce dispatcher behavior or prove that a matching quotation entails a claim. No scheduler or proof checker was installed.
 
 ## Reproduce
@@ -81,4 +84,4 @@ The board enumerates all 4³ possible triples of two-bit columns. A table is mix
 (ulimit -v 1048576 && nice -n 10 taskset -c 6 python3 -W error -B -O -m unittest)
 ```
 
-**55 anchored observations from 37 local reports** — every one of the 35 seams in rounds 44–50 plus 41M and 42I. Selected claims only. The verifier resolves report objects via [HISTORY](../../../../HISTORY.md#L794) at `465ed31`, checks source anchors and runs the witnesses. The board supplies exact Git locators. Verification and regeneration need those unpushed objects. The saved board and short queries work without them. Cutoffs replay earlier evidence with today's questions. All 14 [tests](test_gauge.py) pass in both modes, including snapshot equality, duplicated claims, threshold equality, reversed implication, withheld evidence and proposed-result isolation. No fresh audit of the underlying paper proofs is implied.
+The verifier uses the audited [history](../../../../HISTORY.md#L794) rows from Round 44 onward and checks 41M and 42I as prior evidence. Each claim must match its literal source in the cited Git object and inclusive line range. Verification and regeneration require the local objects. The saved board and short queries work without them. Cutoffs replay earlier evidence against the current questions. A citation check cannot establish the underlying paper proofs.

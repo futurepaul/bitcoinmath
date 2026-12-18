@@ -3,14 +3,18 @@ import argparse
 import subprocess
 import sys
 
-from docket import GOALS, QUESTIONS
-from frontier import Frontier, HERE, read, sources
+from briefing import briefing
+from docket import GOALS, LANES, QUESTIONS
+from frontier import FIRST_ROUND, Frontier, HERE, read, sources, summary
 from routes import preflight, witnesses
 
 
-def main():
+def main(argv=None):
+    facts = read()
+    max_round = facts[-1].round  # read enforces numeric seam order
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--through", type=int, choices=range(41, 57), default=56)
+    parser.add_argument("--through", type=int, choices=range(FIRST_ROUND, max_round + 1),
+                        default=max_round, metavar=f"{FIRST_ROUND}..{max_round}")
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("verify", "render", "list"):
         sub.add_parser(command)
@@ -19,8 +23,9 @@ def main():
     query.add_argument("--via", help="required lemma or method ID")
     query.add_argument("trials", nargs="*")
     sub.add_parser("show").add_argument("seam")
-    args = parser.parse_args()
-    facts = read()
+    sub.add_parser("briefing", help="lane targets, recent evidence, stops and transfer gaps").add_argument(
+        "lane", choices=(*LANES, "all"), type=lambda s: "all" if s.lower() == "all" else s.upper())
+    args = parser.parse_args(argv)
     board = Frontier.replay(facts, args.through)
     if args.command == "list":
         for key, goal in GOALS.items():
@@ -38,11 +43,13 @@ def main():
             print(f"{f.ref} · {f.key} · {d.describe()}\n{f.note}")
     elif args.command == "hunt":
         print("\n".join(preflight(board, args.key, args.trials, args.via)))
+    elif args.command == "briefing":
+        print(briefing(board, args.lane))
     else:
-        if args.through != 56:
+        if args.through != max_round:
             raise ValueError("verify and render use the full replay")
         refs = sources(facts)
-        print(f"{len(facts)} claim anchors · {len(refs)} reports · all 60 seams in rounds 44–50 & 52–56")
+        print(summary(facts, refs))
         print(*witnesses().values(), sep="\n")
         if args.command == "render":
             from view import render
