@@ -404,44 +404,21 @@ theorem p521_zmodSMul_G_injective :
     Function.Injective (fun x : ZMod p521_n => zmodSMul p521_n x p521_G) := by
   have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
   intro x y hxy
+  dsimp only at hxy
   have hsub : (x - y).val • p521_G = 0 := by
     change zmodSMul p521_n (x - y) p521_G = 0
-    have hord := p521_point_order_dvd_n
-    -- `zmodSMul_sub` directly via add:
-    have hadd : zmodSMul p521_n (x - y) p521_G + zmodSMul p521_n y p521_G =
-        zmodSMul p521_n x p521_G := by
-      have hx : (x - y) + y = x := sub_add_cancel x y
-      have h1 : zmodSMul p521_n ((x - y) + y) p521_G =
-          zmodSMul p521_n (x - y) p521_G + zmodSMul p521_n y p521_G := by
-        unfold zmodSMul
-        rw [ZMod.val_add, ← add_nsmul]
-        have hdiv := Nat.div_add_mod ((x - y).val + y.val) p521_n
-        have hmod : ((x - y).val + y.val) • p521_G =
-            (p521_n * (((x - y).val + y.val) / p521_n)) • p521_G +
-            (((x - y).val + y.val) % p521_n) • p521_G := by rw [← add_nsmul, hdiv]
-        have hzero : (p521_n * (((x - y).val + y.val) / p521_n)) • p521_G = 0 := by
-          rw [mul_comm, mul_nsmul, hord]
-        rw [hzero, zero_add] at hmod
-        exact hmod.symm
-      rw [hx] at h1; exact h1.symm
-    dsimp only at hxy
-    rw [hxy] at hadd
-    exact add_right_cancel (hadd.trans (zero_add _).symm)
-  have hlt : (x - y).val < p521_n := ZMod.val_lt (x - y)
+    rw [p521_zmodSMul_sub, hxy, sub_self]
   have hordG : addOrderOf p521_G = p521_n := by
-    have hdvd : addOrderOf p521_G ∣ p521_n :=
-      addOrderOf_dvd_of_nsmul_eq_zero (p521_point_order_dvd_n p521_G)
-    rcases (Nat.dvd_prime p521_n_prime).mp hdvd with h1 | hn
+    rcases (Nat.dvd_prime p521_n_prime).mp
+        (addOrderOf_dvd_of_nsmul_eq_zero (p521_point_order_dvd_n p521_G)) with h1 | hn
     · have h0 := addOrderOf_nsmul_eq_zero p521_G
-      rw [h1, one_nsmul] at h0
-      exact (p521_G_ne_zero h0).elim
+      rw [h1, one_nsmul] at h0; exact (p521_G_ne_zero h0).elim
     · exact hn
-  have hdvd0 : addOrderOf p521_G ∣ (x - y).val := addOrderOf_dvd_of_nsmul_eq_zero hsub
-  have hdvd_val : p521_n ∣ (x - y).val := by rwa [hordG] at hdvd0
-  have hval0 : (x - y).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd_val hlt
-  have hxy0 : x - y = 0 := by
-    rw [← ZMod.natCast_zmod_val (x - y), hval0, Nat.cast_zero]
-  exact sub_eq_zero.mp hxy0
+  have hdvd_val : p521_n ∣ (x - y).val := by
+    have hdvd0 := addOrderOf_dvd_of_nsmul_eq_zero hsub
+    rwa [hordG] at hdvd0
+  have hval0 : (x - y).val = 0 := Nat.eq_zero_of_dvd_of_lt hdvd_val (ZMod.val_lt (x - y))
+  exact sub_eq_zero.mp (by rw [← ZMod.natCast_zmod_val (x - y), hval0, Nat.cast_zero])
 
 /-- Exact bijection `ZMod p521_n ≃ p521_affCurve.Point` via `x ↦ zmodSMul p521_n x p521_G`. -/
 noncomputable def p521_dlog_equiv : ZMod p521_n ≃ p521_affCurve.Point :=
@@ -463,20 +440,6 @@ theorem p521_ecdlp_worst_to_avg_exact (P : p521_affCurve.Point) (Good : Finset p
     (∀ r d' : ZMod p521_n,
       zmodSMul p521_n d' p521_G = P + zmodSMul p521_n r p521_G →
       zmodSMul p521_n (d' - r) p521_G = P) := by
-  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
-  have hadd : ∀ x y : ZMod p521_n,
-      zmodSMul p521_n (x + y) p521_G = zmodSMul p521_n x p521_G + zmodSMul p521_n y p521_G := by
-    intro x y
-    unfold zmodSMul
-    rw [ZMod.val_add, ← add_nsmul]
-    have hdiv := Nat.div_add_mod (x.val + y.val) p521_n
-    have hmod : (x.val + y.val) • p521_G =
-        (p521_n * ((x.val + y.val) / p521_n)) • p521_G + ((x.val + y.val) % p521_n) • p521_G := by
-      rw [← add_nsmul, hdiv]
-    have hzero : (p521_n * ((x.val + y.val) / p521_n)) • p521_G = 0 := by
-      rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-    rw [hzero, zero_add] at hmod
-    exact hmod.symm
   refine ⟨?_, fun r d' hd' => ?_⟩
   · refine Finset.card_bij (fun r _ => P + zmodSMul p521_n r p521_G) ?_ ?_ ?_
     · intro r hr; exact (Finset.mem_filter.mp hr).2
@@ -485,15 +448,11 @@ theorem p521_ecdlp_worst_to_avg_exact (P : p521_affCurve.Point) (Good : Finset p
     · intro Q hQ
       refine ⟨p521_dlog_equiv.symm (Q - P), ?_, ?_⟩
       · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-        have heq : zmodSMul p521_n (p521_dlog_equiv.symm (Q - P)) p521_G = Q - P :=
-          p521_dlog_equiv.apply_symm_apply (Q - P)
-        rw [heq, add_sub_cancel]; exact hQ
-      · have heq : zmodSMul p521_n (p521_dlog_equiv.symm (Q - P)) p521_G = Q - P :=
-          p521_dlog_equiv.apply_symm_apply (Q - P)
-        rw [heq, add_sub_cancel]
-  · have h1 := hadd (d' - r) r
-    rw [sub_add_cancel, hd'] at h1
-    exact add_right_cancel h1.symm
+        rw [show zmodSMul p521_n (p521_dlog_equiv.symm (Q - P)) p521_G = Q - P from
+          p521_dlog_equiv.apply_symm_apply (Q - P), add_sub_cancel]; exact hQ
+      · rw [show zmodSMul p521_n (p521_dlog_equiv.symm (Q - P)) p521_G = Q - P from
+          p521_dlog_equiv.apply_symm_apply (Q - P), add_sub_cancel]
+  · rw [p521_zmodSMul_sub, hd', add_sub_cancel_right]
 
 /-- **100% UNCONDITIONAL Exact DDH Random Self-Reducibility on `NIST P-521`:**
 For ANY `(a, b, c : ZMod p521_n)` with `P = a • G, Q = b • G, R = c • G`:
@@ -515,42 +474,9 @@ theorem p521_ddh_random_self_reducibility (a b c : ZMod p521_n) :
   intro P Q R
   have hlin : ∀ (u v x y : ZMod p521_n),
       zmodSMul p521_n u (zmodSMul p521_n x p521_G) + zmodSMul p521_n v (zmodSMul p521_n y p521_G) =
-      zmodSMul p521_n (u * x + v * y) p521_G := by
-    intro u v x y
-    have hm1 : zmodSMul p521_n u (zmodSMul p521_n x p521_G) = zmodSMul p521_n (u * x) p521_G := by
-      unfold zmodSMul
-      rw [ZMod.val_mul, ← mul_nsmul, mul_comm u.val x.val]
-      have hdiv := Nat.div_add_mod (x.val * u.val) p521_n
-      have hmod : (x.val * u.val) • p521_G =
-          (p521_n * ((x.val * u.val) / p521_n)) • p521_G + ((x.val * u.val) % p521_n) • p521_G := by
-        rw [← add_nsmul, hdiv]
-      have hzero : (p521_n * ((x.val * u.val) / p521_n)) • p521_G = 0 := by
-        rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-      rw [hzero, zero_add] at hmod; exact hmod
-    have hm2 : zmodSMul p521_n v (zmodSMul p521_n y p521_G) = zmodSMul p521_n (v * y) p521_G := by
-      unfold zmodSMul
-      rw [ZMod.val_mul, ← mul_nsmul, mul_comm v.val y.val]
-      have hdiv := Nat.div_add_mod (y.val * v.val) p521_n
-      have hmod : (y.val * v.val) • p521_G =
-          (p521_n * ((y.val * v.val) / p521_n)) • p521_G + ((y.val * v.val) % p521_n) • p521_G := by
-        rw [← add_nsmul, hdiv]
-      have hzero : (p521_n * ((y.val * v.val) / p521_n)) • p521_G = 0 := by
-        rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-      rw [hzero, zero_add] at hmod; exact hmod
-    rw [hm1, hm2]
-    unfold zmodSMul
-    rw [ZMod.val_add, ← add_nsmul]
-    have hdiv := Nat.div_add_mod ((u * x).val + (v * y).val) p521_n
-    have hmod : ((u * x).val + (v * y).val) • p521_G =
-        (p521_n * (((u * x).val + (v * y).val) / p521_n)) • p521_G +
-        (((u * x).val + (v * y).val) % p521_n) • p521_G := by rw [← add_nsmul, hdiv]
-    have hzero : (p521_n * (((u * x).val + (v * y).val) / p521_n)) • p521_G = 0 := by
-      rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-    rw [hzero, zero_add] at hmod; exact hmod
-  have h1G : zmodSMul p521_n (1 : ZMod p521_n) p521_G = p521_G := by
-    unfold zmodSMul
-    have : Fact (1 < p521_n) := ⟨p521_n_prime.one_lt⟩
-    rw [ZMod.val_one, one_nsmul]
+      zmodSMul p521_n (u * x + v * y) p521_G := fun u v x y => by
+    rw [← p521_zmodSMul_mul, ← p521_zmodSMul_mul, ← p521_zmodSMul_add]
+  have h1G : zmodSMul p521_n (1 : ZMod p521_n) p521_G = p521_G := p521_zmodSMul_one p521_G
   refine ⟨fun hcab u v => ?_, fun hne => ?_⟩
   · refine ⟨?_, ?_⟩
     · have h := hlin u v b 1
@@ -592,9 +518,6 @@ def glInnerBit {k : ℕ} (x r : Fin k → Bool) : Bool :=
 
 /-- Sign encoding `false ↦ +1, true ↦ -1` in `ℚ`. -/
 def pmOne (b : Bool) : ℚ := if b then -1 else 1
-
-private theorem pmOne_sq (b : Bool) : (pmOne b) ^ 2 = 1 := by
-  cases b <;> norm_num [pmOne]
 
 private theorem pmOne_glInnerBit_eq_prod {k : ℕ} (x r : Fin k → Bool) :
     pmOne (glInnerBit x r) = ∏ i : Fin k, if x i && r i then (-1 : ℚ) else 1 := by

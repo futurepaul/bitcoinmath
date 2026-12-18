@@ -177,52 +177,44 @@ Works cleanly for BOTH `NIST P-521` and `secp256k1`! -/
 def zmodSMul {E : Type*} [AddCommGroup E] (n : ℕ) (x : ZMod n) (P : E) : E :=
   x.val • P
 
-private theorem zmodSMul_add {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
+private theorem nsmul_mod_eq {E : Type*} [AddCommGroup E] {n : ℕ}
+    (hord : ∀ P : E, n • P = 0) (k : ℕ) (P : E) : (k % n) • P = k • P := by
+  conv_rhs =>
+    rw [← Nat.div_add_mod k n, add_nsmul, mul_comm, mul_nsmul, hord, zero_add]
+
+theorem zmodSMul_zero {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n] (P : E) :
+    zmodSMul n (0 : ZMod n) P = 0 := by
+  simp [zmodSMul]
+
+theorem zmodSMul_add {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
     (hord : ∀ P : E, n • P = 0) (x y : ZMod n) (P : E) :
     zmodSMul n (x + y) P = zmodSMul n x P + zmodSMul n y P := by
   unfold zmodSMul
-  rw [ZMod.val_add, ← add_nsmul]
-  have hdiv := Nat.div_add_mod (x.val + y.val) n
-  have hmod : (x.val + y.val) • P = (n * ((x.val + y.val) / n)) • P + ((x.val + y.val) % n) • P := by
-    rw [← add_nsmul, hdiv]
-  have hzero : (n * ((x.val + y.val) / n)) • P = 0 := by
-    rw [mul_comm, mul_nsmul, hord]
-  rw [hzero, zero_add] at hmod
-  exact hmod.symm
+  rw [ZMod.val_add, nsmul_mod_eq hord, add_nsmul]
 
-private theorem zmodSMul_mul {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
+theorem zmodSMul_mul {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
     (hord : ∀ P : E, n • P = 0) (x y : ZMod n) (P : E) :
     zmodSMul n (x * y) P = zmodSMul n x (zmodSMul n y P) := by
   unfold zmodSMul
-  rw [ZMod.val_mul, ← mul_nsmul, mul_comm x.val y.val]
-  have hdiv := Nat.div_add_mod (y.val * x.val) n
-  have hmod : (y.val * x.val) • P = (n * ((y.val * x.val) / n)) • P + ((y.val * x.val) % n) • P := by
-    rw [← add_nsmul, hdiv]
-  have hzero : (n * ((y.val * x.val) / n)) • P = 0 := by
-    rw [mul_comm, mul_nsmul, hord]
-  rw [hzero, zero_add] at hmod
-  exact hmod.symm
+  rw [ZMod.val_mul, nsmul_mod_eq hord, mul_comm, mul_nsmul]
 
-private theorem zmodSMul_neg {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
+theorem zmodSMul_neg {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
     (hord : ∀ P : E, n • P = 0) (x : ZMod n) (P : E) :
     zmodSMul n (-x) P = -(zmodSMul n x P) := by
-  have h := zmodSMul_add hord (-x) x P
-  rw [neg_add_cancel] at h
-  have h0 : zmodSMul n (0 : ZMod n) P = 0 := by simp [zmodSMul]
-  rw [h0] at h
-  exact eq_neg_of_add_eq_zero_left h.symm
+  apply eq_neg_of_add_eq_zero_left
+  rw [← zmodSMul_add hord, neg_add_cancel, zmodSMul_zero]
 
-private theorem zmodSMul_sub {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
+theorem zmodSMul_sub {E : Type*} [AddCommGroup E] {n : ℕ} [NeZero n]
     (hord : ∀ P : E, n • P = 0) (x y : ZMod n) (P : E) :
     zmodSMul n (x - y) P = zmodSMul n x P - zmodSMul n y P := by
   rw [sub_eq_add_neg, zmodSMul_add hord, zmodSMul_neg hord, sub_eq_add_neg]
 
-private theorem zmodSMul_one {E : Type*} [AddCommGroup E] {n : ℕ} [Fact (1 < n)] (P : E) :
+theorem zmodSMul_one {E : Type*} [AddCommGroup E] {n : ℕ} [Fact (1 < n)] (P : E) :
     zmodSMul n (1 : ZMod n) P = P := by
   unfold zmodSMul
   rw [ZMod.val_one, one_nsmul]
 
-private theorem zmodSMul_point_add {E : Type*} [AddCommGroup E] {n : ℕ} (x : ZMod n) (P Q : E) :
+theorem zmodSMul_point_add {E : Type*} [AddCommGroup E] {n : ℕ} (x : ZMod n) (P Q : E) :
     zmodSMul n x (P + Q) = zmodSMul n x P + zmodSMul n x Q :=
   nsmul_add P Q x.val
 
@@ -230,6 +222,34 @@ private theorem zmodSMul_point_add {E : Type*} [AddCommGroup E] {n : ℕ} (x : Z
 theorem p521_point_order_dvd_n (P : p521_affCurve.Point) : p521_n • P = 0 := by
   rw [← p521_fintype_card_eq_n]
   exact card_nsmul_eq_zero
+
+theorem p521_zmodSMul_zero (P : p521_affCurve.Point) : zmodSMul p521_n 0 P = 0 :=
+  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
+  zmodSMul_zero P
+
+theorem p521_zmodSMul_one (P : p521_affCurve.Point) : zmodSMul p521_n 1 P = P :=
+  have : Fact (1 < p521_n) := ⟨p521_n_prime.one_lt⟩
+  zmodSMul_one P
+
+theorem p521_zmodSMul_add (x y : ZMod p521_n) (P : p521_affCurve.Point) :
+    zmodSMul p521_n (x + y) P = zmodSMul p521_n x P + zmodSMul p521_n y P :=
+  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
+  zmodSMul_add p521_point_order_dvd_n x y P
+
+theorem p521_zmodSMul_mul (x y : ZMod p521_n) (P : p521_affCurve.Point) :
+    zmodSMul p521_n (x * y) P = zmodSMul p521_n x (zmodSMul p521_n y P) :=
+  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
+  zmodSMul_mul p521_point_order_dvd_n x y P
+
+theorem p521_zmodSMul_neg (x : ZMod p521_n) (P : p521_affCurve.Point) :
+    zmodSMul p521_n (-x) P = -zmodSMul p521_n x P :=
+  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
+  zmodSMul_neg p521_point_order_dvd_n x P
+
+theorem p521_zmodSMul_sub (x y : ZMod p521_n) (P : p521_affCurve.Point) :
+    zmodSMul p521_n (x - y) P = zmodSMul p521_n x P - zmodSMul p521_n y P :=
+  have : NeZero p521_n := ⟨p521_n_prime.ne_zero⟩
+  zmodSMul_sub p521_point_order_dvd_n x y P
 
 /-- **Universal Schnorr Special Soundness (Witness Extraction):**
 Given two valid Schnorr transcripts `(R, e₁, s₁)` and `(R, e₂, s₂)` for the same nonce commitment `R`
@@ -428,46 +448,48 @@ theorem cdh_equiv_square_dh {E : Type*} [AddCommGroup E] {n : ℕ} [Fact n.Prime
 
 /-! ## Section 5: 100% Unconditional Instantiations on Literal `NIST P-521` -/
 
-/-- **100% UNCONDITIONAL Protocol-Level Reduction Suite on Literal `NIST P-521`:**
+/-- **100% UNCONDITIONAL Protocol-Level Reduction Suite on Literal `NIST P-521` (Shield 12):**
 Bundles the General Forking Lemma (`|H| = p521_n`), exact Schnorr extraction & SHVZK,
 Adaptor/PTLC extraction, tight AGM Schnorr/Taproot/MuSig2 reductions, Schnorr & ECDSA nonce-reuse
 extraction, and exact CDH ≡ Square-DH polarization on `p521_affCurve.Point`! -/
-theorem p521_protocol_agm_forking_suite :
-    -- 1. Bellare–Neven General Forking Lemma over `H = ZMod p521_n`
-    (∀ {Ω : Type} [Fintype Ω], 0 < Fintype.card Ω →
-      ∀ A : Ω → ZMod p521_n → Bool,
-        accProb A * (accProb A - 1 / (p521_n : ℚ)) ≤ frkProb A) ∧
-    -- 2. Exact Schnorr Witness Extraction on literal `p521_G`
-    (∀ (P R : p521_affCurve.Point) (e₁ e₂ s₁ s₂ : ZMod p521_n),
-      zmodSMul p521_n s₁ p521_G = R + zmodSMul p521_n e₁ P →
-      zmodSMul p521_n s₂ p521_G = R + zmodSMul p521_n e₂ P →
-      e₁ ≠ e₂ →
-      zmodSMul p521_n ((s₁ - s₂) * (e₁ - e₂)⁻¹) p521_G = P) ∧
-    -- 3. Tight AGM Schnorr & Taproot Reductions on literal `p521_G`
-    (∀ (P R : p521_affCurve.Point) (t α β e s : ZMod p521_n),
-      R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P →
-      zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (P + zmodSMul p521_n t p521_G) →
-      e + β ≠ 0 →
-      zmodSMul p521_n ((s - α - e * t) * (e + β)⁻¹) p521_G = P) ∧
-    -- 4. MuSig2 Key-Prefixed AGM Immunity on literal `p521_G`
-    (∀ (P₁ P₂ R : p521_affCurve.Point) (c₁ c₂ γ δ α β e s : ZMod p521_n),
-      P₂ = zmodSMul p521_n γ p521_G + zmodSMul p521_n δ P₁ →
-      R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P₁ →
-      zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (zmodSMul p521_n c₁ P₁ + zmodSMul p521_n c₂ P₂) →
-      e * (c₁ + c₂ * δ) + β ≠ 0 →
-      zmodSMul p521_n ((s - α - e * c₂ * γ) * (e * (c₁ + c₂ * δ) + β)⁻¹) p521_G = P₁) ∧
-    -- 5. Exact Schnorr Adaptor / PTLC Witness Extraction on literal `p521_G`
-    (∀ (P R T : p521_affCurve.Point) (e s s' : ZMod p521_n),
-      zmodSMul p521_n s' p521_G = R + zmodSMul p521_n e P →
-      zmodSMul p521_n s p521_G = R + T + zmodSMul p521_n e P →
-      zmodSMul p521_n (s - s') p521_G = T) ∧
-    -- 6. Exact CDH ≡ Square-DH Polarization on literal `p521_G`
-    (∀ a b : ZMod p521_n,
-      zmodSMul p521_n (a * b) p521_G =
-        zmodSMul p521_n (2 : ZMod p521_n)⁻¹
-          (zmodSMul p521_n ((a + b) ^ 2) p521_G -
-           zmodSMul p521_n (a ^ 2) p521_G -
-           zmodSMul p521_n (b ^ 2) p521_G)) := by
+abbrev P521Shield12Suite : Prop :=
+  -- 1. Bellare–Neven General Forking Lemma over `H = ZMod p521_n`
+  (∀ {Ω : Type} [Fintype Ω], 0 < Fintype.card Ω →
+    ∀ A : Ω → ZMod p521_n → Bool,
+      accProb A * (accProb A - 1 / (p521_n : ℚ)) ≤ frkProb A) ∧
+  -- 2. Exact Schnorr Witness Extraction on literal `p521_G`
+  (∀ (P R : p521_affCurve.Point) (e₁ e₂ s₁ s₂ : ZMod p521_n),
+    zmodSMul p521_n s₁ p521_G = R + zmodSMul p521_n e₁ P →
+    zmodSMul p521_n s₂ p521_G = R + zmodSMul p521_n e₂ P →
+    e₁ ≠ e₂ →
+    zmodSMul p521_n ((s₁ - s₂) * (e₁ - e₂)⁻¹) p521_G = P) ∧
+  -- 3. Tight AGM Schnorr & Taproot Reductions on literal `p521_G`
+  (∀ (P R : p521_affCurve.Point) (t α β e s : ZMod p521_n),
+    R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P →
+    zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (P + zmodSMul p521_n t p521_G) →
+    e + β ≠ 0 →
+    zmodSMul p521_n ((s - α - e * t) * (e + β)⁻¹) p521_G = P) ∧
+  -- 4. MuSig2 Key-Prefixed AGM Immunity on literal `p521_G`
+  (∀ (P₁ P₂ R : p521_affCurve.Point) (c₁ c₂ γ δ α β e s : ZMod p521_n),
+    P₂ = zmodSMul p521_n γ p521_G + zmodSMul p521_n δ P₁ →
+    R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P₁ →
+    zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (zmodSMul p521_n c₁ P₁ + zmodSMul p521_n c₂ P₂) →
+    e * (c₁ + c₂ * δ) + β ≠ 0 →
+    zmodSMul p521_n ((s - α - e * c₂ * γ) * (e * (c₁ + c₂ * δ) + β)⁻¹) p521_G = P₁) ∧
+  -- 5. Exact Schnorr Adaptor / PTLC Witness Extraction on literal `p521_G`
+  (∀ (P R T : p521_affCurve.Point) (e s s' : ZMod p521_n),
+    zmodSMul p521_n s' p521_G = R + zmodSMul p521_n e P →
+    zmodSMul p521_n s p521_G = R + T + zmodSMul p521_n e P →
+    zmodSMul p521_n (s - s') p521_G = T) ∧
+  -- 6. Exact CDH ≡ Square-DH Polarization on literal `p521_G`
+  (∀ a b : ZMod p521_n,
+    zmodSMul p521_n (a * b) p521_G =
+      zmodSMul p521_n (2 : ZMod p521_n)⁻¹
+        (zmodSMul p521_n ((a + b) ^ 2) p521_G -
+         zmodSMul p521_n (a ^ 2) p521_G -
+         zmodSMul p521_n (b ^ 2) p521_G))
+
+theorem p521_protocol_agm_forking_suite : P521Shield12Suite := by
   have : Fact (Nat.Prime p521_n) := ⟨p521_n_prime⟩
   have h2_ne : (2 : ZMod p521_n) ≠ 0 := by
     intro h

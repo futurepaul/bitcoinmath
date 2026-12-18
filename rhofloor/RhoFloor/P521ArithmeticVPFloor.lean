@@ -287,93 +287,242 @@ theorem pt521X_injOn_half :
     have hlt : k₁ + k₂ < p521_n := by omega
     exact absurd hsum (p521_nsmul_G_ne_zero (by omega) hlt)
 
-/-! ## 4. Reducing `MvPolynomial (Fin 2) (ZMod p521_p)` Modulo `Y² = X³ - 3X + b` -/
+/-! ## 4. Generic `a = -3` Short-Weierstrass Reduction & Doubling Polynomials -/
 
-noncomputable def hPoly521 : (ZMod p521_p)[X] :=
-  Polynomial.X ^ 3 - Polynomial.C 3 * Polynomial.X + Polynomial.C (p521_b : ZMod p521_p)
+section GenericANeg3
 
-private noncomputable def hpPoly521 : (ZMod p521_p)[X] :=
-  Polynomial.C 3 * Polynomial.X ^ 2 - Polynomial.C 3
+variable {K : Type*} [Field K]
 
-private noncomputable def fPoly521 : (ZMod p521_p)[X] :=
-  hpPoly521 ^ 2 - Polynomial.C 8 * Polynomial.X * hPoly521
+noncomputable def hPolyG (b : K) : K[X] :=
+  Polynomial.X ^ 3 - Polynomial.C (3 : K) * Polynomial.X + Polynomial.C b
 
-private noncomputable def gPoly521 : (ZMod p521_p)[X] :=
-  Polynomial.C 4 * hPoly521
+noncomputable def hpPolyG : K[X] :=
+  Polynomial.C (3 : K) * Polynomial.X ^ 2 - Polynomial.C (3 : K)
 
-private noncomputable def uPoly521 : (ZMod p521_p)[X] :=
-  hpPoly521 * (Polynomial.C 4 * Polynomial.X * hPoly521 - fPoly521) -
-    Polynomial.C 8 * hPoly521 ^ 2
+noncomputable def fPolyG (b : K) : K[X] :=
+  hpPolyG ^ 2 - Polynomial.C (8 : K) * Polynomial.X * hPolyG b
 
-private noncomputable def vPoly521 : (ZMod p521_p)[X] :=
-  Polynomial.C 8 * hPoly521 ^ 2
+noncomputable def gPolyG (b : K) : K[X] :=
+  Polynomial.C (4 : K) * hPolyG b
 
-private theorem hPoly521_natDegree : hPoly521.natDegree = 3 := by
-  unfold hPoly521
-  have h1 : (Polynomial.X ^ 3 : (ZMod p521_p)[X]).natDegree = 3 := by simp
-  have h2 : (Polynomial.C (-3 : ZMod p521_p) * Polynomial.X +
-      Polynomial.C (p521_b : ZMod p521_p)).natDegree < 3 := by
-    refine lt_of_le_of_lt (Polynomial.natDegree_add_le _ _) (max_lt ?_ (by simp))
-    have hmul : (Polynomial.C (-3 : ZMod p521_p) * Polynomial.X).natDegree ≤ 1 :=
-      le_trans (Polynomial.natDegree_C_mul_le (-3) Polynomial.X) (by simp)
-    omega
-  have heq : Polynomial.X ^ 3 - Polynomial.C (3 : ZMod p521_p) * Polynomial.X +
-        Polynomial.C (p521_b : ZMod p521_p) =
-      Polynomial.X ^ 3 + (Polynomial.C (-3 : ZMod p521_p) * Polynomial.X +
-        Polynomial.C (p521_b : ZMod p521_p)) := by
-    rw [map_neg]; ring
-  rw [heq, Polynomial.natDegree_add_eq_left_of_natDegree_lt (by rw [h1]; exact h2), h1]
+noncomputable def uPolyG (b : K) : K[X] :=
+  hpPolyG * (Polynomial.C (4 : K) * Polynomial.X * hPolyG b - fPolyG b) -
+    Polynomial.C (8 : K) * hPolyG b ^ 2
 
-private theorem hPoly521_ne_zero : hPoly521 ≠ 0 := by
-  intro h; have hd := hPoly521_natDegree; rw [h, Polynomial.natDegree_zero] at hd; omega
+noncomputable def vPolyG (b : K) : K[X] :=
+  Polynomial.C (8 : K) * hPolyG b ^ 2
 
-private theorem hpPoly521_natDegree_le : hpPoly521.natDegree ≤ 2 := by
-  unfold hpPoly521
+theorem eval_hPolyG (b x : K) : (hPolyG b).eval x = x ^ 3 - 3 * x + b := by simp [hPolyG]
+theorem eval_hpPolyG (x : K) : (hpPolyG (K := K)).eval x = 3 * x ^ 2 - 3 := by simp [hpPolyG]
+theorem eval_fPolyG (b x : K) :
+    (fPolyG b).eval x = (3 * x ^ 2 - 3) ^ 2 - 8 * x * (x ^ 3 - 3 * x + b) := by
+  simp [fPolyG, eval_hpPolyG, eval_hPolyG]
+theorem eval_gPolyG (b x : K) : (gPolyG b).eval x = 4 * (x ^ 3 - 3 * x + b) := by
+  simp [gPolyG, eval_hPolyG]
+theorem eval_uPolyG (b x : K) :
+    (uPolyG b).eval x =
+      (3 * x ^ 2 - 3) * (4 * x * (x ^ 3 - 3 * x + b) -
+        ((3 * x ^ 2 - 3) ^ 2 - 8 * x * (x ^ 3 - 3 * x + b))) -
+      8 * (x ^ 3 - 3 * x + b) ^ 2 := by
+  simp [uPolyG, eval_hpPolyG, eval_hPolyG, eval_fPolyG]
+theorem eval_vPolyG (b x : K) : (vPolyG b).eval x = 8 * (x ^ 3 - 3 * x + b) ^ 2 := by
+  simp [vPolyG, eval_hPolyG]
+
+theorem hPolyG_natDegree (b : K) : (hPolyG b).natDegree = 3 := by
+  unfold hPolyG
+  have hX3 : (Polynomial.X ^ 3 : K[X]).natDegree = 3 := Polynomial.natDegree_X_pow 3
+  have h3X : (Polynomial.C (3 : K) * Polynomial.X).natDegree ≤ 1 := by
+    have := Polynomial.natDegree_mul_le (p := Polynomial.C (3 : K)) (q := Polynomial.X)
+    simp only [Polynomial.natDegree_C, Polynomial.natDegree_X] at this; omega
+  have hsub : (Polynomial.X ^ 3 - Polynomial.C (3 : K) * Polynomial.X : K[X]).natDegree = 3 := by
+    rw [Polynomial.natDegree_sub_eq_left_of_natDegree_lt (by omega)]; exact hX3
+  rw [Polynomial.natDegree_add_eq_left_of_natDegree_lt (by simp only [Polynomial.natDegree_C]; omega)]
+  exact hsub
+
+theorem hPolyG_ne_zero (b : K) : hPolyG b ≠ 0 := by
+  intro h; have hd := hPolyG_natDegree b; rw [h, Polynomial.natDegree_zero] at hd; omega
+
+theorem odd_degree_obstruction_ne_zero_G (b : K) {M N : K[X]} {c : K}
+    (hN : N ≠ 0) (hc : c ≠ 0) :
+    hPolyG b * M ^ 2 - Polynomial.C c * N ^ 2 ≠ 0 := by
+  intro heq
+  have heq' : hPolyG b * M ^ 2 = Polynomial.C c * N ^ 2 := sub_eq_zero.mp heq
+  have hM : M ≠ 0 := fun hM0 => by
+    rw [hM0, zero_pow (by norm_num), mul_zero] at heq'
+    exact mul_ne_zero (Polynomial.C_ne_zero.mpr hc) (pow_ne_zero 2 hN) heq'.symm
+  have hdL : (hPolyG b * M ^ 2).natDegree = 3 + 2 * M.natDegree := by
+    rw [Polynomial.natDegree_mul (hPolyG_ne_zero b) (pow_ne_zero 2 hM), hPolyG_natDegree,
+      Polynomial.natDegree_pow]
+  have hdR : (Polynomial.C c * N ^ 2).natDegree = 2 * N.natDegree := by
+    rw [Polynomial.natDegree_mul (Polynomial.C_ne_zero.mpr hc) (pow_ne_zero 2 hN),
+      Polynomial.natDegree_C, zero_add, Polynomial.natDegree_pow]
+  have hdeg := congrArg Polynomial.natDegree heq'
+  rw [hdL, hdR] at hdeg; omega
+
+theorem hpPolyG_natDegree_le : (hpPolyG (K := K)).natDegree ≤ 2 := by
+  unfold hpPolyG
   refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ (by simp))
-  exact le_trans Polynomial.natDegree_mul_le (by simp)
+  have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (3 : K)) (q := Polynomial.X ^ 2)
+  simp only [Polynomial.natDegree_C, Polynomial.natDegree_X_pow] at h1; omega
 
-private theorem gPoly521_natDegree_le : gPoly521.natDegree ≤ 3 := by
-  unfold gPoly521
-  exact le_trans Polynomial.natDegree_mul_le (by simp [hPoly521_natDegree])
-
-private theorem vPoly521_natDegree_le : vPoly521.natDegree ≤ 6 := by
-  unfold vPoly521
-  refine le_trans Polynomial.natDegree_mul_le ?_
-  simp only [Polynomial.natDegree_C, zero_add]
-  exact le_trans Polynomial.natDegree_pow_le (by rw [hPoly521_natDegree])
-
-private theorem fPoly521_eq_expanded :
-    fPoly521 = Polynomial.X ^ 4 + Polynomial.C 6 * Polynomial.X ^ 2 -
-      Polynomial.C (8 * (p521_b : ZMod p521_p)) * Polynomial.X + Polynomial.C 9 := by
-  unfold fPoly521 hpPoly521 hPoly521
-  simp only [map_mul, map_ofNat]
-  ring
-
-private theorem fPoly521_natDegree_le : fPoly521.natDegree ≤ 4 := by
-  rw [fPoly521_eq_expanded]
-  refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ (by simp))
+theorem fPolyG_natDegree_le (b : K) : (fPolyG b).natDegree ≤ 4 := by
+  unfold fPolyG
   refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ ?_)
-  · refine le_trans (Polynomial.natDegree_add_le _ _) (max_le (by simp) ?_)
-    exact le_trans (Polynomial.natDegree_C_mul_le 6 _) (by simp)
-  · exact le_trans (Polynomial.natDegree_C_mul_le (8 * (p521_b : ZMod p521_p)) Polynomial.X) (by simp)
+  · have h1 := Polynomial.natDegree_pow_le (p := hpPolyG (K := K)) (n := 2)
+    have h2 := hpPolyG_natDegree_le (K := K); omega
+  · have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (8 : K) * Polynomial.X) (q := hPolyG b)
+    have h2 := Polynomial.natDegree_mul_le (p := Polynomial.C (8 : K)) (q := Polynomial.X)
+    simp only [Polynomial.natDegree_C, Polynomial.natDegree_X] at h2
+    rw [hPolyG_natDegree] at h1; omega
 
-private theorem uPoly521_natDegree_le : uPoly521.natDegree ≤ 6 := by
-  unfold uPoly521
+theorem gPolyG_natDegree_le (b : K) : (gPolyG b).natDegree ≤ 3 := by
+  unfold gPolyG
+  have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (4 : K)) (q := hPolyG b)
+  simp only [Polynomial.natDegree_C] at h1; rw [hPolyG_natDegree] at h1; omega
+
+theorem uPolyG_natDegree_le (b : K) : (uPolyG b).natDegree ≤ 6 := by
+  unfold uPolyG
   refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ ?_)
-  · refine le_trans Polynomial.natDegree_mul_le ?_
-    have hsub : (Polynomial.C 4 * Polynomial.X * hPoly521 - fPoly521).natDegree ≤ 4 := by
-      refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ fPoly521_natDegree_le)
-      have h4X : (Polynomial.C (4 : ZMod p521_p) * Polynomial.X).natDegree ≤ 1 :=
-        le_trans (Polynomial.natDegree_C_mul_le 4 Polynomial.X) (by simp)
-      calc (Polynomial.C (4 : ZMod p521_p) * Polynomial.X * hPoly521).natDegree
-          ≤ (Polynomial.C (4 : ZMod p521_p) * Polynomial.X).natDegree + hPoly521.natDegree :=
-            Polynomial.natDegree_mul_le
-        _ ≤ 1 + 3 := Nat.add_le_add h4X (by rw [hPoly521_natDegree])
-        _ = 4 := rfl
-    exact Nat.add_le_add hpPoly521_natDegree_le hsub
-  · refine le_trans Polynomial.natDegree_mul_le ?_
-    simp only [Polynomial.natDegree_C, zero_add]
-    exact le_trans Polynomial.natDegree_pow_le (by rw [hPoly521_natDegree])
+  · have h1 := Polynomial.natDegree_mul_le (p := hpPolyG (K := K))
+      (q := Polynomial.C (4 : K) * Polynomial.X * hPolyG b - fPolyG b)
+    have hsub : (Polynomial.C (4 : K) * Polynomial.X * hPolyG b - fPolyG b).natDegree ≤ 4 := by
+      refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ (fPolyG_natDegree_le b))
+      have ha := Polynomial.natDegree_mul_le (p := Polynomial.C (4 : K) * Polynomial.X) (q := hPolyG b)
+      have hb := Polynomial.natDegree_mul_le (p := Polynomial.C (4 : K)) (q := Polynomial.X)
+      simp only [Polynomial.natDegree_C, Polynomial.natDegree_X] at hb
+      rw [hPolyG_natDegree] at ha; omega
+    have hhp := hpPolyG_natDegree_le (K := K); omega
+  · have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (8 : K)) (q := hPolyG b ^ 2)
+    have h2 := Polynomial.natDegree_pow_le (p := hPolyG b) (n := 2)
+    simp only [Polynomial.natDegree_C] at h1; rw [hPolyG_natDegree] at h2; omega
+
+theorem vPolyG_natDegree_le (b : K) : (vPolyG b).natDegree ≤ 6 := by
+  unfold vPolyG
+  have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (8 : K)) (q := hPolyG b ^ 2)
+  have h2 := Polynomial.natDegree_pow_le (p := hPolyG b) (n := 2)
+  simp only [Polynomial.natDegree_C] at h1; rw [hPolyG_natDegree] at h2; omega
+
+noncomputable def homDegG (b : K) (e : ℕ) (R : K[X]) : K[X] :=
+  ∑ i ∈ Finset.range (e + 1), Polynomial.C (R.coeff i) * fPolyG b ^ i * gPolyG b ^ (e - i)
+
+theorem eval_homDegG (b : K) {e : ℕ} {R : K[X]} (hR : R.natDegree ≤ e)
+    (x : K) (hg : (gPolyG b).eval x ≠ 0) :
+    (homDegG b e R).eval x = (gPolyG b).eval x ^ e * R.eval ((fPolyG b).eval x / (gPolyG b).eval x) := by
+  unfold homDegG
+  rw [Polynomial.eval_finsetSum, Polynomial.eval_eq_sum_range' (p := R) (n := e + 1) (by omega),
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, div_pow]
+  have hsplit : (gPolyG b).eval x ^ e = (gPolyG b).eval x ^ (e - i) * (gPolyG b).eval x ^ i := by
+    rw [← pow_add, Nat.sub_add_cancel (by omega)]
+  rw [hsplit]
+  have hgi : (gPolyG b).eval x ^ i ≠ 0 := pow_ne_zero i hg
+  field_simp [hgi]
+
+theorem natDegree_homDegG_le (b : K) (e : ℕ) (R : K[X]) :
+    (homDegG b e R).natDegree ≤ 4 * e := by
+  unfold homDegG
+  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi => ?_
+  rw [Finset.mem_range] at hi
+  calc (Polynomial.C (R.coeff i) * fPolyG b ^ i * gPolyG b ^ (e - i)).natDegree
+      ≤ (Polynomial.C (R.coeff i) * fPolyG b ^ i).natDegree + (gPolyG b ^ (e - i)).natDegree :=
+        Polynomial.natDegree_mul_le
+    _ ≤ ((Polynomial.C (R.coeff i)).natDegree + (fPolyG b ^ i).natDegree) +
+          (e - i) * (gPolyG b).natDegree :=
+        Nat.add_le_add Polynomial.natDegree_mul_le Polynomial.natDegree_pow_le
+    _ ≤ (0 + i * (fPolyG b).natDegree) + (e - i) * (gPolyG b).natDegree := by
+        simp only [Polynomial.natDegree_C]
+        exact Nat.add_le_add_right (Nat.add_le_add_left Polynomial.natDegree_pow_le 0) _
+    _ ≤ (0 + i * 4) + (e - i) * 3 :=
+        Nat.add_le_add (Nat.add_le_add_left (Nat.mul_le_mul_left i (fPolyG_natDegree_le b)) 0)
+          (Nat.mul_le_mul_left _ (gPolyG_natDegree_le b))
+    _ ≤ 4 * e := by omega
+
+noncomputable def reduceAG (b : K) (P : MvPolynomial (Fin 2) K) : K[X] :=
+  ∑ m ∈ P.support,
+    if m 1 % 2 = 0 then Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPolyG b ^ (m 1 / 2)
+    else 0
+
+noncomputable def reduceBG (b : K) (P : MvPolynomial (Fin 2) K) : K[X] :=
+  ∑ m ∈ P.support,
+    if m 1 % 2 = 1 then Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPolyG b ^ (m 1 / 2)
+    else 0
+
+theorem eval_reduceG_eq (b : K) (P : MvPolynomial (Fin 2) K) {x y : K}
+    (hcurve : y ^ 2 = x ^ 3 - 3 * x + b) :
+    MvPolynomial.eval ![x, y] P = (reduceAG b P).eval x + y * (reduceBG b P).eval x := by
+  have hh_eval : (hPolyG b).eval x = x ^ 3 - 3 * x + b := eval_hPolyG b x
+  rw [MvPolynomial.eval_eq']
+  unfold reduceAG reduceBG
+  have hev_sum : ∀ (f : (Fin 2 →₀ ℕ) → K[X]),
+      Polynomial.eval x (∑ m ∈ P.support, f m) = ∑ m ∈ P.support, Polynomial.eval x (f m) :=
+    fun f => map_sum (Polynomial.evalRingHom x) f P.support
+  rw [hev_sum, hev_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun m _ => ?_
+  have hprod : (∏ i : Fin 2, (![x, y] i) ^ m i) = x ^ m 0 * y ^ m 1 := by simp [Fin.prod_univ_two]
+  rw [hprod]
+  rcases Nat.mod_two_eq_zero_or_one (m 1) with hev | hodd
+  · simp only [hev, ↓reduceIte, zero_ne_one, Polynomial.eval_zero, mul_zero, add_zero,
+      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, hh_eval]
+    rw [← hcurve, ← pow_mul, show 2 * (m 1 / 2) = m 1 by omega, mul_assoc]
+  · simp only [hodd, one_ne_zero, ↓reduceIte, Polynomial.eval_zero, zero_add,
+      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, hh_eval]
+    have hm1 : y ^ (m 1) = y * (y ^ 2) ^ (m 1 / 2) := by
+      rw [← pow_mul, ← pow_succ', show 2 * (m 1 / 2) + 1 = m 1 by omega]
+    rw [hm1, hcurve]; ring
+
+private theorem natDegree_reduceG_term_le (b : K) (P : MvPolynomial (Fin 2) K)
+    {m : Fin 2 →₀ ℕ} (hm : m ∈ P.support) :
+    (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPolyG b ^ (m 1 / 2)).natDegree ≤
+      (3 * P.totalDegree) / 2 := by
+  have hm_deg : m 0 + m 1 ≤ P.totalDegree := by
+    have h1 : m.sum (fun _ e => e) ≤ P.totalDegree :=
+      Finset.le_sup (f := fun s : Fin 2 →₀ ℕ => s.sum fun _ e => e) hm
+    have hsum : m.sum (fun _ e => e) = m 0 + m 1 := by
+      rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
+    omega
+  have h1 := Polynomial.natDegree_mul_le (p := Polynomial.C (P.coeff m) * Polynomial.X ^ m 0)
+    (q := hPolyG b ^ (m 1 / 2))
+  have h2 := Polynomial.natDegree_mul_le (p := Polynomial.C (P.coeff m)) (q := Polynomial.X ^ m 0)
+  have h3 := Polynomial.natDegree_pow_le (p := hPolyG b) (n := m 1 / 2)
+  simp only [Polynomial.natDegree_C, Polynomial.natDegree_X_pow] at h2
+  rw [hPolyG_natDegree] at h3; omega
+
+theorem two_mul_natDegree_reduceAG_le (b : K) (P : MvPolynomial (Fin 2) K) :
+    2 * (reduceAG b P).natDegree ≤ 3 * P.totalDegree := by
+  have hle : (reduceAG b P).natDegree ≤ (3 * P.totalDegree) / 2 :=
+    Polynomial.natDegree_sum_le_of_forall_le P.support _ fun m hm => by
+      split_ifs
+      · exact natDegree_reduceG_term_le b P hm
+      · simp
+  omega
+
+theorem two_mul_natDegree_reduceBG_le (b : K) (P : MvPolynomial (Fin 2) K) :
+    2 * (reduceBG b P).natDegree ≤ 3 * P.totalDegree := by
+  have hle : (reduceBG b P).natDegree ≤ (3 * P.totalDegree) / 2 :=
+    Polynomial.natDegree_sum_le_of_forall_le P.support _ fun m hm => by
+      split_ifs
+      · exact natDegree_reduceG_term_le b P hm
+      · simp
+  omega
+
+end GenericANeg3
+
+/-! ## 4b. Specializations to Literal `NIST P-521` -/
+
+noncomputable abbrev hPoly521 : (ZMod p521_p)[X] := hPolyG (p521_b : ZMod p521_p)
+private noncomputable abbrev hpPoly521 : (ZMod p521_p)[X] := hpPolyG
+private noncomputable abbrev fPoly521 : (ZMod p521_p)[X] := fPolyG (p521_b : ZMod p521_p)
+private noncomputable abbrev gPoly521 : (ZMod p521_p)[X] := gPolyG (p521_b : ZMod p521_p)
+private noncomputable abbrev uPoly521 : (ZMod p521_p)[X] := uPolyG (p521_b : ZMod p521_p)
+private noncomputable abbrev vPoly521 : (ZMod p521_p)[X] := vPolyG (p521_b : ZMod p521_p)
+
+private theorem hPoly521_natDegree : hPoly521.natDegree = 3 := hPolyG_natDegree _
+private theorem hPoly521_ne_zero : hPoly521 ≠ 0 := hPolyG_ne_zero _
+private theorem gPoly521_natDegree_le : gPoly521.natDegree ≤ 3 := gPolyG_natDegree_le _
+private theorem uPoly521_natDegree_le : uPoly521.natDegree ≤ 6 := uPolyG_natDegree_le _
+private theorem vPoly521_natDegree_le : vPoly521.natDegree ≤ 6 := vPolyG_natDegree_le _
 
 /-- Exact 3-line Bézout coprimality `IsCoprime hPoly521 hpPoly521` from smoothness `36 - 9 b² ≠ 0`! -/
 private theorem isCoprime_hPoly521_hpPoly521 : IsCoprime hPoly521 hpPoly521 := by
@@ -384,9 +533,7 @@ private theorem isCoprime_hPoly521_hpPoly521 : IsCoprime hPoly521 hpPoly521 := b
     Polynomial.C c⁻¹ * (L * Polynomial.X - Polynomial.C 12), ?_⟩
   have hbez : -(Polynomial.C 3 * L) * hPoly521 + (L * Polynomial.X - Polynomial.C 12) * hpPoly521 =
       Polynomial.C c := by
-    unfold L hPoly521 hpPoly521
-    have hC : ∀ a b : ZMod p521_p, Polynomial.C a * Polynomial.C b = Polynomial.C (a * b) :=
-      fun a b => (map_mul Polynomial.C a b).symm
+    unfold L hPoly521 hpPoly521 hPolyG hpPolyG
     simp only [c, map_sub, map_mul, map_pow, map_ofNat]
     ring
   calc Polynomial.C c⁻¹ * -(Polynomial.C 3 * L) * hPoly521 +
@@ -398,140 +545,38 @@ private theorem isCoprime_hPoly521_hpPoly521 : IsCoprime hPoly521 hpPoly521 := b
     _ = 1 := by rw [← map_mul, inv_mul_cancel₀ hc, map_one]
 
 /-- Even-in-`Y` part `A(X)` of `P(X, Y)` reduced modulo `Y² = X³ - 3X + b`. -/
-noncomputable def reduceA521 (P : MvPolynomial (Fin 2) (ZMod p521_p)) : (ZMod p521_p)[X] :=
-  ∑ m ∈ P.support,
-    if m 1 % 2 = 0 then
-      Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)
-    else 0
+noncomputable abbrev reduceA521 (P : MvPolynomial (Fin 2) (ZMod p521_p)) : (ZMod p521_p)[X] :=
+  reduceAG (p521_b : ZMod p521_p) P
 
 /-- Odd-in-`Y` part `B(X)` of `P(X, Y)` reduced modulo `Y² = X³ - 3X + b`. -/
-noncomputable def reduceB521 (P : MvPolynomial (Fin 2) (ZMod p521_p)) : (ZMod p521_p)[X] :=
-  ∑ m ∈ P.support,
-    if m 1 % 2 = 1 then
-      Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)
-    else 0
+noncomputable abbrev reduceB521 (P : MvPolynomial (Fin 2) (ZMod p521_p)) : (ZMod p521_p)[X] :=
+  reduceBG (p521_b : ZMod p521_p) P
 
 theorem eval_reduce521_eq (P : MvPolynomial (Fin 2) (ZMod p521_p)) {x y : ZMod p521_p}
     (hcurve : y ^ 2 = hVal x) :
-    MvPolynomial.eval ![x, y] P = (reduceA521 P).eval x + y * (reduceB521 P).eval x := by
-  have hh_eval : hPoly521.eval x = hVal x := by simp [hPoly521, hVal]
-  rw [MvPolynomial.eval_eq']
-  unfold reduceA521 reduceB521
-  have hev_sum : ∀ (f : (Fin 2 →₀ ℕ) → (ZMod p521_p)[X]),
-      Polynomial.eval x (∑ m ∈ P.support, f m) = ∑ m ∈ P.support, Polynomial.eval x (f m) :=
-    fun f => map_sum (Polynomial.evalRingHom x) f P.support
-  rw [hev_sum, hev_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun m _ => ?_
-  have hprod : (∏ i : Fin 2, (![x, y] i) ^ m i) = x ^ m 0 * y ^ m 1 := by
-    simp [Fin.prod_univ_two]
-  rw [hprod]
-  rcases Nat.mod_two_eq_zero_or_one (m 1) with hev | hodd
-  · simp only [hev, ↓reduceIte, zero_ne_one, Polynomial.eval_zero, mul_zero, add_zero,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, hh_eval]
-    have hdiv : 2 * (m 1 / 2) = m 1 := by omega
-    rw [← hcurve, ← pow_mul, hdiv, mul_assoc]
-  · simp only [hodd, one_ne_zero, ↓reduceIte, Polynomial.eval_zero, zero_add,
-      Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X, hh_eval]
-    have hm1 : y ^ (m 1) = y * (y ^ 2) ^ (m 1 / 2) := by
-      rw [← pow_mul, ← pow_succ', show 2 * (m 1 / 2) + 1 = m 1 by omega]
-    rw [hm1, hcurve]
-    ring
+    MvPolynomial.eval ![x, y] P = (reduceA521 P).eval x + y * (reduceB521 P).eval x :=
+  eval_reduceG_eq (p521_b : ZMod p521_p) P hcurve
 
 theorem two_mul_natDegree_reduceA521_le (P : MvPolynomial (Fin 2) (ZMod p521_p)) :
-    2 * (reduceA521 P).natDegree ≤ 3 * P.totalDegree := by
-  unfold reduceA521
-  have hle : (∑ m ∈ P.support,
-      if m 1 % 2 = 0 then Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)
-      else 0).natDegree ≤ (3 * P.totalDegree) / 2 := by
-    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun m hm => ?_
-    split_ifs with h0
-    · have hmd : m 0 + m 1 ≤ P.totalDegree := by
-        have hsum : m.sum (fun _ e => e) = m 0 + m 1 := by
-          rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-        rw [← hsum]
-        exact Finset.le_sup (f := fun s : Fin 2 →₀ ℕ => s.sum fun _ e => e) hm
-      have hd : (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)).natDegree ≤
-          m 0 + 3 * (m 1 / 2) := by
-        calc (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)).natDegree
-            ≤ (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0)).natDegree +
-                (hPoly521 ^ (m 1 / 2)).natDegree := Polynomial.natDegree_mul_le
-          _ ≤ ((Polynomial.C (P.coeff m)).natDegree + (Polynomial.X ^ (m 0)).natDegree) +
-                (m 1 / 2) * hPoly521.natDegree :=
-              Nat.add_le_add Polynomial.natDegree_mul_le Polynomial.natDegree_pow_le
-          _ = m 0 + 3 * (m 1 / 2) := by simp [hPoly521_natDegree]; ring
-      omega
-    · simp
-  omega
+    2 * (reduceA521 P).natDegree ≤ 3 * P.totalDegree :=
+  two_mul_natDegree_reduceAG_le (p521_b : ZMod p521_p) P
 
 theorem two_mul_natDegree_reduceB521_le (P : MvPolynomial (Fin 2) (ZMod p521_p)) :
-    2 * (reduceB521 P).natDegree ≤ 3 * P.totalDegree := by
-  unfold reduceB521
-  have hle : (∑ m ∈ P.support,
-      if m 1 % 2 = 1 then Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)
-      else 0).natDegree ≤ (3 * P.totalDegree) / 2 := by
-    refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun m hm => ?_
-    split_ifs with h1
-    · have hmd : m 0 + m 1 ≤ P.totalDegree := by
-        have hsum : m.sum (fun _ e => e) = m 0 + m 1 := by
-          rw [Finsupp.sum_fintype _ _ (fun _ => rfl), Fin.sum_univ_two]
-        rw [← hsum]
-        exact Finset.le_sup (f := fun s : Fin 2 →₀ ℕ => s.sum fun _ e => e) hm
-      have hd : (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)).natDegree ≤
-          m 0 + 3 * (m 1 / 2) := by
-        calc (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0) * hPoly521 ^ (m 1 / 2)).natDegree
-            ≤ (Polynomial.C (P.coeff m) * Polynomial.X ^ (m 0)).natDegree +
-                (hPoly521 ^ (m 1 / 2)).natDegree := Polynomial.natDegree_mul_le
-          _ ≤ ((Polynomial.C (P.coeff m)).natDegree + (Polynomial.X ^ (m 0)).natDegree) +
-                (m 1 / 2) * hPoly521.natDegree :=
-              Nat.add_le_add Polynomial.natDegree_mul_le Polynomial.natDegree_pow_le
-          _ = m 0 + 3 * (m 1 / 2) := by simp [hPoly521_natDegree]; ring
-      omega
-    · simp
-  omega
+    2 * (reduceB521 P).natDegree ≤ 3 * P.totalDegree :=
+  two_mul_natDegree_reduceBG_le (p521_b : ZMod p521_p) P
 
 /-! ## 5. Doubling Obstruction Polynomial `fObs521` & Non-Vanishing via `IsCoprime hPoly521 hpPoly521` -/
 
-private noncomputable def homB521 (B : (ZMod p521_p)[X]) : (ZMod p521_p)[X] :=
-  ∑ i ∈ Finset.range (B.natDegree + 1),
-    Polynomial.C (B.coeff i) * fPoly521 ^ i * gPoly521 ^ (B.natDegree - i)
+private noncomputable abbrev homB521 (B : (ZMod p521_p)[X]) : (ZMod p521_p)[X] :=
+  homDegG (p521_b : ZMod p521_p) B.natDegree B
 
 private theorem eval_homB521 (B : (ZMod p521_p)[X]) (x : ZMod p521_p) (hg : gPoly521.eval x ≠ 0) :
-    (homB521 B).eval x = gPoly521.eval x ^ B.natDegree * B.eval (fPoly521.eval x / gPoly521.eval x) := by
-  unfold homB521
-  have hev_sum := map_sum (Polynomial.evalRingHom x)
-    (fun i => Polynomial.C (B.coeff i) * fPoly521 ^ i * gPoly521 ^ (B.natDegree - i))
-    (Finset.range (B.natDegree + 1))
-  change Polynomial.evalRingHom x _ = _
-  rw [hev_sum, Polynomial.eval_eq_sum_range (p := B), Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  rw [Finset.mem_range] at hi
-  simp only [Polynomial.coe_evalRingHom, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
-    div_pow]
-  have hsplit : gPoly521.eval x ^ B.natDegree =
-      gPoly521.eval x ^ i * gPoly521.eval x ^ (B.natDegree - i) := by
-    rw [← pow_add, Nat.add_sub_of_le (Nat.lt_succ_iff.mp hi)]
-  rw [hsplit]
-  have hgi : gPoly521.eval x ^ i ≠ 0 := pow_ne_zero i hg
-  field_simp [hgi]
+    (homB521 B).eval x = gPoly521.eval x ^ B.natDegree * B.eval (fPoly521.eval x / gPoly521.eval x) :=
+  eval_homDegG (p521_b : ZMod p521_p) le_rfl x hg
 
 private theorem natDegree_homB521_le (B : (ZMod p521_p)[X]) :
-    (homB521 B).natDegree ≤ 4 * B.natDegree := by
-  unfold homB521
-  refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun i hi => ?_
-  rw [Finset.mem_range] at hi
-  calc (Polynomial.C (B.coeff i) * fPoly521 ^ i * gPoly521 ^ (B.natDegree - i)).natDegree
-      ≤ (Polynomial.C (B.coeff i) * fPoly521 ^ i).natDegree +
-          (gPoly521 ^ (B.natDegree - i)).natDegree := Polynomial.natDegree_mul_le
-    _ ≤ ((Polynomial.C (B.coeff i)).natDegree + (fPoly521 ^ i).natDegree) +
-          (B.natDegree - i) * gPoly521.natDegree :=
-        Nat.add_le_add Polynomial.natDegree_mul_le Polynomial.natDegree_pow_le
-    _ ≤ (0 + i * fPoly521.natDegree) + (B.natDegree - i) * gPoly521.natDegree := by
-        simp only [Polynomial.natDegree_C]
-        exact Nat.add_le_add_right (Nat.add_le_add_left Polynomial.natDegree_pow_le 0) _
-    _ ≤ (0 + i * 4) + (B.natDegree - i) * 3 :=
-        Nat.add_le_add (Nat.add_le_add_left (Nat.mul_le_mul_left i fPoly521_natDegree_le) 0)
-          (Nat.mul_le_mul_left _ gPoly521_natDegree_le)
-    _ ≤ 4 * B.natDegree := by omega
+    (homB521 B).natDegree ≤ 4 * B.natDegree :=
+  natDegree_homDegG_le (p521_b : ZMod p521_p) B.natDegree B
 
 private noncomputable def wPoly521 (B : (ZMod p521_p)[X]) : (ZMod p521_p)[X] :=
   uPoly521 * homB521 B - Polynomial.C 2 * vPoly521 * gPoly521 ^ B.natDegree * B
@@ -596,20 +641,20 @@ private theorem natDegree_fObs521_le (B : (ZMod p521_p)[X]) :
 private theorem hPoly521_dvd_wPoly521_sub (B : (ZMod p521_p)[X]) :
     hPoly521 ∣ wPoly521 B -
       Polynomial.C (-B.leadingCoeff) * hpPoly521 ^ (2 * B.natDegree + 3) := by
-  have hdv : hPoly521 ∣ vPoly521 := ⟨Polynomial.C 8 * hPoly521, by unfold vPoly521; ring⟩
-  have hdg : hPoly521 ∣ gPoly521 := ⟨Polynomial.C 4, by unfold gPoly521; ring⟩
+  have hdv : hPoly521 ∣ vPoly521 := ⟨Polynomial.C 8 * hPoly521, by unfold vPoly521 vPolyG; ring⟩
+  have hdg : hPoly521 ∣ gPoly521 := ⟨Polynomial.C 4, by unfold gPoly521 gPolyG; ring⟩
   have hdf : hPoly521 ∣ fPoly521 - hpPoly521 ^ 2 :=
-    ⟨-(Polynomial.C 8 * Polynomial.X), by unfold fPoly521; ring⟩
+    ⟨-(Polynomial.C 8 * Polynomial.X), by unfold fPoly521 fPolyG; ring⟩
   have hdu : hPoly521 ∣ uPoly521 - (-hpPoly521 ^ 3) := by
     refine ⟨hpPoly521 * (Polynomial.C 12 * Polynomial.X) - Polynomial.C 8 * hPoly521, ?_⟩
-    unfold uPoly521 fPoly521
+    unfold uPoly521 uPolyG fPolyG
     have h12 : Polynomial.C (12 : ZMod p521_p) = Polynomial.C 4 + Polynomial.C 8 := by
       rw [← map_add]; norm_num
     rw [h12]; ring
   have hdf_pow : hPoly521 ∣ fPoly521 ^ B.natDegree - (hpPoly521 ^ 2) ^ B.natDegree :=
     dvd_trans hdf (sub_dvd_pow_sub_pow fPoly521 _ B.natDegree)
   have hd_hom : hPoly521 ∣ homB521 B - Polynomial.C B.leadingCoeff * fPoly521 ^ B.natDegree := by
-    unfold homB521
+    unfold homB521 homDegG
     rw [Finset.sum_range_succ, Nat.sub_self, pow_zero, mul_one, ← Polynomial.leadingCoeff,
       add_sub_cancel_right]
     refine Finset.dvd_sum fun i hi => ?_
@@ -779,14 +824,11 @@ theorem p521_poly_degree_of_goodSet (P : MvPolynomial (Fin 2) (ZMod p521_p))
         set x := pt521X k
         set y := pt521Y k
         have h2 : (2 : ZMod p521_p) ≠ 0 := two_ne_zero_p521
-        have hh_eval : hPoly521.eval x = hVal x := by simp [hPoly521, hVal]
-        have hhp_eval : hpPoly521.eval x = hpVal x := by simp [hpPoly521, hpVal]
-        have hf_eval : fPoly521.eval x = fVal x := by
-          simp [fPoly521, fVal, hhp_eval, hh_eval]
-        have hg_eval : gPoly521.eval x = 4 * hVal x := by simp [gPoly521, hh_eval]
-        have hu_eval : uPoly521.eval x = uVal x := by
-          simp [uPoly521, uVal, hhp_eval, hh_eval, hf_eval]
-        have hv_eval : vPoly521.eval x = 8 * hVal x ^ 2 := by simp [vPoly521, hh_eval]
+        have hh_eval : hPoly521.eval x = hVal x := eval_hPolyG _ x
+        have hf_eval : fPoly521.eval x = fVal x := eval_fPolyG _ x
+        have hg_eval : gPoly521.eval x = 4 * hVal x := eval_gPolyG _ x
+        have hu_eval : uPoly521.eval x = uVal x := eval_uPolyG _ x
+        have hv_eval : vPoly521.eval x = 8 * hVal x ^ 2 := eval_vPolyG _ x
         have hg_ne : gPoly521.eval x ≠ 0 := by
           rw [hg_eval, ← hcurve]
           exact mul_ne_zero (show (2 : ZMod p521_p) * 2 ≠ 0 from mul_ne_zero h2 h2) (pow_ne_zero 2 hy)

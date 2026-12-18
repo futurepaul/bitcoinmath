@@ -554,35 +554,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
               (enc₁ (fun i => z (Sum.inl i))) (enc₂ (fun j => z (Sum.inr j))) x_R) F.eval →
           167 < F.leafSize)) ∧
     -- Shield 12: Bellare–Neven Forking, Schnorr/Adaptor Extraction, Tight AGM Taproot/MuSig2, & CDH ≡ SqDH
-    ((∀ {Ω : Type} [Fintype Ω], 0 < Fintype.card Ω →
-        ∀ A : Ω → ZMod p521_n → Bool,
-          accProb A * (accProb A - 1 / (p521_n : ℚ)) ≤ frkProb A) ∧
-     (∀ (P R : p521_affCurve.Point) (e₁ e₂ s₁ s₂ : ZMod p521_n),
-        zmodSMul p521_n s₁ p521_G = R + zmodSMul p521_n e₁ P →
-        zmodSMul p521_n s₂ p521_G = R + zmodSMul p521_n e₂ P →
-        e₁ ≠ e₂ →
-        zmodSMul p521_n ((s₁ - s₂) * (e₁ - e₂)⁻¹) p521_G = P) ∧
-     (∀ (P R : p521_affCurve.Point) (t α β e s : ZMod p521_n),
-        R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P →
-        zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (P + zmodSMul p521_n t p521_G) →
-        e + β ≠ 0 →
-        zmodSMul p521_n ((s - α - e * t) * (e + β)⁻¹) p521_G = P) ∧
-     (∀ (P₁ P₂ R : p521_affCurve.Point) (c₁ c₂ γ δ α β e s : ZMod p521_n),
-        P₂ = zmodSMul p521_n γ p521_G + zmodSMul p521_n δ P₁ →
-        R = zmodSMul p521_n α p521_G + zmodSMul p521_n β P₁ →
-        zmodSMul p521_n s p521_G = R + zmodSMul p521_n e (zmodSMul p521_n c₁ P₁ + zmodSMul p521_n c₂ P₂) →
-        e * (c₁ + c₂ * δ) + β ≠ 0 →
-        zmodSMul p521_n ((s - α - e * c₂ * γ) * (e * (c₁ + c₂ * δ) + β)⁻¹) p521_G = P₁) ∧
-     (∀ (P R T : p521_affCurve.Point) (e s s' : ZMod p521_n),
-        zmodSMul p521_n s' p521_G = R + zmodSMul p521_n e P →
-        zmodSMul p521_n s p521_G = R + T + zmodSMul p521_n e P →
-        zmodSMul p521_n (s - s') p521_G = T) ∧
-     (∀ a b : ZMod p521_n,
-        zmodSMul p521_n (a * b) p521_G =
-          zmodSMul p521_n (2 : ZMod p521_n)⁻¹
-            (zmodSMul p521_n ((a + b) ^ 2) p521_G -
-             zmodSMul p521_n (a ^ 2) p521_G -
-             zmodSMul p521_n (b ^ 2) p521_G))) ∧
+    P521Shield12Suite ∧
     -- Shield 13: Shoup Single/Multi-Target GGM, Exact ECDLP & DDH Random Self-Reducibility, & Goldreich–Levin
     (((∀ q : ℕ, p521_n ≤ 2 * ((q + 2) * (q + 1) / 2 + 1) → 2 ^ 259 < q) ∧
       (∀ q : ℕ, q ≤ 2 ^ 256 → 2 ^ 7 * ((q + 2) * (q + 1) / 2 + 1) < p521_n) ∧
@@ -632,26 +604,7 @@ theorem p521_and_secp256k1_unconditional_fortress :
        shortWeierstrassJ (-3 : ZMod p521_p) (p521_b : ZMod p521_p) ≠ 1728 ∧
        shortWeierstrassJ (0 : ZMod Secp256k1.p) (7 : ZMod Secp256k1.p) = 0))) ∧
     -- Shield 15: Dec-2026 Subexponential L[1/2, c] Margin & GLV-Splitting Rigidity (P-521 vs secp256k1)
-    ((secp256k1_glv_pi * secp256k1_glv_pi.conj = (Secp256k1.n : QuadOrder 3) ∧
-      secp256k1_glv_u < 2 ^ 126 ∧ secp256k1_glv_v < 2 ^ 128 ∧
-      (secp256k1_glv_u : ZMod Secp256k1.n) =
-        (secp256k1_glv_v : ZMod Secp256k1.n) * (secp256k1_glv_lambda : ZMod Secp256k1.n)) ∧
-     ((∀ α : QuadOrder p521_cm_disc,
-        α = ((α.re - α.im * ((P521EndomorphismAndIsogenyRigidity.p521_trace - 1) / 2) : ℤ) :
-              QuadOrder p521_cm_disc) +
-            (α.im : QuadOrder p521_cm_disc) * p521_frobenius) ∧
-      (∀ α : QuadOrder p521_cm_disc, α.im ≠ 0 → 2 ^ 520 < QuadOrder.quadNormNat p521_cm_disc α) ∧
-      (∀ α : QuadOrder p521_cm_disc,
-        QuadOrder.quadNormNat p521_cm_disc α = p521_n ↔
-          α = p521_frobenius - 1 ∨ α = -(p521_frobenius - 1) ∨
-          α = p521_frobenius.conj - 1 ∨ α = -(p521_frobenius.conj - 1))) ∧
-     ((Lhalf 2 Secp256k1.n < (2 : ℝ) ^ (88 : ℕ) ∧
-       Lhalf (Real.sqrt 6) Secp256k1.n < (2 : ℝ) ^ (108 : ℕ) ∧
-       Lhalf (Real.sqrt 2) Secp256k1.n < (2 : ℝ) ^ (62 : ℕ)) ∧
-      (∀ N : ℕ, 3 ≤ N → N ≤ 2 ^ 384 → Lhalf 2 N < (2 : ℝ) ^ (112 : ℕ)) ∧
-      ((2 : ℝ) ^ (133 : ℕ) < Lhalf 2 p521_n ∧
-       (2 : ℝ) ^ (230 : ℕ) < Lhalf (Real.sqrt 12) p521_n ∧
-       (2 : ℝ) ^ (45 : ℕ) * Lhalf 2 Secp256k1.n < Lhalf 2 p521_n))) ∧
+    P521Shield15Suite ∧
     -- Shield 16: Literal NIST P-521 Border Arithmetic-Circuit Floors (517/515), < 2^520 Ceiling, & 521 Input-Support Floors
     ((∀ {f : MvPolynomial (Fin 2) (ZMod p521_p)}
         {c : ValiantCircuit (LaurentSeries (ZMod p521_p)) (Fin 2)},

@@ -338,52 +338,6 @@ theorem p521_explicit_extract_256_bits :
 def p521PedersenCommit (H : p521_affCurve.Point) (m r : ZMod p521_n) : p521_affCurve.Point :=
   zmodSMul p521_n m p521_G + zmodSMul p521_n r H
 
-private theorem p521_zmodSMul_add (a b : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (a + b) P = zmodSMul p521_n a P + zmodSMul p521_n b P := by
-  unfold zmodSMul
-  rw [ZMod.val_add]
-  have hdiv := Nat.div_add_mod (a.val + b.val) p521_n
-  have hsplit : (a.val + b.val) • P =
-      (p521_n * ((a.val + b.val) / p521_n)) • P + ((a.val + b.val) % p521_n) • P := by
-    rw [← add_nsmul, hdiv]
-  have hzero : (p521_n * ((a.val + b.val) / p521_n)) • P = 0 := by
-    rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-  rw [hzero, zero_add] at hsplit
-  rw [← hsplit, add_nsmul]
-
-private theorem p521_zmodSMul_mul (a b : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (a * b) P = zmodSMul p521_n a (zmodSMul p521_n b P) := by
-  unfold zmodSMul
-  rw [ZMod.val_mul]
-  have hdiv := Nat.div_add_mod (a.val * b.val) p521_n
-  have hsplit : (a.val * b.val) • P =
-      (p521_n * ((a.val * b.val) / p521_n)) • P + ((a.val * b.val) % p521_n) • P := by
-    rw [← add_nsmul, hdiv]
-  have hzero : (p521_n * ((a.val * b.val) / p521_n)) • P = 0 := by
-    rw [mul_comm, mul_nsmul, p521_point_order_dvd_n]
-  rw [hzero, zero_add] at hsplit
-  rw [← hsplit, mul_comm a.val b.val, mul_nsmul]
-
-private theorem p521_zmodSMul_sub (a b : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (a - b) P = zmodSMul p521_n a P - zmodSMul p521_n b P := by
-  rw [sub_eq_add_neg, p521_zmodSMul_add, sub_eq_add_neg]
-  congr 1
-  apply eq_neg_of_add_eq_zero_left
-  rw [← p521_zmodSMul_add, neg_add_cancel]
-  simp [zmodSMul]
-
-private theorem p521_zmodSMul_add_right (a : ZMod p521_n) (P Q : p521_affCurve.Point) :
-    zmodSMul p521_n a (P + Q) = zmodSMul p521_n a P + zmodSMul p521_n a Q := by
-  unfold zmodSMul; exact nsmul_add P Q a.val
-
-private theorem p521_zmodSMul_one (P : p521_affCurve.Point) :
-    zmodSMul p521_n 1 P = P := by
-  unfold zmodSMul
-  have h1 : (1 : ZMod p521_n).val = 1 := by
-    have : 1 < p521_n := by decide
-    simpa only [Nat.cast_one] using ZMod.val_natCast_of_lt this
-  rw [h1, one_nsmul]
-
 theorem p521Pedersen_add (H : p521_affCurve.Point) (m₁ r₁ m₂ r₂ : ZMod p521_n) :
     p521PedersenCommit H m₁ r₁ + p521PedersenCommit H m₂ r₂ =
       p521PedersenCommit H (m₁ + m₂) (r₁ + r₂) := by
@@ -397,7 +351,7 @@ theorem p521Pedersen_zero (H : p521_affCurve.Point) :
 theorem p521Pedersen_smul (H : p521_affCurve.Point) (c m r : ZMod p521_n) :
     zmodSMul p521_n c (p521PedersenCommit H m r) = p521PedersenCommit H (c * m) (c * r) := by
   unfold p521PedersenCommit
-  rw [p521_zmodSMul_add_right, p521_zmodSMul_mul, p521_zmodSMul_mul]
+  rw [zmodSMul_point_add, p521_zmodSMul_mul, p521_zmodSMul_mul]
 
 theorem p521Pedersen_sum {ι : Type*} (H : p521_affCurve.Point) (s : Finset ι)
     (m r : ι → ZMod p521_n) :

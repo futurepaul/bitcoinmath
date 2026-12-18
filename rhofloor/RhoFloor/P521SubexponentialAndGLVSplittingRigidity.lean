@@ -564,30 +564,32 @@ Bundles:
    `c = 2` (`< 2^108` at GLV `√6`, `< 2^62` at `√2`), every 384-bit curve drops below `2^112` at
    `c = 2`, while **`NIST P-521` stays strictly above `2^133 > 2^128` at `c = 2`** (`> 2^230` at
    Zhang `√12`, and `> 2^45 ×` above `secp256k1` at `c = 2`). -/
-theorem p521_subexponential_and_glv_splitting_rigidity :
-    -- (1) Explicit secp256k1 ℤ[ζ₃] GLV norm splitting & degree-1 unit
-    (secp256k1_glv_pi * secp256k1_glv_pi.conj = (Secp256k1.n : QuadOrder 3) ∧
-      secp256k1_glv_u < 2 ^ 126 ∧ secp256k1_glv_v < 2 ^ 128 ∧
-      (secp256k1_glv_u : ZMod Secp256k1.n) =
-        (secp256k1_glv_v : ZMod Secp256k1.n) * (secp256k1_glv_lambda : ZMod Secp256k1.n)) ∧
-    -- (2) Unconditional NIST P-521 End(E) = ℤ[Frob], deg > 2^520, & exact 4-element norm-n rigidity
-    ((∀ α : QuadOrder p521_cm_disc,
-        α = ((α.re - α.im * ((P521EndomorphismAndIsogenyRigidity.p521_trace - 1) / 2) : ℤ) :
-              QuadOrder p521_cm_disc) +
-            (α.im : QuadOrder p521_cm_disc) * p521_frobenius) ∧
-      (∀ α : QuadOrder p521_cm_disc, α.im ≠ 0 → 2 ^ 520 < QuadOrder.quadNormNat p521_cm_disc α) ∧
-      (∀ α : QuadOrder p521_cm_disc,
-        QuadOrder.quadNormNat p521_cm_disc α = p521_n ↔
-          α = p521_frobenius - 1 ∨ α = -(p521_frobenius - 1) ∨
-          α = p521_frobenius.conj - 1 ∨ α = -(p521_frobenius.conj - 1))) ∧
-    -- (3) Verified L[1/2, c] bare leading-term separation (P-521 > 2^133 vs secp256k1 < 2^88)
-    ((Lhalf 2 Secp256k1.n < (2 : ℝ) ^ (88 : ℕ) ∧
-      Lhalf (Real.sqrt 6) Secp256k1.n < (2 : ℝ) ^ (108 : ℕ) ∧
-      Lhalf (Real.sqrt 2) Secp256k1.n < (2 : ℝ) ^ (62 : ℕ)) ∧
-     (∀ N : ℕ, 3 ≤ N → N ≤ 2 ^ 384 → Lhalf 2 N < (2 : ℝ) ^ (112 : ℕ)) ∧
-     ((2 : ℝ) ^ (133 : ℕ) < Lhalf 2 p521_n ∧
-      (2 : ℝ) ^ (230 : ℕ) < Lhalf (Real.sqrt 12) p521_n ∧
-      (2 : ℝ) ^ (45 : ℕ) * Lhalf 2 Secp256k1.n < Lhalf 2 p521_n)) := by
+abbrev P521Shield15Suite : Prop :=
+  -- (1) Explicit secp256k1 ℤ[ζ₃] GLV norm splitting & degree-1 unit
+  (secp256k1_glv_pi * secp256k1_glv_pi.conj = (Secp256k1.n : QuadOrder 3) ∧
+    secp256k1_glv_u < 2 ^ 126 ∧ secp256k1_glv_v < 2 ^ 128 ∧
+    (secp256k1_glv_u : ZMod Secp256k1.n) =
+      (secp256k1_glv_v : ZMod Secp256k1.n) * (secp256k1_glv_lambda : ZMod Secp256k1.n)) ∧
+  -- (2) Unconditional NIST P-521 End(E) = ℤ[Frob], deg > 2^520, & exact 4-element norm-n rigidity
+  ((∀ α : QuadOrder p521_cm_disc,
+      α = ((α.re - α.im * ((P521EndomorphismAndIsogenyRigidity.p521_trace - 1) / 2) : ℤ) :
+            QuadOrder p521_cm_disc) +
+          (α.im : QuadOrder p521_cm_disc) * p521_frobenius) ∧
+    (∀ α : QuadOrder p521_cm_disc, α.im ≠ 0 → 2 ^ 520 < QuadOrder.quadNormNat p521_cm_disc α) ∧
+    (∀ α : QuadOrder p521_cm_disc,
+      QuadOrder.quadNormNat p521_cm_disc α = p521_n ↔
+        α = p521_frobenius - 1 ∨ α = -(p521_frobenius - 1) ∨
+        α = p521_frobenius.conj - 1 ∨ α = -(p521_frobenius.conj - 1))) ∧
+  -- (3) Verified L[1/2, c] bare leading-term separation (P-521 > 2^133 vs secp256k1 < 2^88)
+  ((Lhalf 2 Secp256k1.n < (2 : ℝ) ^ (88 : ℕ) ∧
+    Lhalf (Real.sqrt 6) Secp256k1.n < (2 : ℝ) ^ (108 : ℕ) ∧
+    Lhalf (Real.sqrt 2) Secp256k1.n < (2 : ℝ) ^ (62 : ℕ)) ∧
+   (∀ N : ℕ, 3 ≤ N → N ≤ 2 ^ 384 → Lhalf 2 N < (2 : ℝ) ^ (112 : ℕ)) ∧
+   ((2 : ℝ) ^ (133 : ℕ) < Lhalf 2 p521_n ∧
+    (2 : ℝ) ^ (230 : ℕ) < Lhalf (Real.sqrt 12) p521_n ∧
+    (2 : ℝ) ^ (45 : ℕ) * Lhalf 2 Secp256k1.n < Lhalf 2 p521_n))
+
+theorem p521_subexponential_and_glv_splitting_rigidity : P521Shield15Suite := by
   have hsecp := secp256k1_glv_norm_splitting
   refine ⟨⟨hsecp.1, hsecp.2.2.1, hsecp.2.2.2.1, hsecp.2.2.2.2.1⟩,
     ⟨p521_endomorphism_ring_eq_Z_frob, p521_nonScalar_endo_deg_gt_2_pow_520,

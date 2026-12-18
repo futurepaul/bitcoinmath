@@ -57,43 +57,12 @@ open RhoFloor.LatticeHardnessFloor
 
 /-! ## Local `ZMod p521_n` Scalar-Multiplication Helpers -/
 
-private theorem nsmul_mod_p521 (k : ℕ) (P : p521_affCurve.Point) :
-    (k % p521_n) • P = k • P := by
-  have hdiv := Nat.div_add_mod k p521_n
-  conv_rhs =>
-    rw [← hdiv, add_nsmul, mul_comm, mul_nsmul, p521_point_order_dvd_n, zero_add]
-
-private theorem p521_zmodSMul_zero (P : p521_affCurve.Point) :
-    zmodSMul p521_n 0 P = 0 := by
-  simp [zmodSMul]
-
-private theorem p521_zmodSMul_one (P : p521_affCurve.Point) :
-    zmodSMul p521_n 1 P = P := by
-  unfold zmodSMul
-  have h1 : (1 : ZMod p521_n).val = 1 := ZMod.val_one p521_n
-  rw [h1, one_nsmul]
-
-private theorem p521_zmodSMul_add (x y : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (x + y) P = zmodSMul p521_n x P + zmodSMul p521_n y P := by
-  unfold zmodSMul
-  rw [ZMod.val_add, nsmul_mod_p521, add_nsmul]
-
-private theorem p521_zmodSMul_mul (x y : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (x * y) P = zmodSMul p521_n x (zmodSMul p521_n y P) := by
-  unfold zmodSMul
-  rw [ZMod.val_mul, nsmul_mod_p521, mul_comm, mul_nsmul]
-
-private theorem p521_zmodSMul_neg (x : ZMod p521_n) (P : p521_affCurve.Point) :
-    zmodSMul p521_n (-x) P = -zmodSMul p521_n x P := by
-  apply eq_neg_of_add_eq_zero_left
-  rw [← p521_zmodSMul_add, neg_add_cancel, p521_zmodSMul_zero]
-
 private theorem p521_zmodSMul_G_injective :
     Function.Injective (fun x : ZMod p521_n => zmodSMul p521_n x p521_G) := by
   intro x y hxy
   dsimp only at hxy
   have hsub : zmodSMul p521_n (x - y) p521_G = 0 := by
-    rw [sub_eq_add_neg, p521_zmodSMul_add, p521_zmodSMul_neg, hxy, add_neg_cancel]
+    rw [p521_zmodSMul_sub, hxy, sub_self]
   have hdvd : p521_n ∣ (x - y).val := by
     have h1 := addOrderOf_dvd_of_nsmul_eq_zero hsub
     rwa [p521_addOrderOf_G] at h1
