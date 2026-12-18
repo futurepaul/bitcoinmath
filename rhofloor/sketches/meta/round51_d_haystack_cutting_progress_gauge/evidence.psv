@@ -54,3 +54,19 @@
 50S | 14-19 | nodes | 3,-5/2 | written nodes | Another √log n at depth two. No general depth-three result.
 50S | 101-113 | keys | excluded | independent prescriptions | Exponential for jointly prescribable keys with the short fixed list and every blocked target. General scores can be dependent.
 50W | 9-17 | thr | mass | arbitrary signed integer | Integer score mass n^(3−ε) permits pair CAPP. It does not allow independent unrestricted weights throughout.
+52F | 15-28 | xor | universal | raw disagreement | Improves TR26-348 Cor. 6.8 to m+k−2 log m−2√d−O(1) simultaneously for k≤m≤2^(k/2−8), counting raw leaves alone.
+52F | 29-45 | formula | overlap | address leaves alone | Explicit full-basis B₂ selector needs Ω(n³/((1+b) log⁵ n)) address leaves, beating Nečiporuk for b=o(n/log⁴ n).
+52F | 487-525 | cut_pin | excluded | proper subset | Sharp 1/r loss for common-pin single-piece extraction; invertible r-output matrix defeats nonlinear decoders on any r−1 outputs.
+52N | 9-13 | rcp | up | unit-propagating | 2^d L > q^((a−2−ε)k) for UP semantic width-2 DAG R(CP) with genuine ternary/quaternary words and d≤k log q coarse guards.
+52N | 9-13 | sp | width3_up | width three | Extends stored-context exponential lower bound to width-3 DAG SP with unit-propagating leaf exclusions.
+52N | 14 | rcp | contract | non-Horn | Unconditional contracting-region subclass allows arbitrary intervening non-Horn merges with O(q^β) first retained successors.
+52N | 16 | up_bin | excluded | three live signs | Three live signs and five residual words (eq. 8) are necessary and sufficient; realized by a closed 33-line proof under arity-4 saturation.
+52S | 7-11 | frege | all | 1+2/(2h-3) | First unconditional lower bound for 100% unrestricted depth-3 AC⁰[6]-Frege Ω((n/log n)^(5/3)), extending to every fixed h≥3.
+52S | 13 | window | excluded | four-reading witness | O(B² log B) width-3 window open DAG passes both synchronized tree tests and full core rank, failing closure at a 4-reading source.
+52W | 7 | thr | local_pred | Arbitrary, independent | Exact joint #SAT for Θ(n^(11/4)) dense regular LTFs with arbitrary independent top weights under checked local prediction.
+52W | 8 | thr | multiscale | two banks | Optimal d-dim prime-box tomography gives n^(5/2+1/(2k)−ε) pair CAPP per bank (n^(11/4−ε) for two banks), zero bottom promise.
+52W | 9-10 | thr | depth3_j2 | quasipolynomial fan-in | Even-flip sensitivity J₂ reaches n^(2.9) high-influence depth-3 TC⁰ middle gates with quasipolynomial fan-in + advice-free E^NP transfer.
+52X | 7 | iso | ac0p_unate | (2+o(1))/n | Asymptotically sharp (2+o(1))/n circuit-reading witness-isolation bound for AC⁰[p], unate/threshold, and F_p-degree-n^d filters.
+52X | 8 | iso | cnf3 | width-three CNFs | Θ(n^(-1/(2d+6))) isolation bound on O(n)-clause 3-CNFs; DG transfers to full polynomial witnesses; BD lossless shallow-writer attack.
+52X | 11 | ips | rank2 | rank at most two | Local-rank-≤2 formal inversion transfers Alderliefste HC^Q border bound to restricted nonlinear/linear IPS (conditional on A; DG for graphs).
+52X | 11 | rank3 | excluded | pivot degree five | Explicit polynomial-size formal IPS escapes at local rank 3 (keeping pivot 3) and at pivot degree 5 (keeping rank 2).

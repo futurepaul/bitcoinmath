@@ -14,7 +14,28 @@ import unicodedata
 import sources
 
 HERE = Path(__file__).resolve().parent
-CACHE = HERE / ".cache"
+
+
+def _resolve_cache():
+    local = HERE / ".cache"
+    if (local / "outside.db").exists():
+        return local
+    try:
+        common = subprocess.run(
+            ["git", "-C", str(HERE.parents[3]), "rev-parse", "--git-common-dir"],
+            check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        ).stdout.decode().strip()
+        shared_repo = Path(common).resolve().parent
+        rel = HERE.relative_to(HERE.parents[3])
+        shared = shared_repo / rel / ".cache"
+        if (shared / "outside.db").exists():
+            return shared
+    except Exception:
+        pass
+    return local
+
+
+CACHE = _resolve_cache()
 SCHEMA = "4"
 REPORT = "rhofloor/sketches/blueprints/seam_"
 WARN = ("REJECT", "RETIRED", "WALL", "UPDATE")

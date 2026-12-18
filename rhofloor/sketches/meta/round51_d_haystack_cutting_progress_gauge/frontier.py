@@ -66,10 +66,12 @@ def git(*args):
 def sources(facts):
     """Resolve original local objects, independent of worktree names and branch movement."""
     history = git("show", BASE + ":HISTORY.md")
+    current = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
     refs = dict(re.findall(r"^\| \*\*(\d\d[A-Z])\*\* \| .([a-f0-9]{7}). \|", history, re.M))
-    selected = {s for s in refs if 44 <= int(s[:2]) <= 50}
-    if len(selected) != 35 or selected - {f.seam for f in facts}:
-        raise ValueError("incomplete 44–50 replay")
+    refs.update(re.findall(r"^\| \*\*(\d\d[A-Z])\*\* \| .([a-f0-9]{7}). \|", current, re.M))
+    selected = {s for s in refs if (44 <= int(s[:2]) <= 50) or int(s[:2]) == 52}
+    if len(selected) != 40 or selected - {f.seam for f in facts}:
+        raise ValueError("incomplete 44–50 & 52 replay")
     reports, locators = {}, {}
     for f in facts:
         if f.seam not in reports:
@@ -184,7 +186,7 @@ class Frontier:
         self.changes.append((f, delta))
 
     @classmethod
-    def replay(cls, facts, through=50):
+    def replay(cls, facts, through=52):
         obj = cls()
         for f in facts:
             if f.round <= through:

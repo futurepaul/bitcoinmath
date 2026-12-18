@@ -76,16 +76,25 @@ def render(board, refs):
             trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
     index, choices = [], []
     for s, rows in groups.items():
-        choices.append(f'<option{" selected" if s == "50S" else ""}>{s}</option>')
+        choices.append(f'<option{" selected" if s == "52S" else ""}>{s}</option>')
         index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
                      f'<code>git show {h(refs[s])}</code></details>')
     n = len(TABLES & board.cover["ip"])
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What changed · Rounds 44–50</title><style>{STYLE}</style>
+<title>What changed · Rounds 44–52</title><style>{STYLE}</style>
 <main>
-<div class="head"><h2>What changed in rounds 44–50</h2><span class="label">35 seams · paper evidence</span></div>
+<div class="head"><h2>What changed in rounds 44–52</h2><span class="label">40 seams · paper evidence</span></div>
 <p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>Round 52 · 5/5 audited breakthroughs (0 P0 · 0 P1)</h3><big>fixed-depth h≥3 Frege · TR26-348 beaten · width-3 SP</big></div>
+<div class="compare">
+<article><h3 class="tag">52S · model covered (frege)</h3><p>First unconditional lower bound for 100% unrestricted depth-3 AC⁰[6]-Frege Ω((n/log n)<sup>5/3</sup>), extending to every fixed depth h≥3 with exponent 1+2/(2h−3). Zero log-shaving; width-3 open DAG retires naive tree-only volume tests.</p></article>
+<article><h3 class="tag">52F · TR26-348 beaten &amp; explicit B₂</h3><p>U<sub>m</sub>⋄KW<sub>g</sub> improved to m+k−2 log m−2√d−O(1) up to m≤2<sup>k/2−8</sup> (raw leaves alone). Explicit full-basis B₂ selector needs Ω(n³/((1+b) log⁵ n)) address leaves, beating Nečiporuk for b=o(n/log⁴ n).</p></article>
+<article><h3 class="tag">52N · width-3 SP &amp; exact 5-word stall</h3><p>Reversed UP replay gives 2<sup>d</sup>L &gt; q<sup>(a−2−ε)(q+1)</sup> for UP semantic width-2 DAG R(CP) and width-3 stored-context DAG SP (plus non-Horn contracting regions). Exact 3-sign, 5-word no-backbone stall realized in 33 lines.</p></article>
+<article><h3 class="tag">52W &amp; 52X · J₂ depth-3 TC⁰ &amp; Dec 18 bridge</h3><p>52W: n<sup>11/4</sup> dense regular LTFs with arbitrary independent top weights, optimal d-dim tomography, and J₂ reaching n<sup>2.9</sup> quasipoly-fan-in depth-3 TC⁰ (E<sup>NP</sup> transfer). 52X: sharp (2+o(1))/n circuit-reading witness isolation &amp; rank-≤2 HC<sup>Q</sup> IPS transfer (escapes at rank 3 / pivot 5).</p></article>
+</div>
+</section>
 <section>
 <div class="head"><h3>IP₅ · depth 3, arbitrary bottom tests</h3><big>{n} covered · {64-n} open</big></div>
 <p class="sub">2<sup>Ω(√N)</sup> distinct inner ANDs at uniform error ≤ 1/100. One cell per top table.</p>
