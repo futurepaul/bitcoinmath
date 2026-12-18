@@ -10,7 +10,7 @@ from routes import preflight, witnesses
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--through", type=int, choices=range(41, 56), default=55)
+    parser.add_argument("--through", type=int, choices=range(41, 57), default=56)
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("verify", "render", "list"):
         sub.add_parser(command)
@@ -39,10 +39,10 @@ def main():
     elif args.command == "hunt":
         print("\n".join(preflight(board, args.key, args.trials, args.via)))
     else:
-        if args.through != 55:
+        if args.through != 56:
             raise ValueError("verify and render use the full replay")
         refs = sources(facts)
-        print(f"{len(facts)} claim anchors · {len(refs)} reports · all 55 seams in rounds 44–50 & 52–55")
+        print(f"{len(facts)} claim anchors · {len(refs)} reports · all 60 seams in rounds 44–50 & 52–56")
         print(*witnesses().values(), sep="\n")
         if args.command == "render":
             from view import render

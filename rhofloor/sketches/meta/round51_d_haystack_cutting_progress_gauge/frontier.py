@@ -69,9 +69,9 @@ def sources(facts):
     current = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
     refs = dict(re.findall(r"^\| \*\*(\d\d[A-Z])\*\* \| .([a-f0-9]{7}). \|", history, re.M))
     refs.update(re.findall(r"^\| \*\*(\d\d[A-Z])\*\* \| .([a-f0-9]{7}). \|", current, re.M))
-    selected = {s for s in refs if (44 <= int(s[:2]) <= 50) or (52 <= int(s[:2]) <= 55)}
-    if len(selected) != 55 or selected - {f.seam for f in facts}:
-        raise ValueError("incomplete 44–50 & 52–55 replay")
+    selected = {s for s in refs if (44 <= int(s[:2]) <= 50) or (52 <= int(s[:2]) <= 56)}
+    if len(selected) != 60 or selected - {f.seam for f in facts}:
+        raise ValueError("incomplete 44–50 & 52–56 replay")
     reports, locators = {}, {}
     for f in facts:
         if f.seam not in reports:
@@ -186,7 +186,7 @@ class Frontier:
         self.changes.append((f, delta))
 
     @classmethod
-    def replay(cls, facts, through=55):
+    def replay(cls, facts, through=56):
         obj = cls()
         for f in facts:
             if f.round <= through:

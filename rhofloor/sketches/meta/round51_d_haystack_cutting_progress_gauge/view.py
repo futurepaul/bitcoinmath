@@ -76,16 +76,25 @@ def render(board, refs):
             trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
     index, choices = [], []
     for s, rows in groups.items():
-        choices.append(f'<option{" selected" if s == "55F" else ""}>{s}</option>')
+        choices.append(f'<option{" selected" if s == "56F" else ""}>{s}</option>')
         index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
                      f'<code>git show {h(refs[s])}</code></details>')
     n = len(TABLES & board.cover["ip"])
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What changed · Rounds 44–55</title><style>{STYLE}</style>
+<title>What changed · Rounds 44–56</title><style>{STYLE}</style>
 <main>
-<div class="head"><h2>What changed in rounds 44–55</h2><span class="label">55 seams · paper evidence · 35-for-35 streak · 107 straight zero-P0</span></div>
+<div class="head"><h2>What changed in rounds 44–56</h2><span class="label">60 seams · paper evidence · 40-for-40 streak · 112 straight zero-P0</span></div>
 <p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>Round 56 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 112 straight zero-P0!)</h3><big>all-m m+3k/5 · 1/(2d−3) AC⁰[p] · pure Frege (B/L)<sup>3/2</sup> · arb-width SP</big></div>
+<div class="compare">
+<article><h3 class="tag">56F · model covered (univ_3fifths)</h3><p>Unconditionally jumps all-m universal composition from 0.502k to <b>log T ≥ m + 3k/5 − O(√k)</b> for every m≥1 (both-signs Taylor, random-parity supremum charging, unequal singleton coloring, empirical domination; 1.33M exponent checks). Adds automatic read-h full-basis B₂ <b>Ω(N<sup>2+1/h</sup>/(h k<sup>5</sup>))</b> with <b>zero certificate assumptions</b> &amp; average-influence two-test recovery.</p></article>
+<article><h3 class="tag">56X · 1/(2d−3) AC⁰[p], t<sup>1+ε</sup> secrecy, &amp; n<sup>2−ε</sup></h3><p>Disjoint-bases affine expansion + common switching lift unrestricted candidate-dependent depth-d≥3 AC⁰[p] isolation to <b>n<sup>−1/(2d−3)+o(1)</sup></b> (depth 3: 1/5→<b>1/3</b>) + n<sup>−1/3+o(1)</sup> zero conjunctions. Schur-square AG codes achieve <b>O<sub>ε</sub>(t<sup>1+ε</sup>)</b> clauses for linear-fraction full-witness secrecy; two proofs lift De Morgan isolation to <b>n<sup>2−ε</sup></b> leaves.</p></article>
+<article><h3 class="tag">56S &amp; 56W · pure Frege (B/L)<sup>3/2</sup> &amp; L² rank split</h3><p>56S: bivariate matched-pair game frees all licensed pair edits and yields pure line/distinct-gate depth-3 Frege <b>Ω((B/L)<sup>3/2</sup>)</b> under the nonlocal purchase cap; closed Res(MOD₆) pair-drop sampler proves N(b<sup>7/4</sup>√L+R)=Ω(b<sup>4</sup>) (Ω(B<sup>9/4</sup>/√L)=ω(n²) with O(n) other drops; Ω(B<sup>3</sup>/L) on 55S's block). 56W: central-vote quasipoly CAPP on 54W's bank, all-split L² rank-2<sup>(1−ε)s</sup> depth-3 separation, &amp; private-order cubic P hardness.</p></article>
+<article><h3 class="tag">56N · Core 7 13th straight 0/0!</h3><p>Arbitrary-width stored-context DAG SP satisfies <b>L &gt; q<sup>(a−4−β−ε)k</sup></b> under partial shattering dimension h=⌊q<sup>β</sup>⌋ (arbitrarily many signs in leaf certificates; 650,787 paths). Width-d conditional matching trees (B) generalize beyond storage 2; O(t)-vertex linear-size barrier retires raw branch/VC counting; exact width-d stall minimum is <b>d+3 live signs</b> (6 at d=3; 139.27M checks).</p></article>
+</div>
+</section>
 <section>
 <div class="head"><h3>Round 55 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 107 straight zero-P0!)</h3><big>all-m m+0.502k · all-degree D Θ(1/n) · Frege 32/19 no-L³ · post-rank TC⁰</big></div>
 <div class="compare">

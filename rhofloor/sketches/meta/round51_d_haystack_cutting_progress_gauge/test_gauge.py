@@ -22,21 +22,22 @@ class Replay(unittest.TestCase):
 
     def test_archived_sources_and_render(self):
         refs = sources(self.facts)
-        self.assertEqual(len(refs), 57)
-        self.assertEqual(len(self.facts), 122)
+        self.assertEqual(len(refs), 62)
+        self.assertEqual(len(self.facts), 138)
         page = render(self.board, refs)
         self.assertEqual(page, (HERE / "index.html").read_text(encoding="utf-8"))
         self.assertEqual(page.count('<i class="hole"'), 18)
         self.assertEqual(page.count(">×</i>"), 2)
         self.assertEqual(page.count(">✓</i>"), 44)
-        self.assertEqual(page.count('<article><div class="row">'), 122)
+        self.assertEqual(page.count('<article><div class="row">'), 138)
         self.assertTrue(all(rev in page for rev in refs.values()))
-        for covered in ("frege", "frege_dag", "frege_replay", "univ", "univ_gt_half", "ips", "iso_deg_d"):
+        for covered in ("frege", "frege_dag", "frege_replay", "univ", "univ_gt_half", "univ_3fifths", "ips", "iso_deg_d"):
             self.assertTrue(self.board.complete(covered))
         for stop_key in ("window", "up_bin", "cut_pin", "rank3",
                          "quad_aff", "scc_trial", "davenport", "short_blk", "all_move",
                          "part_cnt", "trial6", "local_adv", "coset_rep", "real_rank",
-                         "w3_pair", "local_asm", "chain_rel", "sr_split", "aff_proj"):
+                         "w3_pair", "local_asm", "chain_rel", "sr_split", "aff_proj",
+                         "branch_cnt", "trial_d3", "retract_1p", "l2_rank_d3"):
             self.assertIn("STOP", self.card(stop_key))
 
     def test_wrong_citation(self):
