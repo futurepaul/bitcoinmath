@@ -1,7 +1,8 @@
-"""Regression checks. Run in this directory with the pinned command in the brief."""
+"""Live pin, retrieval, coverage and composition regression tests."""
 import io
 import unittest
-from contextlib import redirect_stdout
+from collections import Counter
+from contextlib import redirect_stderr, redirect_stdout
 from dataclasses import replace
 from itertools import product
 from unittest.mock import patch
@@ -20,19 +21,146 @@ class Contracts(unittest.TestCase):
 
     def render(self, *args):
         out = io.StringIO()
-        with patch("sys.argv", ["join.py", *args]), redirect_stdout(out):
-            join.main()
+        with redirect_stdout(out):
+            join.main(args)
         return out.getvalue()
 
     def test_pinned_corpus(self):
-        self.assertEqual(len(join.ledger()), 99)
-        self.assertEqual({k for k, (_, bad) in join.ledger().items() if bad}, {"29C", "30C"})
-        self.assertIn("219 records", self.render("find", "forward", "ball"))
-        self.assertEqual({c.seam for c in self.cards.values()},
-                         {"47I"} | {"48" + s for s in "INPQS"} |
-                         {r + s for r in ("49", "50") for s in "FINSW"})
-        for c in self.cards.values():
-            c.check_source()
+        self.assertGreaterEqual(len(join.ledger()), 124)
+        self.assertTrue({"29C", "30C"} <= {k for k, (_, bad) in join.ledger().items() if bad})
+        expected = ({"47I"} | {"48" + s for s in "INPQS"} |
+                    {r + s for r in ("49", "50") for s in "FINSW"} |
+                    {str(r) + s for r in range(52, 57) for s in "FNSWX"})
+        self.assertTrue(expected <= {c.seam for c in self.cards.values() if c.sign != "?"})
+        # Independently replay every anchor against Git, including the R51 briefs.
+        history = (join.ROOT / "HISTORY.md").read_text(encoding="utf-8")
+        for seam in {c.seam for c in self.cards.values()}:
+            tip, path, _, bad = join.report(seam)
+            self.assertFalse(bad)
+            if seam in ("51B", "51E"):
+                self.assertIn(f"onto local `main` (`{tip}`)", history)
+            else:
+                self.assertRegex(history, rf"(?m)^\| \*\*{seam}\*\* \|[^|]*`{tip}`")
+                self.assertIn(f"/seam_{seam.lower()}_", path)
+            lines = join.git("show", f"{tip}:{path}").splitlines()
+            for c in self.cards.values():
+                if c.seam != seam:
+                    continue
+                self.assertTrue(c.check_source())
+                for anchor in c.evidence.split(","):
+                    span, cue = anchor.split(":", 1)
+                    lo, hi = map(int, span.split("-"))
+                    self.assertTrue(1 <= lo <= hi <= len(lines) and cue)
+                    self.assertIn(cue, "\n".join(lines[lo-1:hi]), c.name)
+
+    def test_audit(self):
+        self.assertEqual(probe.audit_mentions(), (25, 14, 10))
+        self.assertIn("in 5 records", self.render("refs", "56"))
+
+    def test_current_and_archived_search(self):
+        seen = {name for name, _ in join.corpus()}
+        self.assertTrue(join.local_reports().keys() <= seen)
+        self.assertTrue(join.ledger().keys() <= seen)
+        self.assertTrue({"T3", "T120", "51B", "51E"} <= seen)
+        self.assertIn(f"{len(seen)} records", self.render("find", "forward", "ball"))
+        self.assertIn("17A@WORKTREE", self.render("find", "seam 17A"))
+        self.assertIn("56X@4e635b2:L1", self.render("find", "complementary selectors"))
+        self.assertIn("56N@5a24fab", self.render("find", "shatter", "pool"))
+        self.assertIn("17D → 18A@WORKTREE", self.render("refs", "18"))
+        self.assertIn("51B → 52N@034a7e3:L3", self.render("refs"))
+        self.assertIn("52S → 53X", self.render("refs", "53"))
+        self.assertNotIn("32A → 56N", self.render("refs", "56"))
+        self.assertRaisesRegex(ValueError, "unknown seam", join.report, "17A")
+
+    def test_changed_worktree_text_is_only_a_lead(self):
+        name = "56X"
+        current = join.local_reports()[name]
+        original = join.report(name)
+        join.lead_report.cache_clear()
+        self.addCleanup(join.lead_report.cache_clear)
+        with patch.object(type(current), "read_text", return_value="55N synthetic lead"):
+            self.assertEqual(join.lead_report(name)[0], "WORKTREE")
+            self.assertEqual(join.report(name), original)
+            self.assertIn(("55N", name, 1), join.citations([56]))
+            fake = replace(self.cards["56X.tail"], evidence="1-1:synthetic lead")
+            self.assertRaisesRegex(ValueError, "bad evidence", fake.check_source)
+
+    def test_ledger_variants_and_future_gap(self):
+        extra = [
+            "| **97Z** | `abcdef1234` | `explore/seam-97z` | SOUND | Reject shortcut |",
+            "| **98F** | `explore/seam-98f` · `fe12345` | **Reject** |",
+            "| **100X** | `explore/seam-100x` | `1234abc` | SOUND |",
+        ]
+        pins, briefs = join.parse_history(join.history() + extra)
+        self.assertEqual(pins["97Z"], ("abcdef1234", False))
+        self.assertEqual(pins["98F"], ("fe12345", True))
+        self.assertEqual(pins["100X"], ("1234abc", False))
+        self.assertRaisesRegex(ValueError, "ambiguous", join.parse_history, extra + extra)
+        self.assertRaisesRegex(ValueError, "missing ledger pin", join.parse_history,
+                               ["| **57F** | no commit | `abcdef1` |"])
+        with patch.object(join, "ledger", return_value=pins), \
+                patch.object(join, "sources", return_value=pins | briefs):
+            report = self.render("coverage")
+            self.assertRegex(report, r"R100\s+0/1\s+0/0\s+X=0/0!")
+            self.assertIn("STALE", report)
+            err = io.StringIO()
+            with redirect_stderr(err):
+                self.render("match", "56F")
+            self.assertIn("100X", err.getvalue())
+            self.assertIn("97Z", err.getvalue())
+            self.assertNotIn("98F", err.getvalue())
+            warnings = io.StringIO()
+            with redirect_stderr(warnings):
+                panel = self.render("bridges", "N")
+            self.assertLessEqual(len((warnings.getvalue() + panel).encode()), 1200)
+
+    def test_coverage_accounting(self):
+        coverage = self.render("coverage")
+        notes = list(join.receipts(self.types, self.cards, join.rows("receipts.txt")))
+        counts = Counter(c.seam for c in self.cards.values())
+        incoming = Counter(n.request.seam for n in notes)
+        for r in {join.number(s) for s in join.ledger()}:
+            line = next(x for x in coverage.splitlines() if x.startswith(f"R{r} "))
+            names = [s for s in join.ledger() if join.number(s) == r]
+            self.assertEqual(line.split()[2], f"{sum(counts[s] for s in names)}/"
+                                              f"{sum(incoming[s] for s in names)}")
+            for s in names:
+                self.assertIn(f"{s[-1]}={counts[s]}/{incoming[s]}", line)
+            if r in range(52, 57):
+                self.assertIn("5/5", line)
+                self.assertNotIn("!", line)
+        for lane in "FNSWX":
+            n = sum(c.seam[-1] == lane for c in self.cards.values())
+            m = sum(row.request.seam[-1] == lane for row in notes)
+            self.assertIn(f"{lane}  {n} cards  {m} receipts", coverage)
+        incomplete = {k: c for k, c in self.cards.items() if c.seam != "52F" or c.sign == "?"}
+        self.assertIn("52F", join.warning(incomplete))
+
+    def test_lane_panels_and_round_56(self):
+        for lane, trial in zip("FNSWX", ("56N.complete", "56F.codes", "56F.mean",
+                                         "56S.local", "56F.blocks")):
+            out = self.render("bridges", lane.lower())
+            self.assertLessEqual(len(out.encode()), 1200)
+            self.assertIn("TRY  " + trial, out)
+            self.assertRegex(out, r"(?m)^STOP \d+[A-Z]\.")
+            self.assertRegex(out, r"(?m)^(USED|PORT) \d+[A-Z]\.")
+            match = self.render("match", "56" + lane)
+            self.assertLessEqual(len(match.splitlines()), 3)
+            self.assertIn("56" + lane + ".", match)
+            self.assertIn(trial, match)
+        self.assertIn("FIT 56F.sauer → 56N.total", self.render("bridges", "N"))
+        self.assertRaisesRegex(ValueError, "unknown lane", self.render, "bridges", "XX")
+        self.assertIn("No indexed", self.render("bridges", "Q"))
+
+    def test_bridge_premises(self):
+        self.assertEqual(self.pair("51B.peel", "52N.peel"), ("FIT", []))
+        self.assertEqual(self.pair("51B.peel", "52N.stall")[0], "DIFF")
+        self.assertEqual(self.pair("55N.wedge", "56N.triple"), ("DIFF", ["signs=three needs two"]))
+        self.assertEqual(self.pair("56F.codes", "56N.codes"), ("IF", []))
+        self.assertEqual(self.pair("56N.complete", "56F.partial"), ("OPEN", ["stars?=optional"]))
+        self.assertIn("basis?=demorgan", self.render("match", "56X.tail"))
+        self.assertIn("band=full needs small", self.render("match", "56W", "55W"))
+        self.assertIn("side=closed needs open", self.render("match", "56S", "55S"))
 
     def test_uncurated_citations(self):
         refs = list(join.citations([48, 49, 50]))
@@ -98,16 +226,46 @@ class Contracts(unittest.TestCase):
     def test_no_promotion(self):
         for row in ("USED 48N.cuts 49S.cuts", "USED 49S.ball 50N.benes",
                     "USED 50S.ball 50N.conditional", "USED 50W.one 50I.packed",
-                    "USED 48I.tree 48S.products", "STOP 50S.ball 50N.hard"):
+                    "USED 48I.tree 48S.products", "STOP 50S.ball 50N.hard",
+                    "USED 56F.sauer 56N.total", "USED 56F.codes 56N.codes",
+                    "TRY 56F.sauer 56N.total", "STOP 56N.complete 56F.partial",
+                    "USED 55S.queue 56S.closed", "USED 55X.array 56X.square"):
             with self.subTest(row=row), self.assertRaises(ValueError):
                 list(join.receipts(self.types, self.cards, [(row, "claim", "gain")]))
         digest = self.render("demo")
-        self.assertEqual(len(digest.splitlines()), 10)
-        self.assertIn("NONE 50F", digest)
-        self.assertLess(len(digest), 1000)
+        self.assertIn(f"{len(self.cards)} cards verified", digest)
+        self.assertIn("USED 51B → 52N", digest)
+        self.assertIn("TRY  56N → 56F", digest)
+        self.assertNotIn("USED 56F → 56N", digest)
+        duplicate = [next(join.rows("receipts.txt"))] * 2
+        with self.assertRaisesRegex(ValueError, "invalid receipt"):
+            list(join.receipts(self.types, self.cards, duplicate))
+
+    def test_reject_edited_anchor_under_optimization(self):
+        c = self.cards["56X.tail"]
+        for evidence in ("234-227:degree", "227-234:", "227-234:fourier", "227-234:Fourier,240-240:xxyy"):
+            self.assertRaisesRegex(ValueError, "bad evidence", replace(c, evidence=evidence).check_source)
+
+    def test_graph_probe(self):
+        count, anchors, width = probe.verify_graph()
+        self.assertEqual(count, len(self.cards))
+        self.assertGreater(anchors, count)
+        self.assertLessEqual(width, 1200)
 
 
 class Adapters(unittest.TestCase):
+    def test_partial_vs_total(self):
+        self.assertEqual(probe.verify_halving(), 1024)
+        self.assertEqual(probe.potential(["**"]), 1)
+        self.assertEqual(probe.potential(["**", "*1", "0*"]), 1)
+        self.assertEqual(probe.verify_cycle(), 6)
+
+    def test_filter_domain(self):
+        self.assertEqual(probe.verify_kernel(), 1548)
+        self.assertRaises(ValueError, probe.edge_kernel, 0, 1)
+        with patch.object(probe, "edge_kernel", return_value=1):
+            self.assertRaisesRegex(ValueError, "inequality", probe.verify_kernel)
+
     def test_all_tables(self):
         self.assertEqual(probe.verify_adapter(), 5 * 6 * 6 * 64)
         # Wrong sign destroys the mod-six result even with perfect mod-five recovery.

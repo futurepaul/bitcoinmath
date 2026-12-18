@@ -1,8 +1,9 @@
-"""Local seam lookup, contract comparison and evidence-bound round notes."""
+"""Local seam lookup, typed transfers and evidence-bound round notes."""
 import argparse
 import re
 import subprocess
 import sys
+from collections import Counter
 from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
@@ -10,9 +11,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-BASE = "465ed31"
 SKETCHES = "rhofloor/sketches"
+BLUEPRINTS = SKETCHES + "/blueprints"
 LIMIT = 3
+FIRST_COMPLETE_ROUND = 48  # Earlier rounds were sampled only. No upper cutoff.
+BRIDGE_BYTES = 1200
 
 
 def require(ok, message):
@@ -26,58 +29,139 @@ def git(*args):
     return run.stdout
 
 
+def number(seam):
+    return int(seam[:-1])
+
+
+def parse_history(lines):
+    # Some rows put a branch and tip together, others have a separate commit column.
+    pins, briefs = {}, {}
+    for line in lines:
+        row = re.match(r"^\s*\|\s*(?:\*\*)?(\d+[A-Z])(?:\*\*)?\s*\|", line)
+        if row:
+            name = row[1]
+            fields = line.split("|")[2:]
+            tip = re.search(r"`([0-9a-f]{7,40})`", fields[0])
+            if not tip and "explore/" in fields[0] and len(fields) > 1:
+                tip = re.fullmatch(r"\s*`([0-9a-f]{7,40})`\s*", fields[1])
+            require(tip, f"missing ledger pin for {name}")
+            require(name not in pins, f"ambiguous ledger entry {name}")
+            # Only read the verdict, never a mention of rejection in the headline.
+            index = 2 if len(fields) > 1 and (
+                "explore/" in fields[1] or tip[1] not in fields[0]) else 1
+            verdict = fields[index] if index < len(fields) else ""
+            pins[name] = (tip[1], bool(re.search(r"\breject(?:ed)?\b", verdict, re.I)))
+        # The tooling round has a common consolidation pin, no seam verdicts.
+        if "`51A`–`51E`" in line and "onto local" in line:
+            tip = re.search(r"onto local `main` \(`([0-9a-f]{7,40})`\)", line)
+            require(tip and not briefs, "missing or ambiguous tooling consolidation pin")
+            briefs = {"51" + lane: (tip[1], False) for lane in "ABCDE"}
+    require(pins, "no seam ledger in HISTORY.md")
+    return pins, briefs
+
+
 @cache
+def history():
+    return (ROOT / "HISTORY.md").read_text(encoding="utf-8").splitlines()
+
+
+@cache
+def registry():
+    return parse_history(history())
+
+
 def ledger():
-    # Earlier rows put the branch first. Never read a moving sibling HEAD.
-    rows = {}
-    for line in git("show", BASE + ":HISTORY.md").splitlines():
-        seam = re.match(r"\| \*\*(\d+[A-Z])\*\* \|", line)
-        tip = re.search(r"`([0-9a-f]{7,40})`", line)
-        if seam and tip:
-            name = seam[1]
-            require(name not in rows, f"ambiguous ledger entry {name}")
-            rows[name] = (tip[1], "Reject" in line.split("|")[3])
-    return rows
+    return registry()[0]
 
 
-def citations(rounds):
-    """First mention of an earlier, differently lettered seam, once per ordered pair."""
-    for name in ledger():
-        if int(name[:-1]) not in rounds:
-            continue
-        seen = set()
-        for i, line in enumerate(report(name)[2], 1):
-            for donor in re.findall(r"\b(\d+[A-Z])\b", line):
-                if (donor in ledger() and donor not in seen and donor[-1] != name[-1]
-                        and int(donor[:-1]) < int(name[:-1])):
-                    seen.add(donor)
-                    yield donor, name, i
+@cache
+def sources():
+    pins, briefs = registry()
+    return pins | briefs
 
 
 @cache
 def report(seam):
-    require(seam in ledger(), f"unknown seam {seam}")
-    tip, rejected = ledger()[seam]
-    folder = SKETCHES + "/blueprints"
+    """Only the audited object (or the recorded tooling merge) can anchor a card."""
+    require(seam in sources(), f"unknown seam {seam}")
+    tip, rejected = sources()[seam]
+    if seam in ledger():
+        folder, prefix, filename = BLUEPRINTS, f"seam_{seam.lower()}_", "SEAM_REPORT.md"
+    else:
+        folder, prefix, filename = SKETCHES + "/meta", f"round51_{seam[-1].lower()}_", "SOLUTION_BRIEF.md"
     dirs = git("ls-tree", "--name-only", f"{tip}:{folder}").splitlines()
-    hits = [d for d in dirs if d.startswith(f"seam_{seam.lower()}_")]
+    hits = [d for d in dirs if d.startswith(prefix)]
     require(len(hits) == 1, f"expected one report for {seam}@{tip}")
-    path = f"{folder}/{hits[0]}/SEAM_REPORT.md"
+    path = f"{folder}/{hits[0]}/{filename}"
     return tip, path, git("show", f"{tip}:{path}").splitlines(), rejected
 
 
+@cache
+def local_reports():
+    paths = {}
+    for path in (ROOT / BLUEPRINTS).glob("seam_*/SEAM_REPORT.md"):
+        name = path.parent.name.split("_")[1].upper()
+        require(re.fullmatch(r"\d+[A-Z]", name) and name not in paths,
+                f"invalid or duplicate local report {name}")
+        paths[name] = path
+    return paths
+
+
+@cache
+def lead_report(name):
+    """Scan current text, including unpinned reports. Retain missing archived reports."""
+    if name not in local_reports():
+        return report(name)
+    path = local_reports()[name]
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if name in sources() and lines == report(name)[2]:
+        return report(name)
+    return "WORKTREE", str(path.relative_to(ROOT)), lines, sources().get(name, (None, False))[1]
+
+
+def leads():
+    return sorted(sources().keys() | local_reports().keys(), key=lambda s: (number(s), s))
+
+
+def mentions(line):
+    # Coefficients such as $32A$ and \(>20B\) are not citations.
+    prose = re.sub(r"\$[^$\n]*\$|\\\([^\n]*?\\\)", " ", line)
+    return re.findall(r"\b(\d+[A-Z])\b", prose)
+
+
+def citations(rounds):
+    """First mention of an earlier, differently lettered record per ordered pair."""
+    names = leads()
+    known = set(names)
+    for name in names:
+        if rounds and number(name) not in rounds:
+            continue
+        seen = set()
+        for i, line in enumerate(lead_report(name)[2], 1):
+            for donor in mentions(line):
+                if (donor in known and donor not in seen and donor[-1] != name[-1]
+                        and number(donor) < number(name)):
+                    seen.add(donor)
+                    yield donor, name, i
+
+
 def corpus():
-    for seam in reversed(ledger()):
-        yield seam, report(seam)
-    prefix = SKETCHES + "/frontier_tracks"
-    for path in git("ls-tree", "-r", "--name-only", BASE, prefix).splitlines():
-        match = re.fullmatch(prefix + r"/track(\d+)_([^/]+)/[^/]*BRIEF.md", path)
+    for seam in reversed(leads()):
+        yield seam, lead_report(seam)
+    prefix = ROOT / SKETCHES / "frontier_tracks"
+    for path in sorted(prefix.glob("track*_*/*BRIEF.md")):
+        match = re.fullmatch(r"track(\d+)_.*", path.parent.name)
         if match:
-            yield "T" + match[1], (BASE, path, git("show", f"{BASE}:{path}").splitlines(), False)
+            lines = path.read_text(encoding="utf-8").splitlines()
+            yield "T" + match[1], ("WORKTREE", str(path.relative_to(ROOT)), lines, False)
     # Track 3 is a sibling effort. Only the local summary is available here.
-    lines = git("show", BASE + ":HISTORY.md").splitlines()
-    yield "T3", (BASE, "HISTORY.md", [s if i == 60 or 108 <= i <= 110 else ""
-                                      for i, s in enumerate(lines, 1)], False)
+    lines = history()
+    keep = {i for i, s in enumerate(lines) if s.startswith("- **Track 3**")}
+    for i, s in enumerate(lines):
+        if s.startswith("- **Sibling Track 3 Milestones"):
+            keep.update(range(i, i + 3))
+    yield "T3", ("WORKTREE", "HISTORY.md", [s if i in keep else ""
+                                           for i, s in enumerate(lines)], False)
 
 
 def find(terms):
@@ -118,8 +202,9 @@ class Card:
         require(not rejected, f"rejected source {self.name}")
         passages = []
         for anchor in self.evidence.split(","):
-            span, cue = anchor.split(":", 1)
-            lo, hi = map(int, span.split("-"))
+            match = re.fullmatch(r"([1-9]\d*)-([1-9]\d*):(\S.*)", anchor)
+            require(match, f"bad evidence {self.name}@{tip} {anchor}")
+            lo, hi, cue = int(match[1]), int(match[2]), match[3]
             block = "\n".join(lines[lo-1:hi])
             require(1 <= lo <= hi <= len(lines) and cue and cue in block,
                     f"bad evidence {self.name}@{tip} {anchor}")
@@ -214,7 +299,22 @@ def match(types, cards, query, peer=None):
             b.check_source()
         line = other.evidence.split("-")[0]
         reason = ", ".join(gaps) or other.note
-        print(f"{status} {a.name} → {b.name}  {reason[:115]}  @{ledger()[other.seam][0]}:L{line}")
+        print(f"{status} {a.name} → {b.name}  {reason[:115]}  @{sources()[other.seam][0]}:L{line}")
+
+
+@dataclass(frozen=True)
+class Receipt:
+    tag: str
+    donor: Card
+    request: Card
+    bridge: str
+    effect: str
+
+    def line(self, detail=False):
+        a, b = self.donor, self.request
+        pair = f"{a.name} → {b.name}" if detail else f"{a.seam} → {b.seam}"
+        kind = f" [{a.kind}]" if detail else ""
+        return f"{self.tag:4} {pair}{kind}  {self.bridge} → {self.effect}"
 
 
 def receipts(types, cards, records):
@@ -224,41 +324,145 @@ def receipts(types, cards, records):
         a, b = cards[source], cards[target]
         status, gaps = compare(types, a, b)
         allowed = {"USED": {"FIT"}, "PORT": {"ADAPT"}, "STOP": {"DIFF"}, "TRY": {"IF", "OPEN"}}
-        require(status in allowed[tag] and bridge and consequence and
-                len(bridge + consequence) <= 110 and (source, target) not in seen,
+        require(complements(a, b) and status in allowed.get(tag, ()) and bridge and consequence
+                and len(bridge + consequence) <= 110 and (source, target) not in seen,
                 f"invalid receipt {head}: {status} {gaps}")
         seen.add((source, target))
-        if tag != "TRY":
-            require(b.sign == "-" and re.search(rf"\b{a.seam}\b", b.check_source()),
+        a.check_source()
+        passage = b.check_source()
+        if tag == "TRY":
+            require(b.sign == "?", f"expected a hypothetical request in {head}")
+        else:
+            require(b.sign == "-" and a.seam in mentions(passage),
                     f"missing donor citation in {b.seam}")
-        yield f"{tag:4} {a.seam} → {b.seam}  {bridge} → {consequence}"
+        yield Receipt(tag, a, b, bridge, consequence)
 
 
-def main():
+def missing(cards):
+    covered = {c.seam for c in cards.values() if c.sign != "?"}
+    return {s for s, (_, bad) in ledger().items() if not bad and s not in covered}
+
+
+def warning(cards):
+    # Keep gaps visible even after five more rounds pass. Old partial rounds
+    # remain visible in coverage, without drowning searches in archival warnings.
+    recent = sorted({number(s) for s in ledger()})[-5:]
+    gaps = sorted((s for s in missing(cards) if number(s) in recent or number(s) >= FIRST_COMPLETE_ROUND),
+                  key=lambda s: (-number(s), s))
+    if gaps:
+        return f"STALE missing typed coverage: {', '.join(gaps[:8])}" + (
+            f" (+{len(gaps)-8} more, see coverage)" if len(gaps) > 8 else "")
+    return ""
+
+
+def coverage(cards, notes):
+    counts = Counter(c.seam for c in cards.values())
+    incoming = Counter(n.request.seam for n in notes)
+    gaps = missing(cards)
+    print(f"{len(ledger())} ledger seams | {len(cards)} cards | {len(notes)} receipts"
+          " (counted at receiver) | Stage 1")
+    print("round   typed/eligible   cards/receipts   lane=cards/receipts   ! missing, x rejected")
+    for r in sorted({number(s) for s in sources()}):
+        names = sorted(s for s in sources() if number(s) == r)
+        eligible = [s for s in names if not sources()[s][1]]
+        typed = sum(bool(counts[s]) and s not in gaps for s in eligible)
+        cells = []
+        for s in names:
+            mark = "x" if sources()[s][1] else "!" if s in gaps else ""
+            cells.append(f"{s[-1]}={counts[s]}/{incoming[s]}{mark}")
+        label = f"R{r}" if names[0] in ledger() else f"R{r}meta"
+        totals = f"{sum(counts[s] for s in names)}/{sum(incoming[s] for s in names)}"
+        print(f"{label:<8}{typed}/{len(eligible):<15}{totals:<17}{' '.join(cells)}")
+    print("By lane (all rounds including tooling, letters can change meaning)")
+    for lane in sorted({s[-1] for s in sources()}):
+        names = [s for s in sources() if s[-1] == lane]
+        print(f"{lane}  {sum(counts[s] for s in names)} cards  {sum(incoming[s] for s in names)} receipts")
+    if gaps:
+        print("Missing typed coverage:", ", ".join(sorted(gaps, key=lambda s: (number(s), s))))
+    print(warning(cards) or "Recent ledger rounds fully typed.")
+    unpinned = sorted(local_reports().keys() - ledger().keys(), key=lambda s: (number(s), s))
+    if unpinned:
+        print(f"{len(unpinned)} unpinned local reports (search only):", ", ".join(unpinned))
+
+
+def bridges(lane, types, cards, notes, budget=BRIDGE_BYTES):
+    """Spend the byte budget on cross-lane suggestions, preserving a warning slot."""
+    require(lane in {s[-1] for s in ledger()}, f"unknown lane {lane}")
+
+    def priority(n):
+        return (n.request.seam[-1] != lane, -number(n.request.seam), -number(n.donor.seam))
+
+    related = sorted((n for n in notes if lane in (n.request.seam[-1], n.donor.seam[-1])),
+                     key=priority)
+    tries = [n.line(detail=True) for n in related if n.tag == "TRY"
+             and n.donor.seam[-1] != n.request.seam[-1]]
+    stops = [n.line(detail=True) for n in related if n.tag == "STOP"]
+    uses = [n.line(detail=True) for n in related if n.tag in ("USED", "PORT")
+            and n.donor.seam[-1] != n.request.seam[-1]]
+    # A type fit without a receipt is a lead, never a reported transfer.
+    credited = {(n.donor.name, n.request.name) for n in related}
+    fits = []
+    for b in cards.values():
+        if b.sign != "-" or b.seam[-1] != lane:
+            continue
+        for a in cards.values():
+            if (a.sign == "+" and a.kind == b.kind and a.seam[-1] != lane
+                    and (a.name, b.name) not in credited):
+                status, _ = compare(types, a, b)
+                if status in ("FIT", "ADAPT"):
+                    fits.append((number(b.seam), number(a.seam),
+                                 f"{status} {a.name} → {b.name} [{a.kind}]  {a.note}"))
+    leads = [s for _, _, s in sorted(fits, reverse=True)]
+    lines = [f"{lane} | donors → requests | TRY untested | STOP mismatch | FIT/ADAPT lead | show <card>"]
+    # Reserve a place for each category before showing additional suggestions.
+    for i in range(LIMIT):
+        for group in (tries, stops, uses, leads):
+            if i < len(group):
+                line = group[i]
+                if len(("\n".join(lines + [line]) + "\n").encode()) <= budget:
+                    lines.append(line)
+    if len(lines) == 1:
+        lines.append("No indexed cross-lane transfers or stops. Use match or find.")
+    print(*lines, sep="\n")
+
+
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="mode", required=True)
     sub.add_parser("demo", help="validate pinned sources and render selected receipts")
+    sub.add_parser("coverage", help="audit typed gaps by ledger round and lane")
+    sub.add_parser("bridges", help="cross-track trials and failed transfers").add_argument(
+        "lane", type=str.upper)
     sub.add_parser("types", help="show contract field order")
     sub.add_parser("refs", help="cross-letter citation leads, no inference").add_argument(
-        "rounds", nargs="+", type=int)
+        "rounds", nargs="*", type=int)
     neighbors = sub.add_parser("match", help="top three typed neighbors")
     neighbors.add_argument("id")
     neighbors.add_argument("peer", nargs="?")
     sub.add_parser("show", help="expand one contract and its anchors").add_argument("id")
-    sub.add_parser("find", help="literal same-line search in ledger reports and track briefs").add_argument(
+    sub.add_parser("find", help="literal same-line search in current reports and briefs").add_argument(
         "terms", nargs="+")
     ask = sub.add_parser("ask", help="try a new request without editing the index")
     ask.add_argument("type")
     ask.add_argument("values", nargs="+")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    types, cards = catalog()
+    alert = warning(cards)
+    if alert and args.mode != "coverage":
+        print(alert, file=sys.stderr)
     if args.mode == "find":
         find(args.terms)
         return
     if args.mode == "refs":
-        for donor, name, line in citations(args.rounds):
-            print(f"lead {donor} → {name}@{ledger()[name][0]}:L{line}")
+        refs = list(citations(args.rounds))
+        if not refs:
+            scanned = [s for s in leads() if not args.rounds or number(s) in args.rounds]
+            print(f"No earlier cross-letter leads in {len(scanned)} records. Use bridges for typed trials.")
+        for donor, name, line in refs:
+            tip, _, _, bad = lead_report(name)
+            label = "REJECT" if bad or ledger().get(donor, (None, False))[1] else "lead"
+            print(f"{label} {donor} → {name}@{tip}:L{line}")
         return
-    types, cards = catalog()
     if args.mode == "types":
         for kind, (keys, mode, note) in types.items():
             print(f"{kind} ({mode}) {' '.join(keys[:-1])} -> {keys[-1]}   {note}")
@@ -280,9 +484,15 @@ def main():
             c.check_source()
         notes = list(receipts(types, cards, rows("receipts.txt")))
         seams = {c.seam for c in cards.values()}
-        sample = {s for s in seams if 48 <= int(s[:-1]) <= 50}
-        print(f"{len(sample)} R48–50 reports  |  {len(cards)} cards incl. precedents  |  Stage 1")
-        print(*notes, sep="\n")
+        if args.mode == "coverage":
+            coverage(cards, notes)
+            return
+        if args.mode == "bridges":
+            reserved = len((alert + "\n").encode()) if alert else 0
+            bridges(args.lane, types, cards, notes, BRIDGE_BYTES - reserved)
+            return
+        print(f"{len(seams)} sources | {len(cards)} cards verified | {len(notes)} receipts | Stage 1")
+        print(*(n.line() for n in notes), sep="\n")
         latest = max(int(s[:-1]) for s in seams)
         paired = {c.seam for c in cards.values() for other in cards.values()
                   if c.seam[-1] != other.seam[-1] and complements(c, other)}
@@ -294,5 +504,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (KeyError, ValueError) as error:
+    except (KeyError, ValueError, OSError) as error:
         sys.exit(f"join: {error}")
