@@ -76,16 +76,25 @@ def render(board, refs):
             trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
     index, choices = [], []
     for s, rows in groups.items():
-        choices.append(f'<option{" selected" if s == "54S" else ""}>{s}</option>')
+        choices.append(f'<option{" selected" if s == "55F" else ""}>{s}</option>')
         index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
                      f'<code>git show {h(refs[s])}</code></details>')
     n = len(TABLES & board.cover["ip"])
     return f"""<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>What changed · Rounds 44–54</title><style>{STYLE}</style>
+<title>What changed · Rounds 44–55</title><style>{STYLE}</style>
 <main>
-<div class="head"><h2>What changed in rounds 44–54</h2><span class="label">50 seams · paper evidence · 30-for-30 streak · 102 straight zero-P0</span></div>
+<div class="head"><h2>What changed in rounds 44–55</h2><span class="label">55 seams · paper evidence · 35-for-35 streak · 107 straight zero-P0</span></div>
 <p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>Round 55 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 107 straight zero-P0!)</h3><big>all-m m+0.502k · all-degree D Θ(1/n) · Frege 32/19 no-L³ · post-rank TC⁰</big></div>
+<div class="compare">
+<article><h3 class="tag">55F · model covered (univ_gt_half)</h3><p>Unconditionally breaks 54F's m+k/2 partition-count wall for <b>all m≥1</b>: log T ≥ m + <b>0.502k</b> − O(√k) via Reichardt span-program degree &amp; empirical-pool Taylor cancellation. Direct forbidden-set tests remove <b>both I and h²</b> from dense-mask B₂ formulas (Ω(N²/√(k log k)) beating Nečiporuk; B=ω(Nd) on fibers).</p></article>
+<article><h3 class="tag">55X · model covered (iso_deg_d)</h3><p>One-page elementary paired-puncture descent proves the punctured phase inequality for <b>every fixed prime p and every fixed degree D</b>, giving sharp Θ(1/n) 3-CNF isolation for arbitrary degree-D lists. Adds full-witness linear-fraction secrecy (BZE=T) and lifts De Morgan formula isolation to <b>n<sup>3/2−ε</sup></b> leaves.</p></article>
+<article><h3 class="tag">55S &amp; 55W · Frege 32/19 &amp; post-rank TC⁰</h3><p>55S: proportional quotas + randomized OR scan boost all 3 unrestricted depth-h AC⁰[6]-Frege powers (<b>32/19, 38/25, 19/14</b> at h=3, dropping L³), plus single-component simultaneous deaths N(b+R<sub>b</sub>)=Ω(b⁴) in closed Res(MOD₆). 55W: cracks 54W's real-rank wall post-threshold (rank-O(n²)/rank-2 decisions), margin-free n<sup>2.9</sup> mod-6 depth-3 banks, &amp; direct P⊆E<sup>NP</sup> 1/2−o(1) hardness.</p></article>
+<article><h3 class="tag">55N · Core 7 12th straight 0/0!</h3><p>Entrance-union bisection replay proves N &gt; q<sup>(a−3−β−ε)k</sup> under VC ≤ q<sup>β</sup> with zero separator/Strahler/round bounds (443.7M cases checked). Conditional matching trees force depth ⌊q<sup>1+β</sup>⌋ fresh score directions surviving sparse changes (superpoly vertices, zero separator hypothesis). Permanent width-3 two-literal stall (9 signs, 117 lines).</p></article>
+</div>
+</section>
 <section>
 <div class="head"><h3>Round 54 · 5/5 audited breakthroughs (0 P0 · 0 P1 · 102 straight zero-P0!)</h3><big>Frege past Davenport · elementary cubic Θ(1/n) · separator reuse · Walsh tilt</big></div>
 <div class="compare">
