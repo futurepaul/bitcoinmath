@@ -1,0 +1,3 @@
+#!/bin/sh
+set -eu
+exec "$(dirname "$0")/../rhofloor/sketches/meta/round51_d_haystack_cutting_progress_gauge/gauge" "$@"
