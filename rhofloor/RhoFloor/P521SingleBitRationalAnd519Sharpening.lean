@@ -1456,6 +1456,638 @@ theorem shortWeierstrass_translation_by_G_degree_bound (a b : K) (h2 : (2 : K) �
     dsimp only [idx]; rw [Nat.card_Icc]; omega
   omega
 
+/-! ### Rational-Function Translation-by-`G` Engine (`N ≤ 6 · max(deg P, deg Q) + 3`) -/
+
+/-- Exact pole order at `O` of a reduced Weierstrass element `u = (A, B)`. -/
+private noncomputable def wPoleOrd (u : WCurveElem K) : ℕ :=
+  if u.2 = 0 then 2 * u.1.natDegree else max (2 * u.1.natDegree) (2 * u.2.natDegree + 3)
+
+/-- Leading order-`m` coefficient at `O` of `u = (A, B)`. -/
+private noncomputable def wTopCoeff (m : ℕ) (u : WCurveElem K) : K :=
+  if m % 2 = 0 then u.1.coeff (m / 2) else if 3 ≤ m then u.2.coeff ((m - 3) / 2) else 0
+
+private theorem wTopCoeff_add (m : ℕ) (u v : WCurveElem K) :
+    wTopCoeff m (wAdd u v) = wTopCoeff m u + wTopCoeff m v := by
+  unfold wTopCoeff wAdd
+  split_ifs <;> simp
+
+private theorem wTopCoeff_sub (m : ℕ) (u v : WCurveElem K) :
+    wTopCoeff m (wSub u v) = wTopCoeff m u - wTopCoeff m v := by
+  unfold wTopCoeff wSub
+  split_ifs <;> simp
+
+private theorem wPoleOrd_ne_one (u : WCurveElem K) : wPoleOrd u ≠ 1 := by
+  unfold wPoleOrd; split_ifs <;> omega
+
+private theorem wTopCoeff_ne_zero_of_poleOrd {m : ℕ} {u : WCurveElem K}
+    (hm : 1 ≤ m) (hord : wPoleOrd u = m) : wTopCoeff m u ≠ 0 := by
+  unfold wPoleOrd at hord
+  unfold wTopCoeff
+  by_cases hB0 : u.2 = 0
+  · simp only [hB0, ↓reduceIte] at hord
+    have hA_ne : u.1 ≠ 0 := fun h0 => by rw [h0, Polynomial.natDegree_zero] at hord; omega
+    have hev : m % 2 = 0 := by omega
+    have hdiv : m / 2 = u.1.natDegree := by omega
+    simp only [hev, ↓reduceIte, hdiv]
+    exact Polynomial.leadingCoeff_ne_zero.mpr hA_ne
+  · simp only [hB0, ↓reduceIte] at hord
+    rcases le_or_gt (2 * u.1.natDegree) (2 * u.2.natDegree + 3) with hle | hgt
+    · have hm_eq : m = 2 * u.2.natDegree + 3 := by omega
+      have hodd : m % 2 ≠ 0 := by omega
+      have hge3 : 3 ≤ m := by omega
+      have hdiv : (m - 3) / 2 = u.2.natDegree := by omega
+      simp only [hodd, ↓reduceIte, hge3, hdiv]
+      exact Polynomial.leadingCoeff_ne_zero.mpr hB0
+    · have hm_eq : m = 2 * u.1.natDegree := by omega
+      have hA_ne : u.1 ≠ 0 := fun h0 => by rw [h0, Polynomial.natDegree_zero] at hgt; omega
+      have hev : m % 2 = 0 := by omega
+      have hdiv : m / 2 = u.1.natDegree := by omega
+      simp only [hev, ↓reduceIte, hdiv]
+      exact Polynomial.leadingCoeff_ne_zero.mpr hA_ne
+
+/-- Product top coefficient: when `p.natDegree ≤ dp` and `q.natDegree ≤ dq`,
+`(p * q).coeff (dp + dq) = p.coeff dp * q.coeff dq`. -/
+private theorem coeff_mul_top {p q : K[X]} {dp dq : ℕ}
+    (hp : p.natDegree ≤ dp) (hq : q.natDegree ≤ dq) :
+    (p * q).coeff (dp + dq) = p.coeff dp * q.coeff dq := by
+  rw [Polynomial.coeff_mul]
+  rw [Finset.sum_eq_single (dp, dq)]
+  · rintro ⟨a, b⟩ hab hne
+    have hsum : a + b = dp + dq := by simpa using hab
+    have hlt : dp < a ∨ dq < b := by
+      by_contra hnot; push Not at hnot
+      exact hne (Prod.ext (by omega) (by omega))
+    rcases hlt with ha | hb
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hp ha), zero_mul]
+    · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (lt_of_le_of_lt hq hb), mul_zero]
+  · intro hnot
+    exfalso; exact hnot (by simp)
+
+private theorem coeff_C_mul_wLin_pow_mul_top (c xG : K) {p : K[X]} {r d : ℕ}
+    (hp : p.natDegree ≤ d) :
+    (Polynomial.C c * wLin xG ^ r * p).coeff (r + d) = c * p.coeff d := by
+  have hlin_deg : (wLin xG ^ r).natDegree = r := by
+    dsimp only [wLin]
+    rw [(Polynomial.monic_X_sub_C xG).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
+  have hlin_coeff : (wLin xG ^ r).coeff r = 1 := by
+    have hmon : (wLin xG ^ r).Monic := (Polynomial.monic_X_sub_C xG).pow r
+    have hlc := hmon.leadingCoeff
+    rwa [Polynomial.leadingCoeff, hlin_deg] at hlc
+  rw [mul_assoc, Polynomial.coeff_C_mul]
+  rw [coeff_mul_top (le_of_eq hlin_deg) hp, hlin_coeff, one_mul]
+
+private theorem wPow_shiftXNumG_coeff (a b xG yG : K) :
+    ∀ i : ℕ, (wPow a b (shiftXNumG a b xG yG) i).1.coeff (2 * i) = xG ^ i
+  | 0 => by simp [wPow]
+  | i + 1 => by
+      rw [wPow]
+      dsimp only [wMul]
+      rw [Polynomial.coeff_add]
+      have hdeg := wPow_shiftXNumG_deg a b xG yG i
+      have hs1_deg : (shiftXNumG a b xG yG).1.natDegree ≤ 2 := (shiftXNumG_deg a b xG yG).1
+      have hs2_deg : (shiftXNumG a b xG yG).2.natDegree = 0 := by
+        dsimp only [shiftXNumG]; exact Polynomial.natDegree_C _
+      have hs1_coeff : (shiftXNumG a b xG yG).1.coeff 2 = xG := by
+        dsimp only [shiftXNumG]
+        simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+          Polynomial.coeff_X, Polynomial.coeff_C]
+        simp
+      have hterm2 : (weierH a b * ((wPow a b (shiftXNumG a b xG yG) i).2 *
+          (shiftXNumG a b xG yG).2)).coeff (2 * (i + 1)) = 0 := by
+        rcases hdeg.2 with hz | hd2
+        · simp [hz]
+        · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+          have m1 := Polynomial.natDegree_mul_le (p := weierH a b)
+            (q := (wPow a b (shiftXNumG a b xG yG) i).2 * (shiftXNumG a b xG yG).2)
+          have m2 := Polynomial.natDegree_mul_le
+            (p := (wPow a b (shiftXNumG a b xG yG) i).2) (q := (shiftXNumG a b xG yG).2)
+          rw [weierH_natDegree] at m1; omega
+      have hterm1 : ((wPow a b (shiftXNumG a b xG yG) i).1 *
+          (shiftXNumG a b xG yG).1).coeff (2 * (i + 1)) = xG ^ (i + 1) := by
+        rw [show 2 * (i + 1) = 2 * i + 2 by ring,
+          coeff_mul_top hdeg.1 hs1_deg, wPow_shiftXNumG_coeff a b xG yG i, hs1_coeff, pow_succ]
+      rw [hterm1, hterm2, add_zero]
+
+private theorem wMul_shiftY_powX_coeff (a b xG yG : K) (j : ℕ) :
+    (wMul a b (shiftYNumG a b xG yG) (wPow a b (shiftXNumG a b xG yG) j)).1.coeff (2 * j + 3) =
+      yG * xG ^ j := by
+  dsimp only [wMul]
+  rw [Polynomial.coeff_add]
+  have hdeg := wPow_shiftXNumG_deg a b xG yG j
+  have hs1_deg : (shiftYNumG a b xG yG).1.natDegree ≤ 3 := (shiftYNumG_deg a b xG yG).1
+  have hs2_deg : (shiftYNumG a b xG yG).2.natDegree ≤ 1 := (shiftYNumG_deg a b xG yG).2
+  have hs1_coeff : (shiftYNumG a b xG yG).1.coeff 3 = yG := by
+    dsimp only [shiftYNumG]
+    simp only [Polynomial.coeff_add, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow,
+      Polynomial.coeff_X, Polynomial.coeff_C]
+    simp
+  have hterm2 : (weierH a b * ((shiftYNumG a b xG yG).2 *
+      (wPow a b (shiftXNumG a b xG yG) j).2)).coeff (2 * j + 3) = 0 := by
+    rcases hdeg.2 with hz | hd2
+    · simp [hz]
+    · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+      have m1 := Polynomial.natDegree_mul_le (p := weierH a b)
+        (q := (shiftYNumG a b xG yG).2 * (wPow a b (shiftXNumG a b xG yG) j).2)
+      have m2 := Polynomial.natDegree_mul_le
+        (p := (shiftYNumG a b xG yG).2) (q := (wPow a b (shiftXNumG a b xG yG) j).2)
+      rw [weierH_natDegree] at m1; omega
+  have hterm1 : ((shiftYNumG a b xG yG).1 *
+      (wPow a b (shiftXNumG a b xG yG) j).1).coeff (2 * j + 3) = yG * xG ^ j := by
+    rw [show 2 * j + 3 = 3 + 2 * j by ring,
+      coeff_mul_top hs1_deg hdeg.1, hs1_coeff, wPow_shiftXNumG_coeff a b xG yG j]
+  rw [hterm1, hterm2, add_zero]
+
+/-- Exact top-degree coefficient at `O` of `wLiftShift`: `(wLiftShift m u).1.coeff m = wEval u xG yG`. -/
+private theorem wLiftShift_coeff_m {a b xG yG : K} {m : ℕ} {u : WCurveElem K}
+    (hmA : 2 * u.1.natDegree ≤ m) (hmB : u.2 ≠ 0 → 2 * u.2.natDegree + 3 ≤ m) :
+    (wLiftShift a b xG yG m u).1.coeff m = wEval u xG yG := by
+  unfold wLiftShift wAdd wSum wScale wEval
+  rw [Polynomial.coeff_add]
+  have hsum_coeff : ∀ (r : ℕ) (f : ℕ → K[X]),
+      (∑ i ∈ Finset.range r, f i).coeff m = ∑ i ∈ Finset.range r, (f i).coeff m :=
+    fun r f => map_sum (Polynomial.lcoeff K m) f (Finset.range r)
+  dsimp only
+  rw [hsum_coeff]
+  have hA : (∑ i ∈ Finset.range (u.1.natDegree + 1),
+      (Polynomial.C (u.1.coeff i) * wLin xG ^ (m - 2 * i) *
+        (wPow a b (shiftXNumG a b xG yG) i).1).coeff m) = u.1.eval xG := by
+    rw [Polynomial.eval_eq_sum_range]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    have hi_le : i ≤ u.1.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    have htop := coeff_C_mul_wLin_pow_mul_top (u.1.coeff i) xG (r := m - 2 * i) (d := 2 * i)
+      (wPow_shiftXNumG_deg a b xG yG i).1
+    rw [show m - 2 * i + 2 * i = m by omega, wPow_shiftXNumG_coeff] at htop
+    exact htop
+  rw [hA]
+  by_cases hB0 : u.2 = 0
+  · simp [hB0]
+  · simp only [hB0, ↓reduceIte]
+    rw [hsum_coeff]
+    have hmB' := hmB hB0
+    have hB : (∑ j ∈ Finset.range (u.2.natDegree + 1),
+        (Polynomial.C (u.2.coeff j) * wLin xG ^ (m - (2 * j + 3)) *
+          (wMul a b (shiftYNumG a b xG yG) (wPow a b (shiftXNumG a b xG yG) j)).1).coeff m) =
+        yG * u.2.eval xG := by
+      rw [Polynomial.eval_eq_sum_range, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j hj => ?_
+      have hj_le : j ≤ u.2.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      have htop := coeff_C_mul_wLin_pow_mul_top (u.2.coeff j) xG (r := m - (2 * j + 3))
+        (d := 2 * j + 3) (wMul_shiftY_powX_deg a b xG yG j).1
+      rw [show m - (2 * j + 3) + (2 * j + 3) = m by omega, wMul_shiftY_powX_coeff] at htop
+      rw [htop]; ring
+    rw [hB]
+
+/-- Exact evaluation of `wLiftShift m u` at `-G = (xG, -yG)` equals `wTopCoeff m u * (2 * yG) ^ m`. -/
+private theorem wEval_wLiftShift_negG_eq {a b xG yG : K}
+    (hG : yG ^ 2 = xG ^ 3 + a * xG + b) {m : ℕ} {u : WCurveElem K}
+    (hm_pos : 1 ≤ m) (hmA : 2 * u.1.natDegree ≤ m) (hmB : u.2 ≠ 0 → 2 * u.2.natDegree + 3 ≤ m) :
+    wEval (wLiftShift a b xG yG m u) xG (-yG) = wTopCoeff m u * (2 * yG) ^ m := by
+  have hnegG : (-yG) ^ 2 = xG ^ 3 + a * xG + b := by rw [neg_sq]; exact hG
+  have hX := wEval_shiftXNumG_negG hG
+  have hY := wEval_shiftYNumG_negG hG
+  have hlin0 : (wLin xG).eval xG = 0 := by simp [wLin]
+  unfold wLiftShift wTopCoeff
+  rw [wEval_add, wEval_wSum]
+  by_cases hev : m % 2 = 0
+  · simp only [hev, ↓reduceIte]
+    have hsumB : wEval (if u.2 = 0 then (0, 0) else wSum (u.2.natDegree + 1) fun j =>
+        wScale (Polynomial.C (u.2.coeff j) * wLin xG ^ (m - (2 * j + 3)))
+          (wMul a b (shiftYNumG a b xG yG) (wPow a b (shiftXNumG a b xG yG) j))) xG (-yG) = 0 := by
+      split_ifs with hB0
+      · simp [wEval]
+      · have hmB' := hmB hB0
+        rw [wEval_wSum]
+        refine Finset.sum_eq_zero fun j hj => ?_
+        have hj_le : j ≤ u.2.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+          zero_pow (by omega : m - (2 * j + 3) ≠ 0), mul_zero, zero_mul]
+    rw [hsumB, add_zero]
+    by_cases hle : m / 2 ≤ u.1.natDegree
+    · rw [Finset.sum_eq_single (m / 2)]
+      · rw [wEval_scale, wEval_pow a b _ hnegG, hX, show m - 2 * (m / 2) = 0 by omega, pow_zero,
+          mul_one, Polynomial.eval_C]
+        have hpow : (4 * yG ^ 2) ^ (m / 2) = (2 * yG) ^ m := by
+          rw [show (4 * yG ^ 2 : K) = (2 * yG) ^ 2 by ring, ← pow_mul, show 2 * (m / 2) = m by omega]
+        rw [hpow]
+      · intro i hi hne
+        have hi_le : i ≤ u.1.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+        rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+          zero_pow (by omega : m - 2 * i ≠ 0), mul_zero, zero_mul]
+      · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
+    · have h0 : u.1.coeff (m / 2) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+      rw [h0, zero_mul]
+      refine Finset.sum_eq_zero fun i hi => ?_
+      have hi_le : i ≤ u.1.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+        zero_pow (by omega : m - 2 * i ≠ 0), mul_zero, zero_mul]
+  · simp only [hev, ↓reduceIte]
+    have hsumA : (∑ i ∈ Finset.range (u.1.natDegree + 1),
+        wEval (wScale (Polynomial.C (u.1.coeff i) * wLin xG ^ (m - 2 * i))
+          (wPow a b (shiftXNumG a b xG yG) i)) xG (-yG)) = 0 := by
+      refine Finset.sum_eq_zero fun i hi => ?_
+      have hi_le : i ≤ u.1.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+      rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+        zero_pow (by omega : m - 2 * i ≠ 0), mul_zero, zero_mul]
+    rw [hsumA, zero_add]
+    by_cases hB0 : u.2 = 0
+    · simp only [hB0, ↓reduceIte, Polynomial.coeff_zero]
+      split_ifs <;> simp [wEval]
+    · have hmB' := hmB hB0
+      have hge3 : 3 ≤ m := by omega
+      simp only [hB0, hge3, ↓reduceIte]
+      rw [wEval_wSum]
+      by_cases hle : (m - 3) / 2 ≤ u.2.natDegree
+      · rw [Finset.sum_eq_single ((m - 3) / 2)]
+        · rw [wEval_scale, wEval_mul a b _ _ hnegG, wEval_pow a b _ hnegG, hY, hX,
+            show m - (2 * ((m - 3) / 2) + 3) = 0 by omega, pow_zero, mul_one, Polynomial.eval_C]
+          have hpow : 8 * yG ^ 3 * (4 * yG ^ 2) ^ ((m - 3) / 2) = (2 * yG) ^ m := by
+            rw [show (8 * yG ^ 3 : K) = (2 * yG) ^ 3 by ring,
+              show (4 * yG ^ 2 : K) = (2 * yG) ^ 2 by ring, ← pow_mul, ← pow_add,
+              show 3 + 2 * ((m - 3) / 2) = m by omega]
+          rw [hpow]
+        · intro j hj hne
+          have hj_le : j ≤ u.2.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+          rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+            zero_pow (by omega : m - (2 * j + 3) ≠ 0), mul_zero, zero_mul]
+        · intro hnot; exfalso; exact hnot (Finset.mem_range.mpr (by omega))
+      · have h0 : u.2.coeff ((m - 3) / 2) = 0 := Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)
+        rw [h0, zero_mul]
+        refine Finset.sum_eq_zero fun j hj => ?_
+        have hj_le : j ≤ u.2.natDegree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+        rw [wEval_scale, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, hlin0,
+          zero_pow (by omega : m - (2 * j + 3) ≠ 0), mul_zero, zero_mul]
+
+/-- Multiplicativity of `wTopCoeff` when multiplying a degree-`≤ m` lifted element `L` by `v` of
+pole order `≤ m`. -/
+private theorem wTopCoeff_mul_lift {a b : K} {m : ℕ} {L v : WCurveElem K}
+    (hm2 : 2 ≤ m)
+    (hL1 : L.1.natDegree ≤ m) (hL2 : L.2 = 0 ∨ L.2.natDegree + 2 ≤ m)
+    (hv1 : 2 * v.1.natDegree ≤ m) (hv2 : v.2 ≠ 0 → 2 * v.2.natDegree + 3 ≤ m) :
+    wTopCoeff (3 * m) (wMul a b L v) = L.1.coeff m * wTopCoeff m v := by
+  unfold wTopCoeff wMul
+  by_cases hev : m % 2 = 0
+  · have h3ev : (3 * m) % 2 = 0 := by omega
+    simp only [hev, h3ev, ↓reduceIte, Polynomial.coeff_add]
+    have hsplit : 3 * m / 2 = m + m / 2 := by omega
+    rw [hsplit, coeff_mul_top hL1 (by omega : v.1.natDegree ≤ m / 2)]
+    have hzero : (weierH a b * (L.2 * v.2)).coeff (m + m / 2) = 0 := by
+      rcases hL2 with hL2z | hL2d
+      · simp [hL2z]
+      · by_cases hv2z : v.2 = 0
+        · simp [hv2z]
+        · have hv2d := hv2 hv2z
+          apply Polynomial.coeff_eq_zero_of_natDegree_lt
+          have m1 := Polynomial.natDegree_mul_le (p := weierH a b) (q := L.2 * v.2)
+          have m2 := Polynomial.natDegree_mul_le (p := L.2) (q := v.2)
+          rw [weierH_natDegree] at m1; omega
+    rw [hzero, add_zero]
+  · have h3odd : (3 * m) % 2 ≠ 0 := by omega
+    have hm3 : 3 ≤ m := by omega
+    have h3m3 : 3 ≤ 3 * m := by omega
+    simp only [hev, h3odd, hm3, h3m3, ↓reduceIte, Polynomial.coeff_add]
+    have hsplit : (3 * m - 3) / 2 = m + (m - 3) / 2 := by omega
+    rw [hsplit]
+    have hterm1 : (L.1 * v.2).coeff (m + (m - 3) / 2) = L.1.coeff m * v.2.coeff ((m - 3) / 2) := by
+      by_cases hv2z : v.2 = 0
+      · simp [hv2z]
+      · exact coeff_mul_top hL1 (by have := hv2 hv2z; omega)
+    have hterm2 : (L.2 * v.1).coeff (m + (m - 3) / 2) = 0 := by
+      rcases hL2 with hL2z | hL2d
+      · simp [hL2z]
+      · apply Polynomial.coeff_eq_zero_of_natDegree_lt
+        have m1 := Polynomial.natDegree_mul_le (p := L.2) (q := v.1)
+        omega
+    rw [hterm1, hterm2, add_zero]
+
+/-- Pole-order degree bound for `wMul a b L v` when `L` has lifted degree `≤ m` and `v` has
+pole order `≤ m`. -/
+private theorem wMul_lift_deg {a b : K} {m : ℕ} {L v : WCurveElem K}
+    (hL1 : L.1.natDegree ≤ m) (hL2 : L.2 = 0 ∨ L.2.natDegree + 2 ≤ m)
+    (hv1 : 2 * v.1.natDegree ≤ m) (hv2 : v.2 ≠ 0 → 2 * v.2.natDegree + 3 ≤ m) :
+    2 * (wMul a b L v).1.natDegree ≤ 3 * m ∧
+    ((wMul a b L v).2 = 0 ∨ 2 * (wMul a b L v).2.natDegree + 3 ≤ 3 * m) := by
+  dsimp only [wMul]
+  constructor
+  · have ha : 2 * (L.1 * v.1).natDegree ≤ 3 * m := by
+      have := Polynomial.natDegree_mul_le (p := L.1) (q := v.1); omega
+    have hb : 2 * (weierH a b * (L.2 * v.2)).natDegree ≤ 3 * m := by
+      rcases hL2 with hL2z | hL2d
+      · simp [hL2z]
+      · by_cases hv2z : v.2 = 0
+        · simp [hv2z]
+        · have hv2d := hv2 hv2z
+          have m1 := Polynomial.natDegree_mul_le (p := weierH a b) (q := L.2 * v.2)
+          have m2 := Polynomial.natDegree_mul_le (p := L.2) (q := v.2)
+          rw [weierH_natDegree] at m1; omega
+    have hs := Polynomial.natDegree_add_le (L.1 * v.1) (weierH a b * (L.2 * v.2))
+    omega
+  · by_cases h0 : L.1 * v.2 + L.2 * v.1 = 0
+    · exact Or.inl h0
+    · right
+      have ha : L.1 * v.2 = 0 ∨ 2 * (L.1 * v.2).natDegree + 3 ≤ 3 * m := by
+        by_cases hv2z : v.2 = 0
+        · exact Or.inl (by simp [hv2z])
+        · right; have hv2d := hv2 hv2z
+          have := Polynomial.natDegree_mul_le (p := L.1) (q := v.2); omega
+      have hb : L.2 * v.1 = 0 ∨ 2 * (L.2 * v.1).natDegree + 3 ≤ 3 * m := by
+        rcases hL2 with hL2z | hL2d
+        · exact Or.inl (by simp [hL2z])
+        · right; have := Polynomial.natDegree_mul_le (p := L.2) (q := v.1); omega
+      rcases ha with haz | had
+      · rcases hb with hbz | hbd
+        · exfalso; exact h0 (by rw [haz, hbz, add_zero])
+        · rw [haz, zero_add]; exact hbd
+      · rcases hb with hbz | hbd
+        · rw [hbz, add_zero]; exact had
+        · have := Polynomial.natDegree_add_le (L.1 * v.2) (L.2 * v.1); omega
+
+/-- **HEADLINE GENERIC ENGINE — Unconditional Rational-Function Translation-by-`G` Interpolation
+Floor (`N ≤ 6 · max(deg P, deg Q) + 3`):**
+Extends `shortWeierstrass_translation_by_G_degree_bound` to ALL rational functions `P / Q` over
+ANY field `K` (`char K ≠ 2`, `(N : K) ≠ 0`), proving **`N ≤ 6 * max P.totalDegree Q.totalDegree + 3`**
+with ZERO Strassen graph-degree or algebraic-geometry hypotheses! -/
+theorem shortWeierstrass_translation_by_G_rat_degree_bound (a b : K) (h2 : (2 : K) ≠ 0)
+    (N : ℕ) (hN_ge : 3 ≤ N) (hN_odd : N % 2 = 1) (hN_ne_zero : (N : K) ≠ 0)
+    (ptX ptY : ℕ → K)
+    (hspec : ∀ k, 1 ≤ k → k < N → ptY k ≠ 0 ∧ ptY k ^ 2 = ptX k ^ 3 + a * ptX k + b)
+    (hneg : ∀ k, 1 ≤ k → k < N → ptX (N - k) = ptX k ∧ ptY (N - k) = -ptY k)
+    (hinj : Set.InjOn ptX (Finset.Icc 1 ((N - 1) / 2) : Set ℕ))
+    (hderiv : 3 * ptX 1 ^ 2 + a ≠ 0)
+    (hadd : ∀ k, 2 ≤ k → k ≤ N - 2 →
+      ptX k ≠ ptX 1 ∧
+      let lam := (ptY k - ptY 1) / (ptX k - ptX 1)
+      ptX (k + 1) = lam ^ 2 - ptX k - ptX 1 ∧
+      ptY (k + 1) = lam * (ptX 1 - ptX (k + 1)) - ptY 1)
+    (P Q : MvPolynomial (Fin 2) K)
+    (hmatch : ∀ k, 1 ≤ k → k < N →
+      MvPolynomial.eval ![ptX k, ptY k] Q ≠ 0 ∧
+      MvPolynomial.eval ![ptX k, ptY k] P / MvPolynomial.eval ![ptX k, ptY k] Q = (k : K)) :
+    N ≤ 6 * max P.totalDegree Q.totalDegree + 3 := by
+  let xG := ptX 1
+  let yG := ptY 1
+  obtain ⟨hyG_ne, hG_curve⟩ := hspec 1 (by omega) (by omega)
+  let u : WCurveElem K := (weierReduceA a b P, weierReduceB a b P)
+  let v : WCurveElem K := (weierReduceA a b Q, weierReduceB a b Q)
+  let m : ℕ := max (wPoleOrd u) (wPoleOrd v)
+  have hm_le_3D : m ≤ 3 * max P.totalDegree Q.totalDegree := by
+    have hle_u : wPoleOrd u ≤ 3 * P.totalDegree := by
+      dsimp only [wPoleOrd, u]
+      split_ifs with hB0
+      · exact two_mul_natDegree_weierReduceA_le a b P
+      · exact max_le (two_mul_natDegree_weierReduceA_le a b P)
+          (two_mul_natDegree_weierReduceB_add_three_le a b P hB0)
+    have hle_v : wPoleOrd v ≤ 3 * Q.totalDegree := by
+      dsimp only [wPoleOrd, v]
+      split_ifs with hB0
+      · exact two_mul_natDegree_weierReduceA_le a b Q
+      · exact max_le (two_mul_natDegree_weierReduceA_le a b Q)
+          (two_mul_natDegree_weierReduceB_add_three_le a b Q hB0)
+    exact max_le (hle_u.trans (Nat.mul_le_mul_left 3 (le_max_left _ _)))
+      (hle_v.trans (Nat.mul_le_mul_left 3 (le_max_right _ _)))
+  have huA : 2 * u.1.natDegree ≤ m := by
+    have : 2 * u.1.natDegree ≤ wPoleOrd u := by dsimp only [wPoleOrd]; split_ifs <;> omega
+    exact this.trans (le_max_left _ _)
+  have huB : u.2 ≠ 0 → 2 * u.2.natDegree + 3 ≤ m := fun h => by
+    have : 2 * u.2.natDegree + 3 ≤ wPoleOrd u := by dsimp only [wPoleOrd]; simp [h]
+    exact this.trans (le_max_left _ _)
+  have hvA : 2 * v.1.natDegree ≤ m := by
+    have : 2 * v.1.natDegree ≤ wPoleOrd v := by dsimp only [wPoleOrd]; split_ifs <;> omega
+    exact this.trans (le_max_right _ _)
+  have hvB : v.2 ≠ 0 → 2 * v.2.natDegree + 3 ≤ m := fun h => by
+    have : 2 * v.2.natDegree + 3 ≤ wPoleOrd v := by dsimp only [wPoleOrd]; simp [h]
+    exact this.trans (le_max_right _ _)
+  have hm_ge_2 : 2 ≤ m := by
+    have hm_ne_0 : m ≠ 0 := by
+      intro hmz
+      have hu0 : wPoleOrd u = 0 := by omega
+      have hv0 : wPoleOrd v = 0 := by omega
+      have hu2 : u.2 = 0 := by by_contra hne; dsimp only [wPoleOrd] at hu0; simp [hne] at hu0
+      have hv2 : v.2 = 0 := by by_contra hne; dsimp only [wPoleOrd] at hv0; simp [hne] at hv0
+      have hu1 : u.1.natDegree = 0 := by dsimp only [wPoleOrd] at hu0; simp [hu2] at hu0; exact hu0
+      have hv1 : v.1.natDegree = 0 := by dsimp only [wPoleOrd] at hv0; simp [hv2] at hv0; exact hv0
+      obtain ⟨hQ1, hR1⟩ := hmatch 1 (by omega) (by omega)
+      obtain ⟨hQ2, hR2⟩ := hmatch 2 (by omega) (by omega)
+      rw [eval_weierReduce a b P (hspec 1 (by omega) (by omega)).2,
+        eval_weierReduce a b Q (hspec 1 (by omega) (by omega)).2] at hR1
+      rw [eval_weierReduce a b P (hspec 2 (by omega) (by omega)).2,
+        eval_weierReduce a b Q (hspec 2 (by omega) (by omega)).2] at hR2
+      simp only [Nat.cast_one, Nat.cast_ofNat] at hR1 hR2
+      change (u.1.eval (ptX 1) + ptY 1 * u.2.eval (ptX 1)) /
+        (v.1.eval (ptX 1) + ptY 1 * v.2.eval (ptX 1)) = (1 : K) at hR1
+      change (u.1.eval (ptX 2) + ptY 2 * u.2.eval (ptX 2)) /
+        (v.1.eval (ptX 2) + ptY 2 * v.2.eval (ptX 2)) = (2 : K) at hR2
+      simp only [hu2, hv2, Polynomial.eval_zero, mul_zero, add_zero] at hR1 hR2
+      rw [Polynomial.eq_C_of_natDegree_eq_zero hu1, Polynomial.eq_C_of_natDegree_eq_zero hv1,
+        Polynomial.eval_C, Polynomial.eval_C] at hR1 hR2
+      have h12 : (1 : K) = (2 : K) := by rw [← hR1, hR2]
+      exact one_ne_zero (by linear_combination -h12 : (1 : K) = 0)
+    have hm_ne_1 : m ≠ 1 := by
+      rcases max_choice (wPoleOrd u) (wPoleOrd v) with h | h
+      · dsimp only [m]; rw [h]; exact wPoleOrd_ne_one u
+      · dsimp only [m]; rw [h]; exact wPoleOrd_ne_one v
+    omega
+  have huvA : 2 * (wAdd u v).1.natDegree ≤ m := by
+    have := Polynomial.natDegree_add_le u.1 v.1; dsimp only [wAdd]; omega
+  have huvB : (wAdd u v).2 ≠ 0 → 2 * (wAdd u v).2.natDegree + 3 ≤ m := fun h => by
+    dsimp only [wAdd] at h ⊢
+    by_cases hu2 : u.2 = 0
+    · rw [hu2, zero_add] at h ⊢; exact hvB h
+    · by_cases hv2 : v.2 = 0
+      · rw [hv2, add_zero] at h ⊢; exact huB h
+      · have := Polynomial.natDegree_add_le u.2 v.2
+        have := huB hu2; have := hvB hv2; omega
+  let uLift : WCurveElem K := wLiftShift a b xG yG m u
+  let vLift : WCurveElem K := wLiftShift a b xG yG m v
+  let F : WCurveElem K := wSub (wMul a b uLift v) (wMul a b vLift (wAdd u v))
+  have hUL_deg := wLiftShift_deg (a := a) (b := b) (xG := xG) (yG := yG) huA huB
+  have hVL_deg := wLiftShift_deg (a := a) (b := b) (xG := xG) (yG := yG) hvA hvB
+  -- 1. Non-vanishing of `F` via simultaneous evaluation at `-G` and top coefficient at `O`!
+  have hF_ne_zero : F.1 ≠ 0 ∨ F.2 ≠ 0 := by
+    by_contra hall; push Not at hall
+    have hF_eval_negG : wEval F xG (-yG) = 0 := by simp [wEval, hall.1, hall.2]
+    have hF_top : wTopCoeff (3 * m) F = 0 := by unfold wTopCoeff; split_ifs <;> simp [hall.1, hall.2]
+    -- At `-G = P_{N-1}`:
+    have hneg1 := hneg 1 (by omega) (by omega)
+    obtain ⟨hQ_negG_raw, hR_negG_raw⟩ := hmatch (N - 1) (by omega) (by omega)
+    have hQ_negG : wEval v xG (-yG) ≠ 0 := by
+      rw [eval_weierReduce a b Q (hspec (N - 1) (by omega) (by omega)).2, hneg1.1, hneg1.2] at hQ_negG_raw
+      exact hQ_negG_raw
+    have hP_negG : wEval u xG (-yG) = ((N - 1 : ℕ) : K) * wEval v xG (-yG) := by
+      rw [eval_weierReduce a b P (hspec (N - 1) (by omega) (by omega)).2,
+        eval_weierReduce a b Q (hspec (N - 1) (by omega) (by omega)).2, hneg1.1, hneg1.2] at hR_negG_raw
+      exact (div_eq_iff hQ_negG).mp hR_negG_raw
+    have huv_negG : wEval (wAdd u v) xG (-yG) = (N : K) * wEval v xG (-yG) := by
+      rw [wEval_add, hP_negG, Nat.cast_sub (by omega : 1 ≤ N), Nat.cast_one]; ring
+    have hnegG_curve : (-yG) ^ 2 = xG ^ 3 + a * xG + b := by rw [neg_sq]; exact hG_curve
+    dsimp only [F] at hF_eval_negG
+    rw [wEval_sub, wEval_mul a b _ _ hnegG_curve, wEval_mul a b _ _ hnegG_curve, huv_negG,
+      wEval_wLiftShift_negG_eq hG_curve (by omega) huA huB,
+      wEval_wLiftShift_negG_eq hG_curve (by omega) hvA hvB] at hF_eval_negG
+    have hfac_ne : (2 * yG) ^ m * wEval v xG (-yG) ≠ 0 :=
+      mul_ne_zero (pow_ne_zero m (mul_ne_zero h2 hyG_ne)) hQ_negG
+    have htop_eq : wTopCoeff m u = (N : K) * wTopCoeff m v := by
+      have hprod0 : (wTopCoeff m u - (N : K) * wTopCoeff m v) *
+          ((2 * yG) ^ m * wEval v xG (-yG)) = 0 := by
+        linear_combination hF_eval_negG
+      exact sub_eq_zero.mp ((mul_eq_zero.mp hprod0).resolve_right hfac_ne)
+    have htop_v_ne : wTopCoeff m v ≠ 0 := by
+      have hor : wTopCoeff m u ≠ 0 ∨ wTopCoeff m v ≠ 0 := by
+        rcases max_choice (wPoleOrd u) (wPoleOrd v) with hm_u | hm_v
+        · exact Or.inl (wTopCoeff_ne_zero_of_poleOrd (by omega) hm_u.symm)
+        · exact Or.inr (wTopCoeff_ne_zero_of_poleOrd (by omega) hm_v.symm)
+      intro hv0
+      rw [hv0, mul_zero] at htop_eq
+      rcases hor with hu0 | hv0'
+      · exact hu0 htop_eq
+      · exact hv0' hv0
+    -- At `O` (top coefficient of order `3 * m`):
+    obtain ⟨hQ1_raw, hR1_raw⟩ := hmatch 1 (by omega) (by omega)
+    have hQ1 : wEval v xG yG ≠ 0 := by
+      rw [eval_weierReduce a b Q hG_curve] at hQ1_raw; exact hQ1_raw
+    have hP1 : wEval u xG yG = wEval v xG yG := by
+      rw [eval_weierReduce a b P hG_curve, eval_weierReduce a b Q hG_curve, Nat.cast_one] at hR1_raw
+      change wEval u xG yG / wEval v xG yG = 1 at hR1_raw
+      simpa only [one_mul] using (div_eq_iff hQ1).mp hR1_raw
+    dsimp only [F] at hF_top
+    rw [wTopCoeff_sub,
+      wTopCoeff_mul_lift (by omega) hUL_deg.1 hUL_deg.2 hvA hvB,
+      wTopCoeff_mul_lift (by omega) hVL_deg.1 hVL_deg.2 huvA huvB,
+      wLiftShift_coeff_m huA huB, wLiftShift_coeff_m hvA hvB,
+      wTopCoeff_add, hP1, htop_eq] at hF_top
+    have hboom : (N : K) * wEval v xG yG * wTopCoeff m v = 0 := by linear_combination -hF_top
+    exact mul_ne_zero (mul_ne_zero hN_ne_zero hQ1) htop_v_ne hboom
+  have hNorm_ne : wNorm a b F ≠ 0 := weier_curve_norm_ne_zero a b hF_ne_zero
+  -- 2. Degree bound `natDegree (wNorm a b F) ≤ 3 * m`.
+  have hNorm_deg : (wNorm a b F).natDegree ≤ 3 * m := by
+    have h1 := wMul_lift_deg (a := a) (b := b) hUL_deg.1 hUL_deg.2 hvA hvB
+    have h2 := wMul_lift_deg (a := a) (b := b) hVL_deg.1 hVL_deg.2 huvA huvB
+    have hF1_deg : 2 * F.1.natDegree ≤ 3 * m := by
+      have hs := Polynomial.natDegree_sub_le (wMul a b uLift v).1 (wMul a b vLift (wAdd u v)).1
+      dsimp only [F, wSub, uLift, vLift] at hs ⊢; omega
+    have hF2_deg : F.2 = 0 ∨ 2 * F.2.natDegree + 3 ≤ 3 * m := by
+      by_cases h0 : F.2 = 0
+      · exact Or.inl h0
+      · right
+        dsimp only [F, wSub, uLift, vLift] at h0 ⊢
+        rcases h1.2 with h1z | h1d
+        · rcases h2.2 with h2z | h2d
+          · exfalso; exact h0 (by rw [h1z, h2z, sub_self])
+          · rw [h1z, zero_sub, Polynomial.natDegree_neg]; exact h2d
+        · rcases h2.2 with h2z | h2d
+          · rw [h2z, sub_zero]; exact h1d
+          · have hs := Polynomial.natDegree_sub_le
+              (wMul a b (wLiftShift a b xG yG m u) v).2
+              (wMul a b (wLiftShift a b xG yG m v) (wAdd u v)).2
+            omega
+    have ha : (F.1 ^ 2).natDegree ≤ 3 * m := by
+      have := Polynomial.natDegree_pow_le (p := F.1) (n := 2); omega
+    have hb : (weierH a b * F.2 ^ 2).natDegree ≤ 3 * m := by
+      rcases hF2_deg with hz | hd
+      · simp [hz]
+      · have m1 := Polynomial.natDegree_mul_le (p := weierH a b) (q := F.2 ^ 2)
+        have m2 := Polynomial.natDegree_pow_le (p := F.2) (n := 2)
+        rw [weierH_natDegree] at m1; omega
+    exact le_trans (Polynomial.natDegree_sub_le _ _) (max_le ha hb)
+  -- 3. Order-`m` vanishing at `+G`, yielding `M` with `M.natDegree ≤ 2 * m`.
+  have hvanF : WVanishesAtG a b xG yG m F := by
+    have hvan1 : WVanishesAtG a b xG yG m (wMul a b uLift v) := by
+      simpa using wVan_mul (wVan_wLiftShift hG_curve huA huB) (wVan_zero a b xG yG v)
+    have hvan2 : WVanishesAtG a b xG yG m (wMul a b vLift (wAdd u v)) := by
+      simpa using wVan_mul (wVan_wLiftShift hG_curve hvA hvB) (wVan_zero a b xG yG (wAdd u v))
+    exact wVan_sub hvan1 hvan2
+  obtain ⟨M, hM_eq⟩ := wLin_pow_dvd_wNorm_of_wVanishesAtG hG_curve hderiv hvanF
+  have hM_ne : M ≠ 0 := fun h0 => hNorm_ne (by rw [hM_eq, h0, mul_zero])
+  have hlin_mon : (wLin xG ^ m).Monic := (Polynomial.monic_X_sub_C xG).pow m
+  have hM_deg : M.natDegree ≤ 2 * m := by
+    have hd := congrArg Polynomial.natDegree hM_eq
+    have hlin_deg : (wLin xG ^ m).natDegree = m := by
+      dsimp only [wLin]
+      rw [(Polynomial.monic_X_sub_C xG).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
+    rw [hlin_mon.natDegree_mul' hM_ne, hlin_deg] at hd
+    omega
+  -- 4. Double roots `(X - ptX k)^2 ∣ M` for all `k ∈ Icc 2 ((N - 1) / 2)`.
+  let idx := Finset.Icc 2 ((N - 1) / 2)
+  have hF_eval_zero : ∀ k, 2 ≤ k → k ≤ N - 2 → wEval F (ptX k) (ptY k) = 0 := by
+    intro k hk2 hkN
+    obtain ⟨_, hPk⟩ := hspec k (by omega) (by omega)
+    obtain ⟨_, hPk1⟩ := hspec (k + 1) (by omega) (by omega)
+    obtain ⟨hx_ne, hx', hy'⟩ := hadd k hk2 hkN
+    have hLu := wEval_wLiftShift hG_curve hPk hx_ne huA huB
+    have hLv := wEval_wLiftShift hG_curve hPk hx_ne hvA hvB
+    dsimp only [F]
+    rw [wEval_sub, wEval_mul a b _ _ hPk, wEval_mul a b _ _ hPk, hLu, hLv, ← hx', ← hy', wEval_add]
+    obtain ⟨hQk, hRk⟩ := hmatch k (by omega) (by omega)
+    obtain ⟨hQk1, hRk1⟩ := hmatch (k + 1) (by omega) (by omega)
+    rw [eval_weierReduce a b P hPk, eval_weierReduce a b Q hPk] at hRk
+    rw [eval_weierReduce a b Q hPk] at hQk
+    rw [eval_weierReduce a b P hPk1, eval_weierReduce a b Q hPk1] at hRk1
+    rw [eval_weierReduce a b Q hPk1] at hQk1
+    have hPu : wEval u (ptX k) (ptY k) = (k : K) * wEval v (ptX k) (ptY k) :=
+      (div_eq_iff hQk).mp hRk
+    have hPu1 : wEval u (ptX (k + 1)) (ptY (k + 1)) =
+        ((k + 1 : ℕ) : K) * wEval v (ptX (k + 1)) (ptY (k + 1)) :=
+      (div_eq_iff hQk1).mp hRk1
+    rw [hPu, hPu1, Nat.cast_add, Nat.cast_one]; ring
+  have hdvd_M : ∀ k ∈ idx, (Polynomial.X - Polynomial.C (ptX k)) ^ 2 ∣ M := by
+    intro k hk
+    obtain ⟨hk2, hk_le⟩ := Finset.mem_Icc.mp hk
+    have hkn : k < N := by omega
+    have h0_pos := hF_eval_zero k hk2 (by omega)
+    have h0_neg := hF_eval_zero (N - k) (by omega) (by omega)
+    obtain ⟨hXn, hYn⟩ := hneg k (by omega) hkn
+    rw [hXn, hYn] at h0_neg
+    dsimp only [wEval] at h0_pos h0_neg
+    have hF1_0 : F.1.eval (ptX k) = 0 :=
+      (mul_eq_zero.mp (by linear_combination h0_pos + h0_neg : 2 * F.1.eval (ptX k) = 0)).resolve_left h2
+    have hF2_0 : F.2.eval (ptX k) = 0 :=
+      (mul_eq_zero.mp (by linear_combination h0_pos - h0_neg :
+        (2 * ptY k) * F.2.eval (ptX k) = 0)).resolve_left
+        (mul_ne_zero h2 (hspec k (by omega) hkn).1)
+    have hd1 : Polynomial.X - Polynomial.C (ptX k) ∣ F.1 := Polynomial.dvd_iff_isRoot.mpr hF1_0
+    have hd2 : Polynomial.X - Polynomial.C (ptX k) ∣ F.2 := Polynomial.dvd_iff_isRoot.mpr hF2_0
+    have hdNorm : (Polynomial.X - Polynomial.C (ptX k)) ^ 2 ∣ wNorm a b F := by
+      rcases hd1 with ⟨q₁, hq₁⟩; rcases hd2 with ⟨q₂, hq₂⟩
+      refine ⟨q₁ ^ 2 - weierH a b * q₂ ^ 2, ?_⟩
+      dsimp only [wNorm]; rw [hq₁, hq₂]; ring
+    rw [hM_eq] at hdNorm
+    have hx_ne : ptX k ≠ xG := (hadd k hk2 (by omega)).1
+    have hcop_lin : IsCoprime (Polynomial.X - Polynomial.C (ptX k)) (wLin xG) := by
+      refine ⟨Polynomial.C (xG - ptX k)⁻¹, -Polynomial.C (xG - ptX k)⁻¹, ?_⟩
+      have hne' : xG - ptX k ≠ 0 := sub_ne_zero.mpr hx_ne.symm
+      dsimp only [wLin]
+      calc Polynomial.C (xG - ptX k)⁻¹ * (Polynomial.X - Polynomial.C (ptX k)) +
+            (-Polynomial.C (xG - ptX k)⁻¹) * (Polynomial.X - Polynomial.C xG)
+          = Polynomial.C (xG - ptX k)⁻¹ * Polynomial.C (xG - ptX k) := by simp only [map_sub]; ring
+        _ = Polynomial.C ((xG - ptX k)⁻¹ * (xG - ptX k)) := Polynomial.C_mul.symm
+        _ = 1 := by rw [inv_mul_cancel₀ hne', map_one]
+    exact ((hcop_lin.pow_left : IsCoprime ((Polynomial.X - Polynomial.C (ptX k)) ^ 2) (wLin xG)).pow_right).dvd_of_dvd_mul_left hdNorm
+  have hprod_dvd : (∏ k ∈ idx, (Polynomial.X - Polynomial.C (ptX k)) ^ 2) ∣ M := by
+    refine Finset.prod_dvd_of_coprime ?_ hdvd_M
+    intro i hi j hj hij
+    have hi_icc := Finset.mem_Icc.mp hi
+    have hj_icc := Finset.mem_Icc.mp hj
+    have hx_ne : ptX i ≠ ptX j := fun h => hij (hinj
+      (Finset.mem_coe.mpr (Finset.mem_Icc.mpr ⟨by omega, hi_icc.2⟩))
+      (Finset.mem_coe.mpr (Finset.mem_Icc.mpr ⟨by omega, hj_icc.2⟩)) h)
+    have hcop1 : IsCoprime (Polynomial.X - Polynomial.C (ptX i)) (Polynomial.X - Polynomial.C (ptX j)) := by
+      refine ⟨Polynomial.C (ptX j - ptX i)⁻¹, -Polynomial.C (ptX j - ptX i)⁻¹, ?_⟩
+      have hne' : ptX j - ptX i ≠ 0 := sub_ne_zero.mpr hx_ne.symm
+      calc Polynomial.C (ptX j - ptX i)⁻¹ * (Polynomial.X - Polynomial.C (ptX i)) +
+            (-Polynomial.C (ptX j - ptX i)⁻¹) * (Polynomial.X - Polynomial.C (ptX j))
+          = Polynomial.C (ptX j - ptX i)⁻¹ * Polynomial.C (ptX j - ptX i) := by simp only [map_sub]; ring
+        _ = Polynomial.C ((ptX j - ptX i)⁻¹ * (ptX j - ptX i)) := Polynomial.C_mul.symm
+        _ = 1 := by rw [inv_mul_cancel₀ hne', map_one]
+    exact hcop1.pow
+  have hprod_deg : (∏ k ∈ idx, (Polynomial.X - Polynomial.C (ptX k)) ^ 2).natDegree = 2 * idx.card := by
+    rw [Polynomial.natDegree_prod_of_monic _ _ fun k _ => (Polynomial.monic_X_sub_C (ptX k)).pow 2]
+    have hterm : ∀ k ∈ idx, ((Polynomial.X - Polynomial.C (ptX k)) ^ 2).natDegree = 2 := fun k _ => by
+      rw [(Polynomial.monic_X_sub_C (ptX k)).natDegree_pow, Polynomial.natDegree_X_sub_C, mul_one]
+    rw [Finset.sum_congr rfl hterm, Finset.sum_const, smul_eq_mul, mul_comm]
+  have hdeg_le : 2 * idx.card ≤ M.natDegree := by
+    rw [← hprod_deg]; exact Polynomial.natDegree_le_of_dvd hprod_dvd hM_ne
+  have hcard_idx : idx.card = (N - 1) / 2 - 1 := by dsimp only [idx]; rw [Nat.card_Icc]; omega
+  omega
+
 end TranslationByGEngine
 
 /-! ## Section 3: Headline Sharpened Border Arithmetic-Circuit Floors (`519` on `P-521`, `254` on `secp256k1`) -/
@@ -1628,11 +2260,117 @@ theorem secp256k1_exact_ecdlp_border_floor_254
     (lt_of_lt_of_le hd (h.totalDegree_le.trans c.totalDegree_le_two_pow_mulDepth))
   exact ⟨by omega, by omega⟩
 
+/-- **UNCONDITIONAL RATIONAL & DIVISION-GATE SHARPENING ON LITERAL `NIST P-521` (`516 → 519`!):**
+Every rational function `P / Q` computing exact `NIST P-521` ECDLP satisfies
+`p521_n ≤ 6 * max P.totalDegree Q.totalDegree + 3` and `2 ^ 518 < max P.totalDegree Q.totalDegree`,
+and EVERY unrestricted division-gate arithmetic circuit `C : P521RatArithCircuit` requires
+**`519 ≤ C.depth`** — upgrading Shield 18 (`516`) unconditionally to `519` (1 gate below the `520`
+degree ceiling, zero Strassen graph-degree hypotheses!). -/
+theorem p521_exact_rat_arith_depth_ge_519 :
+    (∀ P Q : MvPolynomial (Fin 2) (ZMod p521_p),
+      (∀ k, 1 ≤ k → k < p521_n →
+        MvPolynomial.eval ![pt521X k, pt521Y k] Q ≠ 0 ∧
+        MvPolynomial.eval ![pt521X k, pt521Y k] P / MvPolynomial.eval ![pt521X k, pt521Y k] Q =
+          (k : ZMod p521_p)) →
+      p521_n ≤ 6 * max P.totalDegree Q.totalDegree + 3 ∧
+      2 ^ 518 < max P.totalDegree Q.totalDegree) ∧
+    (∀ C : P521RatArithCircuit,
+      (∀ k, 1 ≤ k → k < p521_n → C.evalOpt (pt521X k) (pt521Y k) = some (k : ZMod p521_p)) →
+      519 ≤ C.depth) := by
+  have h2ne : (2 : ZMod p521_p) ≠ 0 := natCast_ne_zero_of_lt_mod (by decide) (by decide)
+  have hNne : (p521_n : ZMod p521_p) ≠ 0 := natCast_ne_zero_of_lt_mod (by decide) (by decide)
+  have hpt1X : pt521X 1 = (p521_Gx : ZMod p521_p) := by unfold pt521X; rw [one_nsmul]; rfl
+  have hderiv : 3 * pt521X 1 ^ 2 + (-3 : ZMod p521_p) ≠ 0 := by
+    rw [hpt1X]
+    have hval : (3 * p521_Gx ^ 2 - 3 : ℕ) % p521_p ≠ 0 := by decide
+    intro h0; apply hval
+    have hge : 3 ≤ 3 * p521_Gx ^ 2 := by unfold p521_Gx; norm_num
+    have hcast : ((3 * p521_Gx ^ 2 - 3 : ℕ) : ZMod p521_p) = 0 := by
+      rw [Nat.cast_sub hge, Nat.cast_mul, Nat.cast_pow]; linear_combination h0
+    exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).mp hcast)
+  have hadd := shortWeierstrass_add_G_coords p521_affCurve rfl rfl rfl p521_G p521_n
+    (by decide) (by decide) pt521X pt521Y
+    (fun hk1 hkn => let ⟨hns, hP, _, _⟩ := pt521_spec hk1 hkn; ⟨hns, hP⟩)
+    (fun hk1 hkn => (pt521_neg hk1 hkn).1) pt521X_injOn_half
+  have h518 : 6 * 2 ^ 518 + 3 < p521_n := by decide
+  have hrat : ∀ P Q : MvPolynomial (Fin 2) (ZMod p521_p),
+      (∀ k, 1 ≤ k → k < p521_n →
+        MvPolynomial.eval ![pt521X k, pt521Y k] Q ≠ 0 ∧
+        MvPolynomial.eval ![pt521X k, pt521Y k] P / MvPolynomial.eval ![pt521X k, pt521Y k] Q =
+          (k : ZMod p521_p)) →
+      p521_n ≤ 6 * max P.totalDegree Q.totalDegree + 3 ∧
+      2 ^ 518 < max P.totalDegree Q.totalDegree := by
+    intro P Q hm
+    have hb := shortWeierstrass_translation_by_G_rat_degree_bound
+      (-3 : ZMod p521_p) (p521_b : ZMod p521_p) h2ne p521_n (by decide) (by decide) hNne
+      pt521X pt521Y
+      (fun k hk1 hkn => by
+        obtain ⟨_, _, hy, hcurve⟩ := pt521_spec hk1 hkn
+        exact ⟨hy, by rw [hcurve]; unfold hVal; ring⟩)
+      (fun k hk1 hkn => pt521_neg hk1 hkn)
+      pt521X_injOn_half hderiv hadd P Q hm
+    exact ⟨hb, by omega⟩
+  refine ⟨hrat, fun C hC => ?_⟩
+  have hdeg := (hrat C.toRat.1 C.toRat.2 fun k hk1 hkn =>
+    C.evalOpt_eq_div (pt521X k) (pt521Y k) (k : ZMod p521_p) (hC k hk1 hkn)).2
+  exact C.depth_ge_of_deg_gt hdeg
+
+/-- **BONUS — Unconditional Rational & Division-Gate Sharpening on Bitcoin `secp256k1` (`251 → 254`!):** -/
+theorem secp256k1_exact_rat_arith_depth_ge_254 :
+    (∀ P Q : MvPolynomial (Fin 2) (ZMod Secp256k1.p),
+      (∀ k, 1 ≤ k → k < Secp256k1.n →
+        MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] Q ≠ 0 ∧
+        MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] P /
+          MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] Q =
+            (k : ZMod Secp256k1.p)) →
+      Secp256k1.n ≤ 6 * max P.totalDegree Q.totalDegree + 3 ∧
+      2 ^ 253 < max P.totalDegree Q.totalDegree) ∧
+    (∀ C : RatArithCircuitG (ZMod Secp256k1.p),
+      (∀ k, 1 ≤ k → k < Secp256k1.n →
+        C.evalOpt (AlgebraicFloor.ptX k) (AlgebraicFloor.ptY k) = some (k : ZMod Secp256k1.p)) →
+      254 ≤ C.depth) := by
+  have h2ne : (2 : ZMod Secp256k1.p) ≠ 0 := natCast_ne_zero_of_lt_mod (by decide) (by decide)
+  have h3ne : (3 : ZMod Secp256k1.p) ≠ 0 := natCast_ne_zero_of_lt_mod (by decide) (by decide)
+  have hNne : (Secp256k1.n : ZMod Secp256k1.p) ≠ 0 := natCast_ne_zero_of_lt_mod (by decide) (by decide)
+  have hpt1X : AlgebraicFloor.ptX 1 = (Secp256k1.Gx : ZMod Secp256k1.p) := by
+    unfold AlgebraicFloor.ptX; rw [one_nsmul]; rfl
+  have hderiv : 3 * AlgebraicFloor.ptX 1 ^ 2 + (0 : ZMod Secp256k1.p) ≠ 0 := by
+    rw [hpt1X, add_zero]
+    exact mul_ne_zero h3ne (pow_ne_zero 2 (natCast_ne_zero_of_lt_mod (by decide) (by decide)))
+  have hadd := shortWeierstrass_add_G_coords Secp256k1.affCurve rfl rfl rfl Secp256k1.G Secp256k1.n
+    (by decide) (by decide) AlgebraicFloor.ptX AlgebraicFloor.ptY
+    (fun hk1 hkn => let ⟨hns, hP, _, _⟩ := AlgebraicFloor.pt_spec hk1 hkn; ⟨hns, hP⟩)
+    (fun hk1 hkn => (AlgebraicFloor.pt_neg hk1 hkn).1) AlgebraicFloor.ptX_injOn_half
+  have h253 : 6 * 2 ^ 253 + 3 < Secp256k1.n := by decide
+  have hrat : ∀ P Q : MvPolynomial (Fin 2) (ZMod Secp256k1.p),
+      (∀ k, 1 ≤ k → k < Secp256k1.n →
+        MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] Q ≠ 0 ∧
+        MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] P /
+          MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] Q =
+            (k : ZMod Secp256k1.p)) →
+      Secp256k1.n ≤ 6 * max P.totalDegree Q.totalDegree + 3 ∧
+      2 ^ 253 < max P.totalDegree Q.totalDegree := by
+    intro P Q hm
+    have hb := shortWeierstrass_translation_by_G_rat_degree_bound
+      (0 : ZMod Secp256k1.p) (7 : ZMod Secp256k1.p) h2ne Secp256k1.n (by decide) (by decide) hNne
+      AlgebraicFloor.ptX AlgebraicFloor.ptY
+      (fun k hk1 hkn => by
+        obtain ⟨_, _, hy, hcurve⟩ := AlgebraicFloor.pt_spec hk1 hkn
+        exact ⟨hy, by rw [hcurve]; simp⟩)
+      (fun k hk1 hkn => AlgebraicFloor.pt_neg hk1 hkn)
+      AlgebraicFloor.ptX_injOn_half hderiv hadd P Q hm
+    exact ⟨hb, by omega⟩
+  refine ⟨hrat, fun C hC => ?_⟩
+  have hdeg := (hrat C.toRat.1 C.toRat.2 fun k hk1 hkn =>
+    C.evalOpt_eq_div (AlgebraicFloor.ptX k) (AlgebraicFloor.ptY k) (k : ZMod Secp256k1.p)
+      (hC k hk1 hkn)).2
+  exact C.depth_ge_of_deg_gt hdeg
+
 /-! ## Section 4: Master Shield 24 Suite Bundle -/
 
 /-- Unified `Prop` bundle for **Shield 24** (Single-Bit Hard-Core `LSB` Rational & Division-Gate
-Circuit Floors on `NIST P-521`, plus Unconditional Translation-by-`G` `519` Border Arithmetic Floor
-on `NIST P-521` and `254` on `secp256k1`). -/
+Circuit Floors on `NIST P-521`, Unconditional Translation-by-`G` `519` Border Arithmetic &
+Unrestricted Division-Gate Floors on `NIST P-521`, and `254` on `secp256k1`). -/
 def P521Shield24Suite : Prop :=
   (∀ (c₀ c₁ : ZMod p521_p), c₀ ≠ c₁ →
     (∀ P Q : MvPolynomial (Fin 2) (ZMod p521_p),
@@ -1666,7 +2404,14 @@ def P521Shield24Suite : Prop :=
     ArithmeticVPFloor.BorderOutput f c.toPoly →
     (∀ k : ℕ, 1 ≤ k → k < Secp256k1.n →
       MvPolynomial.eval ![AlgebraicFloor.ptX k, AlgebraicFloor.ptY k] f = (k : ZMod Secp256k1.p)) →
-    254 ≤ c.mulSize ∧ 254 ≤ c.mulDepth)
+    254 ≤ c.mulSize ∧ 254 ≤ c.mulDepth) ∧
+  (∀ C : P521RatArithCircuit,
+    (∀ k, 1 ≤ k → k < p521_n → C.evalOpt (pt521X k) (pt521Y k) = some (k : ZMod p521_p)) →
+    519 ≤ C.depth) ∧
+  (∀ C : RatArithCircuitG (ZMod Secp256k1.p),
+    (∀ k, 1 ≤ k → k < Secp256k1.n →
+      C.evalOpt (AlgebraicFloor.ptX k) (AlgebraicFloor.ptY k) = some (k : ZMod Secp256k1.p)) →
+    254 ≤ C.depth)
 
 /-- **Master Theorem for Shield 24 (`0 sorry`, `0 native_decide`, standard 3 axioms):** -/
 theorem p521_shield24_suite : P521Shield24Suite :=
@@ -1674,6 +2419,8 @@ theorem p521_shield24_suite : P521Shield24Suite :=
    fun c₀ c₁ hc S hS hcard => p521_tiny_adv_lsb_rat_and_div_circuit_floor c₀ c₁ hc S hS hcard,
    p521_exact_ecdlp_degree_sharp_6D,
    fun h hf => p521_exact_ecdlp_border_floor_519 h hf,
-   fun h hf => secp256k1_exact_ecdlp_border_floor_254 h hf⟩
+   fun h hf => secp256k1_exact_ecdlp_border_floor_254 h hf,
+   p521_exact_rat_arith_depth_ge_519.2,
+   secp256k1_exact_rat_arith_depth_ge_254.2⟩
 
 end RhoFloor.P521SingleBitRationalAnd519Sharpening
