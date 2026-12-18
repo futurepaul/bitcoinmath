@@ -53,3 +53,183 @@ type simulation machine proposal result | lemma | Weighted window simulation
 48P.windows +simulation multitape covering space | 217-234:path charge | Charge small and large imports on a covering proposal. Retired.
 type radius family syntax result | lemma | Local evaluation cutoff
 48Q.php +radius functionalphp binaryor half | 7-7:binary OR trees | D >= 3. Cutoff ceil(n/2) is specific to functional PHP. Retired.
+
+# R51 is tooling. Its two donor briefs are pinned at the consolidation named in HISTORY.
+type replay dictionary guards trace certificate result | lemma | Reverse one UP trace per branch into signed failure states
+51B.peel +replay crossing static UP original cover | 75-83:original | Keep guards on failures. Test the original forbidden word at entry.
+52N.peel -replay crossing static UP original cover | 3-3:51B,40-49:original certificate,251-251:tools/peel | Coarse guard cuts need a separate deletion argument.
+52N.stall ?replay crossing static binary original cover | 53-53:no units,165-166:stopping | A contradictory binary residual can have no unit. Use implication paths separately.
+type colors table comparison grouping result | lemma | Minimum colors for a positive equal-marginal error
+51B.period +colors xor inclusion arbitrary cosets | 58-58:period | Same-size supports nest only by equality.
+52F.period -colors xor inclusion arbitrary cosets | 92-101:51B | Eight colors occur at both three and four leaves.
+type ambiguity observations interval cut result | lemma | Two prime moduli p < q observed separately
+51B.cycle +ambiguity residues p+q p gap-one | 59-59:indistinguishable | Two uniform intervals. No joint or conditional data.
+52W.cycle -ambiguity residues p+q p gap-one | 22-32:51B,300-300:mixed color | Refine the gap over cutoffs. One aligned color can repair the first cycle.
+type onehot labels test reference result | lemma | Four disjoint five-bit edge labels
+51E.flow +onehot four sum1mod6 fair tiny | 85-85:625 | Fair probability (5/32)^4 versus one on admissible flows.
+52S.flow -onehot four sum1mod6 fair tiny | 46-46:51E | Fair underestimates cannot certify the flow domain.
+
+# F. A zero-cost fringe, projection and leakage have different obligations.
+type pieces tree charge budget result | lemma | At most 12T/s connected pieces with at most two downward holes
+52F.cut +pieces binary address T>s twoholes | 308-315:downward holes | Include uncharged fringes even on a comb.
+53F.cut -pieces binary address T>s twoholes | 248-257:52F | Four constant hole fillings per clipping.
+53F.fringe +pieces binary address T>s twoholes | 248-257:zero-cost | The charge counts address occurrences.
+54F.cut -pieces binary address T>s twoholes | 171-177:53F | Read sets count only leaves in the piece.
+type mixture table rows labels result | lemma | Balanced family of log deficiency R, conditional product mixture
+53F.moment +mixture balanced whole arbitrary full-cost | 477-489:uniform words | Deficiency term 2RA/D with A=(2^p-p-1)r.
+54F.bit -mixture balanced onebit arbitrary scaled-cost | 66-79:53F | Bias opposite halves by ±a. Log second moment still costs order rR/N.
+type conflict gates certificates forcing result | method | Prevent erasure of whole conflicts between opposite certificates
+54F.hit +conflict binary fiber cube force-on-fiber | 328-341:opposite | Hitting conflicts suffices. Majority on 000 and 111 defeats sensitivity alone.
+55F.erase -conflict binary fiber cube force-on-fiber | 38-41:54F,484-494:entire conflict | Test a forbidden coordinate set instead of naming a conflict.
+type span gates witness spectrum result | lemma | De Morgan clipping on w leaves with distinguished edge conductance 1/(4 sqrt(w))
+55F.filter +span demorgan energy unit-interval gap | 104-113:conductances,115-128:spectrum,131-135:separates | Terminal spectral mass ≥4/5 on true. False inverse-gap moment ≤1+4w.
+56F.filter -span demorgan energy unit-interval gap | 138-145:55F,151-164:spectrum,166-175:Chebyshev | Repeat bounded filter for N^(-100p) error. Arbitrary binary gates can compute parity.
+type raw protocol table rows result | lemma | Universal composition, one high-probability event over g
+56F.raw +raw universal random unrestricted three-fifths | 14-25:raw disagreement | All m ≥1. Log raw leaves ≥m+3k/5-O(sqrt(k)). Needs De Morgan addresses.
+type copies basis selector load result | lemma | Fine cut with h <= k/(128 ceil(log k))
+56F.read +copies binary explicit h-pieces power | 26-39:pieces,657-670:constant | N^(2+1/h)/(hk^5) scale requires a membership cap for every payload bit.
+type twotest clipping certificates influence result | lemma | Separate coarse cut, d <= k/8, simultaneous freeze of price B
+56F.twotest +twotest binary fiber sqrtN rate | 40-51:influence,819-828:uniform | Average over uniform address, all cube completions. Includes sqrt(BN^3/(kd log k)) in the minimum.
+56F.guards ?twotest binary fiber linear rate | 832-835:equal guards | Two-bit certificates on a fiber allow linear influence away from it.
+
+# N. The successive pool estimates have different exponents and cutoffs.
+type marks order delete charge result | method | Prefix proposals and marks in a fixed scope
+50N.marks +marks children-first earlier after-list pools | 22-26:earlier marks | Keep the distributional and description budgets separate from this sweep.
+52N.marks -marks children-first earlier after-list pools | 3-3:50N,75-85:earlier marks | Column-dependent active slots and a common deletion for guards need new accounting.
+53N.marks +marks children-first earlier after-list pools | 58-65:local marks | Private trials instantiate fresh copies per pool.
+54N.marks -marks children-first earlier after-list pools | 56-56:53N | Use the sweep for a moving prefix. Separators handle shared semantic deductions.
+type rainbow spread coverage law exponent result | lemma | Fixed pool, pins and collision labels of size at most q
+52N.pool +rainbow r 1/64 product floor(R/(256qH)) rare | 61-67:rainbow | R=floor(r/64). Rainbow core plus valid map costs ≤2^-p.
+53N.pool -rainbow r 1/64 product floor(R/(256qH)) rare | 44-52:52N | Apply to fixed maps before assembling nested private scripts and SCC trials.
+54N.retry +rainbow r 1/(64H) product floor(R/(2048q)) rare | 32-40:rainbow | z=H, R=floor(r/(64H)), p≥H. Use retries under the fixed law.
+55N.retry -rainbow r 1/(64H) product floor(R/(2048q)) rare | 36-48:54N | Whole slices use the smaller coverage threshold.
+type entrances order entrances labels result | method | Bisect a premises-first search, retaining inherited entries
+55N.union +entrances premises all total route | 9-13:entrances,72-80:outside | One union per split under a total VC cap, including inherited entries.
+56N.union -entrances premises all total route | 12-12:55N,89-98:total version | The total-union test retains loss 3. Erased or optional points require partial decisions.
+type wedge demands signs crossings result | lemma | Prefix cover by induced matching in the ambient
+55N.wedge +wedge routed two both equality | 164-173:exactly | Orient mutual failures by opposite coordinates and color by longest chain.
+56N.triple -wedge routed three both equality | 3-3:55N,13-13:three-cycle,130-134:mutual | Three signs can have cyclic constraints. Use two-sign projections of whole-store demands.
+56N.project +wedge routed two both equality | 122-130:two signs | For each projection use its own induced matching before multiplying order counts.
+type routing stores width test result | lemma | Full-start pointer-color SP with the specified erasure menus
+56N.forced +routing stored arbitrary partialVC loss-four | 8-12:arbitrarily many,93-98:erased,114-116:shatter | h=floor(q^beta), beta<a-4, exponent a-4-beta-epsilon. Branch counts alone do not bound vertices.
+type reuse start continuation witnesses result | lemma | Width-two matching tree construction
+56N.slots +reuse full open matching shared | 18-18:private slots,239-249:continuation | O(t) vertices can serve (T+1)^t leaves with an open fallback. Closure is extra.
+
+# S. Keep written size, shared incidence and affine closure separate.
+type frege system depth resource result | lemma | Full mixed syntax on the width-five mod-five flow contradiction
+52S.written +frege flow three written size | 7-11:written tree | Omega((n/log n)^(5/3)). No correlation claim.
+53S.wires -frege flow three shared size | 7-13:52S | A repeated subtree may use one distinct wire. The shared proof has a separate B^(3/2) bound.
+53X.bias -frege readers three gates correlation | 12-12:52S,131-136:readers | A computed child can break a single affine-score test. Frege size gives no reader correlation bound.
+type prism graph deletion labels result | lemma | First restriction on the base-prism graph
+52S.delete +prism flow independent near-solution loss | 58-58:prisms | Small constant deletion probability. Choose defect by pattern alone.
+53S.delete -prism flow independent near-solution loss | 48-48:52S | Charge ORs by distinct input bits for shared wires.
+type prune syntax activate passive result | method | Preserve all inspected signed names while pruning inactive data
+53S.passive +prune mixed pivots+templates flat-false replay | 105-110:passive | Flatten positive ORs. Only inactive flat keys can be set false.
+54S.passive -prune mixed pivots+templates flat-false replay | 59-59:53S,11-15:edited incidences | The third account charges edited incidences separately.
+type quota stage scale caps result | method | Integrate Lipschitz weight on disjoint bins on the last append forest
+55S.bins +quota last proportional clipped bill | 113-121:Quotas,125-129:disjoint bins | Pay local quota ceil(w_C/T), not the largest quota on every bin.
+56S.bins -quota last proportional clipped bill | 131-139:55S,11-15:licensed pairs | One query for local pairs changes which edits have a cost.
+type pairloss drops topology side result | method | Sparse-distance generator dictionary, both primes
+55S.queue +pairloss pair-sums sliding open simultaneous | 265-269:sliding queue | Open complements permit simultaneous deaths within blocks.
+56S.closed -pairloss pair-sums sliding closed simultaneous | 281-285:55S | The queue does not pay to derive blocked companions. Closed sides obey a separate volume bill.
+type pairbill dictionary block graph result | lemma | Pair exemption for marked drops in a closed affine ancestry
+56S.bill +pairbill sparse-distance short closed fourth-power | 20-25:blocked,196-202:high,238-240:monomial | B/(CL) blocker, b=floor(B/256). N(b^(7/4) sqrt L + R) = Omega(b^4).
+type retraction game stream recall result | lemma | Retractions for cheap endpoint comparisons
+56S.retract +retraction affine chain revisable fraction | 9-10:retract,37-39:comparison | The larger pair-table game can represent every prefix in one reading.
+
+# W. A pair algorithm must control joint errors. Positive results have distinct promises.
+type transfer query models check result | method | Restrict and verify with slack, fixed finite union and length cap
+52W.pair +transfer pair finite cofactor io-hard | 7-10:predictors,257-265:pair | Pointwise predictor cap checked. Infinitely-often E^NP for the stated pair classes.
+53W.pair -transfer pair finite cofactor io-hard | 231-235:52W | Shared summaries and conditional charges must survive specialization.
+53W.slack +transfer pair finite cofactor io-hard | 11-11:infinitely often,231-235:slack | Restrict to q seed positions with relaxed budgets.
+54W.pair -transfer pair finite cofactor io-hard | 249-251:53W | Verify even impossible table entries after restriction.
+type bank gates movement weights result | lemma | The specific shifted quadratic all-move bank
+53W.shifts +bank quadratic all independent dense | 9-9:quadratic,165-173:3M/8 | n^2.9 middle gates. Every two inputs differ on at least 3M/8 gates.
+54W.shifts -bank quadratic all independent dense | 7-7:53W,76-80:bundle | Bundle statistics allow exact joint counts despite movement.
+type bankrank rows split weights result | lemma | M=floor(n^(11/4)) independent uniform zero-cut majorities, n even
+54W.raw +bankrank iid balanced nonzero high | 10-10:every balanced,216-223:orientations | With high probability all balanced splits and nonzero weights have rank (s+O(1))M.
+55W.raw -bankrank iid balanced nonzero high | 8-8:54W,92-92:orientations | Post-threshold error can still be small on the very same bank.
+type roundbit program law rounding result | lemma | Per-state ordered weighted program, exact unconditional masses
+55W.floor +roundbit read-once uniform down tail | 20-24:unconditional | Heavy totals singleton. Propagate half masses and floor light groups.
+56W.floor -roundbit read-once uniform down tail | 199-201:55W | Separate permutations still permit this single-program step.
+type kernel b power domain result | lemma | Normalized integral of (T_b(v)/(bv))^(2r)
+55W.smooth +kernel odd positive-integer unit tail | 50-59:monotonicity | For b≥3, outside 4/b on [-1,1] tail ≤ b 4^(-r).
+56W.smooth -kernel odd positive-integer unit tail | 40-45:integer,152-152:55W | Central votes need a new scale and control outside the regular interval.
+type margin rows weights band result | lemma | Sufficient condition for 55W depth-two margin admission
+55W.band +margin arbitrary signed small certified | 7-7:normalized band,61-61:weights | Normalized radius 32/b_T must have mass ≤ n^(-delta)/8.
+56W.center -margin arbitrary signed full certified | 150-152:55W | For unit weights even radius M/n near the mean captures 1-o(1). Old test width tends to one.
+type direct target orders control result | method | P language via bounded L2 approximants and rank correlation
+55W.ip +direct binary-IP common global all-large | 249-259:orthogonal | Common order supplies one split. Rank of an unbounded sign witness is insufficient.
+56W.cubic +direct seeded-cubic private monomial all-large | 14-14:Private orders,257-267:seed,269-276:all-large | Select sets before exposing inputs. Need the monomial count and absolute coefficients too.
+type votes rows directions statistic result | lemma | Simultaneous central estimates on the independent bank
+56W.central +votes iid prescribed-subspaces threshold L2 | 7-12:subspaces | ≤2^t subspaces of dimension ≤p fixed before sampling, all cuts. E D² ≤t^(-1/3).
+56W.parity +votes iid unit parity hard-L2 | 10-10:squared uniform,160-160:original | Every balanced split, rank 2^o(n) misses by squared error ≥1-o(1).
+
+# X. Preserve evaluated-reader, degree and alphabet quantifiers.
+type zeta field support transform result | lemma | Subset sum over every bit of a truth table
+39A.all +zeta binary exact local equal-ranks | 63-68:all partitions | Invertible coordinate maps preserve every flattening simultaneously.
+52X.tours -zeta binary exact local equal-ranks | 167-167:39A | Exact tours versus parity. Does not identify existence with parity.
+type pivot cube degree endpoints result | method | Extract [t^3]+2[t^4] after Boolean specialization
+39F.pivot +pivot boolean four both correction | 101-110:endpoint,117-117:after cancellations | Degree condition is on the specialized pivot. Degree five can escape.
+52X.pivot -pivot boolean four both correction | 221-221:39F,246-250:divisible | A single main equation suffices. Formal circuit bounds require more conditions.
+type translate label field coins result | method | Recover cyclic shifts of label masses by independent translations
+50I.shifts +translate prime-grid other uniform decoder | 40-45:cyclic translates | A fixed shift correction is cheap. The rigidity parameter must be checked separately.
+53X.shifts -translate prime-grid other uniform decoder | 12-12:50I,142-148:cyclic shifts | Apply to q=2,5 with new rigidity and gap-to-rank accounting.
+type puncture field degree bits result | lemma | Sum of absolute phase changes under one zero replacement on independent nonzero words
+53X.triples +puncture prime two three constant | 43-47:quadratic | Cubic zero detection already breaks this alphabet.
+54X.four +puncture prime three four constant | 12-12:four-bit | Sharp for lists of nonzero tests, including small characteristics.
+55X.descent +puncture prime fixed d+1 constant | 7-7:conjugate,88-92:uniform | Pair disjoint boxes with a conjugate and descend. Degree b detects the puncture.
+56X.quant +puncture prime growing d+1 explicit | 25-29:dependence,55-57:contrast | Track the double-exponential constant before claiming isolation decay.
+type dual witness positions law result | method | Prove privacy by projection of a uniform binary affine coset
+55X.array +dual fixed hidden uniform privacy | 107-116:quadratic,122-128:transcript | Rectangular coefficient array. Radius below delta² ca even for adaptive reads.
+56X.square -dual fixed hidden uniform privacy | 138-143:55X,159-165:projection | Match row and column indices. Hidden randomness now lives in the dual of the Schur square.
+type privacy encoder square observations result | lemma | Complementary selectors under a fixed consistent witness
+56X.code +privacy systematic below-distance adaptive identical | 138-143:coordinatewise,165-165:adaptive,171-176:tensor | Fewer than D* records. AG base codes and fixed tensor powers give constant relative square distance.
+
+# Cross-track experiments. Offers record local statements. Requests add the proposed mapping.
+type codebook traces labels rows result | lemma | A shattered d-set admits ceil(log2 d) witnesses coding all d coordinates
+56F.codes +codebook complete distinct shattered separate | 675-689:distinct binary codes | One common shattered set is essential. Distinct columns alone are insufficient.
+56N.codes ?codebook complete distinct shattered separate | 98-98:no stars,116-118:split,243-243:unused tags | On one forced set encode rows by columns. To charge vertices, test whether those rows share a slot transcript.
+type completion domain stars predictions result | lemma | Predict the larger shattered-set potential until all forced bits agree
+56N.complete +completion finite optional total halve | 93-106:Potential | A forced mistake halves potential. The last entire prediction completes the column.
+56F.partial ?completion finite ? total halve | 646-655:fiber,666-669:constant,966-969:leakage | After erasing several groups, are all unspecified entries optional simultaneously on one fiber?
+type domination samples density sections result | lemma | For deterministic B in [0,1], s independent draws and failure exp(-tau) per section
+56F.mean +domination independent at-most-two fixed upper | 417-426:convexity,431-440:union bound | Empirical sum ≤4s UB+tau sup B. Charge log family size before data selection.
+56S.loads ?domination ? at-most-two fixed upper | 198-202:high,220-225:neighbors | Try replacement draws of indices only. Cap maximum incident samples on every small star. Values are conditioned.
+type moments marginals support budget result | lemma | Expand a signed statistic of local nonnegative indicators under relative error delta
+56S.local +moments relative bounded absolute-mass error | 208-208:relative error,234-238:absolute error | For l groups expose ≤4l indices. Error ≤ delta times the unsigned expectation, here ≤ delta 5^l.
+56W.local ?moments ? bounded absolute-mass error | 207-209:degree,244-244:near-independence | For D² after rounding, check relative atom errors only on used supports and sum absolute costs.
+type exactdegree basis restriction scale result | lemma | Tal tail on exact real degree after restriction of a size-s formula
+56X.tail +exactdegree demorgan independent inverse-root exponential | 227-234:Fourier,240-240:degree | Uniform fixed bits, rho ≤1/(8C sqrt s). Tail at a is O(2^-a).
+56F.clips ?exactdegree ? independent inverse-root exponential | 177-178:parity,819-830:clipping,832-835:guards | Check De Morgan size per clipping. E I(restriction)=rho I. Need address-averaged bound ≤sqrt N plus fiber certificates.
+type blocks degree law witnesses result | lemma | Minimal changing blocks and endpoint interpolation for exact Boolean real degree r
+56F.blocks +blocks exact cube disjoint quadratic | 938-954:Lagrange | At most r² disjoint changes by the endpoint derivative. Minimal blocks have size ≤r.
+56X.pairs ?blocks exact cube disjoint quadratic | 227-234:sensitive,234-240:degree | Test disjoint pair flips under a joint restriction. Need many intact changing pairs in the low-degree regime.
+type edgefilter spectrum scale endpoint result | lemma | K_b(z)=(1-T_b(2z-1))/(2 b²(1-z)), extended at 1
+56F.edge +edgefilter unit inverse-gap one bounded | 166-174:Chebyshev | K in [0,1], K(1)=1, K(z)≤1/(b²(1-z)) for z<1.
+56W.edge ?edgefilter ? inverse-gap one bounded | 40-45:Chebyshev,49-54:penalty,152-152:central | Put z=1-x² for scaled distance from the cutoff. Bound outliers and degree before using K to price the band.
+type separate pool orders choice result | lemma | Per product of l permutations, halve both sides per order before revealing values
+56W.split +separate designated log pre-input common-cut | 207-211:permutation,263-267:before | l≤floor((log n)/8). Keep Omega(n^(7/8)) positions on each side of a designated linear pool.
+53X.private ?separate designated ? pre-input common-cut | 9-9:common-order,131-136:modules,150-150:binary graph | For products with private orders test cut rank on the retained binary graph and sum losses over the whole face.
+
+# Diagnostic alternatives and the cost of each local replacement
+type merge scripts classes reasons result | lemma | Cost C per original reason on an n-sign SCC class
+53N.expand +merge private nested preserved quadratic | 92-100:largest child,102-106:wrong | C(n²-1) expansion, floor(log n) extra private levels. A flat merge costs only linear.
+type separator system arity tests result | lemma | Fixed all-column DAG, balanced separators O(q^beta), beta < a-2
+54N.width +separator pointer five four loss-two | 7-13:treewidth | n>q^((a-2-beta-epsilon)k). Expanded reusable scripts pay actual size and width.
+type recenter stage tree empty result | lemma | Append component of total length less than T, signed walk lengths
+54S.root +recenter last short absent differences | 72-74:signed path differences | Set root subtotal to zero. No higher computed child may see the discrepancy.
+55S.root -recenter last short absent differences | 27-27:54S,117-117:path differences | A short component of minimum weight above 4T cannot contain empty.
+type face tape traces old-child result | lemma | One-step loss of retained existence on the old face
+53X.face +face independent fixed fair telescope | 20-25:old face | Bound twice s_0 plus later singleton rates by two plus twice the summed losses.
+54X.face -face independent fixed fair telescope | 3-3:53X,16-22:old | Check every trace bit survives a coupled upgrade.
+type flip inputs word union result | method | Convert individual sensitivity tails to a face-OR disagreement bound
+54X.flip +flip uniform parity positive-endpoint disagreement | 104-106:parity,119-119:positive endpoint | Union over candidates, double the contribution at positive endpoints.
+55X.flip -flip uniform parity positive-endpoint disagreement | 3-3:54X,142-146:parity,171-171:positive endpoint | Private adaptive shrinkage supplies the new individual tail.
+type sensitivity basis measure law result | lemma | Expected sensitivity at most sqrt(b) for b leaves
+54X.mean +sensitivity demorgan occurrences uniform root | 102-106:matching | Each disagreement rectangle contributes a matching. Applies after fixing any address.
+56F.light ?sensitivity ? occurrences uniform root | 819-830:clipping,832-835:parity | Need De Morgan re-expression with mean sqrt(b_X) ≤sqrt N per clip, plus certificates on the fiber.
+type vc traces dimension universe result | lemma | Total binary traces on U points of VC dimension at most w
+55N.sauer +vc total w finite polynomial | 100-100:intersection | At most (U+1)^w different entrance unions. Do not treat stars as forced choices.
+56F.sauer +vc total w finite polynomial | 681-689:shattered sets | Count payload strings by shattered sets. Distinct labels need not be shattered.
+56N.total -vc total w finite polynomial | 12-12:55N,98-98:total version,114-114:total decision | Reuse in the total-decision option only. Partial predictions need a different potential.

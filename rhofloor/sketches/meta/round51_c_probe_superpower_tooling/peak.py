@@ -1,5 +1,6 @@
 """Tiny exact LPs by Fourier–Motzkin projection. Rows encode a.x <= b as (*a,b)."""
 from fractions import Fraction as Q
+from itertools import product
 from math import gcd, lcm
 from typing import NamedTuple
 
@@ -152,3 +153,77 @@ def verify(rows, proof, *, strict=None):
         strict_zero = total[-1] == 0 and any(w[i] for i in ids)
         return not any(total[:-1]) and (total[-1] < 0 or strict_zero)
     return total == (1,) + (0,)*(n-1) + (x[0],)
+
+
+def slacks(rows, point):
+    """Return b - a.x in row order. Negative violates <= and zero binds."""
+    rows, point = _rows(rows), tuple(point)
+    if any(type(x) not in (int, Q) for x in point):
+        raise TypeError("use int or Fraction")
+    return tuple(r[-1] - sum(a*x for a, x in zip(r[:-1], point, strict=True))
+                 for r in rows)
+
+
+def _grid(axes):
+    axes = tuple(map(tuple, axes))
+    if not axes or not all(axes):
+        raise ValueError("expected nonempty finite parameter axes")
+    if any(type(x) not in (int, Q) for axis in axes for x in axis):
+        raise TypeError("use int or Fraction")
+    return product(*axes)
+
+
+def sweep(axes, model, *, strict=None, limit=4096):
+    """Yield (parameters, verified Proof) for every model(*parameters).
+
+    Default maximizes coordinate zero. Supply strict (even ()) to use seek.
+    Each LP has its own pair budget. Exceptions propagate, never skip cases.
+    """
+    if strict is not None:
+        strict = tuple(strict)
+    for params in _grid(axes):
+        rows = _rows(model(*params))
+        proof = (peak(rows, limit=limit) if strict is None else
+                 seek(rows, strict=strict, limit=limit))
+        if not verify(rows, proof, strict=strict):
+            raise ArithmeticError(("certificate failed replay", params))
+        yield params, proof
+
+
+class Table(NamedTuple):
+    cases: int
+    margins: tuple     # minimum cap - cost in each column
+    witnesses: tuple   # first parameter tuple attaining each minimum
+    violations: tuple  # indices of failed columns, including strict ties
+
+    def __bool__(self):
+        return not self.violations
+
+
+def verify_table(axes, table, *, strict=()):
+    """Exhaust a finite grid of rational exponent inequalities.
+
+    table(*params) yields a fixed nonempty sequence of (cost, cap) pairs.
+    Check cost <= cap, or < for columns in strict. A failing table is falsey. Inspect its violations.
+    """
+    margins, witnesses = [], []
+    for count, params in enumerate(_grid(axes), 1):
+        pairs = tuple(table(*params))
+        if count == 1:
+            if not pairs:
+                raise ValueError("empty exponent table")
+            ids = _indices(strict, len(pairs))
+        elif len(pairs) != len(margins):
+            raise ValueError("ragged exponent table")
+        for j, (cost, cap) in enumerate(pairs):
+            if type(cost) not in (int, Q) or type(cap) not in (int, Q):
+                raise TypeError("use int or Fraction")
+            gap = cap - cost
+            if count == 1:
+                margins.append(gap)
+                witnesses.append(params)
+            elif gap < margins[j]:
+                margins[j], witnesses[j] = gap, params
+    violations = tuple(j for j, gap in enumerate(margins)
+                       if gap < 0 or (j in ids and gap == 0))
+    return Table(count, tuple(margins), tuple(witnesses), violations)

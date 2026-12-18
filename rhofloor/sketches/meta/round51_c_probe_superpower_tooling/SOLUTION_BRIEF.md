@@ -77,11 +77,12 @@ Three repetitions for solves, five for rank batches, five batches of 100 for the
 
 **Independent spot checks.** A Track 5 scratch environment has Python 3.13.18, python-flint 0.9.0, SymPy 1.14.0 and NetworkX 3.7. The uv cache includes SciPy, python-sat and z3-solver artifacts. FLINT agreed on rank and consistency for 200 seeded rectangular systems across Q and primes 2,3,5,17,101. A cached Z3 4.13.3 binary agreed on all 488 decided cases of a separate 500-system strict feasibility check (294 feasible, 194 infeasible). The remaining 12 exhausted the projection budget. These optional one-off checks used seed 51. No installation or dependency on either environment.
 
-Run from this directory. [test_tools.py](test_tools.py) is standalone with the two modules. The census needs the sibling worktrees. Replay reads only the pinned local Git objects and executes selected probe routines in memory. It never fetches.
+Run from this directory. [test_tools.py](test_tools.py) uses both modules and [mutate.py](mutate.py). The legacy census needs the sibling worktrees. See [the V2 report](V2_UPGRADE_REPORT.md) for the merged 52–56 census. Replay reads only the pinned local Git objects and executes selected probe routines in memory. It never fetches.
 
 ```bash
 for mode in '' -O; do
-  for job in audit.py test_tools.py replay.py; do
+  (ulimit -v 1048576 && nice -n 10 taskset -c 5 python3 -W error -B $mode audit.py --legacy) || exit 1
+  for job in test_tools.py replay.py; do
     (ulimit -v 1048576 && nice -n 10 taskset -c 5 python3 -W error -B $mode "$job") || exit 1
   done
 done

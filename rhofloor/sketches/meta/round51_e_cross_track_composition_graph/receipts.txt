@@ -7,3 +7,54 @@ USED 49N.sweep 50N.paths | two guarded paths fit sweep | exponential two-sign SP
 STOP 49S.ball 50N.benes | at b wires, DFS O(log b), ball Θ(b log b) | both premises fail.
 TRY 50S.ball 50N.conditional | if both graph premises hold | log exponent 1/12 to 4/21, conditional.
 TRY 50W.one 50I.packed | pack mod 5 and 6 | count errors on bounded candidates, all 64 tables.
+
+# Explicit donor references in the receivers. Tags cover just the cited local step.
+USED 51B.period 52F.period | replace column inclusion by equality | same 8 colors, leaf prices 3 and 4
+USED 51B.peel 52N.peel | retain original UP reasons under guards | one failure state per force, guard rounding still costs
+USED 51E.flow 52S.flow | four legal labels have fair mass below .001 | rules out a fair-error certificate
+USED 51B.cycle 52W.cycle | use the first two-residue collision | price the threshold gap, then repair with a mixed color
+USED 39A.all 52X.tours | local binary zeta transform | parity and exact tours tie on all bit flattenings
+PORT 39F.pivot 52X.pivot | specialize the pivot on the cube | one main equation, still needs degree at most four
+PORT 50I.shifts 53X.shifts | decode a shift from translated tests | fresh rigidity needed for each field
+STOP 52S.written 53X.bias | a written Frege bound prices refutations | no correlation bound for a computed modular reader
+
+# Lane histories provide positive and negative controls for cross-lane experiments.
+USED 52F.cut 53F.cut | group unary chains with light fringes | ≤12T/s pieces, four fillings each
+USED 53F.fringe 54F.cut | count only address reads inside each piece | two holes suffice even with uncharged payload
+STOP 53F.moment 54F.bit | bias two halves by opposite means | one observed bit can still cost order rR/N
+PORT 54F.hit 55F.erase | forbid whole conflicts inside a deleted set | force answers on the fiber without counting conflict size
+USED 55F.filter 56F.filter | terminal mass vs inverse-gap moment | amplify for N^(-100p) error on De Morgan addresses
+PORT 50N.marks 52N.marks | sweep earlier marks before new proposals | active children can vary by column
+USED 52N.pool 53N.pool | test a fixed collision map on a spread pool | rainbow success ≤2^-p before private trials
+PORT 53N.marks 54N.marks | defer new marks until the list ends | handle one moving prefix under weighted pins
+USED 54N.retry 55N.retry | use z=H and retry on a fixed pool | coverage 1/(64H) still gives 2^-p
+PORT 55N.union 56N.union | inherit every entrance at bisection | total test keeps loss 3, partial test pays 4
+STOP 55N.wedge 56N.triple | three cyclic failures have mutual price one | one order fails, use pair projections
+STOP 52S.written 53S.wires | repeated written children can share a wire | shared size requires a fresh bill
+USED 52S.delete 53S.delete | delete prisms before sampling a near-solution | controls first-stage loss for shared syntax
+PORT 53S.passive 54S.passive | activate inspected keys, prune passive names | bill edited incidences separately
+PORT 55S.bins 56S.bins | weight bins by actual center cost | pair-table queries remove licensed edits
+STOP 55S.queue 56S.closed | the queue supplies open complements | a closed deleting side pays for its own ancestry
+PORT 52W.pair 53W.pair | restrict pair tests with slack | recheck conditional disagreement after fixing inputs
+PORT 53W.slack 54W.pair | retain out-of-range entries under pins | verify table formats in the cofactor transfer
+USED 53W.shifts 54W.shifts | keep the shifted quadratic bank | exact joint counts despite every move changing ≥3M/8
+USED 54W.raw 55W.raw | keep the random high-rank bank | numerical rank does not settle post-threshold error
+USED 55W.floor 56W.floor | round one weighted program at a time | private orders need separate product accounting
+USED 55W.smooth 56W.smooth | cancel the odd kernel's removable factor | same tail, new scaling and outlier penalty
+STOP 55W.band 56W.center | unit votes concentrate inside M/n | old normalized margin test gives width 1-o(1)
+PORT 55X.array 56X.square | pair complementary selectors on the diagonal | adaptive privacy now priced by Schur-square distance
+USED 54S.root 55S.root | shift an unanchored last component | constant discrepancy preserves append identities
+USED 53X.face 54X.face | keep every old trace fixed at upgrade | only loss of existence has to be paid
+PORT 54X.flip 55X.flip | count changing edges at a firing witness | independent candidate wiring survives the union bound
+USED 55N.sauer 56N.total | count complete entrance unions | one short total decision per split
+
+# Round 57 experiments. A failed test kills the proposed mapping, not the source theorem.
+TRY 56F.codes 56N.codes | code d forced rows with ceil(log2 d) columns | check for duplicate slot traces on those rows
+TRY 56N.complete 56F.partial | mark unused clipped entries optional | flip all stars on a fiber and check every required output
+TRY 56F.mean 56S.loads | redraw indices iid, prelist star neighborhoods | reject if 4s UB+tau exceeds the load cap
+TRY 56S.local 56W.local | measure atom error delta on supports of D² | reject if delta times unsigned mass eats L2 slack
+TRY 56X.tail 56F.clips | require small De Morgan clips | test E I(restricted)/rho ≤sqrt N over addresses, plus fiber certs
+TRY 56F.blocks 56X.pairs | preserve disjoint sensitive pairs | test whether rho² times pair count dominates r² at degree r
+TRY 56F.edge 56W.edge | map cutoff distance x to 1-x² | check kernel mean and outlier penalty under the degree cap
+TRY 56W.split 53X.private | halve per private order before pinning | measure surviving cut rank and total face error
+TRY 54X.mean 56F.light | price a De Morgan expansion at each address | test mean sqrt(leaves) ≤sqrt N and fiber certificates

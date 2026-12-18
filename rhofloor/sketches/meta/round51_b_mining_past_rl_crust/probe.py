@@ -2,9 +2,18 @@
 from collections import Counter
 from fractions import Fraction
 from itertools import combinations, combinations_with_replacement, product
+from math import comb
+from pathlib import Path
+import json
+import os
+from random import Random
+import shlex
+import subprocess
+import sys
 
 import margins
 import peel
+import spectre
 
 
 def check(ok, label):
@@ -251,6 +260,422 @@ def cards():
     print("Card lengths in characters", [len(card) for card in samples])
 
 
+def multi_tests():
+    for bits in product(range(2), repeat=6):
+        rows = [(a, b, bits[3*a+b]) for a in range(2) for b in range(3)]
+        cert = margins.multi(rows)
+        check(cert["error"] == margins.solve(rows)["error"], "cycle vs simplex")
+        redundant = [("same", a, b, a, b, bit) for a, b, bit in rows]
+        redundant.append(redundant[0])
+        check(margins.multi(redundant)["error"] == cert["error"], "dependent observations")
+    for cut, risk in ((2, "3/10"), (5, "0")):
+        rows = [(i % 5, i % 7, int(i >= cut)) for i in range(12)]
+        check(margins.multi(rows, (1, 1))["error"] == risk, "52W two-prime cut")
+    rows = [(i, i, 1) for i in range(3)] + [((i+1) % 3, i, 0) for i in range(3)]
+    check(margins.multi(rows, (1, 1))["error"] == "0", "56N cyclic collision")
+    check(margins.multi([(x, y, (x-y) % 3, z) for x, y, z in rows],
+                        (1, 1))["error"] == "1/2", "56N repair by mixed view")
+    # Even all three PAIR views lose parity. A three-way view recovers it.
+    cube = list(product(range(2), repeat=3))
+    pairs = [(2*x+y, 2*x+z, 2*y+z, x ^ y ^ z) for x, y, z in cube]
+    check(margins.multi(pairs)["error"] == "0", "three pair marginals")
+    check(margins.multi([(i, *r) for i, r in enumerate(pairs)])["error"] == "1/5",
+          "one joint record")
+    rows = [(*u, int(all(u))) for u in cube]
+    cert = margins.multi(rows, (1, 1))
+    check(cert["error"] == "1/6" and [7, "2/3"] in cert["positive"], "nonuniform optimum")
+    for x, y in product(rows, repeat=2):
+        penalty = sum(Fraction(p) for p, a, b in zip(cert["drift"], x, y) if a != b)
+        check(Fraction(1-x[-1]+y[-1], 2) >= Fraction(cert["error"])-penalty, "multi TV drift")
+    for change in (dict(error="0"), dict(drift=["0"]*3), dict(weights=["0"]*6),
+                   dict(negative=cert["positive"]),
+                   dict(positive=[[7, "2/3"]]), dict(positive=[[8, "1"]])):
+        reject(margins.verify_multi, rows, (1, 1), dict(cert, **change))
+    reject(margins.multi, [(0, 0, 0), (1, 1, 1, 1)])
+    reject(margins.multi, [(False, 0, 0)])
+    reject(margins.multi, [(0, 0, 0)], (1, 0))
+    print("multi: 64 legacy + 64 redundant LPs, 52W 3/10 and 0, 56N 0 -> 1/2, AND3 1/6")
+
+
+def group_tests():
+    sizes = Counter()
+    for row in combinations_with_replacement(range(6), 6):
+        found = margins.zero_sum(6, row)
+        ids = found["indices"]
+        check(len(set(ids)) == len(ids) and ids and sum(row[i] for i in ids) % 6 == 0,
+              "56S Davenport witness")
+        best = next(k for k in range(1, 7) if any(sum(x) % 6 == 0 for x in combinations(row, k)))
+        check(len(ids) == best, "shortest subsequence")
+        sizes[best] += 1
+    check(sum(sizes.values()) == 462, "multiset count")
+    check(margins.zero_sum(6, [1]*5)["status"] == "absent", "sharp failure")
+    check(margins.zero_sum(6, [])["status"] == "absent", "no empty witness")
+    check(margins.zero_sum(6, [-1], 4)["status"] == "absent", "no repeated index")
+    check(margins.zero_sum([2, 3], [(1, 2), (0, 1)], (1, 0))["indices"] == (0, 1),
+          "prescribed vector target")
+    for group, expected in ((6, 6), ([2, 2], 3), ([2, 3], 6), ([3, 3], 5), ([4, 4], 7)):
+        result = margins.davenport(group)
+        free = result["zero_sum_free"]
+        check(result["constant"] == expected == len(free)+1
+              and margins.zero_sum(group, free)["status"] == "absent", "sharp lower witness")
+    for mask in range(1, 64):
+        support = [i for i in range(6) if mask >> i & 1]
+        c = margins.coset(6, support)
+        check(c["coset"] == all((x+y-z) % 6 in support for x, y, z in product(support, repeat=3)),
+              "coset iff affine closure")
+        if not c["coset"]:
+            check(c["missing"] == ((c["x"][0]+c["y"][0]-c["anchor"][0]) % 6,)
+                  and c["missing"][0] not in support, "coset obstruction")
+    check(not margins.coset(6, [1, 3, 3, 5])["uniform"], "55S weights matter")
+    reject(margins.davenport, 17)
+    reject(margins.zero_sum, [2, 3], [[1]])
+    reject(margins.zero_sum, 6, [True])
+    reject(margins.coset, 6, [])
+    print("56S C6 all 462 multisets, shortest by size", sorted(sizes.items()), "63 coset tests")
+
+
+SIX = [(-1, -2), (1, 3, 4), (2, 3, 4), (-3, 5, 6), (-4, 5, 6),
+       (1, 5, -6), (2, -5, 6), (2, 3, 5), (3, -5, -6),
+       (1, 3, 6), (1, -3, -5), (2, -3, -6)]
+
+
+def signed(ids):
+    return product(*[(-i, i) for i in ids])
+
+
+def payload(d):
+    # 56N (14). Opposite guard triples on the same three names.
+    groups = ((1, 2, 3), (-1, -2, -3))
+    return list(groups) + [z+(g,) for z in signed(range(4, d+4))
+                           for g in groups[sum(i > 0 for i in z) % 2]]
+
+
+def brute_trial(words, seed, n):
+    """Filter the whole cube by currently visible bans, without implications."""
+    fixed = set(seed)
+    universe = list(map(set, signed(range(1, n+1))))
+    rounds = []
+    while True:
+        small = [set(w) for w in words if len(set(w)-fixed) <= 2]
+        survivors = [v for v in universe if fixed <= v and not any(w <= v for w in small)]
+        if not survivors:
+            return "conflict", rounds
+        more = set.intersection(*survivors) - fixed
+        if not more:
+            return "stable", rounds
+        rounds.append(sorted(more))
+        fixed.update(more)
+
+
+def binary_tests():
+    bank = [(-1,), (1,), (-2,), (2,)] + list(signed([1, 2]))
+    for mask in range(256):
+        words = [w for j, w in enumerate(bank) if mask >> j & 1]
+        answer = peel.backbone(words)
+        check((answer["status"], answer["imports"]) == brute_trial(words, (), 2), "binary oracle")
+    scc = peel.backbone([(1, -2), (2, -1), (2, -3)], once=True)
+    check(scc["components"] == [[-2, -1], [1, 2]], "one-way arc is not an equivalence")
+    for a, b, c in signed((1, 3, 5)):
+        chain = [(u, t, -v) for u, j, v in ((a, 2, b), (b, 4, c)) for t in (j, -j)]
+        end = [(c, *w) for w in signed([6, 7])]
+        first = peel.backbone(chain+end, [a], once=True)
+        full = peel.backbone(chain+end, [a])
+        check(first["forced"] == [b] and full["status"] == "conflict"
+              and full["imports"] == [[b], [c]], "56N two signed imports")
+    family = [(1, -2), (1, 2, -3), (1, 3, -4), (4, 5, 6)]
+    _, rules = peel._directed(set(map(frozenset, family)), peel._Budget())
+    check(all(frozenset(w) in rules for w in [(1, -3), (1, -4), (1, 5, 6)]),
+          "54N two rounds of directed substitution")
+    check(frozenset((4, -1)) not in rules, "do not reverse implication")
+    check(peel.trials([()])["status"] == "conflict", "empty ban")
+    check(peel.trials([])["status"] == "model", "empty family")
+    reject(peel.backbone, [(1, 2)], [-1, 1])
+    reject(peel.backbone, [(1, 2)], [3])
+    reject(peel.trials, [(1, 2, 3, 4, 5)], 2)
+    reject(peel.trials, [], 2, 3)
+    print("SCC vs 256 complete binary systems, signed two-stage imports 8/8")
+
+
+def directed_tests():
+    # Compute the semantics of each antecedent over an explicit Boolean cube.
+    # Unlike _directed, this uses no graph, reachability or predecessor lists.
+    rng = Random(57)
+    for n in (3, 4, 5):
+        signs = range(1, n+1)
+        cube = list(map(set, signed(signs)))
+        support = {frozenset(t): sum(1 << j for j, v in enumerate(cube) if set(t) <= v)
+                   for k in signs for ids in combinations(signs, k) for t in signed(ids)}
+        for _ in range(1000):
+            family = {w for w in support if len(w) > 1 and rng.randrange(15) == 0}
+            info, rules = peel._directed(family, peel._Budget())
+            allowed = (1 << len(cube))-1
+
+            def excluded(s):
+                hits = allowed & s
+                return not hits or any(not (hits & ~support[w]) for w in family)
+
+            while True:
+                nxt = allowed
+                for t, s in support.items():
+                    if len(t) <= 2 and excluded(s):
+                        nxt &= ~s
+                if nxt == allowed:
+                    break
+                allowed = nxt
+            if "conflict" in info:
+                check(not allowed, "directed conflict")
+            elif info["forced"]:
+                check(all(not (allowed & ~support[frozenset([x])]) for x in info["forced"]),
+                      "premature force")
+            else:
+                check(allowed and all(excluded(s) == any(u <= t for u in rules)
+                                      for t, s in support.items()), "directed consequences")
+    print("Directed substitution vs truth tables: 3000 systems on 3..5 signs")
+
+
+def stalls():
+    five = [(-1, -2)] + [(t, x, -y) for t in (1, 2) for x, y in ((3, 4), (4, 5), (5, 3))]
+    five += [(3, 4, 5), (-3, -4, -5)]
+    cycle = [(-1, -2), (-1, 2), (1, -2), (2, 3), (1, 2, -3)]
+    for k, family in enumerate((cycle, five), 1):
+        check(f"Minimum static guards {k}" in peel.card({"words": family}), "52N/53N CLI")
+    check(peel.trials(five)["status"] == "conflict", "53N repeated import breaks old stall")
+    groups = [(1, 2, 3), (4, 5, 6)]
+    nine = [tuple(-i for i in g) for g in groups] + [
+        z+(u,) for z in signed((7, 8, 9)) for u in groups[sum(i > 0 for i in z) % 2]]
+    check(peel.trials(nine, 3)["status"] == "stall", "55N disjoint triples")
+    for width, words in ((2, SIX), (3, payload(3))):
+        out = peel.trials(words, width, minimize=True)
+        check(out["status"] == "stall" and out["models"] == 0 and out["live"] == 6,
+              "unsatisfiable closed stall")
+        check(len(words) == (12 if width == 2 else 26), "projected census")
+        check(all(any(set(w) <= set(v) for w in words) for v in signed(range(1, 7))),
+              "full cube covered")
+        counts = Counter()
+        for k in range(1, width):
+            for ids in combinations(range(1, 7), k):
+                for seed in signed(ids):
+                    oracle = brute_trial(words, seed, 6)
+                    result = peel.backbone(words, seed)
+                    check(oracle == ("stable", result["imports"]) and result["status"] == "stable",
+                          "every seed agrees with model enumeration")
+                    counts[k, 1+len(oracle[1])] += 1
+        check(out["rounds"][0]["passes"] == [[k, p, c] for (k, p), c in sorted(counts.items())],
+              "pass census")
+        core = out["core"]
+        check((len(core), out["core_signs"]) == ((9, [1, 2, 3, 5, 6]) if width == 2 else
+                                                 (26, [1, 2, 3, 4, 5, 6])), "formal core signs")
+        check(peel.trials(core, width)["status"] == "stall" and all(
+            peel.trials(core[:i]+core[i+1:], width)["status"] != "stall" for i in range(len(core))),
+            "single deletion minimal")
+        guard = peel.search(peel.bans(words))
+        check(len(guard["guards"]) == width, "legacy static guard cost")
+        check(peel.trials(words, width, width)["status"] == "conflict", "next width")
+        print(f"{52+2*(width-1)}N {len(words)} words, stall", sorted(counts.items()),
+              "static guards", guard["guards"], "formal core", len(core))
+    for immediate, expected in ((True, 37), (False, 51)):
+        result = peel.trials(SIX, 2, 2, immediate=immediate)
+        check(result["rounds"][0]["failed"] == expected and result["status"] == "conflict",
+              "54N simultaneous pair timing")
+    for d in (3, 4, 5, 6):
+        words = payload(d)
+        final = peel.trials(words, d)
+        batch = final["rounds"][0]
+        check(final["status"] == "stall" and 1+batch["tested"]+batch["excluded"]
+              == (73, 379, 1697, 6883)[d-3], "56N higher-width trials")
+        check(all(peel.backbone(words, t)["status"] == "conflict"
+                  for t in signed(range(4, d+4))), "payload corner")
+    control = peel.trials(payload(3)[:-1], 3)
+    check(control["status"] == "model" and all(not set(w) <= set(control["model"])
+                                               for w in payload(3)[:-1]), "satisfiable control")
+    print("54N immediate / iterated failed pairs 37 / 51, 56N widths 3..6: 73, 379, 1697, 6883 seeds")
+def traces():
+    tests = 0
+    bank = ["".join(c) for c in product("01*", repeat=3)]
+    subsets = [ids for k in range(4) for ids in combinations(range(3), k)]
+    for k in range(1, 5):
+        for cols in combinations(bank, k):
+            # Independent projection oracle. Stars on selected coordinates erase a column.
+            good = [ids for ids in subsets if len({tuple(c[i] for i in ids) for c in cols
+                                                   if all(c[i] != "*" for i in ids)}) == 2**len(ids)]
+            ans = peel.shatter(cols)
+            witness = ans["witness"]
+            rows = witness["rows"]
+            check(ans["potential"] == len(good) and len(rows) == ans["dimension"]
+                  == max(map(len, good)), "56N partial dimension")
+            check([tuple(cols[j][i] for i in rows) for j in witness["columns"]]
+                  == list(product("01", repeat=len(rows))), "star-free witnesses")
+            tests += 1
+    check(tests == 20853, "56N partial-column census")
+    tight = 0
+    for f in range(1, 256):
+        cols = [format(x, "03b") for x in range(8) if f >> x & 1]
+        ans = peel.shatter(cols)
+        tight += ans["potential"] == len(cols)
+        check(len(cols) <= ans["potential"] <= sum(comb(3, i) for i in range(ans["dimension"]+1)),
+              "56F Sauer bound")
+    check(tight == 127, "56F tight cases")
+    thick = peel.shatter(["00", "01", "10", "11", "00", "11"], [1, 0], 2)
+    check(thick["dimension"] == 1 and thick["query"]["missing"] == "01", "thin fiber")
+    check(peel.shatter(["**", "01", "10"], [0, 1])["query"]["missing"] == "00",
+          "no wildcard completion")
+    reject(peel.shatter, "01")
+    reject(peel.shatter, ["0", "10"])
+    reject(peel.shatter, ["1?"])
+    reject(peel.shatter, ["1"], [0, 0])
+    print("56N 20853 partial families, 56F 255 total families with 127 tight")
+
+
+def direct_walsh(bits):
+    return [sum((1-2*y)*(-1)**(x & m).bit_count() for x, y in enumerate(bits))
+            for m in range(len(bits))]
+
+
+def boolean_tests():
+    for bits in product(range(2), repeat=8):
+        ans = spectre.spectrum(bits, coefficients=True)
+        check(ans["walsh"] == direct_walsh(bits), "56F Walsh signs")
+        # Integer multilinear coefficients from differences at the origin.
+        degree = max([0] + [s.bit_count() for s in range(8)
+                           if sum(v*(-1)**(s ^ x).bit_count() for x, v in enumerate(bits) if x & s == x)])
+        check(ans["degree"] == degree, "56F real degree")
+        sizes, sens = [], []
+        for x in range(8):
+            masks = [m for m in range(1, 8) if bits[x] != bits[x ^ m]]
+            sens.append(sum(m.bit_count() == 1 for m in masks))
+            optimum = max(k for k in range(4) for blocks in combinations(masks, k)
+                          if all(not (a & b) for a, b in combinations(blocks, 2)))
+            packing = spectre._packing(bits, x)
+            used = sum(packing)
+            check(len(packing) == optimum and set(packing) <= set(masks) and all(
+                not a & b for a, b in combinations(packing, 2)), "exact disjoint packing")
+            check(all(m.bit_count() <= degree and not any(j != m and j & m == j for j in masks)
+                      for m in packing) and all(m & used for m in masks), "minimal blocks certify")
+            sizes.append(optimum)
+        check(max(sizes) == ans["block_sensitivity"] == sizes[ans["blocks_at"]]
+              and max(sens) == ans["sensitivity"], "56F maxima")
+    # Two disjoint adjacent ANDs have bs(0)=2 even though s(0)=0.
+    table = [int((x & 3) == 3 or (x & 12) == 12) for x in range(16)]
+    check(set(spectre._packing(table, 0)) == {3, 12}, "nonsingleton optimum")
+    check(spectre.spectrum("0"*512)["block_sensitivity"] is None, "packing size limit")
+    reject(spectre.spectrum, "101")
+    reject(spectre.spectrum, [0, 2])
+    reject(spectre.spectrum, "01", 0.5)
+    reject(spectre.spectrum, "01", "3/2")
+    print("56F Walsh, real degree, sensitivity and optimal disjoint blocks: 256 tables, 2048 points")
+
+
+def restrictions():
+    # Exactly the four 56X formulas, low bit first.
+    tables = [[] for _ in range(4)]
+    for x in range(32):
+        a, b, c, d, e = (x >> j & 1 for j in range(5))
+        values = [(a & ((1-b) | c)) | (d & (1-e)),
+                  ((a & b) | ((1-a) & (1-c))) & (a | ((1-d) & e)),
+                  (a & (b | (1-c))) | ((1-a) & ((1-b) | d)), a ^ b]
+        for table, v in zip(tables, values):
+            table.append(v)
+    for table in tables:
+        result = spectre.spectrum(table, "1/2")
+        full = direct_walsh(table)
+        check([sum(Fraction(c*c, 32**2) for j, c in enumerate(full) if j.bit_count() >= k)
+               for k in range(6)] == list(map(Fraction, result["tails"])), "Fourier tails")
+        expected = [Fraction(0)]*6
+        for pattern in product((-1, 0, 1), repeat=5):
+            bits = [v for x, v in enumerate(table)
+                    if all(t == -1 or (x >> j & 1) == t for j, t in enumerate(pattern))]
+            mass = Fraction(len(bits), 4**5)
+            for j, c in enumerate(direct_walsh(bits)):
+                expected[j.bit_count()] += mass * Fraction(c, len(bits))**2
+        check(expected == list(map(Fraction, result["restricted_levels"])), "56X restriction law")
+    check(spectre.spectrum("0110", 0)["restricted_levels"] == ["1", "0", "0"],
+          "all bits fixed")
+    print("56X exact Fourier tails and restriction identity on 4 formulas x 243 restrictions")
+
+
+def phases():
+    def quartic(x, y):
+        a, b, c, d, e = (x >> j & 1 for j in range(5))
+        f, g, h, i, j = (y >> j & 1 for j in range(5))
+        return (a*b+c*g+e*j)*(h*i+d*f+a*e)+b*c*j+a+2*g
+
+    def quadratic(x, y):
+        a, b, c = (x >> j & 1 for j in range(3))
+        d, e, f = (y >> j & 1 for j in range(3))
+        return 1+a+2*c+e+a*b+b*f+2*a*e+c*d+d*f+a*f
+
+    for width, fn in ((3, quadratic), (5, quartic)):
+        n = 1 << width
+        table = [fn(x, y) for y in range(n) for x in range(n)]
+        for p in (2, 3, 5):
+            result = spectre.puncture(p, [width, width], table)
+            hist = [[0]*p for _ in range(2)]
+            for x, y in product(range(1, n), repeat=2):
+                for j, gap in enumerate((fn(0, y), fn(x, 0))):
+                    hist[j][gap % p] += 1
+                    hist[j][fn(x, y) % p] -= 1
+            check(result["denominator"] == (n-1)**2 and result["gaps"] == hist, "56X puncture")
+            if width == 5:
+                check(hist != hist[::-1], "orientation matters")
+    reject(spectre.puncture, 3, [1, 2], [0, 1])
+    print("56X punctures in both orientations mod 2,3,5 on quadratic and quartic, quartic mod 5", hist)
+
+
+def endpoints():
+    for d in (0, 1, 2, 3, 4, 5, 17, 33, 64):
+        expected = [0]*(d+1)
+        # Real part of (x + i sqrt(1-x^2))^d, independent of the recurrence.
+        for j in range(d//2+1):
+            for k in range(j+1):
+                expected[d-2*j+2*k] += (-1)**(j+k)*comb(d, 2*j)*comb(j, k)
+        ans = spectre.chebyshev(d)
+        check(expected == ans["coefficients"] and ans["derivative"] == d*d
+              and ans["norm"] == str(d*d), "56W Chebyshev expansion")
+    check(spectre.chebyshev(3)["weights"] == ["19/6", "-4", "4/3", "-1/2"],
+          "56F endpoint weights")
+    nodes = [1, "1/2", "-1/2", -1]
+    check(spectre.lagrange(nodes, values=[1, -1, 1, -1])["attains"] and
+          not spectre.lagrange(nodes, values=[1, 1, 1, -1])["attains"], "extremal signs")
+    for d in range(1, 9):
+        nodes = [2*i*i for i in range(d+1)]
+        for derivative in (False, True):
+            data = spectre.lagrange(nodes, derivative=derivative)
+            w = list(map(Fraction, data["weights"]))
+            check(all(sum(a*x**k for a, x in zip(w, nodes)) == (k if derivative else 1)
+                      for k in range(d+1)), "56X square-node interpolation at 1")
+    reject(spectre.lagrange, [1, 1])
+    reject(spectre.lagrange, [1, -1], 0.5)
+    reject(spectre.lagrange, [1, -1], 1, True, [2, 0])
+    reject(spectre.chebyshev, -1)
+    print("56F cubic endpoint 19/6,-4,4/3,-1/2 norm 9, 56W T17,T33 and 56X square nodes")
+
+
+def interfaces():
+    root = Path(__file__).resolve().parents[4]
+    total = 0
+    for name, module in (("peel", peel), ("margins", margins), ("spectre", spectre)):
+        path = root / "tools" / name
+
+        def run(*args, raw="", good=True):
+            proc = subprocess.run([path, *args], input=raw, text=True, capture_output=True,
+                                  env=dict(os.environ, PYTHONOPTIMIZE=str(sys.flags.optimize)),
+                                  cwd=root, timeout=10)
+            check((proc.returncode == 0 and not proc.stderr) if good else
+                  (proc.returncode != 0 and not proc.stdout and "invalid" in proc.stderr
+                   and "Traceback" not in proc.stderr), "CLI " + name)
+            return proc.stdout
+
+        check("--examples" in run("--help"), "document examples")
+        for line in run("--examples").splitlines():
+            echo, raw, pipe, tool = shlex.split(line)
+            check((echo, pipe, tool) == ("echo", "|", "tools/"+name), "copyable command")
+            check(run(raw=raw) == module.card(json.loads(raw))+"\n", "CLI matches API")
+            total += 1
+        for raw in ("{", "[]", '{"mode":"typo"}', '{"mode":[]}'):
+            run(raw=raw, good=False)
+    print("CLI examples", total, "invalid requests 12")
+
+
 if __name__ == "__main__":
     tables()
     translates()
@@ -260,4 +685,15 @@ if __name__ == "__main__":
     merges()
     prism()
     cards()
+    multi_tests()
+    group_tests()
+    binary_tests()
+    directed_tests()
+    stalls()
+    traces()
+    boolean_tests()
+    restrictions()
+    phases()
+    endpoints()
+    interfaces()
     print("PASS")

@@ -4,6 +4,8 @@
 
 **2. Give Paul one line per consequential transfer.** Built in the same tool with [receipts.txt](receipts.txt). Name the local proof step and the change in the conclusion. Keep a failed transfer next to a successful one, even between the same two reports.
 
+> **Round 57 update.** This brief records the original Round 51 snapshot. See the [v2 audit](V2_UPGRADE_REPORT.md) for live ledger discovery, the current catalog and evidence rules. Start with `tools/join coverage` or `tools/join bridges X`.
+
 ## The 30-second readout
 
 Actual `demo` output, with Stage 1 referring to the local paper reports. TRY rows are experiments from this round.
@@ -62,7 +64,7 @@ DIFF 49S.ball → 50N.benes  price=sublinear needs linear, balls=large needs sma
 
 - **During the hunt** use `match 50N` on the predecessor or `ask` for a new obligation. With no peer filter this surfaces 50S too. Use one `show` to fetch the exact path, commit, fields and line ranges before reading a passage. Three results max, preferring distinct outcomes. The 50N query measured 287 characters. Budget about 150 tokens per lookup, no standing dossier.
 - **Cold start** with `find`, a literal same-line AND across 99 reports, 119 top-level track briefs and Track 3's history summary. It shows three snippets. Rejected submissions are flagged. `refs` extracts earlier cross-letter citations independently of all cards. Six pairs appeared. Examples beyond the seeded links include 40M L536–548 and 49W L185, 213–219 sharing Nag's incidence averaging, and 50F L114–135 comparing its encoding to 39H L31–44. That comparison alone cannot transfer a matching bound.
-- **After review** add one useful offer and optionally one unresolved request to the coordinator's index. No changes to research reports required. The ledger snapshot is fixed by `BASE`. Advance it after recording new audited tips and rerun the tests. Until then `ask` accepts an uncommitted question.
+- **After review** add one useful offer and optionally one unresolved request to the coordinator's index. No changes to research reports required. In v2, the ledger follows the current history file. Run `coverage` and `demo` after recording new audited tips. `ask` accepts an uncommitted question.
 
 `types` prints the field order. For example, requesting 4/21 accepts 50S and rejects 49S at 1/12. Each card is one line with a local ID, signed operation, input values, output value, pinned ranges with literal cues and a scope note. The graph operation checks indegree, orientation, single-target price and confinement on the **same graph and scale**, then the requested volume gain. `+` offers, `-` requests, `?` before an operation marks a hypothetical use. A field `?` leaves a premise open. The log exponent is compared as an exact rational lower bound. All other fields use literal equality. A complete match gives FIT, hypothetical IF or method-only ADAPT. Unknown fields produce OPEN and conflicting fields produce DIFF with the required values. Different operations never match. These are hand-normalized predicates. Human review must verify quantifiers, constants and the mapping of objects.
 

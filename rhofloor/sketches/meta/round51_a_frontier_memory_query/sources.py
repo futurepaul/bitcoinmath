@@ -114,19 +114,40 @@ def rss(text, arxiv):
         yield key, day.isoformat(), link, title, f"{creator} {desc}"
 
 
-def eccc():
-    for line in Path(__file__).with_name("eccc.tsv").read_text().splitlines():
+# Versioned citations recorded in 52X and 53W. Old handles can be absent
+# from an unsynced checkout even while that precise edition is bundled.
+CITED_HANDLES = {"4d9ad09ecbd3": "arXiv:2612.29353v1", "9d80733604a4": "Hexagon:2612.02958v1",
+                 "5b0bd6cea522": "Hexagon:2612.03796v1", "a473885962d6": "Hexagon:2612.03715v1"}
+CITATIONS = Path(__file__).with_name("eccc.tsv")
+MANUAL = ("eccc-manual", "arXiv-cited", "hex-cited")
+
+
+def cited(feed):
+    # Blank days deliberately stay out of "new". Do not invent a listing date
+    # from a paper ID or confuse a Hexagon work with the same arXiv number.
+    for line in CITATIONS.read_text(encoding="utf-8").splitlines():
         day, ident, title, memo = line.split("\t")
-        url = f"https://eccc.weizmann.ac.il/report/20{ident[2:4]}/{ident[5:]}/"
-        yield ident, day, url, ident + " " + title, memo
+        if re.fullmatch(r"TR\d\d-\d{3}", ident):
+            name = "eccc-manual"
+            url = f"https://eccc.weizmann.ac.il/report/20{ident[2:4]}/{ident[5:]}/"
+        elif re.fullmatch(r"arXiv:\d{4}\.\d{5}v\d+", ident):
+            name = "arXiv-cited"
+            url = "https://arxiv.org/abs/" + ident.split(":")[1]
+        elif re.fullmatch(r"Hexagon:\d{4}\.\d{5}v\d+", ident):
+            name = "hex-cited"
+            url = "https://hexagonmath.org/" + ident.split(":")[1]
+        else:
+            raise ValueError("unknown citation identifier")
+        if name == feed:
+            yield ident, day, url, ident + " " + title, memo
 
 
-FEEDS = ("openai", "anthropic", "deepmind26", "ax.CC", "ax.CO", "hex.CC", "eccc-manual")
+FEEDS = ("openai", "anthropic", "deepmind26", "ax.CC", "ax.CO", "hex.CC", *MANUAL)
 
 
 def fetch(name):
-    if name == "eccc-manual":
-        return "manual", list(eccc())
+    if name in MANUAL:
+        return "manual", list(cited(name))
     if name == "deepmind26":
         log = commits(DM, 100)
         return log[0]["sha"], list(changes(log))

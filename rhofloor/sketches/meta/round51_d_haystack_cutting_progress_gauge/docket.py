@@ -176,3 +176,92 @@ GAPS = {
     ("lines", "nodes"): "written nodes → distinct DAG lines. Reuse can change the charge",
     ("formula", "xor"): "random shared G → explicit family, translation dimension → repeated outer cost",
 }
+
+
+@dataclass(frozen=True)
+class Lane:
+    name: str
+    # In reading order, starting with the target featured on the board.
+    targets: dict
+    walls: dict
+
+
+ACTIVE = ("F", "N", "S", "W", "X")
+# Short labels are for triage. The full scope and pivot remain in GOALS.
+LANES = {
+    "F": Lane("Formulas", {
+        "formula": "explicit B₂",
+        "univ_3fifths": "all-m 3k/5",
+        "univ_gt_half": "all-m >k/2",
+        "univ": "all-m k/2",
+        "xor": "random G",
+    }, {
+        "measure": "calibrated vector aggregation alone",
+        "cut_pin": "single-cut extraction >1/r or decoding from r−1 outputs",
+        "quad_aff": "common affine flat >1/r against varying quadratic masks",
+        "part_cnt": "partition counting past k/2 without formula cost",
+    }),
+    "N": Lane("Semantic proofs", {
+        "rcp": "width-2 DAG R(CP)",
+        "sp": "width-2 stored SP",
+    }, {
+        "pairs": "pair exclusions for semantic merges",
+        "up_bin": "zero-guard UP + binary closure",
+        "scc_trial": "SCC substitution + single-trial 2-SAT",
+        "trial6": "repeated single-trial backbone import",
+        "local_adv": "superpoly charge from uniform local pool advice",
+        "w3_pair": "width-3 pair trials + binary backbone",
+        "local_asm": "small entrance VC from local affine continuations",
+        "branch_cnt": "matching leaf count or entrance VC alone",
+        "trial_d3": "width-d (d−1)-trials + binary backbone",
+    }),
+    "S": Lane("Frege & resolution", {
+        "frege_replay": "past Davenport",
+        "lines": "Res(MOD₆)",
+        "frege": "Frege trees",
+        "frege_dag": "shared DAG",
+        "nodes": "depth-2 nodes",
+    }, {
+        "sink": "designated-sink tests alone",
+        "keys": "polynomial independent-key decoys",
+        "window": "two synchronized tree tests alone",
+        "davenport": "fixed-list local interpretation alone",
+        "coset_rep": "dependent-key bidirectional repairs",
+        "chain_rel": "sublinear relative chain certificates",
+        "retract_1p": "single pass, few readings + few revisions",
+    }),
+    "W": Lane("Threshold circuits", {
+        "thr": "arbitrary-weight pair CAPP",
+    }, {
+        "all_move": "sublinear movement on all shifted quadratic banks",
+        "real_rank": "o(M) score rank or 2-local additive planes",
+        "sr_split": "low exact sign-rank on some balanced split at depth 2",
+        "l2_rank_d3": "low L² approximation rank on some balanced split at depth 3",
+    }),
+    "X": Lane("Witness isolation", {
+        "iso": "O(1/n) on linear 3-CNFs",
+        "iso_deg_d": "degree-D lists",
+        "ips": "rank-2 IPS (conditional)",
+    }, {
+        "rank3": "IPS from rank 3 or pivot degree 5 alone",
+        "short_blk": "near-1/n AC⁰[p] isolation via short independent blocks",
+        "aff_proj": "uniform degree reduction by high-rank affine projections",
+    }),
+    "I": Lane("IP₅ tables", {
+        "ip": "arbitrary tests",
+        "eq": "binary equality",
+        "rank": "native ranks",
+    }, {"marginals": "separate marginals on mixed tables"}),
+    "P": Lane("Ordinary space", {"space": "depth window"},
+              {"add": "linear storage for fixed-modulus additive histories"}),
+    "Q": Lane("Tseitin & PHP", {}, {
+        "semantic": "superlinear semantic proofs at the 44Q degree ceiling",
+        "mod3": "superpoly log-depth Frege on 45Q abelian mod-3",
+        "a5": "superpoly log-depth Frege on invariant ordered A₅",
+        "php": "functional tree PHP beyond half at D≥3",
+        "growth": "bounded ordinary PHP growth above √n under 47Q budgets",
+    }),
+    "R": Lane("Negation", {"neg": "feasible F−2"},
+              {"recode": "stage gain from overlapping monotone recoding"}),
+    "M": Lane("Oracle access", {}, {"oracle": "black-box recovery below the answer budget"}),
+}
