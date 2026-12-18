@@ -1,0 +1,4 @@
+2026-12-18	TR26-379	Canonne & Liu — Zero-Knowledge Interactive Proofs for Distribution Properties	Report listing. Information revealed by proofs about access to a distribution.
+2026-12-18	TR26-378	Williams & Xi — Short Non-Interactive Proofs for Time-Space Computations	Report listing. Doubly efficient proofs for time T and subpolynomial space in T. Inspect time constructibility and verifier savings.
+2026-12-16	TR26-377	Guo — Deterministic Depth-4 Polynomial Identity Testing I	Black-box PIT by logarithmic differentials and residues. Characteristic zero, fixed top fan-in and bottom degree.
+2026-12-13	TR26-376	Sherstov — Optimal XOR Lemmas for Information Complexity	Independent instances with error divided by copy count. Check exceptions and the communication model before any formula transfer.
