@@ -1,7 +1,7 @@
-"""Search for a smallest fixed set of guards that makes every branch peel to conflict."""
+"""Guard search, signed binary closure, trial stalls and forced partial traces."""
+from collections import Counter
 from itertools import combinations, product
 import json
-import sys
 
 
 def bans(words):
@@ -184,7 +184,7 @@ def incidence(rules, q):
     return dict(charge=total, tree=sorted(tree), chords=sorted(set(ids)-tree))
 
 
-def card(data):
+def legacy_card(data):
     if (not isinstance(data, dict) or set(data) - {"words", "rules", "q", "cap"}
             or ("words" in data) == ("rules" in data)):
         raise ValueError("supply either words or allowed-table rules")
@@ -218,8 +218,292 @@ def card(data):
     return text
 
 
+# Signed words use positive for true. A forbidden {x,y} gives x -> -y and y -> -x.
+def _family(words, seed=()):
+    if (isinstance(words, (str, dict)) or len(words) > 1024 or isinstance(seed, (str, dict))
+            or any(isinstance(w, (str, dict)) for w in words)):
+        raise ValueError("use up to 1024 signed words and a signed seed")
+    variables = validate(bans(words), 2)
+    if (any(type(x) is not int or abs(x) not in variables for x in seed)
+            or len(set(map(abs, seed))) != len(seed)):
+        raise ValueError("seed needs distinct signed variables from words")
+    return variables, set(map(frozenset, words))
+
+
+def _residual(words, facts):
+    false = {-x for x in facts}
+    return {w - facts for w in words if w.isdisjoint(false)}
+
+
+def _binary(words):
+    """Reachability in the implication graph. Mutual reachability gives the SCCs."""
+    reach = {}
+    for word in words:
+        if not word:
+            return {"conflict": []}, {}
+        if len(word) > 2:
+            continue
+        for x in word:
+            y = -next(iter(word - {x}), x)
+            reach.setdefault(x, {x}).add(y)
+            reach.setdefault(-x, {-x})
+    order = sorted(reach)
+    for k in order:
+        for row in reach.values():
+            if k in row:
+                row.update(reach[k])
+    forced = [x for x in order if x in reach[-x]]
+    for x in forced:
+        if -x in forced:
+            return {"conflict": [abs(x), -abs(x)]}, reach
+    classes = []
+    for x in order:
+        component = sorted(y for y in reach[x] if x in reach[y])
+        if len(component) > 1 and component[0] == x:
+            classes.append(component)
+    return dict(forced=forced, components=classes), reach
+
+
+def _trial(words, seed, once=False):
+    fixed, imports = frozenset(seed), []
+    while True:
+        info, _ = _binary(_residual(words, fixed))
+        if once or "conflict" in info or not info["forced"]:
+            status = "consistent" if once else "stable"
+            return dict(status="conflict" if "conflict" in info else status,
+                        fixed=sorted(fixed), imports=imports, **info)
+        imports.append(info["forced"])
+        fixed = fixed.union(info["forced"])
+
+
+def backbone(words, seed=(), once=False):
+    """One SCC pass or repeat after importing every binary consequence of size one."""
+    _, family = _family(words, seed)
+    return _trial(family, seed, once)
+
+
+def _subsumed(word, family):
+    return any(frozenset(t) in family for k in range(len(word)+1)
+               for t in combinations(word, k))
+
+
+def _directed(words, budget):
+    """Close B under directed substitution. Keep only needed antecedents.
+
+    In satisfiable 2-CNF without backbone, B and a feasible T entail x iff
+    one member of T reaches x. Infeasibility already has a forbidden pair.
+    So choose one predecessor per letter of a ban, coalescing equal choices.
+    """
+    while True:
+        info, reach = _binary(words)
+        if "conflict" in info or info["forced"] or not reach:
+            return info, words
+        extra = {frozenset((x, -y)) for x in reach for y in reach[x] if x != y}
+        for word in sorted(words, key=len):
+            if len(word) <= 2:
+                continue
+            # Contraposition gives the predecessor sets directly.
+            sources = [tuple(-a for a in reach.get(-x, {-x})) for x in word]
+            for letters in product(*sources):
+                budget.take()
+                t = frozenset(letters)
+                if (t == word or any(-x in t for x in t)
+                        or _subsumed(t, words) or _subsumed(t, extra)):
+                    continue
+                extra.add(t)
+        enlarged = words | extra
+        if not any(len(t) <= 2 for t in extra - words):
+            return info, enlarged
+        words = enlarged
+
+
+class _Budget:
+    def __init__(self):
+        self.left = 500000
+
+    def take(self, n=1):
+        self.left -= n
+        if self.left < 0:
+            raise ValueError("search budget exhausted, reduce instance size")
+
+
+def _models(variables, family):
+    """Bit-parallel full-cube check, independent of the trial decoder."""
+    size = 1 << len(variables)
+    full = (1 << size) - 1
+    mask = {}
+    for i, x in enumerate(variables):
+        run = 1 << i
+        mask[-x] = full // ((1 << run) + 1)
+        mask[x] = full ^ mask[-x]
+    models = full
+    for w in family:
+        hit = full
+        for x in w:
+            hit &= mask[x]
+        models &= ~hit
+    first = models & -models
+    return models.bit_count(), [x if mask[x] & first else -x for x in variables] if first else None
+
+
+def trials(words, width=2, depth=None, minimize=False, immediate=False):
+    """Learn all newly failing seeds simultaneously per pass, then restart."""
+    variables, family = _family(words)
+    if type(width) is not int or not 2 <= width <= 6:
+        raise ValueError("width must be in 2..6")
+    depth = width-1 if depth is None else depth
+    if (len(variables) > 12 or any(len(w) > width+2 for w in family)
+            or type(depth) is not int or not 1 <= depth <= width or type(minimize) is not bool
+            or type(immediate) is not bool):
+        raise ValueError("need <=12 signs, arity <=width+2, depth 1..width, boolean minimize and immediate")
+    budget = _Budget()
+
+    def run(original):
+        count, model = _models(variables, original)
+        fixed, active, history = set(), original, []
+        result = dict(signs=len(variables), words=len(original), width=width, depth=depth,
+                      models=count, rounds=history)
+        while True:
+            info, rules = _directed(_residual(active, fixed), budget)
+            if "conflict" in info:
+                if count:
+                    raise ArithmeticError("decoder rejected a model")
+                return dict(result, status="conflict", fixed=sorted(fixed), conflict=info["conflict"])
+            if info["forced"]:
+                fixed.update(info["forced"])
+                history.append({"import": info["forced"]})
+                continue
+            names = [v for v in variables if v not in fixed and -v not in fixed]
+            failed, seen, skipped = [], Counter(), 0
+            for k in range(1, depth+1):
+                for ids in combinations(names, k):
+                    for seed in product(*[(i, -i) for i in ids]):
+                        budget.take()
+                        if _subsumed(seed, rules):
+                            skipped += 1
+                            continue
+                        trial = _trial(rules, seed, once=immediate and k == depth)
+                        seen[k, len(trial["imports"])+1] += 1
+                        if trial["status"] == "conflict":
+                            failed.append(seed)
+            batch = dict(tested=sum(seen.values()), excluded=skipped,
+                         passes=[[k, p, n] for (k, p), n in sorted(seen.items())],
+                         failed=len(failed), examples=failed[:5])
+            history.append(batch)
+            if not failed:
+                return dict(result, status="model" if count else "stall", model=model,
+                            fixed=sorted(fixed), live=len(names),
+                            binary=sum(len(w) == 2 for w in rules))
+            active = active.union(map(frozenset, failed))
+
+    result = run(family)
+    if minimize and result["status"] == "stall":
+        # Deletion can remove a learned shortcut. Revisit previously retained
+        # words until every single deletion destroys this particular verdict.
+        def ordered(ws):
+            return sorted(sorted(w) for w in ws)
+
+        while True:
+            for w in ordered(family):
+                smaller = family - {frozenset(w)}
+                if run(smaller)["status"] == "stall":
+                    family = smaller
+                    break
+            else:
+                result["core"] = ordered(family)
+                result["core_signs"] = sorted({abs(x) for w in family for x in w})
+                break
+    return result
+
+
+def shatter(columns, rows=None, min_count=1):
+    """Count fully forced traces. Stars cannot witness either side of a split."""
+    if (not isinstance(columns, (tuple, list)) or not 1 <= len(columns) <= 4096
+            or not isinstance(columns[0], str)
+            or len(columns[0]) > 64 or any(not isinstance(c, str) or len(c) != len(columns[0])
+                                         or set(c) - set("01*") for c in columns)):
+        raise ValueError("need 1..4096 equal-length columns over 01* on <=64 rows")
+    n = len(columns[0])
+    if type(min_count) is not int or not 1 <= min_count <= len(columns):
+        raise ValueError("min_count must be in 1..number of columns")
+    if rows is not None and (not isinstance(rows, (tuple, list)) or any(
+            type(i) is not int or not 0 <= i < n for i in rows) or len(set(rows)) != len(rows)):
+        raise ValueError("rows must be distinct zero-based indices")
+    masks = [[sum(1 << j for j, c in enumerate(columns) if c[i] == bit)
+              for bit in "01"] for i in range(n)]
+    all_cols = (1 << len(columns))-1
+    budget = _Budget()
+    levels = Counter()
+    best = ()
+
+    def visit(chosen, start, groups):
+        nonlocal best
+        levels[len(chosen)] += 1
+        if len(chosen) > len(best):
+            best = chosen
+        if len(groups)*2*min_count > len(columns):
+            return
+        for i in range(start, n):
+            budget.take(len(groups))
+            parts = [g & side for g in groups for side in masks[i]]
+            if all(g.bit_count() >= min_count for g in parts):
+                visit(chosen+(i,), i+1, parts)
+
+    def witness(selected):
+        groups = [all_cols]
+        for i in selected:
+            groups = [g & side for g in groups for side in masks[i]]
+            for j, g in enumerate(groups):
+                if g.bit_count() < min_count:
+                    prefix = format(j, f"0{len(groups).bit_length()-1}b")
+                    return dict(rows=list(selected), missing=prefix.ljust(len(selected), "0"))
+        return dict(rows=list(selected), columns=[(g & -g).bit_length()-1 for g in groups],
+                    counts=[g.bit_count() for g in groups])
+
+    visit((), 0, [all_cols])
+    result = dict(dimension=len(best), potential=sum(levels.values()), min_count=min_count,
+                  levels=[levels[i] for i in range(len(best)+1)], witness=witness(best))
+    if rows is not None:
+        result["query"] = witness(rows)
+    return result
+
+
+def card(data):
+    if not isinstance(data, dict) or "mode" not in data:
+        return legacy_card(data)
+    mode = data["mode"]
+    fields = {"scc": {"words", "seed"}, "backbone": {"words", "seed"},
+              "trials": {"words", "width", "depth", "minimize", "immediate"},
+              "vc": {"columns", "rows", "min_count"}}
+    if not isinstance(mode, str) or mode not in fields or set(data) - fields[mode] - {"mode"}:
+        raise ValueError("unknown mode or option, see --help")
+    options = {k: v for k, v in data.items() if k != "mode"}
+    if mode == "vc":
+        result = shatter(**options)
+    elif mode == "trials":
+        result = trials(**options)
+    else:
+        result = backbone(**options, once=mode == "scc")
+    return json.dumps(result, separators=(",", ":"))
+
+
 if __name__ == "__main__":
-    try:
-        print(card(json.load(sys.stdin)))
-    except (KeyError, TypeError, ValueError) as e:
-        sys.exit(f"invalid peeling instance ({e})")
+    from discovery_cli import main
+    main("peel", """Read one JSON object on stdin. A word [1,-2] bans x1=1 AND x2=0.
+No mode   words or allowed-table rules, optional q and cap -> guard card.
+scc       words, optional seed -> one binary pass, forced signs and nontrivial SCCs.
+backbone  same input, import forced signs and repeat on shorter words.
+trials    words, width d (2..6), depth (default d-1), optional minimize=true.
+          <=12 signs, arity <=d+2. Pass rows are [seed size, passes, count].
+          immediate=true runs just one binary pass at the deepest seed size.
+          Stall requires zero models. Supply already projected semantic bans.
+vc        columns of 01* strings. Optional rows (zero-based), min_count per trace.
+          Witness column IDs follow 00..0 through 11..1. A star forces neither bit.
+New modes return JSON. Run --examples for copyable commands.""", [
+        {"words": [[-1], [-2], [1, 2, -3], [3]]},
+        {"mode": "scc", "words": [[1, -2], [2, -1]]},
+        {"mode": "backbone", "words": [[1, 2], [1, -2], [-1, 3, 4], [-1, -3, 4]]},
+        {"mode": "trials", "width": 2, "minimize": True, "words": [[-1,-2],[1,3,4],[2,3,4],[-3,5,6],
+         [-4,5,6],[1,5,-6],[2,-5,6],[2,3,5],[3,-5,-6],[1,3,6],[1,-3,-5],[2,-3,-6]]},
+        {"mode": "vc", "columns": ["0*0", "0*1", "1*0", "111"], "rows": [0, 1]},
+    ], card, "peeling")
