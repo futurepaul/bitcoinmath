@@ -1,0 +1,9 @@
+# tag donor request | local bridge or witness | consequence or surviving obligation
+USED 47I.tree 48S.products | fair-bit tree on products | decoder bound (9) only. Search lacks decoder + overlap cap.
+PORT 48N.cuts 49S.cuts | replace rows by blocking lists | disjoint cuts. No-hit alone fails.
+PORT 49S.freeze 50S.freeze | freeze child lists separately | linear trace rank across levels.
+PORT 49S.filter 50N.filter | downward-close cheap clips | full resets erase diamond profiles.
+USED 49N.sweep 50N.paths | two guarded paths fit sweep | exponential two-sign SP. Semantic triples escape.
+STOP 49S.ball 50N.benes | at b wires, DFS O(log b), ball Θ(b log b) | both premises fail.
+TRY 50S.ball 50N.conditional | if both graph premises hold | log exponent 1/12 to 4/21, conditional.
+TRY 50W.one 50I.packed | pack mod 5 and 6 | count errors on bounded candidates, all 64 tables.

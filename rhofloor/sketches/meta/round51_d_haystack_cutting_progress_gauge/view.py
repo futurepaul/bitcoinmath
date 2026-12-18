@@ -1,0 +1,126 @@
+"""Self-contained board. Native details still work with scripts disabled."""
+from html import escape as h
+
+from docket import CONSTANT, GOALS, QUESTIONS, TABLES
+from frontier import parse_bound
+
+STYLE = """
+*{box-sizing:border-box}
+body{margin:0;color:var(--foreground,CanvasText);font:14px/1.45 var(--font-sans,system-ui)}
+main{max-width:960px;margin:auto;--line:var(--border,#89959866);
+ --sea:var(--chart-2,#168379);--amber:var(--chart-4,#be8123);--red:var(--destructive,#cb5050)}
+h2,h3,p{margin:0}h2{font-size:19px;letter-spacing:-.03em}h3{font-size:15px}
+small,.sub{font-size:12px;opacity:.79}code,big,.label,.ticks,.price{font:12px/1.45 var(--font-mono,monospace)}
+big{font-size:17px;font-weight:bold}code{overflow-wrap:anywhere}
+section{padding:14px 0;border-bottom:1px solid var(--line)}
+.head,.row,.caption{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;justify-content:space-between}
+.label{letter-spacing:.025em;font-weight:bold}
+.grid{display:grid;gap:3px;grid-template-columns:repeat(8,1fr);aspect-ratio:1}
+.grid i{display:grid;place-items:center;font:12px monospace;border-radius:3px;
+ background:color-mix(in srgb,var(--sea) 46%,transparent);font-style:normal}
+.grid .hole{background:transparent;border:1px dashed var(--amber)}
+.ip{display:grid;grid-template-columns:minmax(132px,26%) 1fr;gap:20px;align-items:center;margin-top:10px}
+.event{display:grid;grid-template-columns:3.6em 1fr;gap:6px;padding:5px 0}
+.tag{border-left:3px solid var(--sea);padding-left:7px;display:inline-block}
+.PRICE,.REPEAT,.SCOPE,.BASE{border-color:var(--amber)}
+.IF,.HARD{border-color:var(--red)}
+.price{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 7px}
+.price div{display:grid;gap:3px;text-align:center}
+.price i{height:8px;background:var(--amber);display:block;border-radius:2px}
+.price span{background:color-mix(in srgb,var(--amber) 12%,transparent);height:8px}
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.compare article{display:grid;gap:5px;align-content:start}
+select{font:inherit;background:var(--card,Canvas);color:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+summary{cursor:pointer;padding:5px 0}
+details{margin-top:7px}article p{margin:3px 0 6px}details article{padding:9px 0;border-top:1px solid var(--line)}
+details article b{display:block;margin-top:4px}footer{padding-top:10px}
+@media(max-width:490px){.ip{grid-template-columns:1fr;gap:6px}.grid{width:100%;aspect-ratio:2.6}.compare{grid-template-columns:1fr;gap:10px}.grid i{font-size:10px}.price{font-size:11px;gap:4px}.label{font-size:11px}}
+"""
+
+
+def grid(board):
+    def bits(row):
+        return "".join(str((row >> j) & 1) for j in range(3))
+    cells = []
+    for a in range(8):
+        for b in range(8):
+            t = tuple(x + y for x, y in zip(bits(a), bits(b)))
+            hit = t in board.cover["ip"]
+            trivial = t in CONSTANT and hit
+            tip = f"Rows {bits(a)} / {bits(b)} · " + ("constant" if trivial else "covered" if hit else "open")
+            cells.append(f'<i class="{"hit" if hit else "hole"}" title="{tip}">{"×" if trivial else "✓" if hit else "·"}</i>')
+    return "".join(cells)
+
+
+def entry(f, d):
+    title = GOALS[f.key].title if f.key in GOALS else QUESTIONS[f.key]
+    return f"""<article><div class="row"><span class="tag label {d.tag}">{h(d.describe())}</span>
+    <code>{h(f.ref)} · {h(f.key)}</code></div><b>{h(title)}</b><p>{h(f.note)}</p></article>"""
+
+
+def render(board, refs):
+    groups = {}
+    prices, trail = [], []
+    for f, d in board.changes:
+        groups.setdefault(f.seam, []).append(entry(f, d))
+        if f.key == "lines" and f.result != "thin":
+            a, b = parse_bound(f.result)
+            if a != 2 or not -3 <= b <= 0:
+                raise ValueError("revisit log plot scale")
+            prices.append(f'<div>{f.seam}<span><i style="width:{float(-b/3)*100:.3f}%"></i></span>{-b}</div>')
+        if f.key == "ip" and f.result in ("chain.cqw", "chain.geometry", "equality"):
+            caption = {"42I": "Already covered under CQW.",
+                       "48I": "Same scope here. New constant-error rank result separately.",
+                       "49I": "Equality-type terms and smaller errors on the 18.",
+                       "50I": "Same 46 without CQW. Tensor geometry remains."}[f.seam]
+            trail.append(f'<div class="event"><code>{f.seam}</code><div><b class="tag {d.tag}">{d.tag}</b> {caption}</div></div>')
+    index, choices = [], []
+    for s, rows in groups.items():
+        choices.append(f'<option{" selected" if s == "50S" else ""}>{s}</option>')
+        index.append(f'<details id="s{s}"><summary>{s} · {refs[s][:7]}</summary>{"".join(rows)}'
+                     f'<code>git show {h(refs[s])}</code></details>')
+    n = len(TABLES & board.cover["ip"])
+    return f"""<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>What changed · Rounds 44–50</title><style>{STYLE}</style>
+<main>
+<div class="head"><h2>What changed in rounds 44–50</h2><span class="label">35 seams · paper evidence</span></div>
+<p class="sub">Selected claims against fixed questions. No P ≠ NP separation follows.</p>
+<section>
+<div class="head"><h3>IP₅ · depth 3, arbitrary bottom tests</h3><big>{n} covered · {64-n} open</big></div>
+<p class="sub">2<sup>Ω(√N)</sup> distinct inner ANDs at uniform error ≤ 1/100. One cell per top table.</p>
+<div class="ip"><div class="grid" role="img" aria-label="{n} checked tables, {64-n} open">{grid(board)}</div>
+<div>{''.join(trail)}</div></div>
+<p class="sub">Row masks 0–7 on each axis. Both constants (×) are vacuous. Dashed cells contain both switch directions.</p>
+</section>
+<section>
+<div class="head"><h3>Res(MOD₆) · the line bound still falls short</h3><span class="label">n² / logᵇ n</span></div>
+<p class="sub">Smaller b improves the guarantee. Crossing ω(n²) at this power requires b &lt; 0.</p>
+<div class="price">{''.join(prices)}</div>
+<div class="compare">
+<article><h3 class="tag PRICE">50S · price changed</h3><p>The log loss shrank. Even b = 0 would only certify Ω(n²).</p></article>
+<article><h3 class="tag">50S · method retired</h3><p>No polynomial independent-key example can pass the test for all blocked targets. Dependent scores remain possible.</p></article>
+</div>
+</section>
+<section><div class="compare">
+<article><h3 class="tag">50N · model covered</h3><p>q<sup>Ω(q)</sup> for width-two stored-context SP. Semantic R(CP) stays open. At t = x ∧ y, every pair in 110 is possible but the triple fails.</p></article>
+<article><h3 class="tag HARD">44R · hard next step</h3><p>Feasible scalar NP, F−2 NOTs, superpolynomial at all large lengths ⇒ at powers of two ⇒ NP ⊄ P/poly ⇒ P ≠ NP. Density one can miss all powers of two.</p></article>
+</div></section>
+<section><div class="head"><h3>Inspect a claim</h3><select hidden aria-label="Seam">{''.join(choices)}</select></div>
+<p class="sub">41M and 42I are prior checks. Each entry identifies the local Git object and report lines.</p>
+{''.join(index)}</section>
+<footer class="sub">MODEL changes a specified regime. INPUT changes a proof dependency. RETIRE rules out a route.
+PRICE, SCOPE and REPEAT leave the chosen question unchanged. HARD flags an implication, IF a conditional warning. BASE initializes a comparison.</footer>
+</main>
+<script>
+const select = document.querySelector('select');
+function choose() {{
+  for (const item of document.querySelectorAll('details')) {{
+    item.hidden = item.id !== 's' + select.value;
+    item.open = !item.hidden;
+  }}
+}}
+select.hidden = false;
+select.addEventListener('change', choose);
+choose();
+</script></html>"""

@@ -1,0 +1,56 @@
+# seam | report lines | question | observation | literal anchor | scoped result
+41M | 67-83 | oracle | excluded | actual circuit syntax | A g-bit chain can need g adaptive answers under §6 probe budgets. The oracle separation leaves syntax open.
+42I | 162 | ip | chain.cqw | =46 | Baseline from (1) for one top gate. Both row orders count once. CQW enters at line 60.
+42I | 21-28 | marginals | excluded | perfect coupling | Each nonchain table has a checkerboard. The same two marginals can realize either label.
+44I | 13-20 | ip | rank | exceptional single top tables | Rank sum on the 18 can charge a single unbounded conjunction many times.
+44N | 7-13 | rcp | diagonals | induced diagonals | Simultaneous thick diagonals along one path constrain short proofs.
+44P | 7-13 | space | Bv | ordinary work bits | B=√(s log s), u=log log s, v=log log log s. The window is D=o(Bv).
+44Q | 16-18 | semantic | excluded | semantic quadratic resolution | On B-regular expanders with edge connectivity B, exponential below B/2 and linear at the ceiling.
+44R | 11-19 | neg | dense | natural density one | The density-one guarantee permits missing every power of two.
+44R | 197-203 | f2-all | implies | powers of two | F=⌈log₂(N+1)⌉. At powers of two the leftover is zero. If NP ⊆ P/poly, polynomial size follows there.
+44R | 207-214 | f1 | iff | open separation | Equivalent to NP ⊄ P/poly for this existential version only. The converse uses a monotone NP-complete encoding.
+44R | 212 | natural | conditional | density scale | A useful, large, efficient test contradicts matching PRF security. The report does not establish these hypotheses.
+45N | 7-14 | rcp | records | description length | Removes row deletion while retaining a description-length condition.
+45P | 14-20 | space | Bu/v | diverging factor | All fan-in-two circuits now reach D=o(Bu/v). This strictly contains the old depth window.
+45Q | 374-376 | mod3 | excluded | polynomial written-size | Bounded fan-in O(log n) proofs on the same CNFs match the written-size depth order.
+45R | 5-12 | recode | excluded | monotone recoding | The two source laws still pay the weight rise under overlap and reuse.
+45S | 9-15 | lines | 2,-3 | DAG lines | Syntactic, arbitrary residue tables. Binary semantic affine resolution instead takes O(n).
+45S | 15 | nodes | 2,-5 | written size | Count written nodes on the explicit degree-five family.
+46I | 7-17 | ip | tensor | growing-order tensor rank | Number of tensor factors grows. This does not give a fixed-party gate count.
+46N | 7-10 | rcp | edges | useful edges | A stronger necessary condition survives. The packing example is on a promise.
+46P | 9 | space | bank | control bits per descent | Linear bank per output still pays log-squared control in this option.
+46Q | 16-21 | a5 | excluded | conjugacy-invariant | Polynomial written size and bounded fan-in O(log N) depth persist in this specified class.
+46S | 9-18 | lines | 2,-2 | line bound | Better by a log, still below n². Do not substitute atom occurrences.
+46S | 14-18 | nodes | 3,-5 | written nodes | A factor n crosses the fixed superquadratic threshold for written nodes.
+47I | 9-13 | rank | exact | polynomial ranks | Both exact native ranks Ω(m²/log m) without the external bound. Constant error is a separate question.
+47N | 11-13 | rcp | treewidth | Width times treewidth | Width times treewidth controls a superpolynomial restricted regime.
+47P | 12-14 | space | near | bounded-near-degree | The longer Bu window needs a near-degree cap. The all-circuit guarantee stays Bu/v.
+47Q | 7 | growth | excluded | row slack | Growth exp(Ω(a²/n)) with 3a+O(1) choices and the row slack in §3. This is a limit on evaluations.
+47S | 13 | lines | 2,-2 | affine DAGs | Same line floor. The simultaneous improvement is on written nodes.
+47S | 9-13 | nodes | 3,-3 | two log factors | Gains two logs in the already superquadratic depth-two regime.
+48I | 304-308 | ip | chain.cqw | 46 tables | Bound (21) restates the chain coverage at the chosen error. The rank result below changes a different question.
+48I | 14 | rank | constant | constant uniform error | With CQW, each polynomial native rank is Ω(N log N) at error 1/100.
+48N | 11-16 | rcp | profiles | polynomial capacity | Ancestor restrictions can replace bounded treewidth. No universal merge bound follows.
+48P | 10-14 | add | excluded | every fixed modulus | Ω(b log b) at some polylog history length for each fixed modulus in this interface.
+48Q | 7 | php | excluded | exact local radius | For D≥3 the functional tree encoding admits evaluation exactly through ⌈n/2⌉. Ordinary PHP differs.
+48S | 9-18 | lines | thin | treewidth restriction | Stretched exponential under the wide-subgraph treewidth cap. No new unrestricted line floor.
+49F | 12-23 | formula | variation | relaxed test | The explicit iteration has a path condition on the formula.
+49I | 11-14 | ip | equality | arbitrary equality comparisons | Both binary syntax and error change. The new count is superlinear, below the stretched-exponential target.
+49I | 11 | eq | superlinear | binary projection | Ωₐ(N log log N) on the 18 when binary terms are equality comparisons and ternary-only terms are polynomially many. Fixed a>0.
+49N | 7-9 | sp | range | other | One free comparison per line. The second has bounded column range.
+49N | 7-9 | rcp | range | column contributions | The same range test applies in the Boolean-semantic model.
+49S | 7-11 | lines | 2,-23/12 | distinct lines | B is of order n/log n. A positive log power on B² can still be below n².
+49S | 91-101 | sink | excluded | not a derivation | O(B² log B) suffices for the specified graph tests. No marked derivation is supplied.
+49W | 14-20 | thr | activity | input-dependent | Activity and digit budgets constrain the arbitrary-weight counting result.
+50F | 15-19 | xor | dimension | unrestricted full-basis | Random shared G, all nonconstant p and invertible A,B. Repeated outer formula cost remains open.
+50F | 36-43 | formula | hardwired | hardwired table | Unrestricted trees, but the displayed large example hardwires its table. The explicit records stay open.
+50F | 545-564 | measure | excluded | subadditive | Monotone, homogeneous, vector-subadditive aggregation of the specified coordinates under parity calibration is O(n²/log n).
+50I | 7-12 | ip | chain.geometry | spectral plane | CQW avoided via spectral-plane and Fourier-rectangle theorems. Error can reach 1/10−γ. Same 46 tables.
+50I | 11-12 | ip | tradeoff | cost hypothesis | A scale tradeoff still needs a cost bound for a count. Disjointness stresses it.
+50N | 7-8 | sp | all | two stored comparisons | No row, coefficient or graph cap. Formal propagation and storage semantics matter.
+50N | 8-12 | rcp | routing | simultaneous routing | Routing obstructions leave unrestricted semantic width two open.
+50N | 42 | pairs | excluded | fake signature | At t=x AND y, the impossible triple 110 has no impossible pair. This blocks the direct pair reduction.
+50S | 7-12 | lines | 2,-38/21 | blocked target | Now local to every blocked target. The unconditional exponent still leaves ω(n²) open.
+50S | 14-19 | nodes | 3,-5/2 | written nodes | Another √log n at depth two. No general depth-three result.
+50S | 101-113 | keys | excluded | independent prescriptions | Exponential for jointly prescribable keys with the short fixed list and every blocked target. General scores can be dependent.
+50W | 9-17 | thr | mass | arbitrary signed integer | Integer score mass n^(3−ε) permits pair CAPP. It does not allow independent unrestricted weights throughout.
