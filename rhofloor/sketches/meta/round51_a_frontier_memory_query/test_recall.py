@@ -5,6 +5,7 @@ import subprocess
 import sys
 import time
 import unittest
+from argparse import Namespace
 from unittest.mock import patch
 
 import recall as r
@@ -96,6 +97,30 @@ class FeedTests(unittest.TestCase):
         r.publish(db, "ax.CC", "rolling", [sample(2)], day)
         self.assertEqual(len(r.choose(r.retrieve(db, [], recent=True), 4, True)), 2)
 
+    def test_bundled_citations_are_offline_and_namespaced(self):
+        db = memory(self)
+        with patch.object(s, "get", side_effect=AssertionError):
+            r.seed_citations(db)
+            initial = db.total_changes
+            r.seed_citations(db)
+            self.assertEqual(initial, db.total_changes)
+            for ident in ("TR26-039", "TR26-127", "TR26-167", "TR26-208", "TR26-348",
+                          "2612.29353", "2612.02958", "2612.03796", "2609.28839v2",
+                          "2612.01917", "2612.03715", "2611.36230"):
+                hits = r.find(None, db, ident, "outside", None)[0]
+                self.assertTrue(any(ident in row[4] for row in hits), ident)
+            for number in ("2612.02958", "2612.03796"):
+                rows = r.retrieve(db, r.terms(number))
+                self.assertEqual([x[3] for x in rows], ["https://hexagonmath.org/" + number + "v1"])
+            dated = r.retrieve(db, [], recent=True, since="2026-12-18")
+            self.assertFalse(any("TR26-348" in x[4] for x in dated))
+            self.assertTrue(any("2612.29353" in x[4] for x in dated))
+            self.assertEqual(r.terms("2612.29353v1"), r.terms("2612.29353"))
+            row = ("2612.29353", "2026-12-18", "https://arxiv.org/abs/2612.29353v1",
+                   "Same work", "arXiv:2612.29353v1")
+            r.publish(db, "ax.CC", "rolling", [row], 1)
+            self.assertEqual(len(r.leads(db, r.terms("2612.29353"))), 1)
+
 
 class LocalTests(unittest.TestCase):
     @classmethod
@@ -108,6 +133,160 @@ class LocalTests(unittest.TestCase):
 
     def ask(self, q):
         return r.find(self.db, None, q, "local", None)[0]
+
+    def cli(self, *args):
+        # Use the suite's optimization level, including for CLI subprocesses.
+        mode = ["-O"] if sys.flags.optimize else []
+        return subprocess.check_output([sys.executable, *mode, "-B", "-W", "error",
+                                        str(r.HERE / "recall.py"), *args])
+
+    def test_report_scope_and_actual_ranges(self):
+        for q in ("56F three-fifths", "56F three-fifths universal composition"):
+            with self.subTest(q=q):
+                out = self.cli("ask", q)
+                self.assertLessEqual(len(out), 1200)
+                self.assertIn(b"LEDGER", out)
+                self.assertIn(b"SOUND WITH MINOR FIXES", out)
+                self.assertIn(b"PAPER 56F", out)
+                self.assertIn(b"e2e35e1a:L14-25", out)
+                self.assertIn(b"\\tfrac35", out)
+                self.assertEqual(out, self.cli("query", q))
+                papers = [x for x in self.ask(q) if x[1] == "PAPER"]
+                self.assertTrue(all(x[2].startswith("56F ") for x in papers))
+                for row in papers:
+                    sha, path, span = row[3].split(":")
+                    first, last = map(int, span.split("-"))
+                    original = r.git("show", sha + ":" + path).splitlines()[first-1:last]
+                    self.assertEqual(r.clean(" ".join(original)), row[5])
+        rows = self.ask("56S pair-drop sampler")
+        self.assertTrue(any(x[1] == "LEDGER" and "| **56S**" in x[5] for x in rows))
+        self.assertTrue(any(x[1] == "PAPER" and x[2].startswith("56S ")
+                            and "Sampling and stars" in x[4] and "generator" in x[5]
+                            for x in rows))
+
+    def test_inherited_metadata_and_scoping_before_limit(self):
+        db = memory(self)
+        for i in range(110):
+            r.add(db, "PAPER", "99W", f"other:path:{i}", "56S", "needle")
+        r.paragraphs(db, r.REPORT + "56s_something/SEAM_REPORT.md", "abcdef0",
+                     "# Title\n## Parent\n### Child\n\n* A needle\n  on two lines.\n"
+                     "## Sibling\n\nUnrelated paragraph.", "PAPER", "56S H10")
+        r.paragraphs(db, r.REPORT + "56f_something/SEAM_REPORT.md", "000abcd",
+                     "# Title\n## Parent\n### Child\n\nS needle", "PAPER", "56F H11")
+        hit = r.retrieve(db, r.terms("round 56 lane S parent child needle"))
+        self.assertEqual(len(hit), 1)
+        self.assertTrue(hit[0][3].endswith(":5-6"))
+        self.assertFalse(r.retrieve(db, ["child", "unrelated"]))
+        self.assertEqual(r.find(db, None, "56S needle", "local", None)[0][0][0], hit[0][0])
+        self.assertFalse(r.find(db, None, "88S needle", "local", None)[0])
+
+    def test_missing_handles_use_exact_bundled_edition(self):
+        ext = memory(self)
+        with patch.object(s, "get", side_effect=AssertionError):
+            for handle, work in s.CITED_HANDLES.items():
+                out, code = r.command(Namespace(cmd="show", id=handle), self.db, ext)
+                self.assertEqual(code, 0)
+                self.assertIn("bundled version citation", out)
+                self.assertIn(work, out)
+            self.assertEqual(r.command(Namespace(cmd="show", id="absent"), self.db, ext)[1], 1)
+
+    def test_predecessor_queries(self):
+        # Literal ask arguments recovered from the ten round 55–56 starts.
+        for q in ("54X cubic phase inequality 3-CNF", "54S replay Frege Res(MOD_6)",
+                  "54N separator reuse Horton-Strahler matching charge",
+                  "54F Walsh tilt arcsine dense masks", "54W real rank depth-3 TC0",
+                  "55F Reichardt empirical pool forbidden set B2",
+                  "55X paired punctures witness secrecy De Morgan",
+                  "55S proportional quotas simultaneous deaths Res(MOD_6)",
+                  "55N entrance union conditional matching tree", "55W certified margins real rank mod-6"):
+            with self.subTest(q=q):
+                rows = self.ask(q)
+                self.assertTrue(any(x[1] == "PAPER" and x[2].startswith(q[:3] + " ") for x in rows))
+                self.assertTrue(any(x[1] == "LEDGER" and x[5].startswith("| **" + q[:3] + "**")
+                                    for x in rows))
+                self.assertTrue(any(x[1] == "AUDIT" and x[2].startswith(q[:3]) for x in rows))
+        ext = memory(self)
+        r.seed_citations(ext)
+        via = r.find(self.db, ext, "56F three-fifths", None, "TR26-348")[0]
+        self.assertIn("LEAD", [x[1] for x in via])
+        self.assertIn("PAPER", [x[1] for x in via])
+
+    def test_referee_coverage_and_commit_guard(self):
+        history = r.git("show", "main:HISTORY.md")
+        ledger = {sid: (sha, line) for sid, sha, _, line in r.ledger(history).values()}
+        records = [a for _, a in r.read_audits()]
+        self.assertEqual(len(records), 25)
+        self.assertEqual({a["seam"] for a in records},
+                         {str(n) + lane for n in range(52, 57) for lane in r.LANES})
+        self.assertEqual([sum(len(a[k]) for a in records) for k in ("P2", "P3")], [39, 75])
+        for a in records:
+            sid = a["seam"]
+            sha, line = ledger[sid]
+            self.assertEqual(r.git("rev-parse", sha).strip(), a["commit"])
+            for key in ("verdict", "tally"):
+                self.assertIn(a[key], history.splitlines()[line-1])
+            for k in ("P2", "P3"):
+                hits = [x for x in self.ask(f"{sid} {k}") if x[1] == "AUDIT"]
+                self.assertEqual(len(hits), int(bool(a[k])), sid)
+                if hits:
+                    self.assertEqual(hits[0][2], f"{sid} {k}")
+                    self.assertEqual(hits[0][5].split(" | "), a[k])
+            self.assertTrue(a["probe_notes"])
+        db = memory(self)
+        self.assertEqual(r.index_audits(db, {"test": ("56F", "deadbee", False, 1)}), 0)
+        self.assertFalse(r.retrieve(db, ["56f"]))
+
+    def test_referee_findings_in_output(self):
+        out = self.cli("ask", "56S P2").decode()
+        self.assertIn("AUDIT 56S P2", out.splitlines()[1])
+        self.assertIn("distinct nonempty", out)
+        self.assertIn("shift-normalized", out)
+        self.assertNotIn("AUDIT 56S P3", out)
+        out = self.cli("ask", "56F audit").decode()
+        self.assertIn("AUDIT 56F P2", out.splitlines()[1])
+        for key in ("340.5", "Transfer price", "alternating index", "AUDIT 56F P3"):
+            self.assertIn(key, out)
+        uid = out.splitlines()[1].split()[0]
+        expanded = self.cli("show", uid).decode()
+        self.assertIn("referee_ledger.tsv:", expanded)
+        self.assertIn("0/0/3/5", expanded)
+        self.assertIn("asymmetric kernels", expanded)
+        self.assertIn("AUDIT 55F", self.cli("ask", "ref_seam55f", "--only", "warnings").decode())
+        self.assertIn("AUDIT 56S PROBE", self.cli("ask", "56S probe mutations").decode())
+
+    def test_lane_cli_and_freshness(self):
+        base = r.git("rev-parse", "main").strip()
+        reviews = r.ledger(r.git("show", base + ":HISTORY.md"))
+        for lane in r.LANES:
+            start = time.monotonic()
+            raw = self.cli("lane", lane.lower())
+            self.assertLess(time.monotonic() - start, 1.0)
+            self.assertLessEqual(len(raw), 1500)
+            text = raw.decode()
+            self.assertIn(base[:9], text)
+            latest = sorted((v for v in reviews.values() if v[0].endswith(lane)),
+                            key=lambda x: int(x[0][:-1]), reverse=True)[:3]
+            for sid, sha, _, line in latest:
+                self.assertIn(f"{sid} {sha[:12]} H{line}", text)
+            for token in ("Walls", "P2", "Search", "SEAM_REPORT.md", "probe_seam"):
+                self.assertIn(token, text)
+            self.assertEqual(raw, self.cli("--bytes", "2400", "lane", lane))
+        self.assertLessEqual(len(self.cli("--bytes", "480", "lane", "W")), 480)
+        hist = "| **57F** | `abcd123` | `explore/seam-57f-new` | New result |"
+        with patch.object(r, "git", side_effect=["newmain", hist, ""]), \
+             patch.object(r, "local", side_effect=AssertionError):
+            out = r.lane("F")
+        self.assertIn("57F abcd123", out)
+        self.assertIn("New result", out)
+        self.assertIn("pending", out)
+        self.assertNotIn("56F", out)
+
+    def test_no_personal_paths(self):
+        files = [p for p in r.HERE.iterdir() if p.is_file()]
+        files.append(r.HERE.parents[3] / "tools" / "recall")
+        for text in [p.read_bytes() for p in files] + [self.cli("lane", lane) for lane in r.LANES]:
+            for token in (b"/" + b"home/", b"file:" + b"//"):
+                self.assertNotIn(token, text)
 
     def test_affinity(self):
         self.assertEqual(os.sched_getaffinity(0), {3})
