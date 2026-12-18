@@ -67,7 +67,7 @@ def read(text=None):
     return facts
 
 
-def history_refs(text=None):
+def history_refs(text=None, first_round=FIRST_ROUND):
     """Use audited rows, never counts in headings or mentions in the prose."""
     if text is None:
         text = (ROOT / "HISTORY.md").read_text(encoding="utf-8")
@@ -81,7 +81,7 @@ def history_refs(text=None):
             continue
         number = int(seam[:-1])
         branch = cells[3].strip().strip("`") if len(cells) > 3 else ""
-        if number < FIRST_ROUND or number == TOOLING or re.search(r"(^|/)meta([-_/]|$)", branch, re.I):
+        if number < first_round or number == TOOLING or re.search(r"(^|/)meta([-_/]|$)", branch, re.I):
             continue
         rev = cells[2].strip().strip("`")
         if not re.fullmatch(r"[0-9a-f]{7,40}", rev):
