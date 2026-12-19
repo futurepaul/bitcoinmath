@@ -4,7 +4,7 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Tactic
 public import RhoFloor.Frontier.Track38.BeyondDegreeCore
-public import RhoFloor.Frontier.Track38.SecpCert12A
+public import RhoFloor.Frontier.Track38.BitHelpers
 
 /-!
 # Track 38 — Section 2 (`StripEngine`):
