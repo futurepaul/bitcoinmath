@@ -40,6 +40,9 @@ public import RhoFloor.P521ConcretePvsNPBridge
 public import RhoFloor.P521ConcreteBoolCircuitFloors
 public import RhoFloor.P521Beyond521MCFloor
 public import RhoFloor.P521NonNaturalWilliamsAvoidBridge
+public import RhoFloor.P521UniformTMPvsNPBridge
+public import RhoFloor.P521SharpMCAndB2GateElimFloor
+public import RhoFloor.P521Track114ExactSharpSATBridge
 public import RhoFloor.Frontier.Track78Cutoff
 
 /-!
@@ -51,7 +54,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (34 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (37 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -288,6 +291,33 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
      - Simultaneous usefulness, Razborov–Rudich non-naturality, and Razborov–Pich proof-naturality
        bypass at literal `n = 521`, plus finite-instance `521`-bit and `P-521`-anchored uniform
        `explicitHardFamily A → ECDLP ∉ P/poly` reduction bridges.
+   * **Shield 35 (100% Unconditional Uniform Single-Tape `DetTM` `P_TM ⊆ P/poly`, Universal
+     `CVP` Circuit, & Textbook Karp–Lipton `Π₂^P_TM ⊆ Σ₂^P_TM` Collapse):**
+     - Concrete single-tape deterministic Turing machines (`DetTM`), uniform complexity classes
+       `InP_TM`, `InNP_TM`, `InUP_TM`, `InCoUP_TM`, `InSigma2_TM`, `InPi2_TM`, and constructive
+       `O(T · (Q² + T))` `Cslib` `BoolCircuit` tableau synthesis proving **`P_TM ⊆ P/poly`**
+       (`tm_inP_subset_Ppoly`).
+     - Canonical one-hot circuit encoding + unconditional polynomial-size universal `BoolCircuit`
+       evaluator (`CVP`), textbook Karp–Lipton collapse (`karp_lipton_Pi2_TM_to_Sigma2_Circ` &
+       `karp_lipton_TM_Pi2_to_Sigma2`), `P-521` PRF `⇒ MCSP ∉ P_TM`, and `Avoid ⇒ P_TM ≠ NP_TM`.
+   * **Shield 36 (100% Unconditional Sharp `NIST P-521` `MC`, Full-`B₂`, & Markov-Boosted De Morgan
+     `BoolCircuit` Floors: `1,062 ≤ C.size` on `MulMod`, `533 ≤ C.size` on `SquareMod`, & `Track 33` Records):**
+     - Exact `Cslib` `BoolCircuit` → `Track38.B2Circuit` bridge lifting `Track 38`'s `1,053`
+       canonical `MulMod` record to **`1,053 ≤ binaryGateCount C`**, boosted by a closed-form
+       `259`-drop Markov chain to **`9 ≤ notGateCount C` ∧ `1,062 ≤ C.size`**.
+     - Closed-form `128`-drop stride-`30` Markov chain on unary `521 → 521` `SquareMod`, boosting
+       Shield 33's `525` to **`8 ≤ notGateCount C` ∧ `533 ≤ C.size`**.
+     - Zero-hypothesis `Track 33` `NIST P-521` curve/protocol records: `46 ≤ MC` & `MAJ ∘ XOR > 2^{45.83}`
+       on `isValidP521X`, `44 ≤ MC` on Taproot, `43 ≤ MC` on BIP-340 `lift_x`, `45 / 36 ≤ MC` on
+       `x_j(kG)`, `signRank ≥ 11,760` / `UPP ≥ 14`, and `84 ≤ MC, B₂ NL` on `p521SmulLow81`.
+   * **Shield 37 (100% Unconditional `Track 114` Exact `MC` `#SAT` Breakthrough & `E^NP ⊄ MC(⌊cN⌋)`
+     Transfer Bridged to Literal `NIST P-521`):**
+     - Exact `Track25.MCCircuit n 1` adapter into `Track114.MCAt` with linear-reduction closure.
+     - Concrete literal `NIST P-521` single-output `O*(2^{23210s/28371})` exact `#SAT` savings
+       (`> 94` bits saved at `n = 521`, `< 521` even at `s ≤ 636`; `> 189` bits saved at `2n = 1,042`)
+       and translated-pair `verifier_clock` super-`1.0 × n` crossing (`c < 150000000 / 149959339`).
+     - Concrete `Track25.MCCircuit` instantiation of `Track114.hierarchy_transfer`
+       (`¬ ENP ⊆ {V | P521MCAt c V}`), paired directly with Shields 35–36.
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges`,
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood`, &
@@ -354,12 +384,13 @@ abbrev SecpNon2Tors (x : ZMod Secp256k1.p) : Prop :=
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
-/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (30 SHIELDS):**
-Combines all thirty 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
+/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (37 SHIELDS):**
+Combines all thirty-seven 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
 information-theoretic, quantum-query, proof-complexity, circuit-complexity, space-time,
 complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/NOF, interactive-PCP/AM,
-and beyond-rank multiplicative-complexity shields into a single kernel-verified theorem (strictly
-within `[propext, Classical.choice, Quot.sound]`). -/
+beyond-rank multiplicative-complexity, concrete `Cslib` `P ≠ NP` / uniform `DetTM` bridge,
+Markov-boosted De Morgan / `Track 33`–`38` `MC`/`B₂`, and `Track 114` exact-`#SAT` shields into a
+single kernel-verified theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
 theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 1: Primality, Cofactor-1 Order, Exact MOV/Doubling/Twist Degrees, & Exact CM Conductors
     (Nat.Prime p521_p ∧
@@ -741,8 +772,14 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 33: Beyond-521 Free-XOR MC & B₂ Nonlinear Gates (1,040 ≤ MC on AddMod & MulMod, 525 ≤ MC on Unary SquareMod!)
     P521Beyond521MCFloor.P521Shield33Suite ∧
     -- Shield 34: Non-Natural Williams #SAT/CAPP Curve Certifiers, Razborov–Rudich & Razborov–Pich Bypass, & Avoid → ECDLP Bridge
-    P521NonNaturalWilliamsAvoidBridge.P521Shield34Suite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521NonNaturalWilliamsAvoidBridge.P521Shield34Suite ∧
+    -- Shield 35: Uniform DetTM P_TM ⊆ P/poly, Universal CVP Circuit, Textbook Karp–Lipton Collapse, & Avoid → P_TM ≠ NP_TM
+    P521UniformTMPvsNPBridge.P521Shield35Suite ∧
+    -- Shield 36: Sharp P-521 MC/B₂ & Markov-Boosted De Morgan Floors (1,062 MulMod, 533 SquareMod) & Track 33 Records (46/44/43/84)
+    P521SharpMCAndB2GateElimFloor.P521Shield36Suite ∧
+    -- Shield 37: Track 114 Exact MC #SAT Savings (>94 / >189 Bits on P-521) & E^NP ⊄ MC(⌊cN⌋) Transfer (c < 1.0002711)
+    P521Track114ExactSharpSATBridge.P521Shield37Suite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -828,6 +865,9 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521ConcreteBoolCircuitFloors.p521_shield32_suite
   · exact P521Beyond521MCFloor.p521_shield33_suite
   · exact P521NonNaturalWilliamsAvoidBridge.p521_shield34_suite
+  · exact P521UniformTMPvsNPBridge.p521_shield35_suite
+  · exact P521SharpMCAndB2GateElimFloor.p521_shield36_suite
+  · exact P521Track114ExactSharpSATBridge.p521_shield37_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
