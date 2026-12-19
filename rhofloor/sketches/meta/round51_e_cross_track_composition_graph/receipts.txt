@@ -95,3 +95,11 @@ PORT 60S.colors 63W.rare | color rare rows after pins | arbitrary-weight rare ro
 PORT 60W.box 63F.boxuse | color rows before sampling | absorbs k/10 whole rows in explicit B2
 TRY 63X.growdeg 63N.growq | whole-group poly split | test existential path moments past unif_coll
 TRY 63X.growdeg 63W.growq | diagonal puncture split | test non-product depth-2 L^2 rank past 63W
+
+# Round 64 replays & new Round 65 cross-lane moonshot leads.
+PORT 63X.growdeg 64W.growport | growing-degree puncture | powers 64W nonproduct depth-2 rank 2^Ω(log² n/log log n)
+TRY 64F.anchor 64W.topbern | centered vector Bernstein | lift arbitrary-bank CAPP toward worst-case top weights
+TRY 64N.binform 64S.binavail | binary-weighted outer sum | turn 64S availability failure into refutation barrier
+TRY 64X.twogen 64F.mpcode | two-generator line-sum | sharpen 64F multiparty-private selector toward B2 > n²
+TRY 64S.game 64X.gameor | non-routing saturation | test 64S game on 64X reduced small-cube residual OR
+TRY 64W.metric 64N.metricov | output-pattern scale split | drop bounded-overlap cap on 64N adaptive residual chains
