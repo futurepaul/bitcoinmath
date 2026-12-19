@@ -398,6 +398,28 @@ type bankmetric rows cuts metric result | method | Output-pattern Hamming metric
 64W.metric +bankmetric arbitrary-halfspaces post-draw pattern-Hamming scale-split | 5-5:no test on any bottom bank | Zero-bottom-test scale partition via output-pattern distances & actual halfspace intersections.
 64N.metricov ?bankmetric arbitrary-halfspaces ? pattern-Hamming scale-split | 6-6:bounded overlap | Test 64W's output-pattern scale metric on 64N's adaptive residual-chain skips to drop the between-group overlap cap.
 
+# Round 65 replays & Round 66 cross-lane proposals.
+65W.ancfail -anchorbern injective-tuples random-split adversarial-reweight bernstein-tail | 22-24:64F (7) | Direct 64F centered Bernstein transfer fails under adversarial reweighting (copies diverge and negated weights kill score separation).
+65S.modfail -binform mod6-crt address-bits rank-1 rank-collapse | 155-155:64N Loop 4 | Binary-weighted form collapses mod 6 (unit vectors 1 and 3 collide); full CRT linear tests still require >= l readings.
+65F.mpcode -twogencode square-zero line-sum linear-Theta-t adaptive-privacy | 259-259:64X (15) | Ported 64X's self-contained two-generator binary spaces into 65F's explicit B2 selector for 0.618*sqrt(k) adaptive probes with o(N) advice.
+65X.satfail -satgame original short-list-only no-hidden-edge saturation-lb | 204-204:64S game alone | Uniform-bit small-formula counterexample proves exact short-list saturation alone coexists with a constant small-cube residual OR gap.
+65N.metricov -bankmetric arbitrary-halfspaces post-draw pattern-Hamming scale-split | 194-194:64W (2) | Ported 64W's dyadic output-pattern partition onto whole cut symbols to drop the bounded-overlap cap on width-2 DAG R(CP) under (11).
+type rectsample lists resampling trimming result | method | Rectangular sample lists with second sampling before singleton contraction
+65F.rectlist +rectsample rectangular two-stage trimmed all-m-gain | 1-10:Sample the exceptional lists a second time | Sampling exceptional rectangular lists twice before contraction leaps +0.00947k past 64F to m + 0.6521k.
+65W.recttop ?rectsample rectangular ? trimmed all-m-gain | 5-5:whole family of top weights | Test two-stage rectangular list trimming on 65W's tube-removal input samples toward worst-case top weights.
+type tuberemove samples subspaces counting result | method | Recursive low-dimensional tube removal by counting intersections without a tube oracle
+65W.tuberem +tuberemove independent-inputs intersection-count no-oracle band-cert | 34-36:Remove tubes by counting intersections | Recursive tube removal certifies moving bands for deterministic arbitrary-bank CAPP without a tube oracle.
+65N.tubecut ?tuberemove ? intersection-count no-oracle band-cert | 7-7:predicting cuts near the span | Test recursive tube removal on 65N's cut-symbol distribution to eliminate score-prediction hypothesis (11).
+type chainmass events deletion bound result | method | Guard-charged deletion expansion controlled by intersection-chain probability mass
+65X.intmass +chainmass guard-charged deletion-tree low-chain-mass corr-bound | 7-7:chains of intersections | Guard-charged deletion expansion replaces joint independence with chain-intersection mass to hit 2/5 and 1/2 all primes.
+65S.massavail ?chainmass guard-charged ? low-chain-mass corr-bound | 8-8:every attainable response word | Test guard-charged intersection-chain expansion on 65S's alternative-history responses to exhaust dependent survival freedom.
+type virtres variables equations spread result | method | Virtual residue variables retaining all defining equations under capped spread
+65S.virtres +virtres virtual-residue all-defining-eqs capped-spread sat-bound | 5-5:defining equations in the game | Retaining all defining equations of virtual residue variables defeats matching-only switch cubes on untagged dense prefixes.
+65X.virteq ?virtres virtual-residue ? capped-spread sat-bound | 8-8:arbitrary nonlinear scores | Test explicit defining-equation constraints on 65X's nonlinear score bank to extract shared-score certificates past sat_only.
+type affobst stores outer-tests cost result | method | Weighted compilation lower bound surviving arbitrary affine outer tests and acyclic transfers
+65N.affobst +affobst constant-width arbitrary-affine h-theta-h weighted-lb | 5-5:minimum weighted cost | Constant-width stored SP forces h^(2h) < min W <= h^O(h) under arbitrary affine outer tests and acyclic transfers.
+65F.affb2 ?affobst constant-width ? h-theta-h weighted-lb | 18-18:privacy and recovery alone | Test whether 65N's private-box retention structure breaks past 65F Loop 6's privacy-and-recovery-alone B2 obstruction.
+
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
 

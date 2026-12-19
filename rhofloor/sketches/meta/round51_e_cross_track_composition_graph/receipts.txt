@@ -103,3 +103,15 @@ TRY 64N.binform 64S.binavail | binary-weighted outer sum | turn 64S availability
 TRY 64X.twogen 64F.mpcode | two-generator line-sum | sharpen 64F multiparty-private selector toward B2 > n²
 TRY 64S.game 64X.gameor | non-routing saturation | test 64S game on 64X reduced small-cube residual OR
 TRY 64W.metric 64N.metricov | output-pattern scale split | drop bounded-overlap cap on 64N adaptive residual chains
+
+# Round 65 replays (5/5 Round 64 TRY resolved!) & Round 66 cross-lane proposals.
+STOP 64F.anchor 65W.ancfail | direct 64F centering | adversarial reweighting breaks variance charging; pivoted to tube removal
+STOP 64N.binform 65S.modfail | binary-weighted sum | collapses mod 6 (1,2,4,2,4...); CRT tests still need >= l readings
+PORT 64X.twogen 65F.mpcode | two-generator codes | lifts 65F explicit B2 selector privacy to 0.618*sqrt(k) probes + o(N) advice
+STOP 64S.game 65X.satfail | short-list saturation | uniform-bit formula counterexample keeps constant small-cube OR gap
+PORT 64W.metric 65N.metricov | dyadic pattern partition | drops bounded-overlap cap on 65N width-2 DAG R(CP) under (11)
+TRY 65F.rectlist 65W.recttop | two-stage list trimming | test on 65W input samples toward worst-case top weights
+TRY 65W.tuberem 65N.tubecut | recursive tube removal | test on 65N cut symbols to drop score-prediction (11)
+TRY 65X.intmass 65S.massavail | chain-mass deletion tree | test on 65S alternative-history survival freedom
+TRY 65S.virtres 65X.virteq | virtual-residue equations | test on 65X nonlinear scores past sat_only
+TRY 65N.affobst 65F.affb2 | private-box retention | test past 65F Loop 6 privacy-and-recovery-alone B2 wall
