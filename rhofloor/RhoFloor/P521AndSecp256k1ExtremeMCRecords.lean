@@ -4464,7 +4464,7 @@ theorem cofactor_one_taproot_sym_mc_bound_M5
       rw [Nat.cast_ofNat] at h2p h2n h3p h3n h4p h4n h5p h5n
       simp only [zero_mul, AddChar.map_zero_eq_one, mul_one]
       rw [h1p, h1n, h2p, h2n, h3p, h3n, h4p, h4n, h5p, h5n]
-      simp only [Nat.cast_one, Nat.cast_ofNat]; ring
+      simp only [Nat.cast_one, Nat.cast_ofNat]; ring_nf
     have hUpos_le : ∀ r : ℕ, 1 ≤ r → r ≤ 5 → ‖U_pos r‖ ≤ 3 * Real.sqrt (p : ℝ) * L1p + 1 := by
       intro r hr1 hr5
       dsimp only [U_pos]; rw [norm_mul, norm_eCircle, one_mul]
