@@ -1,7 +1,8 @@
 """Tiny exact LPs by Fourier–Motzkin projection. Rows encode a.x <= b as (*a,b)."""
+from dataclasses import dataclass
 from fractions import Fraction as Q
 from itertools import product
-from math import gcd, lcm
+from math import ceil, floor, gcd, isqrt, lcm
 from typing import NamedTuple
 
 
@@ -227,3 +228,217 @@ def verify_table(axes, table, *, strict=()):
     violations = tuple(j for j, gap in enumerate(margins)
                        if gap < 0 or (j in ids and gap == 0))
     return Table(count, tuple(margins), tuple(witnesses), violations)
+
+
+def _rational(x):
+    if type(x) not in (int, Q):
+        raise TypeError("use int or Fraction")
+    return Q(x)
+
+
+@dataclass(frozen=True)
+class Interval:
+    """Closed rational enclosure. A single argument denotes a point."""
+    lo: Q
+    hi: Q
+
+    def __init__(self, lo, hi=None):
+        lo = _rational(lo)
+        hi = lo if hi is None else _rational(hi)
+        if lo > hi:
+            raise ValueError("reversed interval")
+        object.__setattr__(self, "lo", lo)
+        object.__setattr__(self, "hi", hi)
+
+    def __contains__(self, x):
+        return self.lo <= _rational(x) <= self.hi
+
+    def __add__(self, other):
+        other = _interval(other)
+        return Interval(self.lo + other.lo, self.hi + other.hi)
+
+    __radd__ = __add__
+
+    def __neg__(self):
+        return Interval(-self.hi, -self.lo)
+
+    def __sub__(self, other):
+        return self + -_interval(other)
+
+    def __rsub__(self, other):
+        return -self + other
+
+    def __mul__(self, other):
+        other = _interval(other)
+        corners = (self.lo * other.lo, self.lo * other.hi,
+                   self.hi * other.lo, self.hi * other.hi)
+        return Interval(min(corners), max(corners))
+
+    __rmul__ = __mul__
+
+    def __truediv__(self, other):
+        other = _interval(other)
+        if 0 in other:
+            raise ZeroDivisionError("divisor contains zero")
+        return self * Interval(1 / other.hi, 1 / other.lo)
+
+    def __rtruediv__(self, other):
+        return _interval(other) / self
+
+
+def _interval(x):
+    return x if isinstance(x, Interval) else Interval(x)
+
+
+def _precision(bits):
+    if type(bits) is not int or bits < 0:
+        raise ValueError("expected nonnegative integer precision")
+    return 1 << bits
+
+
+def sqrt_interval(x, bits=64):
+    """Enclose sqrt(x) to within 2**-bits at each endpoint."""
+    x, scale = _interval(x), _precision(bits)
+    if x.lo < 0:
+        raise ValueError("negative radicand")
+
+    def bound(t, upper):
+        a, b = t.numerator, t.denominator
+        u, v = isqrt(a), isqrt(b)
+        if u*u == a and v*v == b:
+            return Q(u, v)
+        k = isqrt(a * scale**2 // b)
+        return Q(k + upper, scale)
+
+    return Interval(bound(x.lo, 0), bound(x.hi, 1))
+
+
+def _ln_unit(x, bits):
+    # For 1 <= x <= 2, z <= 1/3. Bound the omitted positive tail of
+    # 2 * atanh(z) by replacing every denominator with the first omitted.
+    z = (x - 1) / (x + 1)
+    power, total = z, Q(0)
+    # Each term reduces the power by at least three bits (z*z <= 1/9).
+    terms = (bits + 9) // 3
+    for i in range(terms):
+        total += 2 * power / (2*i + 1)
+        power *= z*z
+    return Interval(total, total + 2 * power / ((2*terms + 1) * (1 - z*z)))
+
+
+def log2_interval(x, bits=64):
+    """Monotone endpoint bounds via range reduction and rational log series."""
+    x, scale = _interval(x), 4 * _precision(bits)
+    if x.lo <= 0:
+        raise ValueError("logarithm requires positive endpoints")
+    ln2 = _ln_unit(Q(2), bits)
+
+    def bound(t, upper):
+        k = t.numerator.bit_length() - t.denominator.bit_length()
+        unit = t / Q(2)**k
+        if unit < 1:
+            k -= 1
+            unit *= 2
+        if unit == 1:
+            return Q(k)
+        enclosure = _ln_unit(unit, bits) / ln2
+        ticks = ceil(enclosure.hi * scale) if upper else floor(enclosure.lo * scale)
+        return k + Q(ticks, scale)
+
+    return Interval(bound(x.lo, False), bound(x.hi, True))
+
+
+class Witness(NamedTuple):
+    case: str
+    breakpoint: Q
+    sign: int  # -1 left limit, 0 exact tie, +1 right limit
+    slack: Q   # cap - cost
+
+
+class Scan(NamedTuple):
+    sites: int
+    minima: dict
+    worst: Witness
+
+
+def _breakpoints(values):
+    points = sorted(set(map(_rational, values)))
+    if not points:
+        raise ValueError("empty breakpoint domain")
+    return points
+
+
+def scan_breakpoints(breakpoints, point, checker):
+    """Check every tie and both inward limits on a closed interval.
+
+    checker(point, d, sign) returns {case: exact slack}. Use symbolic signs
+    at d, never a numerical offset. The caller supplies all breakpoints and
+    must justify why the endpoint checks suffice between consecutive points.
+    """
+    points = _breakpoints(breakpoints)
+    point = tuple(map(_rational, point))
+    minima = {}
+    sites = 0
+    for d in points:
+        for sign in (-1, 0, 1):
+            if (sign < 0 and d == points[0]) or (sign > 0 and d == points[-1]):
+                continue
+            gaps = checker(point, d, sign)
+            if not gaps or (sites and gaps.keys() != minima.keys()):
+                raise ValueError("empty or inconsistent breakpoint cases")
+            for case, gap in gaps.items():
+                if type(case) is not str or not case:
+                    raise ValueError("expected a named case")
+                gap = _rational(gap)
+                if case not in minima or gap < minima[case].slack:
+                    minima[case] = Witness(case, d, sign, gap)
+            sites += 1
+    return Scan(sites, minima, min(minima.values(), key=lambda w: w.slack))
+
+
+class Separation(NamedTuple):
+    active: tuple
+    proof: Proof
+    scan: Scan | None  # None iff the active subset proved infeasible
+    violations: tuple  # in cut order, including the last infeasibility witness
+
+
+def cegis_rational_lp(rows, breakpoints, checker, separate, *, limit=4096):
+    """Maximize coordinate zero, starting with a bounded relaxation.
+
+    checker follows scan_breakpoints. separate(witness) must reconstruct a
+    valid linear row (*a, b) for that case and side, with slack b - a.x.
+    The checker must evaluate affine slacks also at zero and the unit
+    vectors so each cut can be checked coefficient by coefficient. Only
+    violated rows enter the LP. verify(active, proof) replays its upper
+    bound or contradiction.
+    LP limits propagate as unknown, never as an infeasibility certificate.
+    """
+    active = _rows(rows)
+    points = _breakpoints(breakpoints)
+    violations = []
+    while True:
+        proof = peak(active, limit=limit)
+        if not verify(active, proof):
+            raise ArithmeticError("active LP failed independent replay")
+        if proof.point is None:
+            return Separation(active, proof, None, tuple(violations))
+        scan = scan_breakpoints(points, proof.point, checker)
+        witness = scan.worst
+        if witness.slack >= 0:
+            return Separation(active, proof, scan, tuple(violations))
+        row = tuple(separate(witness))
+        if slacks([row], proof.point) != (witness.slack,):
+            raise ArithmeticError(("cut disagrees with checker", witness))
+        # Agreement just at the rejected point cannot validate a cut. For
+        # affine slacks the origin and n coordinate vectors determine it.
+        n = len(proof.point)
+        for j in range(-1, n):
+            probe = tuple(Q(int(i == j)) for i in range(n))
+            gap = checker(probe, witness.breakpoint, witness.sign)[witness.case]
+            if slacks([row], probe) != (_rational(gap),):
+                raise ArithmeticError(("incorrect cut coefficient", j, witness))
+        if len(active) == 64:
+            raise BudgetExceeded("active row limit")
+        active += (row,)
+        violations.append(witness)

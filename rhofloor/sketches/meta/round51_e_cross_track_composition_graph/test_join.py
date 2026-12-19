@@ -113,6 +113,11 @@ class Contracts(unittest.TestCase):
             with redirect_stderr(warnings):
                 panel = self.render("bridges", "N")
             self.assertLessEqual(len((warnings.getvalue() + panel).encode()), 1200)
+            warnings = io.StringIO()
+            with redirect_stderr(warnings):
+                panel = self.render("intel", "X")
+            self.assertIn("100X", warnings.getvalue())
+            self.assertLessEqual(len((warnings.getvalue() + panel).encode()), 1200)
 
     def test_coverage_accounting(self):
         coverage = self.render("coverage")
@@ -151,6 +156,111 @@ class Contracts(unittest.TestCase):
         self.assertIn("FIT 56F.sauer → 56N.total", self.render("bridges", "N"))
         self.assertRaisesRegex(ValueError, "unknown lane", self.render, "bridges", "XX")
         self.assertIn("No indexed", self.render("bridges", "Q"))
+
+    def test_complete_ledger_through_round_60(self):
+        expected = {f"{r}{lane}" for r in (58, 59, 60) for lane in "FNSWX"}
+        self.assertTrue(expected <= {c.seam for c in self.cards.values() if c.sign == "+"})
+        self.assertFalse(join.missing(self.cards))
+        self.assertFalse(join.warning(self.cards))
+        output = self.render("coverage")
+        self.assertIn("0 missing seams", output)
+        self.assertNotIn("STALE", output)
+        for r in (58, 59, 60):
+            self.assertRegex(output, rf"(?m)^R{r}\s+5/5\s")
+        without = {k: c for k, c in self.cards.items() if c.seam != "60X" or c.sign == "?"}
+        self.assertEqual(join.missing(without), {"60X"})
+        self.assertIn("60X", join.warning(without))
+
+    def test_pinned_transfers_and_scope(self):
+        notes = list(join.receipts(self.types, self.cards, join.rows("receipts.txt")))
+        with patch.object(join, "lead_report", side_effect=RuntimeError):
+            self.assertEqual(probe.audit_transfers(notes), 9)
+        with self.assertRaisesRegex(ValueError, "56X"):
+            probe.audit_transfers([n for n in notes if n.request.name != "58F.tail"])
+        recent = [n for n in notes if join.number(n.request.seam) in (58, 59, 60)]
+        routes = {(n.donor.name, n.request.name): n.tag for n in recent}
+        self.assertEqual(routes["56F.edge", "58W.edge"], "USED")
+        self.assertEqual(routes["56N.complete", "58F.partial"], "USED")
+        self.assertEqual(routes["56W.split", "58X.private"], "PORT")
+        self.assertEqual(routes["56F.codes", "58N.names"], "STOP")
+        self.assertEqual(routes["56F.blocks", "58X.pairs"], "STOP")
+        self.assertEqual(routes["56F.mean", "58S.petals"], "STOP")
+        for n in recent:
+            if n.tag != "TRY":
+                self.assertEqual(join.number(n.request.seam), 58)
+            if n.tag != "USED":
+                head = f"USED {n.donor.name} {n.request.name}"
+                with self.subTest(head=head), self.assertRaises(ValueError):
+                    list(join.receipts(self.types, self.cards, [(head, n.bridge, n.effect)]))
+
+    def test_intel_direction_and_premises(self):
+        notes = list(join.receipts(self.types, self.cards, join.rows("receipts.txt")))
+        for lane in "FNSWX":
+            with self.subTest(lane=lane):
+                out = self.render("intel", lane.lower())
+                self.assertLessEqual(len(out.encode()), 1200)
+                self.assertRegex(out, r"(?m)^(USED|PORT) ")
+                self.assertRegex(out, r"(?m)^STOP ")
+                self.assertNotRegex(out, r"(?m)^(FIT|ADAPT) ")
+                self.assertNotRegex(out, r"(?m)^TRY  (?!60)")
+                for line in out.splitlines()[1:]:
+                    tag, donor, arrow, receiver = line.split()[:4]
+                    self.assertEqual(arrow, "→")
+                    a, b = self.cards[donor].seam[-1], self.cards[receiver].seam[-1]
+                    self.assertNotEqual(a, b)
+                    self.assertIn(lane, (a, b))
+                    if tag != "STOP":
+                        self.assertEqual(b, lane)
+                for n in notes:
+                    if n.tag == "TRY" and n.request.seam == "60" + lane:
+                        self.assertIn(n.line(True), out)
+                        self.assertIn("[needs ", out)
+        self.assertIn("degree <=r", self.render("intel", "X"))
+        self.assertIn("≤μ/8 omissions", self.render("intel", "S"))
+        self.assertIn("No indexed", self.render("intel", "Q"))
+        self.assertRaisesRegex(ValueError, "unknown lane", self.render, "intel", "NS")
+
+    def test_scaffold_round_trip(self):
+        records = list(join.rows("cards.txt"))
+        for r, lane in product((58, 59, 60), "FNSWX"):
+            seam = f"{r}{lane}"
+            tip, path, _, _ = join.report(seam)
+            with self.subTest(seam=seam), patch.object(join, "lead_report", side_effect=RuntimeError):
+                block = self.render("scaffold", seam.lower())
+                self.assertIn(f"{seam}@{tip}:{path}", block)
+                self.assertIn("HISTORY.md L", block)
+                self.assertNotIn("WORKTREE", block)
+                extra = [[part.strip() for part in line.split("|")] for line in block.splitlines() if not line.startswith("#")]
+                self.assertTrue(extra)
+                with patch.object(join, "rows", return_value=records + extra):
+                    _, cards = join.catalog()
+                for key in cards.keys() - self.cards.keys():
+                    c = cards[key]
+                    self.assertEqual((c.seam, c.sign, c.kind), (seam, "?", "draft"))
+                    self.assertTrue(c.check_source())
+                self.assertIn(seam, join.missing({k: c for k, c in cards.items() if c.kind == "draft"}))
+
+    def test_scaffold_future_report_delimiters_and_rejection(self):
+        future = "| **101X** | `c0ffee0` | `explore/seam-101x` | SOUND | A new result |"
+        lines = ["# New result", "", "* With |A|, |B| fixed,", "  the bound holds.", "* Another claim."]
+        history = join.history() + [future]
+        pins, _ = join.parse_history(history)
+        with patch.object(join, "ledger", return_value=pins), patch.object(join, "history", return_value=history), \
+                patch.object(join, "report", return_value=("c0ffee0", "SEAM_REPORT.md", lines, False)):
+            out = io.StringIO()
+            with redirect_stdout(out):
+                join.scaffold("101X", self.cards)
+            block = out.getvalue()
+            self.assertIn("A new result", block)
+            self.assertIn("3-4:", block)
+            rows = [line.split("|") for line in block.splitlines() if not line.startswith("#")]
+            self.assertEqual([len(r) for r in rows], [3, 3])
+            bogus = ["101X.fake +draft assumed proved", "3-4:fixed", "unreviewed"]
+            with patch.object(join, "rows", return_value=list(join.rows("cards.txt")) + [bogus]):
+                self.assertRaisesRegex(ValueError, "unreviewed draft", join.catalog)
+        for seam in ("29C", "30C", "51B", "17A", "unknown"):
+            with self.subTest(seam=seam), self.assertRaises(ValueError):
+                self.render("scaffold", seam)
 
     def test_bridge_premises(self):
         self.assertEqual(self.pair("51B.peel", "52N.peel"), ("FIT", []))

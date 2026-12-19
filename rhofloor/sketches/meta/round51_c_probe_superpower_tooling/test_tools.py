@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import unittest
 from tempfile import TemporaryDirectory
 
 from echelon import basis, chebyshev, intersection, poly_mul, rank, solve, walsh
@@ -367,6 +368,14 @@ def mutation_cli():
                        'Path(__file__).write_text("overwritten")\n' + weak, "--limit","1")
         check(len(isolated["mutants"]) == 1, "fresh directory for every process")
     print("mutate PASS weak/strong probes, -O, JSON, timeouts, isolation and source integrity")
+
+
+def load_tests(loader, tests, pattern):
+    """Include the original standalone checks in unittest discovery."""
+    for group in (matrices, polygons, spaces, transforms, grids, survivor_witnesses,
+                  edits, mutation_cli):
+        tests.addTest(unittest.FunctionTestCase(group))
+    return tests
 
 
 if __name__ == "__main__":

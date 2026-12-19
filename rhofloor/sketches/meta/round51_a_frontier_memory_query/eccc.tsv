@@ -1,3 +1,5 @@
+2026-12-14	arXiv:2612.22767v1	Ilan Doron-Arad & Elchanan Mossel — The Three-Body Problem is Computationally Hard	PSPACE-hardness of distance approximation at fixed time on collision-free planar trajectories with rational data. The authors report a Lean verification of the main theorem.
+2026-12-10	arXiv:2612.16305v1	Anqi Li — Good Multiplicative Locally Testable Codes from Coset Complexes over Matrix Algebras	Multiplicative codes for 59X and 60X. Coordinatewise products from two codes land in a third. Check Theorem 1.3 and charge verifier work separately from raw word length.
 2026-12-18	TR26-379	Canonne & Liu — Zero-Knowledge Interactive Proofs for Distribution Properties	Report listing. Information revealed by proofs about access to a distribution.
 2026-12-18	TR26-378	Williams & Xi — Short Non-Interactive Proofs for Time-Space Computations	Report listing. Doubly efficient proofs for time T and subpolynomial space in T. Inspect time constructibility and verifier savings.
 2026-12-16	TR26-377	Guo — Deterministic Depth-4 Polynomial Identity Testing I	Black-box PIT by logarithmic differentials and residues. Characteristic zero, fixed top fan-in and bottom degree.

@@ -58,3 +58,29 @@ TRY 56F.blocks 56X.pairs | preserve disjoint sensitive pairs | test whether rho�
 TRY 56F.edge 56W.edge | map cutoff distance x to 1-x² | check kernel mean and outlier penalty under the degree cap
 TRY 56W.split 53X.private | halve per private order before pinning | measure surviving cut rank and total face error
 TRY 54X.mean 56F.light | price a De Morgan expansion at each address | test mean sqrt(leaves) ≤sqrt N and fiber certificates
+
+# R58 replays of Round 57 proposals. Credit is local, including diagnostic estimates.
+USED 56N.complete 58F.partial | halve on forced mistakes per section | pay completion index plus incident message entropy
+STOP 56N.complete 58F.common | 0* conflicts with 1* | optional slots do not give one common completion
+USED 54X.mean 58F.mean | match adjacent pairs per literal rectangle | De Morgan influence ≤√s_X only
+STOP 54X.mean 58F.guard | parity hidden by equal guards | no √N cap from a De Morgan expansion
+STOP 56X.tail 58F.tail | uniform restriction scales influence by ρ | dense parity defeats the normalized cap
+USED 56F.codes 58N.codes | code d rows with ⌈log₂ d⌉ columns | membership vectors differ
+STOP 56F.codes 58N.names | one moving prefix separates two rows | new slots need conditioning and fresh forced zeros
+USED 56F.mean 58S.loads | prelist iid high-index neighborhoods | load ≤4s′·density+τ only
+STOP 56F.mean 58S.petals | b disjoint k-sets at rate o(b^(-1/k)) | expect o(1) whole petals despite upper load control
+USED 56F.edge 58W.edge | set z=1−u² in the unit interval | square to 16A² and budget the outlier moment
+USED 56S.local 58W.local | price relative errors by unsigned mass | diagnostic only, rounded products counted exactly
+STOP 56S.local 58W.signed | ±L coefficients, opposite atom errors δ | additive drift 2Lδ despite zero signed mean
+STOP 56F.blocks 58X.pairs | bρ²=O(m/s) at spectral density | for s≥m² even one intact pair is unlikely
+PORT 56W.split 58X.private | halve per ROBP order before pinning | new all-pairs rank ≥q/2 pays the product error
+STOP 56W.split 58X.whole | all permutations can interleave two pairs | no shared cut for an arbitrary face OR
+
+# Round 61 experiments use the latest audited receiver as context, not as attribution.
+TRY 60F.cancel 60X.syntax | take r+1 XOR differences on formula masks | prove address degree ≤r and recheck residual fiber gaps
+TRY 60W.frame 60X.private | peel low and complementary Walsh levels | need coherent signs and a fiber gap past mod-2 bulk
+TRY 60N.proactive 60S.rewrite | re-express before folding split flows | preserve gate identities, bound pairs and inner rank
+TRY 60F.reprice 60S.guards | split guard and partner dictionaries | prelist both, keep ≥μ/2 winners and ≤μ/8 omissions
+TRY 60X.sinks 60N.path | minorize any missed cut on one row | need joint product errors after norm cost ≤T^-b
+TRY 60W.box 60F.box | color addresses before cube sampling | check binary mass hitting all colors and shared bit cost
+TRY 60S.colors 60W.rare | color rare rows after common pins | need disjoint supports per color and a weighted tail bound

@@ -106,7 +106,7 @@ class FeedTests(unittest.TestCase):
             self.assertEqual(initial, db.total_changes)
             for ident in ("TR26-039", "TR26-127", "TR26-167", "TR26-208", "TR26-348",
                           "2612.29353", "2612.02958", "2612.03796", "2609.28839v2",
-                          "2612.01917", "2612.03715", "2611.36230"):
+                          "2612.01917", "2612.03715", "2611.36230", "2612.16305v1", "2612.22767v1"):
                 hits = r.find(None, db, ident, "outside", None)[0]
                 self.assertTrue(any(ident in row[4] for row in hits), ident)
             for number in ("2612.02958", "2612.03796"):
@@ -120,6 +120,27 @@ class FeedTests(unittest.TestCase):
                    "Same work", "arXiv:2612.29353v1")
             r.publish(db, "ax.CC", "rolling", [row], 1)
             self.assertEqual(len(r.leads(db, r.terms("2612.29353"))), 1)
+            for term, work in (("Anqi Li multiplicative codes", "2612.16305v1"),
+                               ("Mossel PSPACE Lean", "2612.22767v1")):
+                hits = r.find(None, db, term, "outside", None)[0]
+                self.assertEqual([row[3] for row in hits], ["https://arxiv.org/abs/" + work])
+
+    def test_cross_filters_source_before_ranking(self):
+        db = memory(self)
+        for i in range(100):
+            r.add(db, "PAPER", "60N H10", f"old:report:{i}", "60F", "needle")
+        r.add(db, "PAPER", "60F H1", "abcdef0:report:3", "60N", "needle countermodel")
+        r.add(db, "UNREVIEWED", "60W", "bad:report:4", "60S", "needle")
+        r.add(db, "PAPER", "60X H2", "abcdef0:report:5", "Other", "needle mechanism")
+        with patch.object(subprocess, "check_output", return_value="STOP needle · test · 60N L1"):
+            out = r.cross(db, "N", "needle", 1200)
+            self.assertIn("PAPER 60F", out)
+            self.assertIn("PAPER 60X", out)
+            self.assertNotIn("PAPER 60N", out)
+            self.assertNotIn("60N L1", out)
+            self.assertNotIn("UNREVIEWED", out)
+        with patch.object(subprocess, "check_output", side_effect=OSError):
+            self.assertIn("PAPER 60F", r.cross(db, "N", "needle", 480))
 
 
 class LocalTests(unittest.TestCase):
@@ -260,6 +281,9 @@ class LocalTests(unittest.TestCase):
     def test_lane_cli_and_freshness(self):
         base = r.git("rev-parse", "main").strip()
         reviews = r.ledger(r.git("show", base + ":HISTORY.md"))
+        dashboard = self.cli("lane", "all")
+        self.assertLessEqual(len(dashboard), 1500)
+        self.assertIn(base[:9], dashboard.decode())
         for lane in r.LANES:
             start = time.monotonic()
             raw = self.cli("lane", lane.lower())
@@ -269,6 +293,7 @@ class LocalTests(unittest.TestCase):
             self.assertIn(base[:9], text)
             latest = sorted((v for v in reviews.values() if v[0].endswith(lane)),
                             key=lambda x: int(x[0][:-1]), reverse=True)[:3]
+            self.assertIn(latest[0][0], dashboard.decode())
             for sid, sha, _, line in latest:
                 self.assertIn(f"{sid} {sha[:12]} H{line}", text)
             for token in ("Walls", "P2", "Search", "SEAM_REPORT.md", "probe_seam"):
@@ -290,6 +315,29 @@ class LocalTests(unittest.TestCase):
         for text in [p.read_bytes() for p in files] + [self.cli("lane", lane) for lane in r.LANES]:
             for token in (b"/" + b"home/", b"file:" + b"//"):
                 self.assertNotIn(token, text)
+
+    def test_cross_cli(self):
+        for lane in r.LANES:
+            raw = self.cli("--bytes", "480", "cross", lane.lower())
+            self.assertLessEqual(len(raw), 480)
+            rows = raw.decode().splitlines()[1:]
+            self.assertEqual({s.split()[0][-1] for s in rows}, set(r.LANES) - {lane})
+        walls = self.cli("cross", "F", "stop").decode().splitlines()[1:]
+        self.assertEqual({s[0] for s in walls}, set("NSWX"))
+        self.assertIn(b"STOP planar_log", self.cli("cross", "F", "STOP", "planar_log"))
+        self.assertNotIn(b"planar_log", self.cli("cross", "X", "STOP planar_log"))
+        self.assertIn(b"PAPER 60X", self.cli("cross", "F", "countermodel"))
+        self.assertIn(b"No indexed match", self.cli("cross", "N", '" OR * zxqnoresults'))
+
+    def test_round_export_is_pinned(self):
+        data = r.round_ledger(60)
+        self.assertEqual(set(data["records"]), {"60" + lane for lane in r.LANES})
+        for sid, record in data["records"].items():
+            branch, sha = data["entries"][sid]
+            self.assertTrue(branch.startswith("explore/seam-" + sid.lower() + "-"))
+            self.assertEqual(record["commit"], r.git("rev-parse", sha).strip())
+        with patch.object(r, "ledger", return_value={"branch": ("60F", "deadbee", False, 1)}):
+            self.assertFalse(r.round_ledger(60)["records"])
 
     def test_affinity(self):
         self.assertEqual(os.sched_getaffinity(0), {3})

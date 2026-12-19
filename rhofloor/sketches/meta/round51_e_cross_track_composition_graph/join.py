@@ -8,14 +8,15 @@ from dataclasses import dataclass
 from fractions import Fraction
 from functools import cache
 from pathlib import Path
+from textwrap import shorten
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 SKETCHES = "rhofloor/sketches"
 BLUEPRINTS = SKETCHES + "/blueprints"
 LIMIT = 3
-FIRST_COMPLETE_ROUND = 48  # Earlier rounds were sampled only. No upper cutoff.
 BRIDGE_BYTES = 1200
+LEDGER_ROW = re.compile(r"^\s*\|\s*(?:\*\*)?(\d+[A-Z])(?:\*\*)?\s*\|")
 
 
 def require(ok, message):
@@ -37,7 +38,7 @@ def parse_history(lines):
     # Some rows put a branch and tip together, others have a separate commit column.
     pins, briefs = {}, {}
     for line in lines:
-        row = re.match(r"^\s*\|\s*(?:\*\*)?(\d+[A-Z])(?:\*\*)?\s*\|", line)
+        row = LEDGER_ROW.match(line)
         if row:
             name = row[1]
             fields = line.split("|")[2:]
@@ -129,15 +130,16 @@ def mentions(line):
     return re.findall(r"\b(\d+[A-Z])\b", prose)
 
 
-def citations(rounds):
+def citations(rounds, *, pinned=False):
     """First mention of an earlier, differently lettered record per ordered pair."""
-    names = leads()
+    names = sources() if pinned else leads()
+    read = report if pinned else lead_report
     known = set(names)
     for name in names:
         if rounds and number(name) not in rounds:
             continue
         seen = set()
-        for i, line in enumerate(lead_report(name)[2], 1):
+        for i, line in enumerate(read(name)[2], 1):
             for donor in mentions(line):
                 if (donor in known and donor not in seen and donor[-1] != name[-1]
                         and number(donor) < number(name)):
@@ -229,9 +231,10 @@ def catalog():
             continue
         sign, kind = verb[0], verb[1:]
         require(kind in types and sign in "+-?" and name not in cards and
-                re.fullmatch(r"\d+[A-Z]\.[a-z]+", name), f"bad card {name}")
+                re.fullmatch(r"\d+[A-Z]\.[a-z][a-z0-9]*", name), f"bad card {name}")
         require(len(values) == len(types[kind][0]) and note and evidence and
                 (sign != "+" or "?" not in values), f"bad fields {name}")
+        require(kind != "draft" or sign == "?", f"unreviewed draft {name}")
         cards[name] = Card(name, sign, kind, tuple(values), evidence, note)
     return types, cards
 
@@ -293,7 +296,13 @@ def match(types, cards, query, peer=None):
         key = pair[0][0], pair[3]
         (repeats if key in seen else first).append(pair)
         seen.add(key)
-    for _, a, b, status, gaps, other in (first + repeats)[:LIMIT]:
+    selected = (first + repeats)[:LIMIT]
+    # On a whole-seam query keep an incoming lead visible among newer exports.
+    if len(inputs) > 1 and not any(p[2].seam == query for p in selected):
+        incoming = next((p for p in first + repeats if not p[0][0] and p[2].seam == query), None)
+        if incoming:
+            selected[-1] = incoming
+    for _, a, b, status, gaps, other in selected:
         a.check_source()
         if b.name != "query":
             b.check_source()
@@ -344,11 +353,7 @@ def missing(cards):
 
 
 def warning(cards):
-    # Keep gaps visible even after five more rounds pass. Old partial rounds
-    # remain visible in coverage, without drowning searches in archival warnings.
-    recent = sorted({number(s) for s in ledger()})[-5:]
-    gaps = sorted((s for s in missing(cards) if number(s) in recent or number(s) >= FIRST_COMPLETE_ROUND),
-                  key=lambda s: (-number(s), s))
+    gaps = sorted(missing(cards), key=lambda s: (-number(s), s))
     if gaps:
         return f"STALE missing typed coverage: {', '.join(gaps[:8])}" + (
             f" (+{len(gaps)-8} more, see coverage)" if len(gaps) > 8 else "")
@@ -377,23 +382,107 @@ def coverage(cards, notes):
     for lane in sorted({s[-1] for s in sources()}):
         names = [s for s in sources() if s[-1] == lane]
         print(f"{lane}  {sum(counts[s] for s in names)} cards  {sum(incoming[s] for s in names)} receipts")
+    eligible = {s for s, (_, bad) in ledger().items() if not bad}
+    print(f"{len(eligible - gaps)}/{len(eligible)} eligible ledger seams typed | {len(gaps)} missing seams")
     if gaps:
         print("Missing typed coverage:", ", ".join(sorted(gaps, key=lambda s: (number(s), s))))
-    print(warning(cards) or "Recent ledger rounds fully typed.")
+    print(warning(cards) or "All eligible ledger rounds fully typed.")
     unpinned = sorted(local_reports().keys() - ledger().keys(), key=lambda s: (number(s), s))
     if unpinned:
         print(f"{len(unpinned)} unpinned local reports (search only):", ", ".join(unpinned))
 
 
-def bridges(lane, types, cards, notes, budget=BRIDGE_BYTES):
-    """Spend the byte budget on cross-lane suggestions, preserving a warning slot."""
+def panel(header, groups, budget):
+    """Interleave categories. Never truncate an obligation or split a UTF-8 character."""
+    lines = [header]
+    for i in range(LIMIT):
+        for group in groups:
+            if i < len(group):
+                line = group[i]
+                if len(("\n".join(lines + [line]) + "\n").encode()) <= budget:
+                    lines.append(line)
+    if len(lines) == 1:
+        lines.append("No indexed cross-lane transfers or stops. Use match or find.")
+    print(*lines, sep="\n")
+
+
+def related_notes(lane, notes):
     require(lane in {s[-1] for s in ledger()}, f"unknown lane {lane}")
 
     def priority(n):
         return (n.request.seam[-1] != lane, -number(n.request.seam), -number(n.donor.seam))
 
-    related = sorted((n for n in notes if lane in (n.request.seam[-1], n.donor.seam[-1])),
-                     key=priority)
+    return sorted((n for n in notes if lane in (n.request.seam[-1], n.donor.seam[-1])),
+                  key=priority)
+
+
+def intel(lane, types, notes, budget=BRIDGE_BYTES):
+    """Show reviewed imports, the newest batch of incoming experiments, and warnings."""
+    cross = [n for n in related_notes(lane, notes) if n.donor.seam[-1] != n.request.seam[-1]]
+    incoming = [n for n in cross if n.request.seam[-1] == lane]
+    uses = [n.line(True) for n in incoming if n.tag in ("USED", "PORT")]
+    stops = [n.line(True) for n in cross if n.tag == "STOP"]
+    tries = []
+    trials = [n for n in incoming if n.tag == "TRY"]
+    for n in trials:
+        if n.request.seam != trials[0].request.seam:
+            break
+        fields = types[n.donor.kind][0]
+        gaps = [f"{key} {value}" for key, value, want in zip(fields, n.donor.values, n.request.values)
+                if want == "?"]
+        tries.append(n.line(True) + (f"  [needs {', '.join(gaps)}]" if gaps else ""))
+    panel(f"{lane} | incoming USED/PORT | TRY untested | STOP mismatch | show <card>",
+          (uses, tries, stops), budget)
+
+
+def scaffold(seam, cards):
+    """Draft result bullets from the audited object. A draft cannot fill a coverage gap."""
+    require(seam in ledger(), f"no audited ledger row for {seam}")
+    tip, path, lines, rejected = report(seam)
+    require(not rejected, f"rejected source {seam}")
+    row, headline = next((i, line) for i, line in enumerate(history(), 1)
+                         if (match := LEDGER_ROW.match(line)) and match[1] == seam)
+    # Keep the audit context separate from report evidence. Headlines can contain math pipes.
+    summary = headline.strip().strip("|").split(" | ")[-1]
+    block = [f"# {seam}@{tip}:{path}", f"# HISTORY.md L{row}  {shorten(summary, 200, placeholder='…')}",
+             "# Review each extract. Replace ?draft and both unknowns with a checked signature."]
+    # Prefer the opening results list, stopping before the next section. Short prose
+    # reports may have no bullets at all, so retain their first substantive paragraph.
+    bullets = []
+    prose = []
+    bullet = re.compile(r"^(?:[-*]|\d+[.)])\s+")
+    for i, line in enumerate(lines, 1):
+        if line.startswith("#"):
+            if bullets or (prose and re.match(r"^## (Loop |\d+[.)])", line)):
+                break
+            continue
+        if bullet.match(line):
+            bullets.append(i)
+        elif line.strip() and not re.search(r"(?i)stage 1|^core \d|probe.*\.py", line):
+            prose.append(i)
+    starts = bullets or prose[:1]
+    require(starts, f"no result text for {seam}@{tip}")
+    for lo in starts:
+        hi = lo
+        while hi < len(lines) and lines[hi].strip() and not lines[hi].startswith("#"):
+            if bullet.match(lines[hi]):
+                break
+            hi += 1
+        passage = " ".join(s.strip() for s in lines[lo-1:hi])
+        # Cues are literal and must not contain either file-format delimiter.
+        cue = max(re.split(r"[,|]", bullet.sub("", lines[lo-1])), key=len).strip()[:64].strip()
+        note = shorten(bullet.sub("", passage).replace("|", "∣"), 320, placeholder="…")
+        name = f"{seam}.draft{lo}"
+        require(name not in cards, f"draft exists: {name}")
+        draft = Card(name, "?", "draft", ("?", "?"), f"{lo}-{hi}:{cue}", note)
+        draft.check_source()
+        block.append(f"{name} ?draft ? ? | {draft.evidence} | {note}")
+    print(*block, sep="\n")
+
+
+def bridges(lane, types, cards, notes, budget=BRIDGE_BYTES):
+    """Spend the byte budget on cross-lane suggestions, preserving a warning slot."""
+    related = related_notes(lane, notes)
     tries = [n.line(detail=True) for n in related if n.tag == "TRY"
              and n.donor.seam[-1] != n.request.seam[-1]]
     stops = [n.line(detail=True) for n in related if n.tag == "STOP"]
@@ -413,17 +502,8 @@ def bridges(lane, types, cards, notes, budget=BRIDGE_BYTES):
                     fits.append((number(b.seam), number(a.seam),
                                  f"{status} {a.name} → {b.name} [{a.kind}]  {a.note}"))
     leads = [s for _, _, s in sorted(fits, reverse=True)]
-    lines = [f"{lane} | donors → requests | TRY untested | STOP mismatch | FIT/ADAPT lead | show <card>"]
-    # Reserve a place for each category before showing additional suggestions.
-    for i in range(LIMIT):
-        for group in (tries, stops, uses, leads):
-            if i < len(group):
-                line = group[i]
-                if len(("\n".join(lines + [line]) + "\n").encode()) <= budget:
-                    lines.append(line)
-    if len(lines) == 1:
-        lines.append("No indexed cross-lane transfers or stops. Use match or find.")
-    print(*lines, sep="\n")
+    panel(f"{lane} | donors → requests | TRY untested | STOP mismatch | FIT/ADAPT lead | show <card>",
+          (tries, stops, uses, leads), budget)
 
 
 def main(argv=None):
@@ -433,6 +513,10 @@ def main(argv=None):
     sub.add_parser("coverage", help="audit typed gaps by ledger round and lane")
     sub.add_parser("bridges", help="cross-track trials and failed transfers").add_argument(
         "lane", type=str.upper)
+    sub.add_parser("intel", help="incoming transfers, fresh experiments and warnings").add_argument(
+        "lane", type=str.upper)
+    sub.add_parser("scaffold", help="draft unreviewed cards from an audited report").add_argument(
+        "seam", type=str.upper)
     sub.add_parser("types", help="show contract field order")
     sub.add_parser("refs", help="cross-letter citation leads, no inference").add_argument(
         "rounds", nargs="*", type=int)
@@ -463,7 +547,9 @@ def main(argv=None):
             label = "REJECT" if bad or ledger().get(donor, (None, False))[1] else "lead"
             print(f"{label} {donor} → {name}@{tip}:L{line}")
         return
-    if args.mode == "types":
+    if args.mode == "scaffold":
+        scaffold(args.seam, cards)
+    elif args.mode == "types":
         for kind, (keys, mode, note) in types.items():
             print(f"{kind} ({mode}) {' '.join(keys[:-1])} -> {keys[-1]}   {note}")
     elif args.mode == "ask":
@@ -487,9 +573,12 @@ def main(argv=None):
         if args.mode == "coverage":
             coverage(cards, notes)
             return
-        if args.mode == "bridges":
+        if args.mode in ("bridges", "intel"):
             reserved = len((alert + "\n").encode()) if alert else 0
-            bridges(args.lane, types, cards, notes, BRIDGE_BYTES - reserved)
+            if args.mode == "intel":
+                intel(args.lane, types, notes, BRIDGE_BYTES - reserved)
+            else:
+                bridges(args.lane, types, cards, notes, BRIDGE_BYTES - reserved)
             return
         print(f"{len(seams)} sources | {len(cards)} cards verified | {len(notes)} receipts | Stage 1")
         print(*(n.line() for n in notes), sep="\n")

@@ -7,7 +7,8 @@ security sandbox. A silent edit is a lead to inspect, not proof of a defect.
 import argparse
 import ast
 from collections import Counter
-from copy import copy
+from contextlib import redirect_stdout
+from copy import copy, deepcopy
 from hashlib import sha256
 import io
 import json
@@ -16,6 +17,7 @@ import os
 from pathlib import Path
 from random import Random
 import re
+import runpy
 import signal
 import subprocess
 import sys
@@ -258,12 +260,67 @@ def sample(edits, seed, limit):
     return chosen
 
 
-def execute(name, raw, timeout, opt):
+def mutate_witness(witness, obligations, mutations):
+    """Check a good witness, then {label: (expected_name, damaged_witness)}.
+
+    Obligations are an ordered mapping of names to Boolean predicates. Only
+    an explicit False at the intended first failing predicate is a hit.
+    """
+    for group in (obligations, mutations):
+        if not group or any(type(k) is not str or not k.strip() for k in group):
+            raise ValueError("expected nonempty named checks and mutations")
+
+    def first_failure(candidate):
+        for name, predicate in obligations.items():
+            ok = predicate(deepcopy(candidate))
+            if type(ok) is not bool:
+                raise TypeError(f"obligation {name} must return a bool")
+            if not ok:
+                return name
+        return None
+
+    bad = first_failure(witness)
+    if bad is not None:
+        raise ValueError(f"original witness fails {bad}")
+    results = []
+    for label, (expected, damaged) in mutations.items():
+        if expected not in obligations:
+            raise ValueError(f"unregistered obligation {expected}")
+        item = dict(name=label, expected=expected)
+        try:
+            observed = first_failure(damaged)
+        except Exception as error:
+            item.update(status="ERROR", error=type(error).__name__, detail=str(error))
+        else:
+            status = ("TARGETED" if observed == expected else
+                      "SURVIVED" if observed is None else "WRONG_OBLIGATION")
+            item.update(status=status, observed=observed)
+        results.append(item)
+    return results
+
+
+def _data_main(probe):
+    # The probe remains standalone. Its ordinary main guard is exercised
+    # by the original baselines. Printed diagnostics cannot count as hits.
+    with redirect_stdout(io.StringIO()):
+        hook = runpy.run_path(probe).get("data_checks")
+        if not callable(hook):
+            raise ValueError("probe must define data_checks()")
+        results = mutate_witness(*hook())
+    print(json.dumps(results, sort_keys=True))
+
+
+def execute(name, raw, timeout, opt, *, data=False):
     with tempfile.TemporaryDirectory(prefix="probe-") as tmp:
         (Path(tmp) / name).write_bytes(raw)
         env = {k: v for k, v in os.environ.items() if not k.startswith("PYTHON")}
         env.update(PYTHONHASHSEED="0", HOME=tmp, TMPDIR=tmp, PWD=tmp)
-        cmd = [sys.executable, "-B", "-s", *(["-O"] if opt else []), "./"+name]
+        cmd = [sys.executable, "-B", "-s", *(["-O"] if opt else [])]
+        if data:
+            runner = 'import runpy, sys; runpy.run_path(sys.argv.pop())["_data_main"](sys.argv[1])'
+            cmd.extend(["-c", runner, "./"+name, str(Path(__file__).resolve())])
+        else:
+            cmd.append("./"+name)
         with tempfile.TemporaryFile(dir=tmp) as out, tempfile.TemporaryFile(dir=tmp) as err:
             with subprocess.Popen(cmd, cwd=tmp, env=env, stdin=subprocess.DEVNULL,
                                   stdout=out, stderr=err, start_new_session=True) as child:
@@ -306,6 +363,27 @@ def audit(args):
     if "error" in report:
         return report
 
+    if getattr(args, "data_checks", False):
+        report["data_checks"] = {}
+        for opt, key in enumerate(("normal", "optimized")):
+            run, stdout = execute(args.probe.name, raw, args.timeout, opt, data=True)
+            if run["exit"] != 0 or run["stderr"]:
+                report["error"] = f"data checks failed ({key}): {run}"
+                return report
+            try:
+                items = json.loads(stdout)
+            except (ValueError, UnicodeError):
+                report["error"] = f"invalid data check results ({key})"
+                return report
+            report["data_checks"][key] = items
+        results = report["data_checks"]
+        report["counts"] = dict(Counter(m["status"] for m in results["normal"]))
+        if results["normal"] != results["optimized"]:
+            report["error"] = "data checks differ under -O"
+        elif not results["normal"] or set(report["counts"]) != {"TARGETED"}:
+            report["error"] = "data mutation missed its named obligation"
+        return report
+
     encoding, _ = tokenize.detect_encoding(io.BytesIO(raw).readline)
     utf8 = raw.decode(encoding).encode()
     visitor = Candidates(utf8, args.lines)
@@ -346,6 +424,8 @@ def main():
     parser.add_argument("--timeout", type=float, default=30, help="seconds per run (default 30)")
     parser.add_argument("--core", type=int, help="pin auditor and children to this CPU")
     parser.add_argument("--lines", type=line_range, metavar="A-B", help="inclusive start lines")
+    parser.add_argument("--data-checks", action="store_true",
+                        help="run probe data_checks() in both modes instead of AST edits")
     parser.add_argument("--check-opt", action="store_true", help="also replay each mutant with -O")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -361,6 +441,14 @@ def main():
         report = {"error": str(error)}
     if args.json:
         print(json.dumps(report, sort_keys=True))
+    elif "data_checks" in report:
+        for key, items in report["data_checks"].items():
+            for item in items:
+                detail = item.get("error", item.get("observed"))
+                print(f'{key} {item["status"]} {item["name"]} '
+                      f'expected={item["expected"]} observed={detail}')
+        if "error" in report:
+            print(report["error"], file=sys.stderr)
     elif "error" in report:
         print(report["error"], report.get("baseline", ""), file=sys.stderr)
     else:

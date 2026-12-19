@@ -2,6 +2,12 @@
 from collections import Counter
 from itertools import combinations, product
 import json
+import sys
+
+if __package__:
+    from . import windows
+else:
+    import windows
 
 
 def bans(words):
@@ -346,7 +352,7 @@ def _models(variables, family):
     return models.bit_count(), [x if mask[x] & first else -x for x in variables] if first else None
 
 
-def trials(words, width=2, depth=None, minimize=False, immediate=False):
+def _binary_trials(words, width=2, depth=None, minimize=False, immediate=False):
     """Learn all newly failing seeds simultaneously per pass, then restart."""
     variables, family = _family(words)
     if type(width) is not int or not 2 <= width <= 6:
@@ -416,6 +422,170 @@ def trials(words, width=2, depth=None, minimize=False, immediate=False):
     return result
 
 
+def oracle(words, seed=(), oracle="binary", b=None, engine="cover"):
+    """One private trial, without learning. Preserve row order in query IDs."""
+    b = windows.window(oracle, b)
+    header = dict(version=3, oracle=oracle, b=b)
+    if oracle == "binary":
+        if engine != "cover":
+            raise ValueError("binary uses the SCC engine")
+        return dict(header, **backbone(words, seed))
+    names = windows.family(words, seed)
+    solver = windows.Packed(names, words, oracle, b, engine)
+    history = solver.trace(seed, budget=_Budget())
+    fixed = set(seed)
+    for _, gain, reason in history:
+        if reason == "again":
+            fixed.update(gain)
+    return dict(header, status="stable" if reason == "stable" else "conflict",
+                reason=reason, fixed=sorted(fixed), passes=windows.transcript(history),
+                stats=solver.stats)
+
+
+def _outer(active, fixed, budget):
+    """Permanent binary closure is separate from the private trial oracle."""
+    while True:
+        info, rules = _directed(_residual(active, fixed), budget)
+        if "conflict" in info or not info["forced"]:
+            return rules, info
+        fixed.update(info["forced"])
+
+
+def trials(words, width=None, depth=None, minimize=False, immediate=False, *,
+           oracle=None, b=None, learn=True, engine="cover"):
+    """Legacy width controls limits only. Explicit ternary trials use width 3."""
+    kind = "binary" if oracle is None else oracle
+    b = windows.window(kind, b)
+    if kind == "binary":
+        if learn is not True or engine != "cover":
+            raise ValueError("binary trials use SCC and simultaneous learning")
+        result = _binary_trials(words, 2 if width is None else width, depth, minimize, immediate)
+        return result if oracle is None else dict(result, version=3, oracle=kind, b=b)
+
+    windows.validate_engine(engine, b)
+    names = windows.family(words)
+    depth = 2 if depth is None else depth
+    if (width is not None and (type(width) is not int or width != 3)
+            or type(depth) is not int or not 1 <= depth <= 3
+            or any(type(x) is not bool for x in (learn, minimize, immediate))):
+        raise ValueError("ternary trials use width 3, depth 1..3 and boolean flags")
+    budget = _Budget()
+
+    def run(original):
+        count, model = _models(names, original)
+        fixed, active, history = set(), original, []
+        result = dict(version=3, oracle=kind, b=b, learn=learn, width=3, depth=depth,
+                      signs=len(names), words=len(original), models=count, rounds=history)
+        while True:
+            rules, info = _outer(active, fixed, budget)
+            if "conflict" in info:
+                return dict(result, status="conflict", fixed=sorted(fixed), conflict=info["conflict"])
+            free = tuple(x for x in names if x not in fixed and -x not in fixed)
+            solver = windows.Packed(free, rules, kind, b, engine)
+            failed, seen, skipped = [], Counter(), 0
+            for seed in windows.seeds(free, depth):
+                if _subsumed(seed, rules):
+                    skipped += 1
+                    continue
+                trace = solver.trace(seed, immediate and len(seed) == depth, budget)
+                reason = trace[-1][2]
+                seen[len(seed), len(trace), reason] += 1
+                if reason in ("unsat", "clash"):
+                    failed.append(seed)
+            history.append(dict(tested=sum(seen.values()), excluded=skipped,
+                                passes=[[*key, n] for key, n in sorted(seen.items())],
+                                failed=len(failed), failures=failed, stats=solver.stats))
+            if not failed or not learn or () in failed:
+                status = ("conflict" if () in failed else "failed" if failed else
+                          "model" if count else "stall")
+                return dict(result, status=status, model=model, fixed=sorted(fixed), live=len(free))
+            active = active.union(map(frozenset, failed))
+
+    family = set(map(frozenset, words))
+    result = run(family)
+    if minimize and result["status"] == "stall":
+        while True:
+            ordered = sorted(sorted(w) for w in family)
+            for w in ordered:
+                smaller = family - {frozenset(w)}
+                if run(smaller)["status"] == "stall":
+                    family = smaller
+                    break
+            else:
+                result.update(core=ordered, core_signs=sorted({abs(x) for w in family for x in w}))
+                break
+    return result
+
+
+def scan(candidates, oracle="ternary_full", b=None, engine="cover", seed_order=(),
+         reorder=True, traces=False):
+    """Screen projected families. Move only the failing seed to the front.
+
+    Fixed pins and all proofs of failure are local to one candidate. A survivor
+    must have no model and pass every eligible seed, including the empty one.
+    """
+    b = windows.window(oracle, b)
+    windows.validate_engine(engine, b)
+    if (not isinstance(candidates, (tuple, list)) or not 1 <= len(candidates) <= 10000
+            or not isinstance(seed_order, (tuple, list))
+            or type(reorder) is not bool or type(traces) is not bool):
+        raise ValueError("expected 1..10000 candidate families, seed_order and boolean flags")
+    order = []
+    for s in seed_order:
+        if (not isinstance(s, (tuple, list)) or len(s) > 2
+                or any(type(x) is not int or not x for x in s)
+                or len(set(map(abs, s))) != len(s)):
+            raise ValueError("invalid seed priority")
+        seed = tuple(sorted(s, key=abs))
+        if seed not in order:
+            order.append(seed)
+    results, totals = [], Counter()
+    budget = _Budget()
+    for index, words in enumerate(candidates):
+        names = windows.family(words)
+        row = dict(index=index, signs=len(names), tested=0)
+        results.append(row)
+        fixed = set()
+        # With no short words the family is already binary-closed. Preserve
+        # its row IDs, including the original order of the 60N antichain.
+        if any(len(w) <= 2 for w in words):
+            rules, info = _outer(set(map(frozenset, words)), fixed, budget)
+            if "conflict" in info:
+                row.update(status="conflict", conflict=info["conflict"])
+                continue
+            words = sorted(sorted(w) for w in rules)
+            names = tuple(x for x in names if x not in fixed and -x not in fixed)
+            row.update(fixed=sorted(fixed), rows=words)
+        solver = windows.Packed(names, words, oracle, b, engine)
+        if solver.all_models:
+            row.update(status="model")
+            continue
+        if traces:
+            row["traces"] = []
+        short = {frozenset(w) for w in words if len(w) <= 2}
+        priority = [s for s in order if all(abs(t) in names for t in s)]
+        for seed in dict.fromkeys((*priority, *windows.seeds(names, 2))):
+            if short and _subsumed(seed, short):
+                continue
+            history = solver.trace(seed, budget=budget)
+            row["tested"] += 1
+            totals["passes"] += len(history)
+            if traces:
+                row["traces"].append(dict(seed=seed, passes=windows.transcript(history)))
+            if history[-1][2] != "stable":
+                row.update(status="failed", seed=seed, reason=history[-1][2])
+                if reorder:
+                    if seed in order:
+                        order.remove(seed)
+                    order.insert(0, seed)
+                break
+        else:
+            row.update(status="stall")
+        totals.update(solver.stats)
+    return dict(version=3, oracle=oracle, b=b, results=results, seed_order=order,
+                stats=totals, counts=Counter(r["status"] for r in results))
+
+
 def shatter(columns, rows=None, min_count=1):
     """Count fully forced traces. Stars cannot witness either side of a split."""
     if (not isinstance(columns, (tuple, list)) or not 1 <= len(columns) <= 4096
@@ -473,13 +643,30 @@ def card(data):
         return legacy_card(data)
     mode = data["mode"]
     fields = {"scc": {"words", "seed"}, "backbone": {"words", "seed"},
-              "trials": {"words", "width", "depth", "minimize", "immediate"},
+              "trials": {"words", "width", "depth", "minimize", "immediate",
+                         "oracle", "b", "learn", "engine"},
+              "oracle": {"words", "seed", "oracle", "b", "engine"},
+              "scan": {"candidates", "oracle", "b", "engine", "seed_order", "reorder", "traces"},
+              "lp": {"n", "calculus", "certificate", "trace"},
               "vc": {"columns", "rows", "min_count"}}
     if not isinstance(mode, str) or mode not in fields or set(data) - fields[mode] - {"mode"}:
         raise ValueError("unknown mode or option, see --help")
     options = {k: v for k, v in data.items() if k != "mode"}
+    for key in ("width", "oracle", "b", "certificate"):
+        if key in options and options[key] is None:
+            raise ValueError(f"{key} cannot be null")
     if mode == "vc":
         result = shatter(**options)
+    elif mode == "oracle":
+        result = oracle(**options)
+    elif mode == "scan":
+        result = scan(**options)
+    elif mode == "lp":
+        if __package__:
+            from . import lp_cancel
+        else:
+            import lp_cancel
+        result = lp_cancel.run(**options)
     elif mode == "trials":
         result = trials(**options)
     else:
@@ -489,14 +676,34 @@ def card(data):
 
 if __name__ == "__main__":
     from discovery_cli import main
+    command = sys.argv.pop(1) if sys.argv[1:2] and sys.argv[1] in (
+        "oracle", "trials", "scan", "lp") else None
+
+    def cli_card(data):
+        if command:
+            if not isinstance(data, dict) or data.get("mode", command) != command:
+                raise ValueError("expected an object matching the command")
+            data = dict(data, mode=command)
+        return card(data)
+
     main("peel", """Read one JSON object on stdin. A word [1,-2] bans x1=1 AND x2=0.
 No mode   words or allowed-table rules, optional q and cap -> guard card.
 scc       words, optional seed -> one binary pass, forced signs and nontrivial SCCs.
 backbone  same input, import forced signs and repeat on shorter words.
 trials    words, width d (2..6), depth (default d-1), optional minimize=true.
-          <=12 signs, arity <=d+2. Pass rows are [seed size, passes, count].
-          immediate=true runs just one binary pass at the deepest seed size.
+          Default binary even at width=3. Width controls limits, never inference.
+          <=12 signs, arity <=d+2. Binary rows are [seed size, passes, count].
+          immediate=true runs just one pass at the deepest seed size.
           Stall requires zero models. Supply already projected semantic bans.
+oracle    words, optional seed, oracle=binary|ternary_table|ternary_full|ternary_quat.
+          Also in trials. Ternary width 3, <=12 names, b defaults to 1 for
+          ternary_quat. trials learns failed seeds in batches unless learn=false.
+          Ternary rows are [seed size, passes, reason, count].
+scan      candidates (array of word lists), optional seed_order. Tests through
+          pairs. Default ternary_full. engines plain, cover or transpose (W_1).
+lp        n=2..8, calculus=inherited|proactive|reexpress|all, optional trace=true.
+          Supply a single certificate for local replay.
+          oracle, trials, scan and lp can also precede stdin as subcommands.
 vc        columns of 01* strings. Optional rows (zero-based), min_count per trace.
           Witness column IDs follow 00..0 through 11..1. A star forces neither bit.
 New modes return JSON. Run --examples for copyable commands.""", [
@@ -506,4 +713,4 @@ New modes return JSON. Run --examples for copyable commands.""", [
         {"mode": "trials", "width": 2, "minimize": True, "words": [[-1,-2],[1,3,4],[2,3,4],[-3,5,6],
          [-4,5,6],[1,5,-6],[2,-5,6],[2,3,5],[3,-5,-6],[1,3,6],[1,-3,-5],[2,-3,-6]]},
         {"mode": "vc", "columns": ["0*0", "0*1", "1*0", "111"], "rows": [0, 1]},
-    ], card, "peeling")
+    ], cli_card, "peeling")

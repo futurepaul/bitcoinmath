@@ -141,6 +141,18 @@ def audit_mentions():
     return len(hits), len(uses) + len(false_hits), len(uses)
 
 
+def audit_transfers(notes):
+    """Check all earlier cross-letter report citations in the three audited rounds."""
+    rounds = (58, 59, 60)
+    cited = {(donor, name) for donor, name, _ in join.citations(rounds, pinned=True)}
+    recorded = {(n.donor.seam, n.request.seam) for n in notes
+                if n.tag != "TRY" and join.number(n.request.seam) in rounds
+                and n.donor.seam[-1] != n.request.seam[-1]}
+    if cited != recorded:
+        raise ValueError(f"review cross-letter citations: {sorted(cited ^ recorded)}")
+    return len(cited)
+
+
 def verify_graph():
     def capture(*args):
         output = io.StringIO()
@@ -148,21 +160,25 @@ def verify_graph():
             join.main(args)
         return output.getvalue()
 
-    _, cards = join.catalog()
+    types, cards = join.catalog()
+    audit_transfers(list(join.receipts(types, cards, join.rows("receipts.txt"))))
     anchors = sum(len(c.evidence.split(",")) for c in cards.values())
     if f"{len(cards)} cards verified" not in capture("demo"):
         raise ValueError("incomplete demo")
     coverage = capture("coverage")
-    for r in range(52, 57):
+    if join.missing(cards) or "0 missing seams" not in coverage or "STALE" in coverage:
+        raise ValueError("ledger gaps")
+    for r in (*range(52, 57), 58, 59, 60):
         if not any(line.startswith(f"R{r} ") and "5/5" in line for line in coverage.splitlines()):
             raise ValueError(f"missing R{r} coverage")
     widths = []
     for lane in "FNSWX":
-        panel = capture("bridges", lane)
-        widths.append(len(panel.encode()))
-        if widths[-1] > 1200 or not all(any(line.startswith(tag) for line in panel.splitlines())
-                                       for tag in ("TRY ", "STOP ")):
-            raise ValueError(f"missing or oversize lane {lane}")
+        for command in ("bridges", "intel"):
+            panel = capture(command, lane)
+            widths.append(len(panel.encode()))
+            tags = {line.split()[0] for line in panel.splitlines() if line}
+            if widths[-1] > join.BRIDGE_BYTES or not {"TRY", "STOP"} <= tags or not tags & {"USED", "PORT"}:
+                raise ValueError(f"missing or oversize {command} {lane}")
         if "→" not in capture("match", "56" + lane):
             raise ValueError(f"missing neighbor for 56{lane}")
     if "56X" not in join.warning({k: c for k, c in cards.items() if c.seam != "56X"}):
@@ -181,4 +197,4 @@ if __name__ == "__main__":
     reports, hits, uses = audit_mentions()
     print(f"Audit  {hits}/{reports} word hits, {uses}/{reports} explicit tool mentions")
     count, anchors, width = verify_graph()
-    print(f"Graph  {count} cards, {anchors} pinned anchors, R52–56 complete, max panel {width} bytes")
+    print(f"Graph  {count} cards, {anchors} pinned anchors, all eligible ledger seams covered, max panel {width} bytes")

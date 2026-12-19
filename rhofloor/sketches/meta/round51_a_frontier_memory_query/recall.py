@@ -40,7 +40,7 @@ CACHE = _resolve_cache()
 SCHEMA = "7"
 AUDITS = HERE / "referee_ledger.tsv"
 PAPERS = ("PAPER", "REJECT-PAPER", "UNREVIEWED")
-LANES = "WXSFN"
+LANES = "FNSWX"
 REPORT = "rhofloor/sketches/blueprints/seam_"
 WARN = ("REJECT", "RETIRED", "WALL", "UPDATE")
 # Literature search pivots only. No claim of implication.
@@ -465,7 +465,7 @@ def terms(text):
     return list(dict.fromkeys(k for k in keys if k not in skip))[:10]
 
 
-def retrieve(db, keys, kinds=(), since="", recent=False, *, seam="", any_term=False):
+def retrieve(db, keys, kinds=(), since="", recent=False, *, seam="", donor="", any_term=False):
     # Bind quoted tokens only. A user query never becomes SQLite or FTS syntax.
     if not keys and not recent:
         return []
@@ -481,6 +481,10 @@ def retrieve(db, keys, kinds=(), since="", recent=False, *, seam="", any_term=Fa
         # Scope before BM25 and LIMIT. A mention in a successor is not a hit.
         where.append("(c.tag=? OR c.tag GLOB ?)")
         params.extend((seam.upper(), seam.upper() + " *"))
+    if donor:
+        # Only scoped cards, never a free-text mention of the donor.
+        where.append("(c.tag GLOB ? OR c.tag GLOB ?)")
+        params.extend(prefix + donor + " *" for prefix in ("[0-9][0-9]", "[0-9][0-9][0-9]"))
     if kinds:
         where.append("c.kind IN (" + ",".join("?" for _ in kinds) + ")")
         params.extend(kinds)
@@ -510,6 +514,67 @@ def choose(rows, limit, by_feed=False):
         if len(selected) == limit:
             break
     return selected
+
+
+def round_ledger(number):
+    """Machine export for sync_round. Keep the original TSV field order."""
+    main = git("rev-parse", "--verify", "refs/heads/main").strip()
+    entries = {sid: (branch, sha) for branch, (sid, sha, _, _) in
+               ledger(git("show", main + ":HISTORY.md")).items() if int(sid[:-1]) == number}
+    records = {}
+    for _, record in read_audits():
+        sid = record["seam"]
+        if sid in entries and record["commit"].startswith(entries[sid][1]):
+            records[sid] = record
+    return dict(entries=entries, records=records)
+
+
+def cross(db, caller, query, limit):
+    """One ranked hit per other lane. Gauge owns the method STOP labels."""
+    donors = [k for k in LANES if k != caller]
+    keys = terms(query)
+    walls_only = "stop" in keys
+    topic = [k for k in keys if k != "stop"]
+    wanted = set(topic)
+    header = f"Cross · excluding {caller} · STOP = method wall · recall show ID"
+    walls = {}
+    try:
+        report = subprocess.check_output([HERE.parents[3] / "tools/gauge", "briefing", "all"],
+                                         text=True, stderr=subprocess.PIPE, timeout=5)
+    except (OSError, subprocess.SubprocessError):
+        report = ""
+        header += " · gauge unavailable"
+    for line in report.splitlines():
+        match = re.match(r"STOP .+ · (\d+([A-Z])) L", line)
+        if match and match[2] in donors and wanted <= set(terms_unlimited(line)):
+            walls.setdefault(match[2], line)
+    lines = []
+    for donor in donors:
+        if walls_only or (topic and donor in walls):
+            if donor in walls:
+                lines.append(f"{donor} · {walls[donor]}")
+            continue
+        if not topic:
+            # PROBE is present for every indexed audit, including zero P2.
+            row = db.execute("""SELECT tag,title FROM cards WHERE kind='AUDIT'
+                                AND tag GLOB ? ORDER BY CAST(tag AS INT) DESC LIMIT 1""",
+                             ("[0-9]*" + donor + " PROBE",)).fetchone()
+            if row:
+                lines.append(row[0].split()[0] + " · " + row[1].partition(" · ")[2]
+                             + (" | " + walls[donor] if donor in walls else ""))
+            continue
+        rows = retrieve(db, topic, ("PAPER", "AUDIT"), donor=donor)
+        if rows:
+            rows.sort(key=lambda r: (r[5].startswith(("#", "|", "~~~", "```")),
+                                     -len(wanted.intersection(terms_unlimited(r[5]))),
+                                     not re.search(r"countermodel|obstruction|barrier|counterexample",
+                                                   r[5], re.I),
+                                     -int(r[2].split()[0][:-1])))
+            lines.append(render(rows[0]))
+    if not lines:
+        return header + "\nNo indexed match in other lanes. Absence proves nothing."
+    share = (limit - 1 - len(header.encode())) // len(lines) - 1
+    return "\n".join([header] + [clip(line, share) for line in lines])
 
 
 def scoped_papers(db, sid, topic):
@@ -717,26 +782,34 @@ def lane(letter):
     base = git("rev-parse", "--verify", "refs/heads/main").strip()
     history = git("show", base + ":HISTORY.md")
     rows = history.splitlines()
-    reviews = [r for r in ledger(history).values() if r[0].endswith(letter)]
+    donors = LANES if letter == "ALL" else letter
+    reviews = [r for r in ledger(history).values() if r[0][-1] in donors]
     reviews.sort(key=lambda r: int(r[0][:-1]), reverse=True)
     records = {a["seam"]: a for _, a in read_audits()}
     lines = [f"Lane {letter} · main {base[:9]} · M manuscript, P probe"]
     walls = []
-    for sid, sha, rejected, line in reviews[:3]:
+    if letter == "ALL":
+        selected = [next((r for r in reviews if r[0][-1] == k), None) for k in donors]
+        selected = [r for r in selected if r]
+    else:
+        selected = reviews[:3]
+    for sid, sha, rejected, line in selected:
         record = records.get(sid)
         if record and record["commit"].startswith(sha):
             headline = record["headline"]
-            level = "P2" if record["P2"] else "P3"
-            catch = level + " " + record[level][0]
+            catch = next((k + " " + record[k][0] for k in ("P2", "P3") if record[k]),
+                         "No recorded P2/P3")
             walls.append(sid + " " + record["wall"])
         else:
             headline = clean(rows[line - 1].strip("|").split("|")[-1].replace("*", ""))
             catch = "Referee details pending"
         status = "REJECT " if rejected else ""
         lines.append(f"{sid} {sha[:12]} H{line} {status}{clip(headline, 98)}")
-        lines.append("  " + clip(catch, 176))
+        lines.append("  " + clip(catch, 148 if letter == "ALL" else 176))
     if not reviews:
         return lines[0] + "\nNo audited seam on main."
+    if letter == "ALL":
+        return clip("\n".join(lines), 1499)
     if walls:
         lines.append("Walls · " + " / ".join(clip(w, 104) for w in walls))
     retired = False
@@ -802,8 +875,13 @@ def cli():
     for name in ("sync", "status"):
         sub.add_parser(name)
     sub.add_parser("show").add_argument("id")
-    sub.add_parser("lane", help="latest three main reviews, up to 1500 bytes").add_argument(
-        "lane", type=str.upper, choices=tuple(LANES))
+    sub.add_parser("lane", help="latest three reviews or newest per lane, up to 1500 bytes").add_argument(
+        "lane", type=str.upper, choices=(*LANES, "ALL"))
+    sub.add_parser("ledger", help="export one round for sync_round (JSON)").add_argument(
+        "round", type=int)
+    other = sub.add_parser("cross", help="search other reviewed lanes, or list STOP walls")
+    other.add_argument("lane", type=str.upper, choices=tuple(LANES))
+    other.add_argument("query", nargs="*")
     ask = sub.add_parser("ask", aliases=["query"])
     ask.add_argument("query")
     ask.add_argument("--only", choices=("local", "outside", "warnings"))
@@ -813,12 +891,21 @@ def cli():
     new.add_argument("--since", type=lambda s: date.fromisoformat(s).isoformat(),
                      default=time.strftime("%Y-%m-%d", time.gmtime(time.time()-7*86400)))
     args = parser.parse_args()
+    if args.cmd == "ledger":
+        print(json.dumps(round_ledger(args.round), ensure_ascii=False))
+        return 0
     if args.cmd == "lane":
         limit = 1500 if args.bytes is None else min(1500, max(480, args.bytes))
         print(clip(lane(args.lane), limit - 1))
         return 0
     args.bytes = 1200 if args.bytes is None else min(2400, max(480, args.bytes))
     CACHE.mkdir(exist_ok=True)
+    if args.cmd == "cross":
+        with closing(sqlite3.connect(CACHE / "index.db", timeout=45)) as db:
+            setup(db)
+            local(db)
+            print(cross(db, args.lane, " ".join(args.query), args.bytes))
+        return 0
     with closing(sqlite3.connect(CACHE / "index.db", timeout=45)) as db, \
          closing(sqlite3.connect(CACHE / "outside.db", timeout=45)) as ext:
         setup(db)
