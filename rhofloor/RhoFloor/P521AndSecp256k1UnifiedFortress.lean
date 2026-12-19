@@ -51,6 +51,11 @@ public import RhoFloor.P521FrontierSharpSATBreakthrough
 public import RhoFloor.P521GateWallBreakthrough
 public import RhoFloor.P521NonGenericSemaevWall
 public import RhoFloor.P521QuantumCircuitAndTCountWall
+public import RhoFloor.P521SingleOutputBeyond2nFloor
+public import RhoFloor.P521ZeroHypKarpLiptonAndTMHierarchy
+public import RhoFloor.P521AndSecp256k1ExtremeMCRecords
+public import RhoFloor.P521SemaevS8AndExtFieldRigidity
+public import RhoFloor.P521FableFrontierBreakthrough
 public import RhoFloor.Frontier.Track78Cutoff
 
 /-!
@@ -62,7 +67,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (45 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (50 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -414,6 +419,83 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
        `p521SmulLow84 ≥ 87`), `QNC⁰` arbitrary-`U(4)` light-cone depth `≥ 10` / `9` / `7`,
        noisy-Shor depolarizing decay `(1-p)^G ≤ 2⁻⁵⁴` (`p ≥ 10⁻⁴`) with `> 4×`/`> 8×` margin vs
        `secp256k1`, paired honestly with noiseless BQP Shor `1 - 1/p521_n` & Shield 27 Hybrid-AND.
+   * **Shield 46 (100% Unconditional Single-Output `U₂` Push Beyond `2n` & Multi-Output Canonical
+     ECDLP Wall on Literal `NIST P-521`):**
+     - Single-output `isValidP521XBool521` (`521 → 1`): raw `Cslib` `U₂` **`1,112 ≤ binaryGateCount C`**
+       and **`1,121 ≤ C.size`** (`+70`/`+79` past `2n = 1,042`), zero-linear `B₂` `1,112 ≤ C.size`,
+       full 16-gate `B₂` **`757 ≤ C.size`** (`1,986` / `2,979` weighted), `236` `Q_{2,3}` levels
+       (`HasAllQ23DownTo40 285`), `IsKMixed521 238`, codimension-`≤ 60` affine disperser, and sharp
+       Razborov–Rudich non-naturality at `s = 1,111`.
+     - Multi-output `NIST P-521` ECDLP (`1043 → 521`): **`1,565 ≤ C.size`** with `1 ≤ notGateCount C`
+       on the CANONICAL output promise `SolvesP521Canonical` / `SolvesP521CanonicalNonzero`
+       (`k.val ∈ [0, p521_n)`), while `1,564 ≤ binaryGateCount C` is the `SolvesP521Exact` figure;
+       plus unrestricted full-`B₂` multiplicative complexity **`519 ≤ C.nonlinearGateCount`** and
+       **`1,041 ≤ C.size`** under the `SolvesP521ExactB2` promise (`XOR`/`XNOR` allowed, no
+       canonicality restriction).
+   * **Shield 47 (Zero-Hypothesis Karp–Lipton, Concrete `DetTM` Hierarchy Inclusions, & the
+     Unconditional Shannon Counting Half):**
+     - Concrete universal single-tape `DetTM` simulation (`universal_detTM_simulation`) with
+       explicit register/tape disjointness side conditions and a quartic step budget.
+     - `cvpTotalLang ∈ InPhalt_TM` and `cvpTotalLang ∈ InEXP_TM`, plus the two INCLUSIONS
+       `InPhalt_TM ⊆ InP_TM` and `InPhalt_TM ⊆ InEXP_TM` on concrete `DetTM`s. Note both inclusions
+       start from the stable class `InPhalt_TM`: the transitive chain
+       `InPhalt_TM ⊆ InP_TM ⊆ InEXP_TM` is NOT proved (the right-hand link `InP_TM ⊆ InEXP_TM` is
+       not established), and no strict separation `InP_TM ⊊ InEXP_TM` is claimed anywhere.
+     - Zero-side-hypothesis textbook Karp–Lipton on literal `3SAT`:
+       `HasPolySizeCircuits sat3EncBits SAT3Lang → InPi2_TM ⊆ InSigma2_Circ`. The antecedent
+       `3SAT ∈ P/poly` is kept EXPLICIT and the conclusion lands in the NON-UNIFORM
+       `Σ₂^p_Circ` (`InSigma2_Circ`), NOT in `Σ₂^p_TM`; no `hCVP`-free `InPi2_TM ⊆ InSigma2_TM`
+       and no `Σ₂^p_TM` definability of Kannan is asserted.
+     - Literal `NIST P-521` `p521TotalECDLPBitLang j ∈ InUP_TM ∩ InCoUP_TM ∩ InNP_TM` for every
+       output bit `j < 521`, and the uniform transfer `P_TM ⊆ P/poly` in contrapositive form.
+     - The UNCONDITIONAL counting half of Kannan ONLY: `∀ k, ∃ L, ¬ HasSizeLe (ℓ^k + k) L`,
+       instantiated at `k = 10, 100, 521`. This is a pure Shannon counting existence statement
+       (obtained classically, so the hard family is not exhibited constructively); Kannan's
+       DEFINABILITY half — membership of that family in `Σ₂^p_TM ∩ Π₂^p_TM` — is NOT proved.
+   * **Shield 48 (100% Unconditional Extreme `MC` / `B₂` Nonlinear / Reversible `NCT` Records on
+     Literal `NIST P-521` and Bitcoin `secp256k1`):**
+     - New repository records, each simultaneously in `MC`, `B₂` nonlinear-gate, and `NCT` Toffoli
+       count: `isValidP521X` **`≥ 118`** (previous repo record `61`), `isValidSecpX` **`≥ 53`**
+       (previous `21`), and `p521SmulLow98` **`≥ 98`** (previous `87`).
+     - `NIST P-521` protocol records: Taproot symmetric ECDLP `47`, BIP-340 even-`y` `lift_x` `45`,
+       scalar-multiplication `x`-LSB / `x`-MSB `47` / `47`, and EVERY output bit `j < 521` `≥ 39`.
+     - Bitcoin `secp256k1` parity records: Taproot `21`, BIP-340 `19`, `x`-LSB / `x`-MSB `21` / `21`,
+       every bit `≥ 14`, and `secp256k1SmulLow37 ≥ 37` (previous `25`).
+     - Literal `secp256k1` field operations ON CANONICAL VALID OPERANDS (`ValidSecp256k1Elem` /
+       `ValidSecp256k1Pair` promises): `AddMod` **`509`** nonlinear / `9` `NOT` / **`518 ≤ C.size`**,
+       `SquareMod` **`261`** nonlinear / `8` `NOT` / **`269 ≤ C.size`**, and `MulMod` `9 ≤ notGateCount`.
+     - Scope note: this shield does NOT include any `P-521 MulMod` bound; the `MulMod ≥ 1,054`
+       reversible `NCT` figure remains Shield 45's, and no `P-521 MulMod ≥ 1,055` is claimed.
+   * **Shield 49 (100% Unconditional Extension-Field `E(𝔽_{p^2})` Rigidity, Higher-`m` Semaev `S₈`
+     / `S₇` Extensions, & Multi-Target / Kangaroo Floors on Literal `NIST P-521`):**
+     - Exact Frobenius trace/norm identities (`#E(𝔽_{p^2}) = p521_n · p521_n_twist`), complete
+       6-prime `E(𝔽_{p^2})` factorization with ZERO smooth divisor between the `< 2^61` twist
+       cofactor and `2^460`, all-`k` ordinariness (`∀ k ≥ 1, p521_p ∤ c_k`, never supersingular),
+       and certified non-anomalousness for every `1 ≤ k ≤ 2^130`.
+     - HIGHER-`m` EXTENSIONS of Shield 44's Semaev tower (these extend the tower to larger `m`; they
+       do NOT numerically beat Shield 44's `S₆`/`S₇` floors): `S₈` exact degrees (`degreeOf = 64`,
+       `totalDegree = 448`) with Macaulay widths `> 2^278 / 2^295 / 2^315`, and `S₇` 6-way border
+       CP tensor rank `> 2^65` / `> 2^78` with border `roABP-IPS > 2^34`.
+     - Trivial-by-degree field-equation immunity: since `deg(X^p - X) = p521_p > D` for every
+       `D < p521_p`, adjoining the Frobenius field equations gives EXACTLY zero Polynomial-Calculus
+       help (an `↔`, proved by the degree gap — not a deep algebraic obstruction).
+     - Concrete multi-target GGM at `M = 2^64` (`> 2^228` on `NIST P-521` vs `2^96` on `secp256k1`),
+       post-256-bit-leakage short-interval Pollard-Kangaroo floor `> 2^131`, and prime-field
+       GHS/Weil-descent rigidity (`ZMod p521_p` has no proper subfield, `q^m ≠ p521_p`) with
+       Riemann–Hurwitz cover-genus arithmetic.
+   * **Shield 50 (100% Unconditional Non-Dyadic `168`-th Moment Frontier Push Strictly Past
+     Shield 46 on Literal `NIST P-521`):**
+     - A non-dyadic `168`-th moment (`m = 84`) Jensen Burgess–Weil estimate reaching `k = 280`:
+       every `280`-bit subcube of `isValidP521XBool521` separates every pair of distinct
+       backgrounds (Shield 46 reached `283`). `k = 280` is the floor of THIS moment/Weil method as
+       documented in the module; that method-floor is prose, NOT a proved optimality theorem, and
+       no claim is made that `k = 279` is unreachable by other means.
+     - Single-output `isValidP521XBool521` records, each STRICTLY past Shield 46:
+       `HasAllQ23DownTo40 282` (`239` levels, vs `285` / `236`), `IsKMixed521 241` (vs `238`),
+       full 16-gate `B₂` **`760 ≤ C.size`** (`1,998` / `2,997` weighted, vs `757` / `1,986` / `2,979`),
+       zero-linear `B₂` `1,120 ≤ C.size` (vs `1,112`), raw `Cslib` `U₂`
+       **`1,120 ≤ binaryGateCount C`** and **`1,129 ≤ C.size`** (vs `1,112` / `1,121`; `+78` / `+87`
+       past `2n = 1,042`), and Razborov–Rudich non-naturality at **`s = 1,119`** (vs `1,111`).
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges`,
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood`, &
@@ -480,16 +562,19 @@ abbrev SecpNon2Tors (x : ZMod Secp256k1.p) : Prop :=
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
-/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (45 SHIELDS):**
-Combines all forty-five 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
+/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (50 SHIELDS):**
+Combines all fifty 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
 information-theoretic, quantum-query/circuit, proof-complexity, circuit-complexity, space-time,
 complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/`QNC⁰`/NOF,
 interactive-PCP/AM, beyond-rank multiplicative-complexity, concrete `Cslib` `P ≠ NP` / uniform
 `DetTM` / Cook–Levin `3SAT` bridge, `Track 114`/`Track 119`/Shield 42 exact-`#SAT` & graded
-forest-retirement floors, beyond-`3n` (`1,564`) exact-ECDLP & `808`/`660` curve-membership gate
-elimination, all-`m` Semaev / all-`k` `p^k`-adic SSSA / general-`k` pairing rigidity, and
-`Clifford + T` / reversible `NCT` Toffoli / noisy-Shor quantum walls into a single kernel-verified
-theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
+forest-retirement floors, beyond-`2n` single-output `U₂` curve-membership gate elimination
+(`1,120 ≤ binaryGateCount`, `1,129 ≤ C.size`) & canonical multi-output exact-ECDLP (`1,565`),
+all-`m`/higher-`m` Semaev / all-`k` `p^k`-adic SSSA / general-`k` pairing / extension-field
+`E(𝔽_{p^2})` rigidity, extreme `MC`/`B₂`-nonlinear/reversible-`NCT` records (`118` / `53`),
+zero-hypothesis Karp–Lipton with an EXPLICIT `3SAT ∈ P/poly` antecedent landing in the NON-UNIFORM
+`Σ₂^p_Circ`, and `Clifford + T` / reversible `NCT` Toffoli / noisy-Shor quantum walls into a single
+kernel-verified theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
 theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 1: Primality, Cofactor-1 Order, Exact MOV/Doubling/Twist Degrees, & Exact CM Conductors
     (Nat.Prime p521_p ∧
@@ -893,8 +978,18 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 44: All-m Semaev S_m, S₅/S₆/S₇ PC & S₆ IPS, All-m Gaudry-Macaulay, All-k p^k-Adic SSSA, & General-k Pairing Lockout
     P521NonGenericSemaevWall.P521NonGenericWallSuite ∧
     -- Shield 45: Quantum Circuit & T-Count Wall (M₂ > 801, T ≥ 802 / 103, Qudit M₂ > 255, Bonus MC ≥ 61, NCT Toffoli 1,054, QNC⁰ Depth 10, & Noisy-Shor)
-    P521QuantumCircuitAndTCountWall.P521QuantumWallSuite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521QuantumCircuitAndTCountWall.P521QuantumWallSuite ∧
+    -- Shield 46: Single-Output U₂ Beyond 2n (1,112 binaryGateCount / 1,121 size, 757 B₂) & Canonical Multi-Output ECDLP (1,565 size, 519 B₂ nonlinear / 1,041 size on SolvesP521ExactB2)
+    P521SingleOutputBeyond2nFloor.P521Shield46Suite ∧
+    -- Shield 47: Universal DetTM Simulation, InPhalt_TM ⊆ InP_TM & InPhalt_TM ⊆ InEXP_TM (inclusions only), Karp–Lipton with explicit 3SAT ∈ P/poly → non-uniform Σ₂^p_Circ, P-521 UP ∩ coUP ∩ NP, & Shannon counting half
+    P521ZeroHypKarpLiptonAndTMHierarchy.P521Shield47Suite ∧
+    -- Shield 48: Extreme MC / B₂ Nonlinear / NCT Records (isValidP521X ≥ 118, isValidSecpX ≥ 53, p521SmulLow98 ≥ 98, Taproot 47/21, BIP-340 45/19, secp AddMod 509 & SquareMod 261 on canonical operands)
+    P521AndSecp256k1ExtremeMCRecords.P521Shield48Suite ∧
+    -- Shield 49: E(𝔽_{p^2}) Zero-Smooth-Divisor & All-k Ordinariness, Higher-m Semaev S₈ Macaulay / S₇ 6-Way Border CP, Degree-Gap Field-Eq Immunity, Multi-Target M = 2^64 (> 2^228) & Kangaroo (> 2^131), & Prime-Field GHS Rigidity
+    P521SemaevS8AndExtFieldRigidity.P521Shield49Suite ∧
+    -- Shield 50: Non-Dyadic 168-th Moment Push Strictly Past Shield 46 (k = 280 Subcube, Q_{2,3} 282 / 239 levels, IsKMixed521 241, B₂ 760, raw U₂ 1,120 binaryGateCount / 1,129 size, RR Non-Naturality s = 1,119)
+    P521FableFrontierBreakthrough.P521Shield50Suite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -991,6 +1086,11 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521GateWallBreakthrough.p521_gate_wall_suite
   · exact P521NonGenericSemaevWall.p521_non_generic_wall_suite
   · exact P521QuantumCircuitAndTCountWall.p521_quantum_wall_suite
+  · exact P521SingleOutputBeyond2nFloor.p521_shield46_suite
+  · exact P521ZeroHypKarpLiptonAndTMHierarchy.p521_shield47_suite
+  · exact P521AndSecp256k1ExtremeMCRecords.p521_shield48_suite
+  · exact P521SemaevS8AndExtFieldRigidity.p521_shield49_suite
+  · exact P521FableFrontierBreakthrough.p521_shield50_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
