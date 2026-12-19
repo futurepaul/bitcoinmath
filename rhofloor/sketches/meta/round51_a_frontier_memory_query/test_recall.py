@@ -327,8 +327,8 @@ class LocalTests(unittest.TestCase):
         self.assertIn(b"STOP planar_log", self.cli("cross", "F", "STOP", "planar_log"))
         self.assertNotIn(b"planar_log", self.cli("cross", "X", "STOP planar_log"))
         cm = self.cli("cross", "F", "countermodel")
-        self.assertRegex(cm, rb"PAPER \d+X")
-        self.assertNotRegex(cm, rb"PAPER \d+F")
+        self.assertRegex(cm, rb"(PAPER|AUDIT) \d+X")
+        self.assertNotRegex(cm, rb"(PAPER|AUDIT) \d+F")
         self.assertIn(b"No indexed match", self.cli("cross", "N", '" OR * zxqnoresults'))
 
     def test_round_export_is_pinned(self):

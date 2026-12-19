@@ -115,3 +115,15 @@ TRY 65W.tuberem 65N.tubecut | recursive tube removal | test on 65N cut symbols t
 TRY 65X.intmass 65S.massavail | chain-mass deletion tree | test on 65S alternative-history survival freedom
 TRY 65S.virtres 65X.virteq | virtual-residue equations | test on 65X nonlinear scores past sat_only
 TRY 65N.affobst 65F.affb2 | private-box retention | test past 65F Loop 6 privacy-and-recovery-alone B2 wall
+
+# Round 66 replays (5/5 Round 65 TRY resolved!) & Round 67 cross-lane proposals.
+STOP 65F.rectlist 66W.rectfail | rectangular resampling | cannot restore anti-concentration for prescribed signs (collisions prob 1)
+PORT 65W.tuberem 66N.tubecut | recursive tube removal | compresses repair requests for 3-layer dense shared-score width-2 R(CP)
+PORT 65X.intmass 66S.massavail | guard-charged deletion tree | bounds global disappearance across dependent alternative-history responses
+STOP 65S.virtres 66X.virtfail | virtual-residue equations | coexists with 1/2-o(1) separation from 65X shared-score certified ORs
+STOP 65N.affobst 66F.afffail | private-box retention | fixing coded selector address leaves a single payload-bit comparison
+TRY 66F.precolor 66W.precolortop | pre-colored decoupling | test on 66W digit-cell samples to weaken prediction-error cap
+TRY 66S.jointsum 66X.jointkern | four-basis joint attainment | test on 66X adaptive kernel tree to weaken subspace containment
+TRY 66N.fracrow 66S.fracfrege | fractional row-order cover | test on 66S virtual-residue literal parts to weaken linear-rank cap
+TRY 66W.digitdec 66N.digitcut | residue-cell digit decoding | test on 66N cut-law test past 3 transverse shared-score layers
+TRY 66X.adaptkern 66F.kernb2 | adaptive kernel observation | test on 66F wire-relation local failure sum to drop cap d

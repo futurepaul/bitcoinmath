@@ -420,6 +420,28 @@ type affobst stores outer-tests cost result | method | Weighted compilation lowe
 65N.affobst +affobst constant-width arbitrary-affine h-theta-h weighted-lb | 5-5:minimum weighted cost | Constant-width stored SP forces h^(2h) < min W <= h^O(h) under arbitrary affine outer tests and acyclic transfers.
 65F.affb2 ?affobst constant-width ? h-theta-h weighted-lb | 18-18:privacy and recovery alone | Test whether 65N's private-box retention structure breaks past 65F Loop 6's privacy-and-recovery-alone B2 obstruction.
 
+# Round 66 replays & Round 67 cross-lane proposals.
+66W.rectfail -rectsample rectangular two-stage prescribed-signs all-m-gain | 11-11:65F | Rectangular resampling cannot restore anti-concentration for prescribed signs (collisions survive with probability 1).
+66N.tubecut -tuberemove independent-inputs intersection-count no-oracle band-cert | 81-81:65W | Ported 65W's recursive tube removal onto repair requests to prove V > q^(k/s) on 3 transverse dense shared-score layers.
+66S.massavail -chainmass guard-charged deletion-tree low-chain-mass corr-bound | 162-162:65X Loop 1 | Ported 65X's guard-charged intersection-chain expansion to bound global disappearance across dependent alternative-history responses.
+66X.virtfail -virtres virtual-residue all-defining-eqs formula-sep sat-bound | 186-186:65S Loops 1 | Virtual-residue defining equations, column distance, and short-transcript saturation all coexist with 1/2 - o(1) shared-score OR separation.
+66F.afffail -affobst single-bit-after-addr arbitrary-affine h-theta-h weighted-lb | 241-241:65N | Fixing the coded selector address collapses the remaining task to a single payload-bit comparison, stopping direct 65N transfer.
+type precolor partition measures energy result | method | Pre-coloring light indices before choosing differentiated rows to decouple empirical measures
+66F.precolor +precolor pre-colored decoupled-Lambda fixed-measure twothirds-gain | 11-11:Separate the rows that supply the empirical measures | Pre-coloring all light indices before fixing J,K unlocks log T >= m + 2k/3 - O(sqrt k) for all m >= 1.
+66W.precolortop ?precolor pre-colored ? fixed-measure twothirds-gain | 5-6:prescribed | Test pre-coloring input samples before choosing digit cells to weaken 66W's prediction-error cap on prescribed top weights.
+type jointsum bases attainment edges result | method | Exact binary/ternary joint subset-sum certificate via four disjoint bases and permanent rank
+66S.jointsum +jointsum four-bases yu-keevash-perm linear-budget omega-n2 | 17-25:simultaneous subset-sum certificate | Exact joint subset-sum + VC selection lift B from Theta(n/log n) to Theta(n) for Omega(n^2 log^(4/21) n) syntactic Res(MOD6).
+66X.jointkern ?jointsum four-bases ? linear-budget omega-n2 | 5-5:Short subspace containment probabilities | Test four-basis joint subset-sum attainment on 66X's adaptive kernel tree to weaken subspace containment for AC0[p] > 1/3.
+type fracrow cover boundary cost result | method | Fractional cover by row orders chosen anew at each callable boundary
+66N.fracrow +fracrow fractional-orders callable-boundary poly-65n exp-pc-lb | 7-7:fractional cover by row orders | Fractional row-order cover compiles unchanged 65N family at poly cost while keeping exponential pointer-color bound.
+66S.fracfrege ?fracrow fractional-orders ? poly-65n exp-pc-lb | 8-8:Drop the spread test completely | Test fractional row-order covers on 66S virtual-residue literal parts to weaken the linear-rank Frege cap.
+type digitdec predictors cells certification result | method | Deterministic affine digit predictors on adaptively queried cells with exact-counting certification
+66W.digitdec +digitdec affine-digit residue-cells exact-count prescribed-w | 5-6:digit | Deterministic digit decoding retains arbitrary prescribed top weights and moving cutoffs under certified prediction error.
+66N.digitcut ?digitdec affine-digit ? exact-count prescribed-w | 5-5:cut-law test with no reference to linear scores | Test residue-cell digit decoding on 66N's cut-law test to handle dense shared scores past 3 transverse layers.
+type adaptkern observation variance tail result | method | Adaptive full-kernel observation paired with dense-group envelope variance charging
+66X.adaptkern +adaptkern full-kernel envelope-var divergent-ok corr-lb | 5-5:entire kernel | Adaptive full-kernel observation handles divergent intersection frontiers in every order for 1/2 all-prime isolation.
+66F.kernb2 ?adaptkern full-kernel ? divergent-ok corr-lb | 13-13:sum of local failure probabilities | Test adaptive full-kernel observation on 66F's B2 wire-relation local failure sum to bypass description cap d.
+
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
 
