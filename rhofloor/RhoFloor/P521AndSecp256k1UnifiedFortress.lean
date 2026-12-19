@@ -47,6 +47,10 @@ public import RhoFloor.P521CookLevinAndUniformUP
 public import RhoFloor.P521Track119AndFanOutOneFloor
 public import RhoFloor.P521GateElimBeyond782Floor
 public import RhoFloor.P521NovelRecordPush
+public import RhoFloor.P521FrontierSharpSATBreakthrough
+public import RhoFloor.P521GateWallBreakthrough
+public import RhoFloor.P521NonGenericSemaevWall
+public import RhoFloor.P521QuantumCircuitAndTCountWall
 public import RhoFloor.Frontier.Track78Cutoff
 
 /-!
@@ -58,7 +62,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (41 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (45 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -362,6 +366,54 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
        curve/protocol record: **`48 ≤ MC`** & **`MAJ ∘ XOR > 145.9T > 2^{47.05}`** on `isValidP521X`,
        **`46 ≤ MC`** on Taproot & `x₀`/`x₅₂₀(kG)`, **`44 ≤ MC`** on BIP-340 `lift_x`, **`37 ≤ MC`**
        on every bit `x_j(kG)`, and **`87 ≤ MC, B₂ NL`** on `p521SmulLow84`.
+   * **Shield 42 (100% Unconditional Williams Exact `#SAT` Frontier Breakthrough `72531/88660` &
+     `γ₄₂ = 99969922251136 / 10¹⁴` (`N = 3,324`), Graded `r`-Live Residual Floors `973` / `1,988`,
+     & Exact `P/poly` Frontier Isolation):**
+     - Retunes `Track 114` single-output `#SAT` dispatch to **`72531 / 88660 ≈ 0.81808031 < 23210 / 28371`**
+       (inverse cutoff `88660 / 72531 ≈ 1.222374`), jointly re-optimizes the translated-pair clock
+       (`δ₄₂ = 177929 / 2000000`, `A₄₂ = 627 / 200`) to **`γ₄₂ = 99969922251136 / 10¹⁴ < γ₀`**
+       (`1 / γ₄₂ > 1.00030086`), dropping the exact super-`1.0 × N` integer crossing 2 full bits
+       to **`N = 3,324`** (`-365` bits vs `Track 114`) with `Track25.MCCircuit n 1` `E^NP ⊄ MC(⌊cN⌋)`.
+     - Parity-exact `Track114.Description` upgrade (`949` at `N = 521`, `1,953` at `2N = 1,042`)
+       plus Pivot-Coordinate Grassmannian affine counting and Graded `r`-Live Residual Theorem
+       proving unconditional literal `NIST P-521` floors **`973 ≤ (H + n) + H, s`** (`N = 521`,
+       `93.38%` of `2N`) and **`1,988 ≤ (H + n) + H, s`** (`2N = 1,042`, `95.39%` of `2,084`),
+       paired with the honest `no_constant_rate_breaks_poly` Williams `P/poly` frontier barrier.
+   * **Shield 43 (100% Unconditional Gate-Wall Breakthrough on Literal `NIST P-521` — `808` `U₂` /
+     `660` `B₂` on Curve Membership, `1,564 > 3n` & Depth `≥ 4` on Single-Key Exact ECDLP, &
+     Razborov–Rudich Non-Naturality):**
+     - Single-output `isValidP521XBool521` (`521 → 1`): `HasAllQ23DownTo40 382` (`139` `Q_{2,3}` levels),
+       `IsKMixed521 141`, full 16-gate `B₂` **`660 ≤ C.size`** (`+128` past Shield 40's `532`),
+       raw `Cslib` `U₂` **`799 ≤ binaryGateCount C`** (`+262`), **`808 ≤ C.size`** (`799 + 9`
+       Markov `NOT`s), and `473`-dimensional affine disperser (codimension `≤ 47`).
+     - Multi-output single-key exact `NIST P-521` ECDLP (`1043 → 521`): **`depth ≥ 4`** on EVERY
+       output bit, pure-kernel 4-variable certificate (`decide +kernel`), and strictly past the
+       `3n = 1,563` wall: **`1,564 ≤ binaryGateCount C ≤ C.size`** in `U₂` and **`1,564 ≤ C.size`**
+       in zero-linear `B₂`, plus sharp Razborov–Rudich non-naturality for `IsNonsingularWeierstrassXPred521`.
+   * **Shield 44 (100% Unconditional All-`m` Semaev `S_m`, `S₅`/`S₆`/`S₇` PC & `S₆` IPS, All-`m`
+     Gaudry–Macaulay, All-`k` `p^k`-Adic SSSA, & General-`k` Pairing/Cofactor Rigidity on Literal `NIST P-521`):**
+     - Recursive resultant `semaevPoly` for ALL `m ≥ 2` / `m ≥ 3` with exact degree growth
+       `deg_{x_i} = 2^{m-2}`, `totalDegree = (m - 1) · 2^{m-2}`, and exact bidirectional geometric
+       iff on literal `p521_affCurve`; all-`m` dynamic PC lockout with concrete `S₅` (`> 2^289`
+       Macaulay, `> 2^145` sparse PC), `S₆` (`> 2^359`, **`> 2^269`** sparse PC, 5-way border CP
+       rank `> 2^79`, border `roABP-IPS > 2^35`, 3-block formula `> 239`), and `S₇` (`> 2^438`,
+       **`> 2^392`** sparse PC).
+     - All-`m`, all-`B` Diem/Gaudry/Weil-restriction smoothness & Macaulay double walls (`> 2^101`
+       linear, `> 2^129` quadratic), arbitrary-precision `p^k`-adic SSSA Serre–Tate splitting &
+       `Hom(E, ZMod(p^k)) = 0` for EVERY `k ≥ 1`, and general-`k` pairing/cofactor lockout
+       forcing `2^518 < k` and `2^(521 · 2^518) < |F|` (plus twist lockout for `1 ≤ k ≤ 2^457`).
+   * **Shield 45 (100% Unconditional Quantum Circuit, Stabilizer Rényi-2 Magic, `Clifford + T`,
+     Reversible `NCT` Toffoli, `QNC⁰` Light-Cone, Noisy-Shor Decoherence, & Bonus `MC ≥ 61` Wall on
+     Literal `NIST P-521`):**
+     - Binary stabilizer Rényi-2 magic `M₂ > 801` and concrete `Clifford + T` **`802 ≤ C.tCount`**
+       (arbitrary clean ancillas) on `p521SplitGIP 3`; single-key quadratic flatness `≤ 2⁻²⁴`,
+       stabilizer fidelity `≤ √2 · 2⁻²⁴`, extent `≥ 2²⁴ / √2`, `103 ≤ t`, prime-field qudit
+       `U³` magic `M₂^{(p521)} > 255`, and bonus **`61 ≤ C.mcSize`** on `isValidP521X` (`+13` past Shield 41's `48`).
+     - Zero-overhead reversible `NCT` Toffoli floors (`MulMod ≥ 1,054`, Bennett clean `≥ 2,108`,
+       `4`-T `≥ 4,216`/`8,432`; `AddMod ≥ 1,040`; `SquareMod ≥ 525`; `isValidP521X ≥ 61`;
+       `p521SmulLow84 ≥ 87`), `QNC⁰` arbitrary-`U(4)` light-cone depth `≥ 10` / `9` / `7`,
+       noisy-Shor depolarizing decay `(1-p)^G ≤ 2⁻⁵⁴` (`p ≥ 10⁻⁴`) with `> 4×`/`> 8×` margin vs
+       `secp256k1`, paired honestly with noiseless BQP Shor `1 - 1/p521_n` & Shield 27 Hybrid-AND.
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges`,
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood`, &
@@ -428,15 +480,16 @@ abbrev SecpNon2Tors (x : ZMod Secp256k1.p) : Prop :=
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
-/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (41 SHIELDS):**
-Combines all forty-one 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
-information-theoretic, quantum-query, proof-complexity, circuit-complexity, space-time,
-complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/NOF, interactive-PCP/AM,
-beyond-rank multiplicative-complexity, concrete `Cslib` `P ≠ NP` / uniform `DetTM` / Cook–Levin
-`3SAT` bridge, `Track 114`/`Track 119` exact-`#SAT` & `2N - o(N)` forest-retirement floors,
-`1,563`-gate exact-ECDLP gate elimination, and novel Plücker / multi-output Markov / degree-2
-Lyapunov Riesz–Weil records into a single kernel-verified theorem (strictly within
-`[propext, Classical.choice, Quot.sound]`). -/
+/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (45 SHIELDS):**
+Combines all forty-five 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
+information-theoretic, quantum-query/circuit, proof-complexity, circuit-complexity, space-time,
+complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/`QNC⁰`/NOF,
+interactive-PCP/AM, beyond-rank multiplicative-complexity, concrete `Cslib` `P ≠ NP` / uniform
+`DetTM` / Cook–Levin `3SAT` bridge, `Track 114`/`Track 119`/Shield 42 exact-`#SAT` & graded
+forest-retirement floors, beyond-`3n` (`1,564`) exact-ECDLP & `808`/`660` curve-membership gate
+elimination, all-`m` Semaev / all-`k` `p^k`-adic SSSA / general-`k` pairing rigidity, and
+`Clifford + T` / reversible `NCT` Toffoli / noisy-Shor quantum walls into a single kernel-verified
+theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
 theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 1: Primality, Cofactor-1 Order, Exact MOV/Doubling/Twist Degrees, & Exact CM Conductors
     (Nat.Prime p521_p ∧
@@ -832,8 +885,16 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 40: Single-Key Exact P-521 ECDLP Gate Elimination (1,563 = 3×521 Gates, Depth ≥ 3) & Curve Membership (546 Size, deg_ℝ ≥ 14)
     P521GateElimBeyond782Floor.P521Shield40Suite ∧
     -- Shield 41: Novel P-521 Records (1,054 Plücker MulMod, 1,065/1,050/535 Markov De Morgan, Deg-2 Lyapunov 48/46/44/37/87 MC)
-    P521NovelRecordPush.P521NovelRecordSuite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521NovelRecordPush.P521NovelRecordSuite ∧
+    -- Shield 42: Williams Exact #SAT Frontier Breakthrough (72531/88660, γ₄₂ = 99969922251136/10¹⁴, N = 3,324), Graded Floors (973 / 1,988), & P/poly Gap
+    P521FrontierSharpSATBreakthrough.P521WilliamsFrontierSuite ∧
+    -- Shield 43: Gate-Wall Breakthrough (808 U₂ / 660 B₂ Curve Membership, 1,564 > 3n & Depth ≥ 4 Single-Key ECDLP, & RR Non-Naturality)
+    P521GateWallBreakthrough.P521GateWallSuite ∧
+    -- Shield 44: All-m Semaev S_m, S₅/S₆/S₇ PC & S₆ IPS, All-m Gaudry-Macaulay, All-k p^k-Adic SSSA, & General-k Pairing Lockout
+    P521NonGenericSemaevWall.P521NonGenericWallSuite ∧
+    -- Shield 45: Quantum Circuit & T-Count Wall (M₂ > 801, T ≥ 802 / 103, Qudit M₂ > 255, Bonus MC ≥ 61, NCT Toffoli 1,054, QNC⁰ Depth 10, & Noisy-Shor)
+    P521QuantumCircuitAndTCountWall.P521QuantumWallSuite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -926,6 +987,10 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521Track119AndFanOutOneFloor.p521_shield39_suite
   · exact P521GateElimBeyond782Floor.p521_shield40_suite
   · exact P521NovelRecordPush.p521_novel_record_suite
+  · exact P521FrontierSharpSATBreakthrough.p521_williams_frontier_suite
+  · exact P521GateWallBreakthrough.p521_gate_wall_suite
+  · exact P521NonGenericSemaevWall.p521_non_generic_wall_suite
+  · exact P521QuantumCircuitAndTCountWall.p521_quantum_wall_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
