@@ -202,7 +202,9 @@ class Contracts(unittest.TestCase):
                 self.assertRegex(out, r"(?m)^(USED|PORT) ")
                 self.assertRegex(out, r"(?m)^STOP ")
                 self.assertNotRegex(out, r"(?m)^(FIT|ADAPT) ")
-                self.assertNotRegex(out, r"(?m)^TRY  (?!60)")
+                lane_tries = [n for n in notes if n.tag == "TRY" and n.request.seam[-1] == lane]
+                newest = max(join.number(n.request.seam) for n in lane_tries)
+                self.assertNotRegex(out, rf"(?m)^TRY  (?!{newest})")
                 for line in out.splitlines()[1:]:
                     tag, donor, arrow, receiver = line.split()[:4]
                     self.assertEqual(arrow, "→")
@@ -211,8 +213,8 @@ class Contracts(unittest.TestCase):
                     self.assertIn(lane, (a, b))
                     if tag != "STOP":
                         self.assertEqual(b, lane)
-                for n in notes:
-                    if n.tag == "TRY" and n.request.seam == "60" + lane:
+                for n in lane_tries:
+                    if join.number(n.request.seam) == newest:
                         self.assertIn(n.line(True), out)
                         self.assertIn("[needs ", out)
         self.assertIn("degree <=r", self.render("intel", "X"))

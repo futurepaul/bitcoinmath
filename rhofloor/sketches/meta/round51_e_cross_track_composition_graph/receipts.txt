@@ -84,3 +84,14 @@ TRY 60F.reprice 60S.guards | split guard and partner dictionaries | prelist both
 TRY 60X.sinks 60N.path | minorize any missed cut on one row | need joint product errors after norm cost ≤T^-b
 TRY 60W.box 60F.box | color addresses before cube sampling | check binary mass hitting all colors and shared bit cost
 TRY 60S.colors 60W.rare | color rare rows after common pins | need disjoint supports per color and a weighted tail bound
+
+# Round 63 replays of Round 61 proposals & new Round 64 leads.
+STOP 60F.cancel 63X.maskfail | XOR differences on masks | conjunction refutes degree cap past planar_log
+STOP 60W.frame 63X.framefail | peel block Walsh levels | coset parity blocks unrestricted depth-2 >1/3
+STOP 60X.sinks 63N.sinkfail | minorize missed cuts | shrinking intervals defeat uniform sink transfer
+PORT 60N.proactive 63S.pretest | pretest falsified primes | nonlinear lifts pass affine flow_lin
+PORT 60F.reprice 63S.guards | split guard/partner draw | bounds both families on original draw
+PORT 60S.colors 63W.rare | color rare rows after pins | arbitrary-weight rare rows on dense bits
+PORT 60W.box 63F.boxuse | color rows before sampling | absorbs k/10 whole rows in explicit B2
+TRY 63X.growdeg 63N.growq | whole-group poly split | test existential path moments past unif_coll
+TRY 63X.growdeg 63W.growq | diagonal puncture split | test non-product depth-2 L^2 rank past 63W

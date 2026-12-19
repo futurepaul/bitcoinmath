@@ -255,6 +255,7 @@ type vc traces dimension universe result | lemma | Total binary traces on U poin
 58F.raw +raw universal random unrestricted (11-sqrt13)/12 | 11-22:simultaneously,16-19:sqrt{13} | Deterministic raw log leaf count ≥m+0.61620…k-O(sqrt k). No scalar KRW claim.
 59F.raw +raw universal random unrestricted 1553/2500 | 13-24:1553,25-28:no row-read | Separate first-square threshold. The [0.62120,0.62121) optimum concerns only those prices.
 60F.raw +raw universal random unrestricted 3111/5000 | 12-22:3111 | Keep samples through Cauchy and reprice the singleton square. Projection and affine-subtree limits still apply to the address extension.
+63F.raw +raw universal random unrestricted 0.62258970 | 7-17:0.62258970 | Retain direct empirical bound past 62L-D's 0.622474 ceiling (new ceiling 0.62258973; 0.62258000 with full 1/50000 toll); addresses allow ⌊N^(13/200)⌋ overlapping affine forms.
 type selector cut payload clipping result | lemma | Explicit full-basis selector with each report's prescribed cut and common recoding where applicable
 type incidence grouping messages records result | lemma | Joint sections of 58F with fixed cut and uniform independent payload
 58F.leak +incidence disjoint-U deterministic total-cover entropy | 604-615:groups,620-635:chain rules,646-661:partial completion | M≤#U·b_h+Σ t_i r_i+Σ p_U, t_i counts affected groups. Require the completion cover on every nonempty section.
@@ -262,6 +263,7 @@ type incidence grouping messages records result | lemma | Joint sections of 58F 
 58F.repair +selector coarse frozen-B cube-forcing min-rate | 36-48:without any influence,817-821:resampling | Certificates d≤k/8 at fiber points. Ω(min(N^(2+1/32),BN,sqrt(BN³/(kd log k)))).
 59F.junta +selector loop-five unfrozen mean-junta N^(2+1/8) | 29-44:common permutation | Mean error ≤N^(-1/2) under uniform inputs, d≤k/8. Frozen case requires both laws.
 60F.mask +selector loop-five unfrozen mean-masked-junta N^(9/4)/k^5 | 31-42:arbitrary functions,802-824:hostile clipping | Same uniform error ≤N^(-1/2), d≤k/8, additive binary mask of address degree ≤k/16. Payload degree free.
+63F.mask +selector loop-five unfrozen whole-row-blocks N^(9/4)/k^5 | 23-31:$k/10$ entire rows | Arbitrary functions of any sets of up to k/10 entire rows + O(log k) half-row blocks + short-description masks with mean error ≤N^(-1/2).
 
 # N. The replay oracle differs from a local support table. Intervals concern the full oracle.
 type oracle width saturation trials range | lemma | Bounds on minimum live signs for a closed stall with full residual ternary backbones
@@ -279,6 +281,9 @@ type closure inputs width constraint result | lemma | Width-two Boolean-semantic
 type scalar proof coefficients queries result | lemma | 60N's 12n-1 vertex, width-four tree on separate inputs
 60N.inherit +scalar gadget inherited obstruction-only 2^n | 5-5:12n-1,15-20:obstruction | Exact even after optimizing leaf certificates. No unrestricted LP lower bound.
 60N.early +scalar gadget inherited proactive two-cells | 118-120:preliminary | Ask s≥0 first. Prune, drop marked answers and recompile. Internal re-expression is a separate referee observation.
+63N.carriers +scalar gadget domination-1 proactive-tradeoff 2^n | 5-5:Private carriers | Private carriers force min queried rank n & 2^n cells without proactive address tests under (1); referee found rank-0 1-leaf semantic-search reuse outside (1).
+63N.coll +closure collision two shrinking-intervals q^(-3k-5) | 6-6:Semantic DAG | O(h) binary inferences atop any closed proof create genuinely routed shrinking high-price intervals defeating uniform constant-step joint estimates.
+63N.w4 +oracle four closed quadruples-1quat 4h-quinary | 7-7:4h | All 90 contractions of 10-sign witness close (antipodal [9,10]); width-4 failed quadruples + 1 extra quaternary suffice, exact quinary threshold 4h.
 
 # S. Keep pure Frege resources separate from closed affine order.
 type pure system depth edits result | lemma | 47S flow, minimum of pure lines and distinct gates, L=ceil(ln(2n))
@@ -293,17 +298,22 @@ type affineorder coefficients arity exceptions result | lemma | Closed Res(MOD6)
 60S.primes +affineorder arbitrary R>=L^16 <=b²/R² b²R | 6-6:two prime dictionaries,93-100:1024 | k≥2, b=floor(B/(256k)), R=b^(1/(1024k^4)). Different prime dictionaries allowed.
 type witnesscost dictionary demands losses result | lemma | Stitched inner spaces after common preparation, one closed refutation
 60S.inner +witnesscost none floor(sqrt-b₀) colored mean-bound | 7-7:inner overlap,198-198:single closed,242-263:inner rows | N=Ω(b₀²(q^-1+b₀^-ε L+mean/b₀)^(-1/4)) in (18). Inner alignment and proper-projection exceptions remain.
+63S.nonlin +pure flow three nonlinear-triangle (n/L^4)^(3/2) | 5-5:nonlinear edge split | Nonlinear edge split with triangle corrections passes affine-prefix flow_lin at fixed h≥3; stronger linear family defeats unbounded locally-readable switch routings.
+63S.inner +witnesscost none all-tables arbitrary-rows inner-dim | 6-6:Closed affine lines | Dictionary-free inner-dimension criterion for arbitrary dense mod-6 rows and all tables without 60S's uncolored-loss assumption.
 
 # W. An endpoint certificate and an integrated step are different polynomials.
 type bankcapp rows cut top error | lemma | Quasipolynomial pair CAPP on shared uniform inputs, including constantly many input parities
 58W.random +bankcapp iid-subcubic zero adaptive o(1) | 7-7:even,122-128:endpoint filter | With high probability for even n, M≤n^(3−γ), fixed 0<γ≤1/4. Approximants may depend on the split.
 59W.check +bankcapp passing-subcubic zero adaptive loglog^(-1/200) | 7-7:passing bank,190-197:cumulatives | Even n, fixed rational 0<γ≤1/4, M≤n^(3−γ). Deterministic construction and two-grid integration.
 60W.coherent +bankcapp coherent-blocks central adaptive+shift log^(-1/(256p)) | 7-16:coordinate blocks,21-25:single,65-70:integrated Chebyshev | M≤n^A, fixed b linear blocks, t_i²≤floor(log T), r=100(A+b+1), p=2^r. One approximant for every split.
+63W.nonunif +bankcapp nonresonant-flat rare-ext adaptive+shift log^(-1/(256p)) | 5-5:no common magnitude partition | Poly-time lattice nonresonance test handles arbitrary prescribed flat nonuniform profiles up to jitter + arbitrary-weight rare rows on the same bits.
 type windows comparisons width precision time | lemma | Private permutations and integer window subtotals with bounded description
 58W.windows +windows 2floor(n^1/4) n^1/8 additive 2^(n-Ω(n^5/8)) | 9-9:Private orders,229-229:independent set | Additive error at most 2^(-ceil(n^(1/3))). Uses the free positions of each product.
 59W.windows +windows 2floor(n^1/4) n^(1/2-eps) exact 2^(n-Ω(n^(1/4+eps))) | 9-9:exactly,242-242:permutation | Fixed 0<eps<1/2. Additive window structure matters.
+63W.windows +windows 2floor(n^1/4) c*sqrt(n)*log(n) exact 2^(n-Ω(n^(1/4))) | 5-5:c\sqrt n\log n | Exact private-window counting reaches c√n log n width and transfers both algorithms to direct advice-free P ⊆ E^NP hardness.
 type splitrank bank split energy result | lemma | Squared uniform error on balanced splits of a signed threshold bank
 58W.rank +splitrank explicit-depth-two balanced fixed-fraction quasipolynomial | 8-8:every balanced | One THR of <n² signed majorities needs rank 2^Θ(log² n/log log n) at constant captured energy.
+63W.fibers +splitrank growing-walsh-d2 natural fixed-fraction superpoly-cancel | 5-5:growing signed Walsh blocks | Realizes growing signed Walsh fibers inside full-support depth-2 circuit with superpoly spectral cancellation + matching exponent ceiling for product family.
 
 # X. The small-intersection countermodels allow unbounded reader size.
 type isolation readers budgets retained result | lemma | Private formulas on linear-clause 3-CNFs, n^(3−ε) De Morgan or n^(2−ε) full binary leaves
@@ -319,6 +329,10 @@ type hidden code witness reads size | lemma | Constant-fraction adaptive clause 
 60X.hidden +hidden selector fixed adaptive linear-in-work | 7-7:total raw word size,152-152:selector | Joint uncapped isolation costs raw length plus verifier work. Linear in tags applies to a separate puncture result.
 type modular field private perturbations exponent | lemma | Uncapped depth-two isolation on 60X long words with 2α+β<1
 60X.mod +modular prime t^alpha t^beta 1/(2+2alpha+beta) | 110-113:within this candidate,124-129:2/5,150-150:bulk | Up to subpowers. Restrict modular children of AND roots only. The mod-two bulk obstruction concerns this distribution.
+type growphase field split degree bound | method | Whole-group polynomial-threshold field split & diagonal Boolean puncture phase bound
+63X.growdeg +growphase all-primes poly-whole-group o(logn)-p2 2^O(d2+(p-1)d) | 5-5:polynomial split,17-17:(4\cdot3^r)^k | Field bound H_{r,k}=(4*3^r)^k*sqrt(k!) + diagonal puncture reach d=o(log n) at p=2 (2^O(d)) and d=o(sqrt(log n)) for fixed odd primes.
+63X.priv +isolation formula DM3-B2two low-addr-deg-or-priv polynomial | 6-6:private exceptional coordinates | Unrestricted counts for low-address-degree formula syntax & 1/(2+2α+β) with private exceptional coordinates; countermodels refute both unrestricted transfers.
+63X.packed +hidden data-relative fixed adaptive O(tlogt(loglogt)^4) | 7-7:relative to the data | Self-contained packed selector for constant words without external multiplicative-code theorems.
 
 # Round 61 proposals. Unknown fields name concrete obligations at the receiver.
 type maskdiff field degree statistic result | method | Vanishing (r+1)-fold address differences with the payload held fixed within each sum
@@ -342,6 +356,17 @@ type colorbox law colors mass result | method | Alternating sum over independent
 type colortail law partition costs result | method | Hölder over overlap colors, independent indicators inside each color
 60S.colors +colortail independent-within disjoint charged exponential | 147-159:overlap graph | For a colors, E exp(θX/a) ≤ exp((exp θ−1)ν/a). Pay for preselected core assignments.
 60W.rare ?colortail ? disjoint charged exponential | 7-14:minority,25-25:condition,372-372:cutoff | Condition on common bits. Check disjoint residual supports within colors and price the remaining rare votes under adaptive weights.
+
+# Round 63 replays & Round 64 cross-lane proposals.
+63X.maskfail -maskdiff binary unrestricted XOR vanishes | 133-133:60F (24) | Conjunction of r+1 bits refutes deriving an address-degree cap from unrestricted formula leaf count.
+63X.framefail -multilevel linear unrestricted high near-isometry | 163-163:60W | Coset parity countermodel refutes transferring coherent Walsh frames to unrestricted depth-2 AC0[p] >1/3.
+63N.sinkfail -sinks fixed bounded shrinking-intervals one-sided | 118-118:60X | Collision-only shrinking-interval countermodel defeats uniform sink transfer without product moment bounds.
+63S.pretest -pretest early per-cell preserved reduced | 28-32:60N | Nonlinear triangle-corrected lifts & prime pretesting pass affine-prefix flow_lin; unbounded switches still block.
+63S.guards -empirical prelisted original nonnegative separate-cost | 120-120:60F | Prelisted experiments bound guard & partner families on the original draw without independence.
+63W.rare -colortail independent-within disjoint charged exponential | 148-148:60S | Colored rare-row extension admits arbitrary weights reading the exact same bits as the dense nonuniform bank.
+63F.boxuse -colorbox product r transversal cancellation | 675-677:60W | Row-block coding adapts 60W box coloring to absorb up to k/10 entire rows in explicit B2 at N^(9/4)/k^5.
+63N.growq ?growphase all-primes poly-whole-group ? 2^O(d2+(p-1)d) | 6-6:product estimate | Test whether 63X's whole-group poly-threshold split bounds indispensable-path joint product moments past unif_coll.
+63W.growq ?growphase all-primes poly-whole-group ? 2^O(d2+(p-1)d) | 5-5:growing signed Walsh blocks | Test whether 63X's diagonal puncture / poly-split lifts depth-2 spectral separation past non-product barriers.
 
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
