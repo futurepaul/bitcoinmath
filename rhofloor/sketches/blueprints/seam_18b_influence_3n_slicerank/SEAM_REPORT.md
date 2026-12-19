@@ -1,10 +1,10 @@
 # Seam 18B · Every direction can defeat a common affine split
 
-**Verdict.** The common-basis criterion of [17B §2](/home/futurepaul/dev/bitcoinmath-wt-seam17b/rhofloor/sketches/blueprints/seam_17b_williams_6n_codesign/SEAM_REPORT.md) fails for MC already at **every fixed ratio above one half**. One explicit family defeats it both for the stored word and for **all nonzero first differences**, even on any affine query image of codimension at most $\lfloor\log_2^{3/2} N\rfloor$. This includes the whole $3N$ question for that criterion. The threshold is an infimum. I leave equality at $\lfloor N/2\rfloor$ open.
+**Verdict.** The common-basis criterion of [17B §2](../seam_17b_williams_6n_codesign/SEAM_REPORT.md) fails for MC already at **every fixed ratio above one half**. One explicit family defeats it both for the stored word and for **all nonzero first differences**, even on any affine query image of codimension at most $\lfloor\log_2^{3/2} N\rfloor$. This includes the whole $3N$ question for that criterion. The threshold is an infimum. I leave equality at $\lfloor N/2\rfloor$ open.
 
 The adversary is deliberately easy to count. Independent affine summaries **chosen per slice** suffice for it, including for shifted pairs. It isolates a compatibility requirement on the joint information needed by two slices. A general $3N$ influence solver, a coverage theorem for adaptive representations and an unconditional superlinear MC lower bound remain open.
 
-For [17D §5.3](/home/futurepaul/dev/bitcoinmath-wt-seam17d/rhofloor/sketches/blueprints/seam_17d_cross_track_locksmith/SEAM_REPORT.md), a 73-product phase on 28 bits meets the literal $<m^2$ group test. There is also an exponential lower bound on the number of groups at unbounded widths. I do not obtain the near-$2^m$ group lower bound at unbounded widths. The fixed presentation itself admits the ungrouped inner-product algorithm of 17B.
+For [17D §5.3](../seam_17d_cross_track_locksmith/SEAM_REPORT.md), a 73-product phase on 28 bits meets the literal $<m^2$ group test. There is also an exponential lower bound on the number of groups at unbounded widths. I do not obtain the near-$2^m$ group lower bound at unbounded widths. The fixed presentation itself admits the ungrouped inner-product algorithm of 17B.
 
 ## 1 · Contracts and quantifiers
 
@@ -207,7 +207,7 @@ For (2) fix the controls and one systematic bit per pair. The other $n/2$ bits a
 
 ## 5 · Influence, cuts and direction choice
 
-For $I_t(F)$ use the bit mean of $\Delta_{e_t}F$. For $F(y,t)=t f(y)$ this is the ordinary acceptance fraction of $f$, at a cost of one additional product. The inverse-polynomial task therefore already includes general single-copy CAPP with one product of slack. In the syntax of [17B §1d](/home/futurepaul/dev/bitcoinmath-wt-seam17b/rhofloor/sketches/blueprints/seam_17b_williams_6n_codesign/SEAM_REPORT.md) use one guessed circuit, then the prescribed substituted edges. If the direction bit is pinned at the first endpoint, integrating it over both orientations gives the same XOR. The estimator must use the original projected seed distribution.
+For $I_t(F)$ use the bit mean of $\Delta_{e_t}F$. For $F(y,t)=t f(y)$ this is the ordinary acceptance fraction of $f$, at a cost of one additional product. The inverse-polynomial task therefore already includes general single-copy CAPP with one product of slack. In the syntax of [17B §1d](../seam_17b_williams_6n_codesign/SEAM_REPORT.md) use one guessed circuit, then the prescribed substituted edges. If the direction bit is pinned at the first endpoint, integrating it over both orientations gives the same XOR. The estimator must use the original projected seed distribution.
 
 **Derivative accounting.** With $Y=LR$ one has $\Delta Y=L\Delta R+R\Delta L+\Delta L\Delta R$. Unaffected gates share their values. If the two differences are constants $\alpha,\beta$, then $\Delta Y=\alpha R+\beta L+\alpha\beta$ costs no new product given the old wires. It is affine in those wires. It need not be affine in the original inputs, as $Y=t(x_1x_2)$ shows. After the first affected product the differences can themselves be nonconstant. Sharing $p$ input-only products gives the familiar $2s-p$ upper bound on the duplicated calculation. A cheap first update does not imply a cheap total.
 
