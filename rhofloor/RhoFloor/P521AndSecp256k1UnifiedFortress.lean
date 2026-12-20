@@ -56,6 +56,10 @@ public import RhoFloor.P521ZeroHypKarpLiptonAndTMHierarchy
 public import RhoFloor.P521AndSecp256k1ExtremeMCRecords
 public import RhoFloor.P521SemaevS8AndExtFieldRigidity
 public import RhoFloor.P521FableFrontierBreakthrough
+public import RhoFloor.P521Seam34ASharpSATUpgrade
+public import RhoFloor.P521ExtremePeakMCAndMulMod1055
+public import RhoFloor.P521DelimitedDetTMAndNC0AvoidBarrier
+public import RhoFloor.P521AmortizedU2AndSeam37FSemaev
 public import RhoFloor.Frontier.Track78Cutoff
 
 /-!
@@ -67,7 +71,7 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
 0 `admit`, 0 `native_decide`, 0 custom axioms; `#print axioms` strictly within
 `[propext, Classical.choice, Quot.sound]`):
 
-1. **`p521_and_secp256k1_unconditional_fortress` (50 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
+1. **`p521_and_secp256k1_unconditional_fortress` (54 UNCONDITIONAL SHIELDS — ZERO external conjectures):**
    * **Shield 1 (Primality, Cofactor-1 Order, Twist, Exact MOV Embedding Degrees, & Exact CM Conductor):**
      - `Nat.Prime p521_p`, `Nat.Prime p521_n`, `Nat.Prime p521_q_twist`, `Nat.Prime Secp256k1.p`,
        `Nat.Prime p521_cm_q277` (kernel-checked Goldwasser–Kilian ECPP!).
@@ -496,6 +500,77 @@ information-theoretic, proof-complexity, circuit-complexity, and number-theoreti
        zero-linear `B₂` `1,120 ≤ C.size` (vs `1,112`), raw `Cslib` `U₂`
        **`1,120 ≤ binaryGateCount C`** and **`1,129 ≤ C.size`** (vs `1,112` / `1,121`; `+78` / `+87`
        past `2n = 1,042`), and Razborov–Rudich non-naturality at **`s = 1,119`** (vs `1,111`).
+   * **Shield 51 (Seam 34A Exact-`#SAT` Upgrade — Sharp Single-Output `23242/28433` & the
+     Translated-Pair Clock `γ₅₁ = 399797/400000`, a Drop-In Upgrade of Shield 42):**
+     - Single-output exact-`#SAT` dispatch `min r (price₅₁ (2m - r) m 0) ≤ (23242/28433) m`
+       (`≈ 0.817430`, strictly past Shield 42's `72531/88660` and Track 114's `23210/28371`), giving
+       literal `NIST P-521` bounds `< 425.89` at `n = 521` and `< 851.77` at `2n = 1,042`.
+     - Translated-pair hidden-state clock `γ₅₁ = 399797/400000 = 0.9994925` with the full
+       `Track 119` history-tree potential bound, pushing the exact super-`1.0 × N` integer crossing
+       down **`1,354` bits** from Shield 42's `N = 3,324` to **`N = 1,970`**; the Shield 51 bonus
+       sharpening `μ = 1/159` gives `γ = 397297/397500` and crossing **`N = 1,958`**.
+     - Bonus Seam 34A/33A arithmetic: depth-`≤ 2` common-readout `2s/3` and the paired total-gate
+       bound `< 0.357 s`.
+     - **Honest scope:** this is the *arithmetic and contraction layer* of Seam 34A — exact
+       inequalities from kernel integer certificates, the leaf dispatch, and the history-tree
+       potential. The `E^NP ⊄ MC(⌊cN⌋)` statement is a **transfer theorem** taking the
+       Ben-Sasson–Viola projected proof, the Williams unary hierarchy, and fast simulation as
+       EXPLICIT hypotheses (exactly as Shield 42 did). The pair clock does NOT reach `1.01N`, and
+       nothing here claims `P ≠ NP`, `NP ⊄ P/poly`, or any bound on `P-521` `ECDLP` circuits.
+   * **Shield 52 (Canonical `NIST P-521` `MulMod` Past `1,054`, & an Honest Margin Audit of
+     Shield 48):**
+     - New repository records on the canonical literal `NIST P-521` modular product
+       `(x, y) ↦ (x·y) mod (2^521 - 1)` over the valid domain (`ValidP521Pair`, `p521MulBits`):
+       **`1,055 ≤ MC`**, **`1,055 ≤ B₂` nonlinear gate count**, **`1,055 ≤ binaryGateCount`**,
+       and **`1,066 ≤ C.size`** (`U₂`, with `11` Markov `.not` gates) — each `+1` past Shield 41.
+     - Mechanism `k = 15 → k = 16` (`D = 519 + 16 = 535`): an even/odd-`y`-split certified quarter
+       face, a `65535!`-QNR Gauss half-face, and the Plücker 6-tuple obstruction
+       `D + r - 1 = 535 + 521 - 1 = 1,055`, with the `32,768` odd-`u` leaves kernel-certified in
+       `P521MulMod1055Cert`.
+     - **Honest scope:** Shield 48's curve/protocol records are **unchanged** and are neither
+       restated nor weakened here. The module's margin audit records, honestly, that each of them
+       sits within `0.003`–`0.035` bit of its analytic method ceiling, and that `isValidP521X ≥ 119`
+       is infeasible for EVERY `(k, a, b)` split of the available moment inequality — a statement
+       about *this method's* ceiling, not a proved optimality theorem.
+   * **Shield 53 (Delimited `DelDetTM`, the Formal Delimiter Barrier, & the `NC⁰` Range-Avoidance
+     ↔ PRG / Demi-Bits Cryptographic Shield):**
+     - A delimited single-tape model `DelDetTM` (`blank|zero|one`, absorbing halt states, monotone
+       halting) that *formally proves* Shield 47's parked obstruction to be a genuine model-level
+       barrier: one fixed `DelDetTM` decides the input length at a fixed budget, while **no**
+       `DetTM` whatsoever can (`delimiter_separation`).
+     - `InP_DelTM ⊆ P/poly` with an explicit `O(T³·Q²)` tableau simulator, closure under
+       complement, re-timing, an unconditional **resource-bounded** diagonal separation
+       (`delDetTM_strict_resource_hierarchy`), a **zero-hypothesis** witness-circuit Karp–Lipton
+       collapse on literal `3SAT`, and literal `NIST P-521` (`1043`-bit inputs) in
+       `InUP_DelTM ∩ InCoUP_DelTM ∩ InNP_DelTM`.
+     - `NC⁰` `AVOID` ↔ PRG / demi-bits barrier: range membership distinguishes with advantage
+       `≥ 1 - 2^{-(m-n)}` (`1 - 2^{-521}` at `P-521` stretch), so a generic `NC⁰_d` avoidance solver
+       breaks every `NC⁰_d` generator; plus white-box `DMFormula` holes and Shield 34 bridges.
+     - **Honest scope:** `InP_DelTM ⊊ InEXP_DelTM` is **NOT** proved (only the containment) — a
+       true time hierarchy needs a verified universal `cvpDelTM` simulator, which is not built here.
+       The circuit→machine compiler is **per-length** (exponentially many work states), the
+       Karp–Lipton collapse is delivered in witness-circuit form and is NOT repackaged into
+       `InSigma2_DelTM`, and only the *counting half* of the white-box bound is formalized —
+       Tal's shrinkage theorem is not. No claim about `P` vs `NP` or `EXP ⊄ P/poly` is made.
+   * **Shield 54 (Seam 37F Reset-Rank Core for Sums of Arbitrary-Order `roABP`s on Semaev
+     `S₃`/`S₄`/`S₅`, & the Honest Amortization Ceilings of the `U₂`/`B₂` Records):**
+     - Seam 37F Lemma 2 in full generality over ANY field for the repository's `AnyOrderRoABP`
+       model (`anyOrderRoABP_blockMatrix_segProd`): a tensor-train/Kronecker factor-rank bound
+       `≤ W^r · ∏_j 2^{min(|A ∩ Q_j|, |B ∩ Q_j|)}` at every cut list, which strictly generalizes
+       Shield 5A's common-cut argument (its `2^41` / `2^19` floors are re-derived verbatim).
+     - Instantiated on Semaev `S₃`/`S₄`/`S₅` over literal `NIST P-521` and `secp256k1`, plus
+       Seam 37F inequality `(10)` (`2^87 ≤ 3·∑W_t² + 1` on `P-521`, `2^42` on `secp256k1`).
+     - `B₂` linear-gate tradeoff corollary of Shield 50's `(3,2;6)` weighted bound:
+       `1,998 ≤ 2·size + #XOR`, hence `761 ≤ size` whenever `#XOR ≤ 477`.
+     - **Honest scope:** Seam 37F **Lemma 1 is an explicit hypothesis** (`ResetWitness`), not a
+       theorem — inequality `(10)` is conditional on it, and Lemma 1's constants are in any case
+       vacuous at these literal sizes (`m = 348` / `m = 170`). Seam 37F Theorem B's
+       arbitrary-balanced-partition rank is **FALSE** for binary `S₃` (prefix sums collide), so
+       every theorem here quantifies over block-respecting `A, B`. The `1,998 ≤ 2·size + #XOR`
+       bound is labeled a **corollary, not a new record**, and this shield establishes **no new
+       unconditional `U₂`/`B₂` record** over Shield 50; Part A records the method ceilings
+       (Amano–Tarui `2n + o(n)` for `B₂`, the engine's `3.5` gates/step for `U₂`, Markov-sharp
+       `9 ≤ notGateCount`) as prose, not as proved optimality theorems.
 
 2. **`p521_and_secp256k1_conditional_late2026_bridges`,
    `p521_and_secp256k1_conditional_late2026_bridges_dirichlet_littlewood`, &
@@ -562,8 +637,8 @@ abbrev SecpNon2Tors (x : ZMod Secp256k1.p) : Prop :=
 
 /-! ## Master Unconditional Fortress (Zero External Conjectures) -/
 
-/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (50 SHIELDS):**
-Combines all fifty 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
+/-- **MASTER UNCONDITIONAL FORTRESS THEOREM FOR `NIST P-521` & `secp256k1` (54 SHIELDS):**
+Combines all fifty-four 100%-unconditional cryptographic, algebraic, geometric, protocol-level,
 information-theoretic, quantum-query/circuit, proof-complexity, circuit-complexity, space-time,
 complexity-barrier, SHA-1 provenance, post-quantum hybrid-combiner, `QAC⁰`/`QNC⁰`/NOF,
 interactive-PCP/AM, beyond-rank multiplicative-complexity, concrete `Cslib` `P ≠ NP` / uniform
@@ -573,8 +648,19 @@ forest-retirement floors, beyond-`2n` single-output `U₂` curve-membership gate
 all-`m`/higher-`m` Semaev / all-`k` `p^k`-adic SSSA / general-`k` pairing / extension-field
 `E(𝔽_{p^2})` rigidity, extreme `MC`/`B₂`-nonlinear/reversible-`NCT` records (`118` / `53`),
 zero-hypothesis Karp–Lipton with an EXPLICIT `3SAT ∈ P/poly` antecedent landing in the NON-UNIFORM
-`Σ₂^p_Circ`, and `Clifford + T` / reversible `NCT` Toffoli / noisy-Shor quantum walls into a single
-kernel-verified theorem (strictly within `[propext, Classical.choice, Quot.sound]`). -/
+`Σ₂^p_Circ`, `Clifford + T` / reversible `NCT` Toffoli / noisy-Shor quantum walls, Seam 34A's sharp
+single-output `23242/28433` exact-`#SAT` dispatch & `γ₅₁ = 399797/400000` translated-pair clock
+(crossing `N = 1,970`), the canonical `NIST P-521` `MulMod` records (`1,055 ≤ MC` / `B₂` NL /
+`binaryGateCount`, `1,066 ≤ C.size`), the delimited `DelDetTM` delimiter barrier with
+`InP_DelTM ⊆ P/poly` & the `NC⁰` `AVOID` ↔ PRG / demi-bits shield, and Seam 37F's any-field
+reset-rank core for sums of arbitrary-order `roABP`s on Semaev `S₃`/`S₄`/`S₅` into a single
+kernel-verified theorem (strictly within `[propext, Classical.choice, Quot.sound]`).
+
+Every transfer/conditional component is carried with its hypotheses EXPLICIT in the statement:
+Shield 51's `E^NP ⊄ MC(⌊cN⌋)` takes the BSV projected proof, the Williams unary hierarchy and
+fast simulation as assumptions, and Shield 54's inequality `(10)` takes `ResetWitness`. Nothing in
+this theorem claims `P ≠ NP`, `NP ⊄ P/poly`, `InP_DelTM ⊊ InEXP_DelTM`, or any unconditional
+separation of uniform complexity classes. -/
 theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 1: Primality, Cofactor-1 Order, Exact MOV/Doubling/Twist Degrees, & Exact CM Conductors
     (Nat.Prime p521_p ∧
@@ -988,8 +1074,16 @@ theorem p521_and_secp256k1_unconditional_fortress :
     -- Shield 49: E(𝔽_{p^2}) Zero-Smooth-Divisor & All-k Ordinariness, Higher-m Semaev S₈ Macaulay / S₇ 6-Way Border CP, Degree-Gap Field-Eq Immunity, Multi-Target M = 2^64 (> 2^228) & Kangaroo (> 2^131), & Prime-Field GHS Rigidity
     P521SemaevS8AndExtFieldRigidity.P521Shield49Suite ∧
     -- Shield 50: Non-Dyadic 168-th Moment Push Strictly Past Shield 46 (k = 280 Subcube, Q_{2,3} 282 / 239 levels, IsKMixed521 241, B₂ 760, raw U₂ 1,120 binaryGateCount / 1,129 size, RR Non-Naturality s = 1,119)
-    P521FableFrontierBreakthrough.P521Shield50Suite := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+    P521FableFrontierBreakthrough.P521Shield50Suite ∧
+    -- Shield 51: Seam 34A Exact-#SAT Upgrade (single-output 23242/28433 ≈ 0.817430, P-521 521/1042 bounds 425.89 / 851.77, translated-pair clock γ₅₁ = 399797/400000 crossing N = 1,970, bonus μ = 1/159 crossing N = 1,958, depth-2 2s/3, paired total-gate < 0.357 s; E^NP ⊄ MC transfer takes EXPLICIT BSV/Williams hypotheses)
+    P521Seam34ASharpSATUpgrade.P521Shield51Suite ∧
+    -- Shield 52: Canonical P-521 MulMod Records Past 1,054 (1,055 ≤ MC / B₂ nonlinear / binaryGateCount, 1,066 ≤ C.size with 11 Markov NOTs; k = 16, D = 535, Plücker D + r - 1; Shield 48's curve/protocol records unchanged)
+    P521ExtremePeakMCAndMulMod1055.P521Shield52Suite ∧
+    -- Shield 53: Delimited DelDetTM Delimiter Barrier (delimiter_separation, InP_DelTM ⊆ P/poly, complement closure, resource-bounded diagonal, zero-hypothesis witness-circuit Karp–Lipton, P-521 UP ∩ coUP ∩ NP) & NC⁰ AVOID ↔ PRG / demi-bits shield (advantage ≥ 1 - 2^{-(m-n)}); InP_DelTM ⊊ InEXP_DelTM is NOT proved
+    P521DelimitedDetTMAndNC0AvoidBarrier.P521Shield53Suite ∧
+    -- Shield 54: Seam 37F Lemma 2 Reset-Rank Core over ANY field for AnyOrderRoABP on Semaev S₃/S₄/S₅ (literal P-521 & secp256k1, generalizing Shield 5A's 2^41 / 2^19) & B₂ XOR tradeoff 1,998 ≤ 2·size + #XOR (761 ≤ size when #XOR ≤ 477, a corollary — no new U₂/B₂ record past Shield 50); Lemma 1 is the EXPLICIT ResetWitness hypothesis
+    P521AmortizedU2AndSeam37FSemaev.P521Shield54Suite := by
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · exact ⟨p521_p_prime, p521_n_prime, p521_q_twist_prime, Secp256k1.p_prime,
       RhoFloor.XedniLiftingAndERHRigidity.p521_cm_q277_prime,
       p521_fintype_card_eq_n,
@@ -1091,6 +1185,10 @@ theorem p521_and_secp256k1_unconditional_fortress :
   · exact P521AndSecp256k1ExtremeMCRecords.p521_shield48_suite
   · exact P521SemaevS8AndExtFieldRigidity.p521_shield49_suite
   · exact P521FableFrontierBreakthrough.p521_shield50_suite
+  · exact P521Seam34ASharpSATUpgrade.p521_shield51_suite
+  · exact P521ExtremePeakMCAndMulMod1055.p521_shield52_suite
+  · exact P521DelimitedDetTMAndNC0AvoidBarrier.p521_shield53_suite
+  · exact P521AmortizedU2AndSeam37FSemaev.p521_shield54_suite
 
 /-! ## Master Conditional Late-2026 Bridges (Explicit Hypotheses, Zero Custom Axioms) -/
 
