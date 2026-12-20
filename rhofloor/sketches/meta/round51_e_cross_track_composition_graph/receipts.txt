@@ -163,3 +163,47 @@ TRY 70N.abelgreedy 70S.spinerelay | Abel-summation greedy weight | test on 70S m
 TRY 70F.qchannel 70X.nof3chan | quantum-channel Efron-Stein | test on 70X 3-party NOF F3-rigidity tensor correlation barrier
 TRY 70W.erdossperner 70F.majband | Erdos-Sperner 2-epoch decay | test on 70F MAJ_n & MAJ_3^t continuous-band L2 enemies
 TRY 70X.tallkern 70N.rcpcont | tall-surplus uniform cutoff | test on 70N width-2 R(CP) to lift fixed-L closure to growing L
+
+# Round 71 replays (5/5 Round 70 TRY resolved + 4 extra PORTs = 7 PORTs + 2 STOPs!).
+PORT 70N.medtree 71W.halfrect | exp-2 median tree + Rademacher | gate-count-free THR o THR L2-rank collapse (even N=2^n)
+STOP 70N.abelgreedy 71S.spinerelay | Abel-summation greedy weight | tilted-grid H_{J^2,J} defeats greedy relay on shared spines
+PORT 70F.qchannel 71X.nof3chan | rank-1 state adjoint channel | SPLIT PORT: exp-1/2 non-abelian kernels (STOP heavy Regime 3)
+PORT 70W.erdossperner 71F.majband | Erdos-Sperner + sandwich | crushes Tribes_n & weighted LTFs unconditionally to 3/4
+STOP 70X.tallkern 71N.rcpcont | tall-surplus uniform cutoff | refresh-gain coupling & Abel tau=L block growing-L R(CP)
+PORT 70X.bonfcheb 71F.signedb2 | 3-regime signed Bonferroni | Dual-BCH signed cover -> uncond N^(9/4) payload-monotone B2
+PORT 70W.critheadtail 71N.unboundedrcp | critical-index head/tail split | collapses unbounded weight depth L_wt=omega(1) in width-2 R(CP)
+PORT 70X.tallkern 71S.cliquedense | tall-surplus uniform cutoff | lifts 69S L1 tall mod-6 banks across b^gamma adaptive layers
+PORT 70N.medtree 71X.kbisectbns | median-tree WH l1-factor | lifts zero-msg k-bisection BNS to w1=O_k(t log m/log r)
+
+# Round 72 replays (2 SPLIT PORTs + 3 STOPs).
+STOP 71W.gatefree 72F.b2gamma2 | gate-count-free Rademacher g2 | alphabet-blind collapse & 1-wire parity gamma2 blowup on B2
+STOP 71S.peelcut 72N.rcpcont | J_*-scale dyadic ball-peeling | width-2 live-name collapse kills ball purchase (a0=0 at J*=7)
+STOP 71F.bottompiece 72S.frege | bottom-most sensitive piece | DAG reuse (27/16 vs 4) & mod-6 parity resistance block Frege
+PORT 71X.rank1adj 72W.nonxor | rank-1 adjoint -> Fiber MPO | SPLIT PORT: Unitary-Fiber MPO gives exp Ky Fan L2-rank non-XOR
+PORT 71F.dualbch 72X.regime3 | Dual-BCH signed-union cover | SPLIT PORT: breaks sum mu(B_v)<1 overlap up to kappa_ov in R3
+
+# Round 73 replays (1 PORT + 4 STOPs).
+STOP 72W.mpo 73F.qchannel | Unitary-Fiber MPO contraction | A5/A_{M_w} simplicity & 4 obstructions block 70F channel port
+STOP 72F.khrapb2 73N.xor10 | LCA Steiner + Khrapchenko B2 | multi-wire cuts (6,4,4) & pure-XOR De Morgan vacuity on N'=10
+STOP 72X.rm2 73S.frege | multideg-(2,2,2) RM(2,h) | direction inversion & pair-var CV collapse block depth-3 Frege
+STOP 72N.subrectpsd 73W.l2rank | subrect PSD M_{C,gamma} | strict positivity gives sgn(M_{C,gamma})=+1 (rank 1)
+PORT 72W.mpo 73X.altkern | bilateral unitary-fiber MPO | removes 2^(d0) loss & squares skew-symmetric contraction
+
+# Round 74 replays (2 PORT/SPLIT PORTs + 3 STOPs).
+STOP 73W.shearer 74F.mixedcomp | 2-hop Shearer bag coloring | parity-XOR weight inversion W_k(PAR xor f)=W_{n-k}(f) blocks it
+STOP 73S.alldperm 74N.hull11 | all-d char-3 permanent | four char-2 obstructions block transfer onto (11;5,2) hull
+STOP 73F.readonce 74S.frege | read-once I_{01}<=s^(1/3)/4 | depth-2 AC0[6] Walsh endpoint blows up I_{01}^U=s/4
+PORT 73X.bilatmpo 74W.mposhell | skew-squared bilateral MPO | doubles MAJ o THR L2-rank lower bounds on non-product shells
+PORT 73F.rank1adj 74X.thorp | optimal-alpha rank-1 adjoint | SPLIT PORT: drops log p factor & lifts #238 Thorp shuffling
+
+# Round 75 replays (3 SPLIT PORTs + 2 STOPs) & Round 76 cross-lane proposals.
+PORT 74X.kurtosis9 75F.b2xor | 4-corner Veronese kurtosis-9 | SPLIT PORT: fixed-P^(0) E_Y[I_D]>=c1 N/4 on RM(2,N) B2 XOR
+PORT 74W.bilatmpo 75N.psdsp | bilateral MPO margin duality | SPLIT PORT: zero-seed 2^Omega(m) subrect PSD SP to w1=m/log m
+STOP 74N.dualauerbach 75S.mod6rank | Dual-Auerbach Max-LIN-2 | dir/density inversion on 70S U5 & F3/F2 mismatch block Res(MOD6)
+PORT 74F.beta13tail 75W.thrmargin | all-tilt beta=1/3 Efron-Stein | SPLIT PORT: collapses THR o RO-Formula under any product tilt P
+STOP 74S.rank2cubic 75X.rm2 | d=7 rank-2 cubic elimination | F_Ver singularity, sign sat. M^(o2)=J, & char-2 mismatch block RM2
+TRY 75W.vertexfiber 75F.xorvenn | bounded-arity vertex-fiber pair | test against 75F beyond-Venn 2*ceil(sqrt N)-1 XOR overlays
+TRY 75F.itetail 75N.zseedpsd | ITE beta=1/3 & rev-deg overlap | test past 75N zero-seed linear-rank PSD SP sqrt(2 rank_R) wall
+TRY 75N.trackbatch 75S.dualtap | tracked-batch potential Psi(h) | test on 75S staggered-tap duality W_dual past kappa=3 Res(MOD6)
+TRY 75X.phasealt 75W.linesag3 | rect adjoint & +-u^2/2 cancel | test on 75W hyperbolic shells & Lines(AG(3,q))[]H_M entropy
+TRY 75S.syzygyfloor 75X.rm2univ | all-d P3^perp syzygy floor | test on 75X universal F_{(2,2,2)} RM(2,h) past Pf/Sym collapses

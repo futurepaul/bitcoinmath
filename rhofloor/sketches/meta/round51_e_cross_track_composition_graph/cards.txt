@@ -507,6 +507,106 @@ type tallkern surplus cutoff depth result | method | Uniform-cutoff tall-surplus
 70N.rcpcont ?tallkern delta-surplus ? poly-depth-gamma exp-half-iso | 82-82:threshold scaling | Test 70X uniform-cutoff tall-surplus accounting to lift 70N fixed-L width-2 R(CP) closure toward growing L.
 type permthree field dim regime result | method | Three-base F3 doubled-row permanent completion in the purely three-doubled H2^3 regime
 70S.d6perm +permthree f3 dim6 three-doubled-h23 universal-p3-nonzero | 72-72:Universal cubic completion | Classifies P4=P5=P6=0 as H2^3 in GL6(F3) and proves P3(R)*P3(H2^3) != 0 for every R in GL6(F3).
+type critheadtail coupling scale tail result | method | Critical-index head/tail split separating heavy head blocks from exponentially decaying two-epoch tail
+70W.critheadtail +critheadtail block-indep dyadic-scale two-epoch-tail poly-l2-collapse | 16-16:Two-stage | Critical-index head/tail split separates heavy head blocks from exponentially decaying two-epoch tail.
+type bonfcheb regime overlap bound result | method | Three-regime signed Bonferroni/Chebyshev wall bypass for overlapping event intersections
+70X.bonfcheb +bonfcheb three-regime signed-bonf cheb-bypass exp-half-iso | 8-8:Bonferroni | Three-regime signed Bonferroni/Chebyshev wall bypass controls overlapping event intersections without independence.
+
+# Round 71 replays (5/5 Round 70 TRY resolved + 4 extra PORTs = 7 PORTs + 2 STOPs!) & Round 71 donors.
+71W.halfrect -medtree weighted-median exp-two free-eq-u0 rect-superconst-w | 13-13:TRY 70N.medtree | Strict-{+-1} Rademacher averaging + L1-Markov yields gate-count-free THR o THR L2-rank collapse (even N=2^n).
+71S.spinerelay -abelgreedy tilted-grid-h abel-tau-lambda universal-zn fixed-L-closure | 17-17:STOP: 70N.abelgreedy | Tilted-grid H_{J^2,J} defeats 70N Abel greedy relay accounting on shared nonterminal spines.
+71X.nof3chan -qchannel finite-group psd-channel-trace spectral-gap low-deg-exp-decay | 9-9:TRY 70F.qchannel | SPLIT PORT: rank-1 state adjoint lifts exp-1/2 kernels to sparse non-abelian matrix-product kernels (STOP heavy distinct-tree Regime 3).
+71F.majband -erdossperner two-stage-bern two-epoch-var mobius-chebyshev poly-l2-collapse | 15-15:PORT 70W.erdossperner | Tilted L2 recursion + exact algebraic sandwich + 70W Erdos-Sperner crush Tribes_n and arbitrary-weight LTFs to 3/4.
+71N.rcpcont -tallkern refresh-coupled uniform-cutoff poly-depth-gamma exp-half-iso | 10-10:STOP 70X.tallkern | Refresh-gain coupling with Abel tau=L and width-2 m0=1 blocks 70X tall-surplus accounting on growing-L R(CP).
+71F.signedb2 -bonfcheb three-regime signed-bonf cheb-bypass exp-half-iso | 17-17:PORT 70X.bonfcheb | Dual-BCH / RS-Hadamard high-overlap signed-union B2 cover yields uncond Omega(N^(9/4)/log^23 N) payload-monotone B2.
+71N.unboundedrcp -critheadtail block-indep dyadic-scale two-epoch-tail poly-l2-collapse | 10-10:PORT 70W Lem 2.2+Thm 2.3 | Critical-index head/tail compression collapses unbounded weight-scale depth L_wt=omega(1) into O(1) Abel layers + 1 regular tail.
+71S.cliquedense -tallkern delta-surplus uniform-cutoff poly-depth-gamma exp-half-iso | 9-9:PORT: 70X.tallsurplus | Ports 70X tall-surplus uniform-cutoff kernels onto 69S L1 tall Delta=Theta(b) mod-6 square banks across b^gamma adaptive layers.
+71X.kbisectbns -medtree weighted-median exp-two free-eq-u0 rect-superconst-w | 7-7:70N.mediantree | Doubly-disjoint Walsh-Hadamard l1-rectangle factorization lifts zero-short-message k-bisection BNS to w1=O_k(t log m/log r).
+type gatefree norm margin gatecap result | method | Strict-{+-1} Rademacher averaging + L1-Markov gate-count-free THR o THR L2-rank collapse
+71W.gatefree +gatefree rademacher-g2 l1-markov arb-gate-n low-l2-rank | 13-13:TRY 70N.medtree | Rademacher gamma2 + L1-Markov eliminates gate count N completely from THR o THR L2-rank collapse.
+type peelcut metric scale cutcap result | method | Fourth unit-weight ball cap and J_*-scale dyadic ball-peeling cuts
+71S.peelcut +peelcut ball-cap4 dyadic-jstar o-bf-loglog2 kappa2-nonheavy | 7-7:4th unit-weight ball cap | 4th unit-weight ball cap + J_*-scale dyadic ball-peeling slash shortest-distance confinement cuts to O(bf (log log b)^2).
+type bottompiece syntax gatebasis monotone result | method | Bottom-most sensitive piece wire-entropy identity on fan-out-1 B2 formulas
+71F.bottompiece +bottompiece fanout-one payload-mono piece-entropy n94-b2-lb | 17-17:PORT 70X.bonfcheb | Bottom-most sensitive piece identity proves uncond Omega(N^(9/4)/log^23 N) on syntactically payload-monotone B2 formulas.
+type rank1adj group state norm result | method | Rank-1 state adjoint quantum-channel contraction eliminating d_rho and group order H
+71X.rank1adj +rank1adj non-abelian rank1-state free-drho-h exp-half-kernel | 9-9:TRY 70F.qchannel | Rank-1 state adjoint quantum-channel contraction lifts exp-1/2 uniform-cutoff kernels to sparse non-abelian matrix products.
+type dualbch code overlap signed result | method | Dual-BCH / RS-Hadamard high-overlap signed-union cover accounting
+71F.dualbch +dualbch dual-bch-rs high-overlap signed-union b2-cover-lb | 17-17:Dual-BCH | Dual-BCH and RS-Hadamard high-overlap signed-union covers bypass independence barriers at d^perp=Omega(k).
+
+# Round 72 replays (2 SPLIT PORTs + 3 STOPs) & Round 72 donors.
+72F.b2gamma2 -gatefree rademacher-g2 overlap-parity-blowup arb-gate-n low-l2-rank | 18-18:STOP 71W.gatefree | Alphabet-blind 71W collapse vs overlapping-parity 1-wire gamma2 blowup blocks gate-count-free B2 cover transfers.
+72N.rcpcont -peelcut live-name-collapse dyadic-jstar o-bf-loglog2 kappa2-nonheavy | 10-10:STOP 71S.peelcut | Width-2 live-name collapse kills 71S ball purchase (r<36 gives a0=0 at J*=7) and additive vs multiplicative coupling mismatches.
+72S.frege -bottompiece dag-reuse payload-mono piece-entropy n94-b2-lb | 9-9:STOP: 71F.bottompiece | DAG reuse (27/16 vs cost 4) and existential parity-mod-6 64/64 resistance block bottom-most piece transfer to Frege.
+72W.nonxor -rank1adj non-abelian rank1-state free-drho-h exp-half-kernel | 17-17:TRY 71X.rank1adj | SPLIT PORT: Unitary-Fiber MPO replacement yields exp Ky Fan L2-rank Omega(p^m/card(O)) on non-XOR bilinear blocks (STOP 2-party).
+72X.regime3 -dualbch dual-bch-rs high-overlap signed-union b2-cover-lb | 14-14:TRY 71F.dualbch | SPLIT PORT: Dual-BCH signed-union breaks sum mu(B_v)<1 overlap up to kappa_ov in distinct-tree Regime 3 kernels.
+type unitarympo fibers spectral depth result | method | Unitary-Fiber MPO spectral contraction free of d_rho, group order H, and d0
+72W.mpo +unitarympo unitary-fiber spectral-mpo free-d0-drho exp-kyfan-rank | 17-17:MPO Replacement | Unitary-Fiber MPO Theorem gives d_rho/H/d0-free spectral contraction and exponential Ky Fan L2-rank Omega(p^m/card(O)).
+type khrapb2 basis steiner xorcap result | method | Non-monotone LCA 2-hole Steiner + Khrapchenko B2 super-Neciporuk lower bound
+72F.khrapb2 +khrapb2 non-monotone lca-steiner xor-k-cap n94-b2-lb | 17-17:LCA 2-hole Steiner cutting | LCA 2-hole Steiner cutting + Khrapchenko drop all NOT restrictions for uncond Omega(N^(9/4)/(kappa^(1/4) log^23 N)) B2.
+type rm2nof3 degree shift rigidity result | method | Multidegree-(2,2,2) RM(2,h) escape past trilinear Chu-Vandermonde gamma=1/2 ceiling
+72X.rm2 +rm2nof3 multideg-222 chu-vandermonde non-trilinear rm2-escape | 48-50:Reed–Muller Escape | Refutes trilinear NOF3_F3_RigidityHyp(gamma>1/2) via fiberwise Chu-Vandermonde and isolates multidegree-(2,2,2) RM(2,h).
+type subrectpsd matrix rank density result | method | Subrectangle-robust linear-real-rank PSD lower bound on M_{C,gamma}
+72N.subrectpsd +subrectpsd hamming-shift lin-real-rank exp-subrect psd-2n17 | 9-9:linear-real-rank | Linear-real-rank (<=n+1) M_{C,gamma} obeys rank_psd>=2^(n/17) on every 2^(-n/1500) subrectangle w.p. 1-2^-Omega(n 2^(hn)).
+type almd6 field dim closure result | lemma | Complete unconditional Alon-Linial-Meshulam Conj 2 closure for q=3 at d=6
+72S.d6closed +almd6 f3 dim6 zero-survivors alm-conj2-d6 | 7-7:SUMMIT ALGEBRA | Complete unconditional closure of 3-base F3 permanent at d=6 (1220 lifts 14 rank-3 types 29484 tuples 0 survivors).
+
+# Round 73 replays (1 PORT + 4 STOPs) & Round 73 donors.
+73F.qchannel -unitarympo simple-a5-obst spectral-mpo free-d0-drho exp-kyfan-rank | 16-16:STOP 72W.mpo | A5/A_{M_w} simplicity and 4-obstruction mismatch block Unitary-Fiber MPO transfer to 70F quantum-channel contraction.
+73N.xor10 -khrapb2 pure-xor-vacuous lca-steiner xor-k-cap n94-b2-lb | 16-16:STOP 72F.khrapb2 | Multi-wire row cuts (6,4,4) vs 2-hole tree LCAs and pure-XOR De Morgan vacuity block 72F Khrapchenko on N'=10 XOR.
+73S.frege -rm2nof3 dir-inversion chu-vandermonde non-trilinear rm2-escape | 9-9:STOP: 72X.rm2 | Direction inversion and pair-variable Chu-Vandermonde collapse block 72X RM(2,h) escape on depth-3 AC0[6]-Frege.
+73W.l2rank -subrectpsd sign-rank-1 lin-real-rank exp-subrect psd-2n17 | 18-18:TRY 72N.subrectpsd | Strict positivity forces sgn(M_{C,gamma})=+1 (rank 1) blocking subrectangle PSD transfer to THR o THR L2-rank.
+73X.altkern -unitarympo unitary-fiber spectral-mpo free-d0-drho exp-kyfan-rank | 13-13:TRY 72W.mpo | Bilateral unitary-fiber diagonalization removes 2^(d0) loss and squares skew-symmetric contraction (<=1/p uniform, <=3/4 biased).
+type shearer2hop complex coloring entropy result | method | Fractional truncated Fourier Shearer and 2-hop bag coloring on short-cycle complexes
+73W.shearer +shearer2hop simplicial-177 two-hop-bag trunc-fourier b2-over-d | 17-17:2-hop Shearer collapse | Fractional truncated Fourier Shearer + 2-hop coloring collapse simplicial and #177 coboundary expanders at d=2 to O(B^2/d).
+type alldperm field dim lift result | method | All-2k H_2^k classification, weight-1 lifts, and all-d P3^perp Gamma-isomorphism
+73S.alldperm +alldperm f3 all-2k-d7 p3-perp-gamma perm-pinch | 7-7:SUMMIT ALGEBRA | Enumeration-free all-2k H_2^k classification + weight-1 lifts + all-d P3^perp Gamma-iso + d=7 block-triangular elimination.
+type readonceinf basis tilt bound result | method | Universal read-once tilted influence cap I_{01}^P(f) <= s^(1/3)/4 and bin-retained 68F
+73F.readonce +readonceinf read-once all-tilt s-one-third comp-past-23 | 14-14:Weighted Khrapchenko | Universal arbitrary-depth read-once tilted influence cap I_{01}^P <= s^(1/3)/4 + bin-retained mixed RO+PAR to 3/4.
+type bilatmpo symmetry fiber norm result | method | Bilateral unitary-fiber MPO skew-squared diagonalization without 2^(d0) loss
+73X.bilatmpo +bilatmpo skew-squared bilateral-mpo nuclear-norm exp-half-alt | 13-13:TRY 72W.mpo | Bilateral unitary-fiber MPO eliminates 2^(d0) loss via nuclear norm of A_f and squares skew-symmetric contraction.
+type optadj group alpha step result | method | Native d_rho-free optimal-alpha_* rank-1 adjoint channel eliminating log p / M_w^q0 caps
+73F.rank1adj +optadj finite-group optimal-alpha free-drho thorp-lift | 16-16:Native Rank-1 Strengthening | Native d_rho-free optimal-alpha_* rank-1 adjoint removes 71F's M_w^q0<=N cap on #238 Thorp mixing.
+type inckstrip mode schedule rate result | method | Span-aware incremental refinement and joint k-strip charging breaking 2^-(L-1) R(CP)
+73N.inckstrip +inckstrip span-aware k-strip-joint nu-ge-1overL const-a15-rcp | 13-14:Span-Aware Incremental Refinement | Span-aware incremental refinement (nu>=1/L) and k=L-strip charging (nu>2/5, a*<=15) exponentially break 72N's 2^-(L-1) barrier.
+
+# Round 74 replays (2 PORT/SPLIT PORTs + 3 STOPs) & Round 74 donors.
+74F.mixedcomp -shearer2hop par-xor-flip two-hop-bag trunc-fourier b2-over-d | 16-16:73W.shearer | Parity-XOR weight inversion W_k^U(PAR xor f)=W_{n-k}^U(f) blocks 73W 2-hop Shearer on mixed composition (replaced by Z2 collapse).
+74N.hull11 -alldperm char2-obst all-2k-d7 p3-perp-gamma perm-pinch | 11-11:STOP 73S.alldperm | Four char-2 obstructions block char-3 permanent transfer onto (11;5,2) hull shielding (classified into 39 orbits / 14 LCD).
+74S.frege -readonceinf depth2-walsh-blowup all-tilt s-one-third comp-past-23 | 9-9:STOP: 73F.readonce | Read-once depth-2 AC0[6] Walsh endpoint blows up I_{01}^U=s/4 blocking 73F read-once transfer to depth-3 Frege.
+74W.mposhell -bilatmpo skew-squared bilateral-mpo nuclear-norm exp-half-alt | 16-16:TRY 73X.bilatmpo | Direct-sum skew-squared bilateral MPO margin duality (p^(-r_min m)) doubles MAJ o THR L2-rank lower bounds on non-product shells.
+74X.thorp -optadj finite-group optimal-alpha free-drho thorp-lift | 18-18:TRY 73F.rank1adj | SPLIT PORT: eliminates log p step factor on 71X/72X kernels and lifts #238 Thorp shuffling (STOP fixed-order non-mixing).
+type kurtosis9 degree block escape result | method | Unified k-block Chu-Vandermonde collapse and 4-corner kurtosis-9 escape of F_Ver
+74X.kurtosis9 +kurtosis9 rm2-veronese four-corner kurtosis-nine linear-d-escape | 16-16:4-Corner Kurtosis-9 Escape | Proves 4-corner F_Ver escapes every k<=h/2 block collapse with D>=(h-k)/32 in RM(2,h) 3-party NOF rigidity.
+type bilatmargin duality skew rankgain result | method | Skew-squared bilateral MPO margin duality for non-product matrices
+74W.bilatmpo +bilatmargin direct-sum skew-squared double-exp-rank nonprod-mpo | 16-16:Direct-sum bilateral | Skew-squared bilateral MPO margin duality (p^(-r_min m)) doubles non-product matrix L2-rank lower bounds.
+type dualauerbach whitening projection cert result | method | Dual-Auerbach max-det whitening and message-projection subrectangle PSD certificate
+74N.dualauerbach +dualauerbach max-det-whiten v-auerbach msg-proj maxlin2-psd | 10-10:Dual-Auerbach random-linear | Dual-Auerbach geometry certifies 1-2^-Omega(n^2) subrect PSD + 1-2^-Omega(n) full-rank cert on random-linear Max-LIN-2.
+type beta13tail basis tilt constants result | method | Universal all-tilt beta=1/3 exponential Efron-Stein tail for arbitrary-depth read-once De Morgan
+74F.beta13tail +beta13tail read-once-dm all-tilt c401-s13 ro-913-1825 | 14-14:All-RO tail | Universal all-tilt beta=1/3 Efron-Stein tail W_>d <= (2/7)exp(-d/(401 S^(1/3))) breaks 2k/3 to 9/13 & 18/25 unconditionally.
+type rank2cubic field dim rankbound result | method | Enumeration-free all-d rank-2 cubic theorems and complete d=7 rank(B^(o2))<=2 elimination
+74S.rank2cubic +rank2cubic f3 dim7-alld rank-b2-ge3 dim-p5-le4 | 8-8:SUMMIT ALGEBRA | Complete elimination of all rank(B^(o2))<=2 at d=7 (854 GL5 + 18605 orbits) + all-d rank-2 cubic inclusion.
+
+# Round 75 replays (3 SPLIT PORTs + 2 STOPs) & Round 76 cross-lane proposals.
+75F.b2xor -kurtosis9 rm2-veronese four-corner kurtosis-nine linear-d-escape | 62-66:74X.kurtosis9 | SPLIT PORT: Veronese kurtosis-9 quadratic evasion gives fixed-P^(0) E_Y[I_D]>=c1 N/4 on RM(2,N) B2 XOR (STOP rank-1/IP/Dickson).
+75N.psdsp -bilatmargin direct-sum skew-squared double-exp-rank nonprod-mpo | 11-11:TRY 74W.bilatmpo | SPLIT PORT: zero-seed 2^Omega(m) subrect PSD Stored-SP across uniform/biased laws up to w1=Omega(m/log m) (unrestricted real rank).
+75S.mod6rank -dualauerbach dir-density-inv v-auerbach msg-proj maxlin2-psd | 9-9:STOP: 74N.dualauerbach | Direction/density inversion on 70S pivots U5 (ker_{Z/6} size 216) and F3/F2 mismatch block Dual-Auerbach on Res(MOD6).
+75W.thrmargin -beta13tail read-once-dm all-tilt c401-s13 ro-913-1825 | 20-20:74F.beta13tail | SPLIT PORT: all-tilt I^P(f)<=S^(1/3)(p(1-p))^(3/4) + noise-Markov collapse overlapping THR o RO-Formula under any tilt P.
+75X.rm2 -rank2cubic singular-char2 dim7-alld rank-b2-ge3 dim-p5-le4 | 19-19:TRY 74S.rank2cubic | Five walls (F_Ver singularity, 1/N^2 fragility, sign saturation M^(o2)=J, char-2 vs char-3) block 74S rank-2 cubic on RM(2,h).
+type vertexfiber arity pairing bound result | method | Direct bounded-arity vertex-fiber pairing cracking Paley P_q[]H_M beyond Shearer
+75W.vertexfiber +vertexfiber max-arity-s vertex-fiber-pair no-shearer-cap b2-over-d | 19-19:CRACKS Paley | Direct bounded-arity vertex-fiber pairing collapses every max-arity-s factor hypergraph (all Paley P_q[]H_M) to O(s B^2/d).
+75F.xorvenn ?vertexfiber max-arity-s ? no-shearer-cap b2-over-d | 4-4:Target B | Test 75W bounded-arity vertex-fiber pairing against 75F beyond-Venn 2*ceil(sqrt N)-1 XOR overlays on B2.
+type itetail class multiplicity constants result | method | Unbounded-read condition-duplicating ITE-De Morgan all-tilt beta=1/3 exponential tail
+75F.itetail +itetail ite-demorgan rmax-sqrt-s c401-75278box ro-913-1825 | 3-3:Target A | Unbounded-read ITE-De Morgan class F_ITE(S) obeys exact 74F constants (400,401; 75278-box cert) + leaf gadgets & rev-deg overlap.
+75N.zseedpsd ?itetail ite-demorgan ? c401-75278box ro-913-1825 | 10-10:Zero-Seed Past | Test 75F all-tilt beta=1/3 tail / reverse-degree overlap to break 75N zero-seed linear-rank PSD Stored-SP past sqrt(2 rank_R).
+type trackbatch potential lookahead girth result | method | Backward-DP tracked-batch invariant potential Psi(h) for constant-a*=16 linear-L_prec R(CP)
+75N.trackbatch +trackbatch psi-invariant linear-lprec girth-15over2 const-a16-rcp | 9-9:Unified Girth | Backward-DP induction and tracked-batch potential Psi(h) give linear-L_prec=Omega(q) and constant-a*=16 width-2 DAG R(CP).
+75S.dualtap ?trackbatch psi-invariant ? girth-15over2 const-a16-rcp | 7-7:ladder ceiling | Test 75N tracked-batch invariant potential Psi(h) to resolve 75S staggered-tap duality W_dual past kappa=3 in Res(MOD6).
+type phasealt regime cancel lift result | method | Rectangular adjoint lift and +-u^2/2 cancellation beating 2/(4+alpha) to 1/2 & Toeplitz 4/7
+75X.phasealt +phasealt theta-gt-a2 rect-adjoint-lift toeplitz-4over7 past-half-menu | 18-18:Phase Transition to | Exact theta=alpha/2 phase transition beats 2/(4+alpha) to 1/2 and lifts binary Toeplitz to 4/7>1/2 on subexponential menus.
+75W.linesag3 ?phasealt theta-gt-a2 ? toeplitz-4over7 past-half-menu | 19-19:CRACKS Paley | Test 75X rectangular adjoint lift and +-u^2/2 cancellation on 75W hyperbolic shells and Lines(AG(3,q))[]H_M.
+type syzygyfloor field dim closure result | method | All-d all-r P3(R)^perp syzygy floor and d=7 rank-3 (1,1,5) + 6/7-atom elimination
+75S.syzygyfloor +syzygyfloor f3 alld-d7-rk3 syzygy-14atoms perm-closure | 8-8:SUMMIT ALGEBRA | All-d P3(R)^perp syzygy floor + GL5 dim P3>=3 + complete d=7 rank-3 closure of all 174 (1,1,5) & 35 6/7-atom orbits.
+75X.rm2univ ?syzygyfloor f3 ? syzygy-14atoms perm-closure | 17-17:Two Non-Block Variety Collapses | Test 75S all-d P3^perp syzygy floor on 75X universal F_{(2,2,2)} RM(2,h) rigidity past non-block Pf/Sym collapses.
 
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
