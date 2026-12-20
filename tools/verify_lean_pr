@@ -1,0 +1,201 @@
+#!/usr/bin/env python3
+"""One-command Lean 4 PR & module verifier: hygiene, stock lake build, full-module axiom sweep, and optional slean timing comparison."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ALLOWED_AXIOMS = {"propext", "Classical.choice", "Quot.sound"}
+BANNED_RE = re.compile(
+    r"\b(sorry|admit|native_decide|axiom|implemented_by|unsafe|partial|opaque|sorryAx|ofReduceBool)\b"
+    r"|@\[extern|@\[csimp|/home/|/Users/|file://"
+)
+SLEAN_TOOLCHAIN = "vjeux/slean:v4.36.0-slean.1.7.0"
+
+
+def mod_to_path(project_dir: Path, mod: str) -> Path:
+    parts = mod.split(".")
+    return project_dir.joinpath(*parts).with_suffix(".lean")
+
+
+def strip_lean_comments(src: str) -> str:
+    # Remove block comments /- ... -/ (nested) and line comments -- ...
+    out: list[str] = []
+    i, n, depth = 0, len(src), 0
+    while i < n:
+        if depth == 0 and src[i : i + 2] == "--":
+            j = src.find("\n", i)
+            if j == -1:
+                break
+            out.append("\n")
+            i = j + 1
+        elif src[i : i + 2] == "/-":
+            depth += 1
+            i += 2
+        elif depth > 0 and src[i : i + 2] == "-/":
+            depth -= 1
+            i += 2
+        else:
+            if depth == 0:
+                out.append(src[i])
+            elif src[i] == "\n":
+                out.append("\n")
+            i += 1
+    return "".join(out)
+
+
+def check_hygiene(path: Path) -> list[str]:
+    raw = path.read_text(encoding="utf-8")
+    code = strip_lean_comments(raw)
+    hits: list[str] = []
+    for idx, line in enumerate(code.splitlines(), 1):
+        m = BANNED_RE.search(line)
+        if m:
+            hits.append(f"{path.name}:{idx}: {m.group(0)!r}")
+    for idx, line in enumerate(raw.splitlines(), 1):
+        if re.search(r"/home/|/Users/|file://", line):
+            hits.append(f"{path.name}:{idx}: local path in file")
+    return hits
+
+
+def run_axiom_sweep(project_dir: Path, modules: list[str], prefix: list[str]) -> tuple[bool, str]:
+    imports = "\n".join(f"import {m}" for m in modules)
+    mod_list = ", ".join(f"`{m}" for m in modules)
+    snippet = f"""{imports}
+import Lean
+
+open Lean
+
+#eval show MetaM Unit from do
+  let env ← getEnv
+  let targetMods : List Name := [{mod_list}]
+  let mut checked := 0
+  let mut bad : List (Name × List Name) := []
+  let mut usedAxioms : NameSet := {{}}
+  for modName in targetMods do
+    match env.getModuleIdx? modName with
+    | none => throwError s!"Module not found in environment: {{modName}}"
+    | some idx =>
+      let names := env.header.moduleData[idx.toNat]!.constNames
+      for n in names do
+        let axs ← Lean.collectAxioms n
+        checked := checked + 1
+        let mut offending : List Name := []
+        for ax in axs do
+          usedAxioms := usedAxioms.insert ax
+          if ax != ``propext && ax != ``Classical.choice && ax != ``Quot.sound then
+            offending := ax :: offending
+        if !offending.isEmpty then
+          bad := (n, offending) :: bad
+  let axList := usedAxioms.toList.map toString
+  IO.println s!"AXIOM_SWEEP checked={{checked}} offending={{bad.length}} union={{axList}}"
+  for (n, offs) in bad.take 20 do
+    IO.println s!"OFFENDING {{n}}: {{offs}}"
+  if !bad.isEmpty then
+    throwError s!"Found {{bad.length}} declarations with non-standard axioms"
+"""
+    res = subprocess.run(
+        prefix + ["lake", "env", "lean", "--stdin"],
+        cwd=project_dir,
+        input=snippet,
+        capture_output=True,
+        text=True,
+    )
+    out = (res.stdout + "\n" + res.stderr).strip()
+    return res.returncode == 0, out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("modules", nargs="+", help="Lean module names, e.g. RhoFloor.ResMod6SuperquadraticBounds")
+    ap.add_argument("--project-dir", default="rhofloor", help="Lean project subdirectory (default: rhofloor)")
+    ap.add_argument("--core", type=int, default=None, help="Pin execution to one CPU core")
+    ap.add_argument("--bench-slean", action="store_true", help="Benchmark slean vs stock Lean on single-file checks")
+    ap.add_argument("--slean-toolchain", default=SLEAN_TOOLCHAIN)
+    args = ap.parse_args()
+
+    proj = Path(args.project_dir)
+    if not proj.is_absolute():
+        proj = (ROOT / proj).resolve()
+    prefix = ["taskset", "-c", str(args.core)] if args.core is not None else []
+
+    print("=== 1. HYGIENE AUDIT ===")
+    paths: list[Path] = []
+    for mod in args.modules:
+        p = mod_to_path(proj, mod)
+        if not p.is_file():
+            print(f"FAIL missing file for {mod}: {p}", file=sys.stderr)
+            return 1
+        paths.append(p)
+        lines = len(p.read_text(encoding="utf-8").splitlines())
+        hits = check_hygiene(p)
+        if hits:
+            print(f"FAIL {mod} ({lines} LOC): {hits[:5]}", file=sys.stderr)
+            return 1
+        print(f"PASS {mod} ({lines} LOC) — CLEAN")
+
+    print("\n=== 2. STOCK LEAN BUILD (GROUND TRUTH) ===")
+    tc = (proj / "lean-toolchain").read_text(encoding="utf-8").strip()
+    print(f"lean-toolchain: {tc}")
+    t0 = time.monotonic()
+    bld = subprocess.run(
+        prefix + ["lake", "build", *args.modules],
+        cwd=proj,
+        capture_output=True,
+        text=True,
+    )
+    dt = time.monotonic() - t0
+    combined = (bld.stdout + "\n" + bld.stderr).strip()
+    warnings = [ln for ln in combined.splitlines() if "warning:" in ln.lower() or "try this" in ln.lower()]
+    if bld.returncode != 0:
+        print(combined, file=sys.stderr)
+        print(f"FAIL stock lake build ({dt:.2f}s)", file=sys.stderr)
+        return 1
+    if warnings:
+        print("\n".join(warnings[:20]), file=sys.stderr)
+        print(f"FAIL {len(warnings)} warning(s)/Try-this in build ({dt:.2f}s)", file=sys.stderr)
+        return 1
+    print(f"PASS stock lake build ({dt:.2f}s, 0 errors, 0 warnings)")
+
+    print("\n=== 3. FULL-MODULE AXIOM SWEEP (STOCK LEAN) ===")
+    ok_ax, ax_out = run_axiom_sweep(proj, args.modules, prefix)
+    print(ax_out)
+    if not ok_ax:
+        print("FAIL axiom sweep", file=sys.stderr)
+        return 1
+
+    if args.bench_slean:
+        print(f"\n=== 4. BENCHMARK: STOCK LEAN vs {args.slean_toolchain} ===")
+        for mod, p in zip(args.modules, paths):
+            rel = str(p.relative_to(proj))
+            t_s0 = time.monotonic()
+            r_stock = subprocess.run(prefix + ["lake", "env", "lean", rel], cwd=proj, capture_output=True, text=True)
+            dt_stock = time.monotonic() - t_s0
+
+            t_r0 = time.monotonic()
+            r_slean = subprocess.run(
+                prefix + ["elan", "run", args.slean_toolchain, "lake", "env", "lean", rel],
+                cwd=proj,
+                capture_output=True,
+                text=True,
+            )
+            dt_slean = time.monotonic() - t_r0
+            speedup = (dt_stock / dt_slean) if dt_slean > 0 else 0.0
+            st_ok = "OK" if r_stock.returncode == 0 else f"ERR({r_stock.returncode})"
+            sl_ok = "OK" if r_slean.returncode == 0 else f"ERR({r_slean.returncode})"
+            print(f"  {mod}: stock={dt_stock:.2f}s ({st_ok}) | slean={dt_slean:.2f}s ({sl_ok}) | speedup={speedup:.2f}x")
+            if r_slean.returncode != 0:
+                print("    slean stderr:", r_slean.stderr.strip()[:300])
+
+    print("\nALL CHECKS PASSED")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

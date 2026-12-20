@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Gen-4 round orchestration helper: stage, audit-stage, collect, verify, and land."""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import hashlib
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BLUEPRINTS = ROOT / "rhofloor" / "sketches" / "blueprints"
+MUTATE_TOOL = ROOT / "tools" / "mutate"
+FORBIDDEN_RE = re.compile(r"bitcoin|secp|ecdlp|/home/|/Users/|file://", re.IGNORECASE)
+
+
+def sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def scan_forbidden(paths: list[Path]) -> list[str]:
+    hits: list[str] = []
+    for p in paths:
+        if p.is_dir():
+            for child in sorted(p.rglob("*")):
+                if child.is_file():
+                    hits.extend(scan_forbidden([child]))
+            continue
+        try:
+            text = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for idx, line in enumerate(text.splitlines(), 1):
+            m = FORBIDDEN_RE.search(line)
+            if m:
+                hits.append(f"{p}:{idx}: matched {m.group(0)!r}")
+    return hits
+
+
+def latest_cross_poll() -> Path | None:
+    cands = sorted(BLUEPRINTS.glob("CROSS_POLLINATION_R*.md"))
+    if not cands:
+        return None
+    def key(p: Path) -> int:
+        m = re.search(r"R(\d+)", p.name)
+        return int(m.group(1)) if m else -1
+    return max(cands, key=key)
+
+
+def cmd_stage(args: argparse.Namespace) -> int:
+    work = Path(args.work_dir).resolve()
+    if not str(work).startswith("/tmp/"):
+        raise SystemExit(f"Refusing to stage outside /tmp/: {work}")
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(parents=True)
+
+    staged: list[Path] = []
+    if args.with_mutate:
+        dst = work / "mutate.py"
+        shutil.copy2(MUTATE_TOOL, dst)
+        dst.chmod(0o755)
+        staged.append(dst)
+
+    if args.with_cross_poll:
+        cp_file = latest_cross_poll()
+        if cp_file is not None:
+            dst = work / cp_file.name
+            shutil.copy2(cp_file, dst)
+            staged.append(dst)
+
+    for spec in args.ref or []:
+        if "=" in spec:
+            label, raw_src = spec.split("=", 1)
+            src = Path(raw_src)
+            if not src.is_absolute():
+                src = (ROOT / src).resolve()
+            dst = work / label
+        else:
+            src = Path(spec)
+            if not src.is_absolute():
+                src = (ROOT / src).resolve()
+            dst = work / src.name
+        if not src.is_file():
+            raise SystemExit(f"Missing reference file: {src}")
+        shutil.copy2(src, dst)
+        staged.append(dst)
+
+    hits = scan_forbidden(staged)
+    if hits:
+        for h in hits[:20]:
+            print(f"FORBIDDEN: {h}", file=sys.stderr)
+        return 1
+
+    print(f"STAGED_CLEAN ({work})")
+    for p in staged:
+        print(f"  {sha256_file(p)}  {p.stat().st_size:7d} B  {p.name}")
+    return 0
+
+
+def cmd_collect(args: argparse.Namespace) -> int:
+    work = Path(args.work_dir).resolve()
+    dest = Path(args.dest_dir)
+    if not dest.is_absolute():
+        dest = (ROOT / dest).resolve()
+    report = work / "SEAM_REPORT.md"
+    probes = sorted(work.glob("probe_seam*.py"))
+    if not report.is_file() or len(probes) != 1:
+        raise SystemExit(
+            f"Expected SEAM_REPORT.md and exactly one probe_seam*.py in {work} "
+            f"(found report={report.is_file()}, probes={[p.name for p in probes]})"
+        )
+    probe = probes[0]
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    shutil.copy2(report, dest / report.name)
+    shutil.copy2(probe, dest / probe.name)
+
+    files = [dest / report.name, dest / probe.name]
+    hits = scan_forbidden(files)
+    if hits:
+        for h in hits[:20]:
+            print(f"FORBIDDEN: {h}", file=sys.stderr)
+        return 1
+    print(f"COLLECTED_CLEAN ({dest})")
+    for p in files:
+        print(f"  {sha256_file(p)}  {p.stat().st_size:7d} B  {p.name}")
+    return 0
+
+
+def verify_one_dir(
+    seam_dir: Path,
+    core: int | None,
+    max_report_bytes: int,
+    max_probe_bytes: int,
+    mutate_seed: int | None,
+    mutate_limit: int,
+) -> tuple[bool, str]:
+    seam_dir = seam_dir if seam_dir.is_absolute() else (ROOT / seam_dir).resolve()
+    if not seam_dir.is_dir():
+        return False, f"{seam_dir}: not a directory"
+
+    pycache = list(seam_dir.rglob("__pycache__")) + list(seam_dir.rglob("*.pyc"))
+    if pycache:
+        return False, f"{seam_dir.name}: cache artifacts found: {pycache[:3]}"
+
+    report = seam_dir / "SEAM_REPORT.md"
+    probes = sorted(seam_dir.glob("probe_seam*.py"))
+    if not report.is_file() or len(probes) != 1:
+        return False, f"{seam_dir.name}: expected SEAM_REPORT.md + 1 probe_seam*.py"
+    probe = probes[0]
+
+    hits = scan_forbidden([report, probe])
+    if hits:
+        return False, f"{seam_dir.name}: forbidden token(s): {hits[0]}"
+
+    rsz, psz = report.stat().st_size, probe.stat().st_size
+    if rsz > max_report_bytes or psz > max_probe_bytes:
+        return False, f"{seam_dir.name}: size limit exceeded (report={rsz}B, probe={psz}B)"
+
+    tree = ast.parse(probe.read_text(encoding="utf-8"))
+    asserts = sum(1 for n in ast.walk(tree) if isinstance(n, ast.Assert))
+    floats = sum(
+        1 for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, float)
+    )
+    float_calls = sum(
+        1 for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id == "float"
+    )
+    if asserts or floats or float_calls:
+        return (
+            False,
+            f"{seam_dir.name}: AST fail (asserts={asserts}, floats={floats}, float_name={float_calls})",
+        )
+
+    prefix = ["taskset", "-c", str(core)] if core is not None else []
+    t0 = time.monotonic()
+    r1 = subprocess.run(prefix + ["python3", "-B", str(probe)], capture_output=True)
+    dt1 = time.monotonic() - t0
+    t1 = time.monotonic()
+    r2 = subprocess.run(prefix + ["python3", "-O", "-W", "error", "-B", str(probe)], capture_output=True)
+    dt2 = time.monotonic() - t1
+    if r1.returncode != 0 or r2.returncode != 0:
+        return False, f"{seam_dir.name}: nonzero exit ({r1.returncode}, {r2.returncode})"
+    if r1.stderr or r2.stderr:
+        return False, f"{seam_dir.name}: non-empty stderr"
+    if r1.stdout != r2.stdout:
+        return False, f"{seam_dir.name}: -B vs -O stdout mismatch"
+
+    mut_note = ""
+    if mutate_seed is not None:
+        m1 = subprocess.run(
+            prefix + ["python3", "-B", str(MUTATE_TOOL), str(probe), "--data-checks", "--check-opt"],
+            capture_output=True,
+            text=True,
+        )
+        m2 = subprocess.run(
+            prefix
+            + [
+                "python3",
+                "-B",
+                str(MUTATE_TOOL),
+                str(probe),
+                "--seed",
+                str(mutate_seed),
+                "--limit",
+                str(mutate_limit),
+                "--check-opt",
+            ],
+            capture_output=True,
+            text=True,
+        )
+        if m1.returncode != 0 or m2.returncode != 0:
+            return False, f"{seam_dir.name}: mutate failed (rc={m1.returncode},{m2.returncode})"
+        mut_note = f" mut=OK(seed={mutate_seed},lim={mutate_limit})"
+
+    out_sha = hashlib.sha256(r1.stdout).hexdigest()[:12]
+    return (
+        True,
+        f"{seam_dir.name}: report={rsz}B probe={psz}B t={dt1:.3f}s/{dt2:.3f}s "
+        f"stdout={len(r1.stdout)}B sha={out_sha} PARITY_OK{mut_note}",
+    )
+
+
+def cmd_verify(args: argparse.Namespace) -> int:
+    cores: list[int | None] = []
+    if args.cores:
+        cores = [int(c.strip()) for c in args.cores.split(",") if c.strip()]
+    ok_all = True
+    for i, d in enumerate(args.dirs):
+        core = cores[i] if i < len(cores) else (cores[-1] if cores else None)
+        ok, msg = verify_one_dir(
+            Path(d),
+            core=core,
+            max_report_bytes=args.max_report,
+            max_probe_bytes=args.max_probe,
+            mutate_seed=args.mutate_seed,
+            mutate_limit=args.mutate_limit,
+        )
+        print(("PASS " if ok else "FAIL ") + msg)
+        ok_all = ok_all and ok
+    return 0 if ok_all else 1
+
+
+def run_git(cmd: list[str]) -> str:
+    res = subprocess.run(["git"] + cmd, cwd=ROOT, capture_output=True, text=True)
+    if res.returncode != 0:
+        raise SystemExit(f"git {' '.join(cmd)} failed:\n{res.stderr}")
+    return res.stdout.strip()
+
+
+def cmd_land(args: argparse.Namespace) -> int:
+    cur_branch = run_git(["rev-parse", "--abbrev-ref", "HEAD"])
+    if cur_branch != "main":
+        raise SystemExit(f"Must be on 'main' to land (currently on {cur_branch!r})")
+    base = run_git(["rev-parse", "HEAD"])
+
+    lanes: list[tuple[str, Path, str]] = []
+    for spec in args.lane:
+        parts = spec.split("::", 2)
+        if len(parts) != 3:
+            raise SystemExit(f"--lane expects 'branch::dir::commit_msg', got: {spec!r}")
+        br, d, msg = parts
+        p = Path(d) if Path(d).is_absolute() else (ROOT / d).resolve()
+        lanes.append((br, p, msg))
+
+    if not args.skip_verify:
+        for _, p, _ in lanes:
+            ok, msg = verify_one_dir(p, None, 30000, 20000, args.mutate_seed, 8)
+            print(("PASS " if ok else "FAIL ") + msg)
+            if not ok:
+                return 1
+
+    branches: list[str] = []
+    for br, p, msg in lanes:
+        rel = str(p.relative_to(ROOT))
+        run_git(["checkout", "-b", br, base])
+        run_git(["add", rel])
+        run_git(["commit", "-m", msg])
+        branches.append(br)
+
+    run_git(["checkout", "main"])
+    run_git(["merge", "--no-ff", *branches, "-m", args.merge_msg])
+    print(run_git(["log", f"-n{len(branches) + 3}", "--oneline", "--graph"]))
+    if args.push:
+        run_git(["push", "origin", "main"])
+        print("PUSHED origin/main")
+    return 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p_st = sub.add_parser("stage", help="Stage isolated pure-math workspace in /tmp/")
+    p_st.add_argument("work_dir")
+    p_st.add_argument("--ref", action="append", help="label=path or path")
+    p_st.add_argument("--with-mutate", action="store_true")
+    p_st.add_argument("--with-cross-poll", action="store_true")
+    p_st.set_defaults(func=cmd_stage)
+
+    p_co = sub.add_parser("collect", help="Copy verified deliverables from /tmp/ into repo")
+    p_co.add_argument("work_dir")
+    p_co.add_argument("dest_dir")
+    p_co.set_defaults(func=cmd_collect)
+
+    p_ve = sub.add_parser("verify", help="Run hygiene, size, AST, -O parity, and mutate checks")
+    p_ve.add_argument("dirs", nargs="+")
+    p_ve.add_argument("--cores", help="Comma-separated CPU core list")
+    p_ve.add_argument("--max-report", type=int, default=30000)
+    p_ve.add_argument("--max-probe", type=int, default=20000)
+    p_ve.add_argument("--mutate-seed", type=int, default=None)
+    p_ve.add_argument("--mutate-limit", type=int, default=8)
+    p_ve.set_defaults(func=cmd_verify)
+
+    p_la = sub.add_parser("land", help="Create single-seam branches and octopus-merge onto main")
+    p_la.add_argument("--lane", action="append", required=True, help="branch::dir::commit_msg")
+    p_la.add_argument("--merge-msg", required=True)
+    p_la.add_argument("--mutate-seed", type=int, default=None)
+    p_la.add_argument("--skip-verify", action="store_true")
+    p_la.add_argument("--push", action="store_true")
+    p_la.set_defaults(func=cmd_land)
+
+    args = ap.parse_args()
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
