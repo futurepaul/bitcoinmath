@@ -139,3 +139,27 @@ TRY 68S.cliqueeval 68X.cliquekern | star-cover local evaluation | test on 68X co
 TRY 68N.llayer713 68F.llayerwire | closed-form L-layer 7/13 | test on 68F cap-free adaptive wire cuts to bound average failure budgets
 TRY 68W.nucmargin 68N.nucsp | tie-shifted nuclear margin | test on 68N Stored-SP boundaries past conical/PSD factorizations
 TRY 68X.whrigor 68S.whfrege | F3 Walsh-Hadamard rigidity | test on 68S endpoint-tree AC0[6]-Frege to drop query-tree height cap t
+
+# Round 69 replays (5/5 Round 68 TRY resolved!) & Round 70 cross-lane proposals.
+STOP 68F.signedtri 69W.tridigit | signed triples & ordered trim | MAJ3 cubic-parity MSE=1/16 & vacuous trim on 66W (2)
+STOP 68S.cliqueeval 69X.cliquekern | star-cover local evaluation | 3-center F5 clique has 5/5 local stars yet 0/125 global law
+STOP 68N.llayer713 69F.llayerwire | closed-form L-layer 7/13 | same slab tests nest across all 4 scales with identical cost
+STOP 68W.nucmargin 69N.nucsp | tie-shifted nuclear margin | A_n signed nuclear collapses to O(n^(3/2)) & Family65N <= sqrt(3)
+STOP 68X.whrigor 69S.whfrege | F3 Walsh-Hadamard rigidity | exact affine trees hit linear wall & ternary squaring mismatches
+TRY 69S.headloss 69N.dagrcp | head-charged M_v & FKG sampling | test on 69N non-partitioned width-2 DAG R(CP) span turnover
+TRY 69N.domrect 69F.jointcover | dominance+equality rectangles | test on 69F B2 name-fiber covers to force joint multi-flip cost
+TRY 69F.coverent 69W.hyperent | conflict-colored KL entropy | test on 69W dense overlapping d=2 hypergraphs for O(B^2/d) bound
+TRY 69W.rightquant 69X.signedkern | right-endpoint quantization | test on 69X signed kernel transcripts to beat 16/43 toward 1/2
+TRY 69X.highdiff3 69S.groupedfrege | higher-diff bucket elimination | test on 69S grouped depth-3 Frege to drop query height cap t
+
+# Round 70 replays (5/5 Round 69 TRY resolved!) & Round 71 cross-lane proposals.
+STOP 69S.headloss 70N.dagrcp | head-charged M_v & FKG sampling | width-2 hits 100% poor turnover & m-1/2^(n-1) head-loss
+STOP 69N.domrect 70F.jointcover | dominance+equality rectangles | alphabet-blind N_eq=inf misses exact 1/M multi-flip B2 threshold
+STOP 69F.coverent 70W.hyperent | conflict-colored KL entropy | core-free Rook hypergraphs force chi=2^Omega(B) vs entropy B^(3/2)
+STOP 69W.rightquant 70X.signedkern | right-endpoint quantization | interval indicators need Fp degree s vs log^2 t signed kernel cap
+STOP 69X.highdiff3 70S.groupedfrege | higher-diff bucket elimination | kills cubic phase correlation & indexed endpoints span 2^h values
+TRY 70N.medtree 70W.halfrect | exp-2 dyadic median tree | test on 70W overlapping halfspace nested shells for L2 rank
+TRY 70N.abelgreedy 70S.spinerelay | Abel-summation greedy weight | test on 70S multi-stage spine relay cuts to push past kappa=3
+TRY 70F.qchannel 70X.nof3chan | quantum-channel Efron-Stein | test on 70X 3-party NOF F3-rigidity tensor correlation barrier
+TRY 70W.erdossperner 70F.majband | Erdos-Sperner 2-epoch decay | test on 70F MAJ_n & MAJ_3^t continuous-band L2 enemies
+TRY 70X.tallkern 70N.rcpcont | tall-surplus uniform cutoff | test on 70N width-2 R(CP) to lift fixed-L closure to growing L

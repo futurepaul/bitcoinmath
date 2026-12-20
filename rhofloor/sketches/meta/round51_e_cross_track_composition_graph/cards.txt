@@ -462,6 +462,52 @@ type whrigor rigidity compression split result | method | F3 Walsh-Hadamard rigi
 68X.whrigor +whrigor f3-wh-rigidity ternary-square common-split poly-decay-or | 6-6:no rank test on the OR | F3 Walsh-Hadamard rigidity yields polynomial-decay isolation for common-split low-rank formula ORs past cert_or_sep.
 68S.whfrege ?whrigor f3-wh-rigidity ? common-split poly-decay-or | 12-12:pure depth-three lines | Test F3 Walsh-Hadamard rigidity and #112 signed width reduction on 68S endpoint-tree AC0[6]-Frege to drop height cap t.
 
+# Round 69 replays (5/5 Round 68 TRY resolved as STOP!) & Round 70 cross-lane proposals.
+69W.tridigit -signedtri maj3-cubic vacuous-trim row-deg-delta gain-3-minus-delta | 9-9:68F.signedtri | Disjoint MAJ3 cubic-parity bank defeats pairwise MOD2 trees and 68F ordered trimming goes vacuous on 66W (2).
+69X.cliquekern -cliqueeval principal-submat global-unsat one-prime-loc exp-lines | 158-158:68S.cliqueeval | 3-center F5 path-expanded clique has 5/5 uniform local stars yet 0/125 global joint law; edits give rank 2a only.
+69F.llayerwire -llayer713 closed-7-13 nested-same-slab multi-layer exp-rcp | 7-7:68N.llayer713 | Same slab tests refine dyadically across all four scales with identical union mass at the Neciporuk scale.
+69N.nucsp -nucmargin signed-collapse von-neumann envelope-immune exp-mass | 22-24:68W.nucmargin | On shifted matching A_n signed nuclear norm collapses to O(n^(3/2)) and Family65N stores hit sqrt(3) ceiling.
+69S.whfrege -whrigor f3-wh-rigidity wrong-witness-fn common-split poly-decay-or | 11-11:68X.whrigor | Exact affine trees already hit a linear obstruction and ternary squaring computes a different function on the witness.
+type headloss charging sampling compression result | method | Head-charged actual-loss sets M_v and FKG-clean relaxed name sampling I_tilde_v for kappa=3 DAG compression
+69S.headloss +headloss head-charged fkg-relaxed zero-cover-cut kappa3-res6 | 60-64:Using heads of edges is important | Head-charged loss sets M_v and FKG-clean relaxed name sampling yield Omega(n^2 (log n / (log log n)^2)^(1/3)) syntactic Res(MOD6).
+69N.dagrcp ?headloss head-charged ? zero-cover-cut kappa3-res6 | 15-15:Downward-nested level spans | Test head-charged loss sets and FKG-clean name sampling on 69N non-partitioned width-2 DAG R(CP).
+type domrect inequalities equalities alphabet result | method | Dimension-free dominance-plus-equality monochromatic rectangle extraction from stored-SP leaves
+69N.domrect +domrect w-dominance unbounded-eq alphabet-blind rect-eps-w1 | 12-12:Dimension-Free Dominance-Plus-Equality Rectangle Extraction | Any w-inequality plus arbitrary equality leaf of measure eps contains a monochromatic rectangle of measure eps^(w+1)/(2(5w)^w).
+69F.jointcover ?domrect w-dominance ? alphabet-blind rect-eps-w1 | 6-6:minimum cost of covering its name fiber | Test dimension-free dominance-plus-equality rectangle extraction on 69F B2 wire covers to force cross-payload cost.
+type coverent maps coloring entropy result | method | Injective row-map conflict coloring into <= a^2 disjoint matchings for sequential KL entropy subadditivity
+69F.coverent +coverent injective-row greedy-a2 kl-subadd cover-2-minus-b | 146-148:Greedily color to disjoint word sets | Injective row maps bound symbol conflict degree by a^2 so greedy coloring gives sequential KL entropy subadditivity.
+69W.hyperent ?coverent injective-row ? kl-subadd cover-2-minus-b | 15-15:across three broad PTF families | Test greedy conflict coloring and sequential entropy subadditivity on 69W dense overlapping d=2 hypergraphs.
+type rightquant buckets degree margin result | method | Universal right-endpoint greedy halfspace quantization and odd Chebyshev sign compression
+69W.rightquant +rightquant greedy-right-buckets real-chebyshev non-microscopic low-l2-rank | 132-134:Universal right-endpoint greedy halfspace quantizer | Right-endpoint greedy bucketing + Chebyshev sign surrogates compress non-microscopic depth-2 THR o THR to low L2 rank.
+69X.signedkern ?rightquant greedy-right-buckets ? non-microscopic low-l2-rank | 8-8:whole kernels | Test right-endpoint quantization and Chebyshev compression on 69X signed kernel transcripts past 16/43.
+type highdiff3 shifts messages correlation result | method | Higher-difference Cauchy-Schwarz short-message bucket elimination across three incompatible bisections
+69X.highdiff3 +highdiff3 degree-d2-diff short-msg-c poly-decay-or iso-3cut | 220-234:Three bisections | Iterated Cauchy-Schwarz higher-difference bucket elimination isolates 3-bisection ORs under <= h/2-bit shared messages.
+69S.groupedfrege ?highdiff3 degree-d2-diff ? poly-decay-or iso-3cut | 10-10:three horizontal layers | Test 69X higher-difference short-message bucket elimination to drop query height t in 69S grouped depth-3 Frege.
+
+# Round 70 replays (5/5 Round 69 TRY resolved as STOP!) & Round 71 cross-lane proposals.
+70N.dagrcp -headloss width2-poor-turnover fkg-relaxed zero-cover-cut kappa3-res6 | 12-12:69S.headloss | Width-2 proofs hit 100-percent poor turnover and m-1/2^(n-1) semantic head-loss while 70N Thm 2.1 closes fixed L directly.
+70F.jointcover -domrect w-dominance unbounded-eq alphabet-sensitive rect-eps-w1 | 7-7:69N.domrect | Dominance rectangle extraction is alphabet-blind (N_eq=inf) whereas multi-flip B2 covers obey exact 1/M alphabet threshold.
+70W.hyperent -coverent injective-row exp-rook-chi kl-subadd cover-2-minus-b | 12-12:69F.coverent | Core-free Rook hypergraphs at d=2 have chromatic blowup 2^Omega(B) vs entropy B^(3/2) and grids inflate pivot degree.
+70X.signedkern -rightquant greedy-right-buckets fp-deg-s non-microscopic low-l2-rank | 9-9:69W.rightquant | Right-endpoint interval indicators have Fp degree s vs log^2 t cap and Chebyshev fails sharp Fp kernel truncation.
+70S.groupedfrege -highdiff3 degree-d2-diff cubic-2h-values poly-decay-or iso-3cut | 10-10:69X.highdiff3 | Higher-difference bucket elimination kills cubic phase correlation while indexed endpoints span 2^h values breaking c_1<=h/2.
+type medtree treewidth exponent constraints result | method | Depth-D weighted dyadic median-tree rectangle extraction cutting eps^(w+1) to eps^2 / D^(2w1)
+70N.medtree +medtree weighted-median exp-two free-eq-u0 rect-superconst-w | 9-9:weighted median tree | Dyadic median-tree extraction cuts 69N eps^(w+1) to eps^2/(4(U_++1)^(2w0) D^(2w1)) lifting Stored-SP to w1=Omega(r/log r).
+70W.halfrect ?medtree weighted-median ? free-eq-u0 rect-superconst-w | 88-90:nested shells | Test 70N exp-2 dyadic median-tree extraction on 70W overlapping halfspace nested shells for L2-rank collapse.
+type abelgreedy spans summation weight result | method | Downward-nested level spans with bank-independent Abel-summation greedy basis weight bound
+70N.abelgreedy +abelgreedy nested-spans abel-tau-lambda universal-zn fixed-L-closure | 10-10:Abel-summation bound | Bank-independent Abel summation + Edmonds polytope close arbitrary Z^n width-2 DAG R(CP) banks at L=3 (a=21) and L=4 (a=39).
+70S.spinerelay ?abelgreedy nested-spans ? universal-zn fixed-L-closure | 42-42:multi-stage relay cuts | Test 70N Abel-summation multi-scale accounting on 70S shared nonterminal spine relay cuts to reach kappa=2.
+type qchannel group contraction spectral result | method | Non-abelian quantum-channel Efron-Stein contraction bounding low-degree projection energy
+70F.qchannel +qchannel finite-group psd-channel-trace spectral-gap low-deg-exp-decay | 15-15:Quantum-Channel Efron | Five-line PSD channel trace contracts ordered group-product syndromes (product-of-ANDs and D4/S5 Barrington) back to (3-delta)/4.
+70X.nof3chan ?qchannel finite-group ? spectral-gap low-deg-exp-decay | 69-70:NOF3_F3_RigidityHyp | Test 70F non-abelian quantum-channel Efron-Stein contraction on 70X 3-party NOF F3-rigidity tensor correlation.
+type erdossperner coupling decay truncation result | method | Two-stage Bern(2p) x Bern(1/2) Erdos-Sperner anti-concentration and two-epoch variance decay
+70W.erdossperner +erdossperner two-stage-bern two-epoch-var mobius-chebyshev poly-l2-collapse | 16-16:Two-stage | Self-contained two-stage Erdos-Sperner anti-concentration collapses block-independent/log-core THR o THR to poly L2 rank.
+70F.majband ?erdossperner two-stage-bern ? mobius-chebyshev poly-l2-collapse | 81-83:Continuous-band | Test 70W two-stage Erdos-Sperner anti-concentration on 70F MAJ_n and MAJ_3^t continuous-band L2 enemies.
+type tallkern surplus cutoff depth result | method | Uniform-cutoff tall-surplus signed kernel sampling reaching exponent 1/2 at polynomial depth
+70X.tallkern +tallkern delta-surplus uniform-cutoff poly-depth-gamma exp-half-iso | 87-92:Uniform-cutoff tall-surplus | Uniform-cutoff tall-surplus signed kernels shatter 16/43 to 1/2 at poly depth D=t^gamma for exponential menus J<=2^(C0*t).
+70N.rcpcont ?tallkern delta-surplus ? poly-depth-gamma exp-half-iso | 82-82:threshold scaling | Test 70X uniform-cutoff tall-surplus accounting to lift 70N fixed-L width-2 R(CP) closure toward growing L.
+type permthree field dim regime result | method | Three-base F3 doubled-row permanent completion in the purely three-doubled H2^3 regime
+70S.d6perm +permthree f3 dim6 three-doubled-h23 universal-p3-nonzero | 72-72:Universal cubic completion | Classifies P4=P5=P6=0 as H2^3 in GL6(F3) and proves P3(R)*P3(H2^3) != 0 for every R in GL6(F3).
+
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
 
