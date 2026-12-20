@@ -1,0 +1,17 @@
+name = "shrincs_shared_keys"
+version = "0.1.0"
+defaultTargets = ["Challenge", "Solution", "Audit"]
+
+[leanOptions]
+autoImplicit = false
+relaxedAutoImplicit = false
+warningAsError = true
+
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
+[[lean_lib]]
+name = "Audit"
