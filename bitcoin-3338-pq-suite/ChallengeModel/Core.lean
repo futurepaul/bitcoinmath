@@ -963,7 +963,7 @@ def txWeight (baseBytes witnessBytes : ℕ) : ℕ :=
 def txWeightNoDiscount (baseBytes witnessBytes : ℕ) : ℕ :=
   4 * (baseBytes + witnessBytes)
 
-/-- Maximum number of identical transactions fitting inside one `4,000,000 WU` Bitcoin block. -/
+/-- Identical spends or marginal inputs of positive weight per full budget, ignoring block overhead -/
 def txPerBlock (baseBytes witnessBytes : ℕ) : ℕ :=
   maxBlockWeight / txWeight baseBytes witnessBytes
 
@@ -971,12 +971,12 @@ def txPerBlock (baseBytes witnessBytes : ℕ) : ℕ :=
 def ceilDiv (a b : ℕ) : ℕ :=
   (a + b - 1) / b
 
-/-- Minimum whole days required to process `utxos` transactions at `perBlock` transactions per block
-and `144` blocks per day (`100%` dedicated blockspace). -/
+/-- Whole days for `utxos` spends at positive capacity `perBlock`
+and `144` blocks per day (`100%` dedicated blockspace) -/
 def migrationDays (utxos perBlock : ℕ) : ℕ :=
   ceilDiv utxos (perBlock * blocksPerDay)
 
-/-- Exact on-chain public-key + signature byte specification for a Bitcoin Core `#3338` candidate. -/
+/-- Payload assumption counting only a public key and a raw signature -/
 structure SigSizeSpec where
   pkBytes : ℕ
   sigBytes : ℕ
@@ -989,6 +989,7 @@ def specFalcon512 : SigSizeSpec := ⟨897, 666⟩
 
 def specMldsa44 : SigSizeSpec := ⟨1312, 2420⟩
 
+/-- Historical Sketch 73 stateless proxy (SLH-DSA-SHA2-128s) used by the original challenge -/
 def specShrincsStateless : SigSizeSpec := ⟨32, 7856⟩
 
 end RhoFloor.BitcoinHybridAndThresholdSchnorrFloor

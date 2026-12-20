@@ -14,7 +14,13 @@
 
 Choosing a post-quantum signature primitive is only half of Bitcoin Core `#3338`; deploying it safely onto a live `$1T+` UTXO set without opening downgrade holes, mempool front-running windows, multi-sig rogue-key thefts, or multi-year blockspace bottlenecks requires four protocol-layer theorems. We formalize and machine-check all four in `0 sorry` Lean 4:
 
-### Master Exact Migration Throughput & Security Table (`4,000,000 WU` Block, `144` Blocks/Day, `1-in-1-out` `94 B` Base = `376 WU` Base)
+### Historical Migration Throughput & Security Table (`4,000,000 WU` Block, `144` Blocks/Day, `1-in-1-out` `94 B` Base = `376 WU` Base)
+
+> **Historical estimates.** Sketch 73 counts only keys and signatures above the assumed base size.
+> Its SHRINCS rows use a 32-byte key and fixed 324-byte or 7,856-byte signatures.
+> The latter is an SLH-DSA-SHA2-128s proxy. The ranking and migration times depend on these inputs.
+> See the [two SHRINCS drafts and revised estimates](../../bitcoin-3338-pq-suite/PROOF.md#shrincs-weight-and-capacity)
+> for the 48-byte key, variable stateful sizes and 5,777-byte stateless signature.
 
 | Scheme / Protocol | Witness (`pk + sig = total`) | Tx Weight (`WU`) | `tx/block` (`4M WU`) | TPS (`600s` blk) | **`100M` UTXOs (`100%` blk)** | **`180M` UTXOs (`100%` blk)** | `100M` (`50%` blk) | `100M` (No SegWit `4×`) | Batched-Input `41 B` (`100M` / `180M`) | Security Posture & `#3338` Engineering Verdict |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
