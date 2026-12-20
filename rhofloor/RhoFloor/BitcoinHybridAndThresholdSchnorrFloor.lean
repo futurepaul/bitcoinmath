@@ -2160,37 +2160,46 @@ structure Estimate where
   days180M : ℕ
   deriving DecidableEq
 
-/-- For payloads that fit at all three bases, return estimates in base-byte order
-41 (marginal input), 94 (one output), 137 (two outputs) -/
-def estimates (s : SigSizeSpec) : Estimate × Estimate × Estimate :=
-  let atBase := fun base =>
-    let n := txPerBlock base s.witnessBytes
-    Estimate.mk (txWeight base s.witnessBytes) n (migrationDays 100_000_000 n)
-      (migrationDays 180_000_000 n)
-  (atBase baseBytesBatchedInput, atBase baseBytesMigration1in1out, atBase baseBytesStandard1in2out)
+/-- Return no estimate if even one spend would exceed the budget -/
+def estimateAt (base : ℕ) (s : SigSizeSpec) : Option Estimate :=
+  match txPerBlock base s.witnessBytes with
+  | 0 => none
+  | n + 1 => some ⟨txWeight base s.witnessBytes, n + 1, migrationDays 100_000_000 (n + 1),
+      migrationDays 180_000_000 (n + 1)⟩
+
+/-- A base size has no estimate exactly when its modeled capacity is zero -/
+theorem estimateAt_none_iff (base : ℕ) (s : SigSizeSpec) :
+    estimateAt base s = none ↔ txPerBlock base s.witnessBytes = 0 := by
+  unfold estimateAt
+  cases txPerBlock base s.witnessBytes <;> simp
+
+/-- Independent estimates in base-byte order 41 (marginal input), 94 (one output), 137 (two outputs) -/
+def estimates (s : SigSizeSpec) : Option Estimate × Option Estimate × Option Estimate :=
+  (estimateAt baseBytesBatchedInput s, estimateAt baseBytesMigration1in1out s,
+    estimateAt baseBytesStandard1in2out s)
 
 /-- Both drafts agree at depth 1 and on the stateless path, alone and with BIP-340 -/
 theorem common_estimates (v : Draft) :
     estimates (stateful v shallow) =
-      (⟨760, 5263, 132, 238⟩, ⟨972, 4115, 169, 304⟩, ⟨1144, 3496, 199, 358⟩) ∧
+      (some ⟨760, 5263, 132, 238⟩, some ⟨972, 4115, 169, 304⟩, some ⟨1144, 3496, 199, 358⟩) ∧
     estimates (stateful v shallow).withBip340 =
-      (⟨856, 4672, 149, 268⟩, ⟨1068, 3745, 186, 334⟩, ⟨1240, 3225, 216, 388⟩) ∧
+      (some ⟨856, 4672, 149, 268⟩, some ⟨1068, 3745, 186, 334⟩, some ⟨1240, 3225, 216, 388⟩) ∧
     estimates stateless =
-      (⟨5989, 667, 1042, 1875⟩, ⟨6201, 645, 1077, 1938⟩, ⟨6373, 627, 1108, 1994⟩) ∧
+      (some ⟨5989, 667, 1042, 1875⟩, some ⟨6201, 645, 1077, 1938⟩, some ⟨6373, 627, 1108, 1994⟩) ∧
     estimates stateless.withBip340 =
-      (⟨6085, 657, 1057, 1903⟩, ⟨6297, 635, 1094, 1969⟩, ⟨6469, 618, 1124, 2023⟩) := by
+      (some ⟨6085, 657, 1057, 1903⟩, some ⟨6297, 635, 1094, 1969⟩, some ⟨6469, 618, 1124, 2023⟩) := by
   cases v <;> decide
 
 /-- At depth 255 only the 41-byte base gives different capacities across the two drafts -/
 theorem deep_estimates :
     estimates (stateful .delving3338 deep) =
-      (⟨4831, 827, 840, 1512⟩, ⟨5043, 793, 876, 1577⟩, ⟨5215, 767, 906, 1630⟩) ∧
+      (some ⟨4831, 827, 840, 1512⟩, some ⟨5043, 793, 876, 1577⟩, some ⟨5215, 767, 906, 1630⟩) ∧
     estimates (stateful .delving3338 deep).withBip340 =
-      (⟨4927, 811, 857, 1542⟩, ⟨5139, 778, 893, 1607⟩, ⟨5311, 753, 923, 1661⟩) ∧
+      (some ⟨4927, 811, 857, 1542⟩, some ⟨5139, 778, 893, 1607⟩, some ⟨5311, 753, 923, 1661⟩) ∧
     estimates (stateful .bip363v020 deep) =
-      (⟨4827, 828, 839, 1510⟩, ⟨5039, 793, 876, 1577⟩, ⟨5211, 767, 906, 1630⟩) ∧
+      (some ⟨4827, 828, 839, 1510⟩, some ⟨5039, 793, 876, 1577⟩, some ⟨5211, 767, 906, 1630⟩) ∧
     estimates (stateful .bip363v020 deep).withBip340 =
-      (⟨4923, 812, 856, 1540⟩, ⟨5135, 778, 893, 1607⟩, ⟨5307, 753, 923, 1661⟩) := by
+      (some ⟨4923, 812, 856, 1540⟩, some ⟨5135, 778, 893, 1607⟩, some ⟨5307, 753, 923, 1661⟩) := by
   decide
 
 /-- For the 94-byte base in either draft, both stateful rows cross the Falcon and

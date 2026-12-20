@@ -29,6 +29,7 @@ Section 4 counts `4 × base bytes + key bytes + raw signature bytes` in weight u
 The suite's hypothetical BIP-340 hybrid adds 32 key bytes and 64 signature bytes.
 Capacity is `floor(4,000,000 / WU)` identical spends per budget.
 Days are `ceil(spends / (144 × capacity))` for positive capacity and full use of each budget.
+`Shrincs.estimates` returns `none` for each base size where a single spend exceeds the budget.
 The model omits witness framing, scripts, block overhead and competing traffic.
 These estimates cannot establish serialized transaction weights or actual block capacity.
 
