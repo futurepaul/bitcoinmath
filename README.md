@@ -4,6 +4,8 @@ Open-source Lean 4 (`v4.36.0`, Mathlib4) research monorepo containing machine-ch
 
 Every theorem states its circuit, proof, or cryptographic model explicitly and is kernel-verified in Lean 4 with zero `sorry`, zero `admit`, zero `native_decide`, zero custom axioms, and strictly standard foundations (`[propext, Classical.choice, Quot.sound]`). **Nothing in this repository breaks deployed cryptography.**
 
+> New here? Read **[THOUGHTS.md](THOUGHTS.md)** for a plain-English introduction to what this repo is trying to do, why the gap between proven circuit lower bounds and Bitcoin security is so huge, and what these proofs do (and don't) show.
+
 ---
 
 ## Frontier Results & Formalizations
