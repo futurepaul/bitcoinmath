@@ -143,7 +143,13 @@ Let `n` be prime (`[Fact (Nat.Prime n)]`, proved unconditionally for `secp256k1_
 
 ---
 
-## 4. Part 4 — Complete Exact Bitcoin Block-Weight (`4,000,000 WU`) & Migration Throughput Tables (`exp3`, `0.0002s`)
+## 4. Part 4 — Historical Block-Weight (`4,000,000 WU`) & Migration Throughput Tables (`exp3`, `0.0002s`)
+
+> **Historical estimates.** Sketch 73 counts only keys and signatures above the assumed base size.
+> Its SHRINCS rows use a 32-byte key and fixed 324-byte or 7,856-byte signatures.
+> The latter is an SLH-DSA-SHA2-128s proxy. The ranking and migration times depend on these inputs.
+> See the [two SHRINCS drafts and revised estimates](../../bitcoin-3338-pq-suite/PROOF.md#shrincs-weight-and-capacity)
+> for the 48-byte key, variable stateful sizes and 5,777-byte stateless signature.
 
 ### Table 4A — Complete `1-in-1-out` Migration Tx (`94 B` Base = `376 WU` Base) Exact Integer Breakdown
 

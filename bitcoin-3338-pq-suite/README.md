@@ -7,6 +7,8 @@ This package collects the four Lean modules labeled Bitcoin `#3338` in the sourc
 - `BitcoinHybridAndThresholdSchnorrFloor` covers the adaptive hybrid signature game, a commit–reveal migration model, Schnorr, MuSig2 and FROST identities, Shamir secrecy, and block-weight accounting.
 - `InverseU3ClosureAndQac0Floor` covers inverse-map bounds with stated hypotheses, Walsh correlation inequalities, the secp256k1 GLV endomorphism, and the anomalous-curve comparison.
 
+For SHRINCS, see the [draft-specific weight and capacity estimates](PROOF.md#shrincs-weight-and-capacity). The original challenge retains the fixed inputs from Sketch 73.
+
 Build with `LEAN_NUM_THREADS=2 taskset -c 0-3 lake build Challenge Solution Audit` from this directory. See [PROOF.md](PROOF.md) for model details.
 
 **This package establishes zero zero-day breaks of deployed cryptography.**

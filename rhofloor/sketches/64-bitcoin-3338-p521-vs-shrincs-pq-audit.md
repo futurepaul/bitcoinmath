@@ -13,6 +13,9 @@ Across Waves 33–39B we established that **`NIST P-521` (`secp521r1`)** dominat
 2. **Unconditional `BBBV (1997)` quantum query floors + `SHRINCS` (`WOTS+C` / `WOTS+` / `FORS` / Merkle) EUF-CMA security reductions** over `SHA-256`, and
 3. **2D Hidden-Subgroup Shor period-finding (`BQP`)** and the exact **classical-vs-quantum complexity reversal** between elliptic curves and hash-based signatures.
 
+> The 32-byte key and 324-byte stateful signature below are historical assumptions.
+> See the [SHRINCS draft sizes and estimates](../../bitcoin-3338-pq-suite/PROOF.md#shrincs-weight-and-capacity).
+
 | Axis / Security Criterion | Bitcoin `secp256k1` (`256b`, CM $j=0$) | `NIST P-521` (`521b`, Non-CM $a=-3$) | `SHRINCS-128` (`128b` trunc. `SHA-256`, NIST L1) | `SHRINCS-256` / `SLH-DSA-256s` (`256b` `SHA-256`, NIST L5) |
 |---|---|---|---|---|
 | **Wire Footprint (`pk` / `sig`)** | **`32 B` / `64 B`** *(BIP-340 Schnorr)* | `66 B` / `132 B` *(2.06×)* | `32 B` / **`324 B`** stateful (`q=1`); **`~5,777 B`** stateless fallback | `64 B` / `29,792 B` *(SLH-DSA-256s)* |

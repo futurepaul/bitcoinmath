@@ -12,7 +12,7 @@ public import Mathlib.Tactic.FieldSimp
 public import Mathlib.Tactic.Linarith
 
 /-!
-# Wave 44A (Sketch 73): Bitcoin Core `#3338` Migration Protocol Formalization — Dual-Signature Hybrid AND-Combiner, Quantum-Safe Commit-Reveal (`BIP-360`/`#3338`), `BIP-340`/`MuSig2`/`FROST` Threshold Schnorr Algebra, Nonce-Reuse Extraction, & Exact Block-Weight Throughput
+# Wave 44A (Sketch 73): Bitcoin Core `#3338` Migration Protocol Formalization — Dual-Signature Hybrid AND-Combiner, Quantum-Safe Commit-Reveal (`BIP-360`/`#3338`), `BIP-340`/`MuSig2`/`FROST` Threshold Schnorr Algebra, Nonce-Reuse Extraction, & Block-Weight Estimates
 
 This 100% self-contained, 0-`sorry`, 0-`native_decide`, 0-warning Lean 4 module (depending ONLY
 on Mathlib; axioms strictly `[propext, Classical.choice, Quot.sound]`) completes the 4th and final
@@ -81,16 +81,9 @@ protocol-engineering pillar of Bitcoin Core `#3338`'s post-quantum migration ver
      **`shamir_t_minus_1_perfect_secrecy`** & **`shamir_t_minus_1_uniform_count`** (count = `1`
      for EVERY candidate secret `d' ∈ K`!).
 
-4. **Section 4 — Exact Bitcoin Block-Weight (`4,000,000 WU`), `SegWit 4×` Discount, & UTXO Migration Throughput (`exp3`):**
-   * Exact integer consensus arithmetic (`maxBlockWeight = 4_000_000`, `blocksPerDay = 144`,
-     `txWeight baseBytes witnessBytes = 4 * baseBytes + witnessBytes`, `txPerBlock`,
-     `migrationDays`), monotonicity/SegWit speedup theorems (`segwit_discount_strict_speedup`,
-     `txWeightNoDiscount_le_four_mul`), and kernel-verified exact integer tables across all 8
-     Bitcoin Core `#3338` candidates (`BIP-340`, `NIST P-521`, `SHRINCS-stateful`,
-     `Hybrid BIP-340 + SHRINCS-stateful`, `Falcon-512`, `ML-DSA-44`, `Hybrid BIP-340 + ML-DSA-44`,
-     `SHRINCS-stateless`): **`block_capacity_ordering_bitcoin_3338`**,
-     **`utxo_migration_days_bounds`** (`100M` & `180M` UTXOs), **`segwit_discount_migration_savings`**,
-     and **`commit_reveal_rescue_weight_bounds`**.
+4. **Section 4 — Block-weight and migration estimates:** Exact integer arithmetic for
+   assumed base bytes and key-plus-signature payloads. The original Sketch 73 tables
+   and the two SHRINCS draft models use the same 4,000,000 WU budget and 144 blocks/day.
 -/
 
 @[expose] public section
@@ -1806,7 +1799,12 @@ theorem p521_schnorr_and_frost_instantiation
 
 end Section3SchnorrMuSig2FROST
 
-/-! ## Section 4: Exact Bitcoin Block-Weight (`4,000,000 WU`), `SegWit 4×` Discount, & UTXO Migration Throughput -/
+/-! ## Section 4: Block-weight and migration estimates
+
+For the signature tables we count only public keys and raw signatures as witness bytes.
+We omit serialization overhead, scripts, block overhead and competing traffic. The 41-byte
+case counts marginal inputs, excluding shared transaction costs. These are estimates under
+fixed assumptions. They do not model complete transactions or actual block capacity. -/
 
 section Section4BlockWeightThroughput
 
@@ -1833,7 +1831,7 @@ def txWeight (baseBytes witnessBytes : ℕ) : ℕ :=
 def txWeightNoDiscount (baseBytes witnessBytes : ℕ) : ℕ :=
   4 * (baseBytes + witnessBytes)
 
-/-- Maximum number of identical transactions fitting inside one `4,000,000 WU` Bitcoin block. -/
+/-- Identical spends or marginal inputs of positive weight per full budget, ignoring block overhead -/
 def txPerBlock (baseBytes witnessBytes : ℕ) : ℕ :=
   maxBlockWeight / txWeight baseBytes witnessBytes
 
@@ -1841,8 +1839,8 @@ def txPerBlock (baseBytes witnessBytes : ℕ) : ℕ :=
 def ceilDiv (a b : ℕ) : ℕ :=
   (a + b - 1) / b
 
-/-- Minimum whole days required to process `utxos` transactions at `perBlock` transactions per block
-and `144` blocks per day (`100%` dedicated blockspace). -/
+/-- Whole days for `utxos` spends at positive capacity `perBlock`
+and `144` blocks per day (`100%` dedicated blockspace) -/
 def migrationDays (utxos perBlock : ℕ) : ℕ :=
   ceilDiv utxos (perBlock * blocksPerDay)
 
@@ -1898,7 +1896,7 @@ theorem migrationDays_anti_of_perBlock_le {utxos p₁ p₂ : ℕ}
     Nat.mul_le_mul hmul_le hstep
   omega
 
-/-- Exact on-chain public-key + signature byte specification for a Bitcoin Core `#3338` candidate. -/
+/-- Payload assumption counting only a public key and a raw signature -/
 structure SigSizeSpec where
   pkBytes : ℕ
   sigBytes : ℕ
@@ -1907,14 +1905,27 @@ structure SigSizeSpec where
 def SigSizeSpec.witnessBytes (s : SigSizeSpec) : ℕ :=
   s.pkBytes + s.sigBytes
 
-/-- All 8 Bitcoin Core `#3338` signature & hybrid candidates with exact `(pkBytes, sigBytes)`: -/
+/-- Explicit public key and signature sizes for BIP-340 -/
 def specBip340 : SigSizeSpec := ⟨32, 64⟩
+
+/-- Suite hybrid with an explicit BIP-340 public key and signature -/
+def SigSizeSpec.withBip340 (s : SigSizeSpec) : SigSizeSpec :=
+  ⟨s.pkBytes + specBip340.pkBytes, s.sigBytes + specBip340.sigBytes⟩
+
+/-- The suite hybrid adds exactly 96 payload bytes at any signature size -/
+theorem withBip340_witnessBytes (s : SigSizeSpec) :
+    s.withBip340.witnessBytes = s.witnessBytes + 96 := by
+  simp only [SigSizeSpec.witnessBytes, SigSizeSpec.withBip340, specBip340]
+  omega
+
 def specP521 : SigSizeSpec := ⟨66, 132⟩
+/-- Historical Sketch 73 experiment 3 assumption, absent from both SHRINCS drafts below -/
 def specShrincsStateful : SigSizeSpec := ⟨32, 324⟩
-def specHybridBip340ShrincsStateful : SigSizeSpec := ⟨64, 388⟩
+def specHybridBip340ShrincsStateful : SigSizeSpec := specShrincsStateful.withBip340
 def specFalcon512 : SigSizeSpec := ⟨897, 666⟩
 def specMldsa44 : SigSizeSpec := ⟨1312, 2420⟩
 def specHybridBip340Mldsa44 : SigSizeSpec := ⟨1344, 2484⟩
+/-- Historical Sketch 73 stateless proxy (SLH-DSA-SHA2-128s) used by the original challenge -/
 def specShrincsStateless : SigSizeSpec := ⟨32, 7856⟩
 
 /-- Exact witness additivity of the two hybrid AND-combiners:
@@ -1926,10 +1937,8 @@ theorem hybrid_and_witness_additive :
       specBip340.witnessBytes + specMldsa44.witnessBytes := by
   decide
 
-/-- **THEOREM 4.1 (`block_capacity_ordering_bitcoin_3338`):**
-Kernel-verified exact transaction weights (`WU`), exact per-block capacities (`tx/block` at
-`4,000,000 WU`), and strict decreasing block-capacity hierarchy across ALL 8 Bitcoin Core `#3338`
-candidates for **ALL THREE** realistic transaction geometries:
+/-- Historical Sketch 73 experiment 3 weights and capacities. The strict ordering uses the
+fixed proxies above and applies only to that table.
 1. **1-in-1-out migration tx (`94 B` base = `376 WU` base):**
    `BIP-340 (472 WU, 8474/blk) > P-521 (574 WU, 6968/blk) > SHRINCS-stateful (732 WU, 5464/blk)`
    `> Hybrid BIP-340+SHRINCS-stateful (828 WU, 4830/blk) > Falcon-512 (1939 WU, 2062/blk)`
@@ -1992,9 +2001,7 @@ theorem block_capacity_ordering_bitcoin_3338 :
      txPerBlock baseBytesStandard1in2out specShrincsStateless.witnessBytes = 474) := by
   decide
 
-/-- **THEOREM 4.2 (`utxo_migration_days_bounds` — `100M` & `180M` UTXOs AT `144` BLOCKS/DAY):**
-Kernel-verified exact whole-day throughput floors at `100%` dedicated blockspace (`144` blocks/day)
-for BOTH `100,000,000` (`100M`) and `180,000,000` (`180M`) UTXOs across ALL 8 candidates:
+/-- Historical Sketch 73 whole-day estimates at 144 dedicated budgets per day for 100M and 180M UTXOs.
 - **1-in-1-out (`94 B` base):**
   - `BIP-340`: `82 d` (`100M`) / `148 d` (`180M`)
   - `NIST P-521`: `100 d` / `180 d`
@@ -2045,12 +2052,9 @@ theorem utxo_migration_days_bounds :
      migrationDays 180_000_000 (txPerBlock baseBytesBatchedInput specShrincsStateless.witnessBytes) = 2521) := by
   decide
 
-/-- **THEOREM 4.3 (`segwit_discount_migration_savings` & `commit_reveal_rescue_weight_bounds`):**
-1. Quantifies the exact blockspace savings of Bitcoin's `BIP-141` `4×` SegWit witness discount on
-   PQ migration: without the witness discount, `ML-DSA-44` (`100M` UTXOs, `94 B` base) jumps from
-   `714` days to **`2,661` days (`3.73×` slower!)**, and `SHRINCS-stateless` jumps from `1,435`
-   days to **`5,556` days (`~15.2 yr`, `3.87×` slower!)**!
-2. Certifies exact 2-phase Commit-Reveal emergency rescue throughput (`Phase 1 Commit 472 WU` +
+/-- Historical Sketch 73 counterfactuals at a 94-byte base and 144 dedicated budgets per day.
+1. The 5,556-day estimate for 100M spends uses the 7,856-byte SLH-DSA proxy.
+2. Estimates 2-phase Commit-Reveal emergency rescue throughput (`Phase 1 Commit 472 WU` +
    `Phase 2 Reveal 504 WU` with EC sig = `976 WU` total $\implies$ `4,098` rescues/block, `170 d`
    for `100M` / `306 d` for `180M`; hash-only reveal without EC sig = `912 WU` $\implies$ `4,385`
    rescues/block, `159 d` / `286 d`). -/
@@ -2077,6 +2081,149 @@ theorem segwit_discount_and_commit_reveal_rescue_bounds :
      migrationDays 100_000_000 (maxBlockWeight / 912) = 159 ∧
      migrationDays 180_000_000 (maxBlockWeight / 912) = 286) := by
   decide
+
+/-! ### SHRINCS payload estimates by draft
+
+The opening post in [Delving Bitcoin #3338](https://delvingbitcoin.org/t/3338/1) links to
+[f6ec72bc](https://github.com/SHRINCS/shrincs-bip/blob/f6ec72bce4835a4b881a759c464c34c1aeb6d7a8/SHRINCS.md#L82-L86).
+[BIP 363 draft 0.2.0](https://github.com/SHRINCS/shrincs-bip/blob/72c56c18557e030ac49fe7ade8ba054685540d03/SHRINCS.md#L83-L89)
+reduces the index cap from 64 to 32 bits. Both count the indicator in the raw signature.
+The BIP-340 pair is the suite's hypothetical hybrid. -/
+
+namespace Shrincs
+
+/-- Two snapshots of the SHRINCS size rules -/
+inductive Draft
+  | delving3338
+  | bip363v020
+
+/-- Leaf depth in the size formula, without assumptions about a signer's tree or schedule -/
+abbrev Depth := { d : ℕ // 1 ≤ d ∧ d ≤ 255 }
+
+/-- Shallowest leaf in either draft -/
+def shallow : Depth := ⟨1, by decide⟩
+
+/-- Deepest leaf in either draft -/
+def deep : Depth := ⟨255, by decide⟩
+
+/-- Key and stateful signature, including the variable index and 16 bytes per path node -/
+def stateful (v : Draft) (d : Depth) : SigSizeSpec :=
+  let bits := match v with
+    | .delving3338 => 64
+    | .bip363v020 => 32
+  ⟨48, 1 + 16 + ceilDiv (min d.val bits) 8 + 2 + 512 + 16 * d.val⟩
+
+/-- Both drafts use the same stateless key size and signature size -/
+def stateless : SigSizeSpec := ⟨48, 1 + 16 + 2240 + 3520⟩
+
+/-- The raw signature endpoints and the common stateless size in bytes -/
+theorem signature_sizes (v : Draft) :
+    (stateful v shallow).sigBytes = 548 ∧
+    (stateful .delving3338 deep).sigBytes = 4619 ∧
+    (stateful .bip363v020 deep).sigBytes = 4615 ∧
+    stateless.sigBytes = 5777 := by
+  cases v <;> decide
+
+/-- At every allowed depth the signature size lies between its draft’s endpoints -/
+theorem stateful_size_bounds (v : Draft) (d : Depth) :
+    (stateful v shallow).sigBytes ≤ (stateful v d).sigBytes ∧
+    (stateful v d).sigBytes ≤ (stateful v deep).sigBytes := by
+  obtain ⟨lo, hi⟩ := d.property
+  cases v <;> dsimp [stateful, shallow, deep, ceilDiv] <;> omega
+
+/-- For ordered depths, a fixed base and fixed extra payload (0 alone or 96 for the hybrid),
+weight and whole days cannot decrease, and capacity cannot increase.
+Assume positive demand and room for at least one of the larger spends -/
+theorem stateful_monotonicity (v : Draft) (a b : Depth) (hab : a.val ≤ b.val)
+    (base extra utxos : ℕ) (hu : 0 < utxos)
+    (hfit : 0 < txPerBlock base ((stateful v b).witnessBytes + extra)) :
+    let x := (stateful v a).witnessBytes + extra
+    let y := (stateful v b).witnessBytes + extra
+    txWeight base x ≤ txWeight base y ∧
+    txPerBlock base y ≤ txPerBlock base x ∧
+    migrationDays utxos (txPerBlock base x) ≤ migrationDays utxos (txPerBlock base y) := by
+  intro x y
+  have hxy : x ≤ y := by
+    dsimp [x, y, SigSizeSpec.witnessBytes, stateful, ceilDiv]
+    omega
+  have hpos : 0 < txWeight base x := by
+    dsimp [txWeight, x, SigSizeSpec.witnessBytes, stateful]
+    omega
+  have hc := txPerBlock_anti_of_witness_le base x y hpos hxy
+  exact ⟨Nat.add_le_add_left hxy _, hc, migrationDays_anti_of_perBlock_le hu hfit hc⟩
+
+/-- Estimates for identical spends at one base size and 144 full budgets per day -/
+structure Estimate where
+  weight : ℕ
+  perBlock : ℕ
+  days100M : ℕ
+  days180M : ℕ
+  deriving DecidableEq
+
+/-- Return no estimate if even one spend would exceed the budget -/
+def estimateAt (base : ℕ) (s : SigSizeSpec) : Option Estimate :=
+  match txPerBlock base s.witnessBytes with
+  | 0 => none
+  | n + 1 => some ⟨txWeight base s.witnessBytes, n + 1, migrationDays 100_000_000 (n + 1),
+      migrationDays 180_000_000 (n + 1)⟩
+
+/-- A base size has no estimate exactly when its modeled capacity is zero -/
+theorem estimateAt_none_iff (base : ℕ) (s : SigSizeSpec) :
+    estimateAt base s = none ↔ txPerBlock base s.witnessBytes = 0 := by
+  unfold estimateAt
+  cases txPerBlock base s.witnessBytes <;> simp
+
+/-- Independent estimates in base-byte order 41 (marginal input), 94 (one output), 137 (two outputs) -/
+def estimates (s : SigSizeSpec) : Option Estimate × Option Estimate × Option Estimate :=
+  (estimateAt baseBytesBatchedInput s, estimateAt baseBytesMigration1in1out s,
+    estimateAt baseBytesStandard1in2out s)
+
+/-- Both drafts agree at depth 1 and on the stateless path, alone and with BIP-340 -/
+theorem common_estimates (v : Draft) :
+    estimates (stateful v shallow) =
+      (some ⟨760, 5263, 132, 238⟩, some ⟨972, 4115, 169, 304⟩, some ⟨1144, 3496, 199, 358⟩) ∧
+    estimates (stateful v shallow).withBip340 =
+      (some ⟨856, 4672, 149, 268⟩, some ⟨1068, 3745, 186, 334⟩, some ⟨1240, 3225, 216, 388⟩) ∧
+    estimates stateless =
+      (some ⟨5989, 667, 1042, 1875⟩, some ⟨6201, 645, 1077, 1938⟩, some ⟨6373, 627, 1108, 1994⟩) ∧
+    estimates stateless.withBip340 =
+      (some ⟨6085, 657, 1057, 1903⟩, some ⟨6297, 635, 1094, 1969⟩, some ⟨6469, 618, 1124, 2023⟩) := by
+  cases v <;> decide
+
+/-- At depth 255 only the 41-byte base gives different capacities across the two drafts -/
+theorem deep_estimates :
+    estimates (stateful .delving3338 deep) =
+      (some ⟨4831, 827, 840, 1512⟩, some ⟨5043, 793, 876, 1577⟩, some ⟨5215, 767, 906, 1630⟩) ∧
+    estimates (stateful .delving3338 deep).withBip340 =
+      (some ⟨4927, 811, 857, 1542⟩, some ⟨5139, 778, 893, 1607⟩, some ⟨5311, 753, 923, 1661⟩) ∧
+    estimates (stateful .bip363v020 deep) =
+      (some ⟨4827, 828, 839, 1510⟩, some ⟨5039, 793, 876, 1577⟩, some ⟨5211, 767, 906, 1630⟩) ∧
+    estimates (stateful .bip363v020 deep).withBip340 =
+      (some ⟨4923, 812, 856, 1540⟩, some ⟨5135, 778, 893, 1607⟩, some ⟨5307, 753, 923, 1661⟩) := by
+  decide
+
+/-- For the 94-byte base in either draft, both stateful rows cross the Falcon and
+ML-DSA rows between the two depths. This comparison makes no claim of a fixed rank -/
+theorem capacity_rank_reversal (v : Draft) :
+    let cap := fun s : SigSizeSpec => txPerBlock baseBytesMigration1in1out s.witnessBytes
+    cap stateless < cap (stateful v deep).withBip340 ∧
+    cap (stateful v deep).withBip340 < cap (stateful v deep) ∧
+    cap (stateful v deep) < cap specHybridBip340Mldsa44 ∧
+    cap specHybridBip340Mldsa44 < cap specMldsa44 ∧
+    cap specMldsa44 < cap specFalcon512 ∧
+    cap specFalcon512 < cap (stateful v shallow).withBip340 ∧
+    cap (stateful v shallow).withBip340 < cap (stateful v shallow) ∧
+    cap (stateful v shallow) < cap specP521 ∧ cap specP521 < cap specBip340 := by
+  cases v <;> decide
+
+/-- Counterfactual 100M stateless spends at 94 base bytes without the witness discount -/
+theorem stateless_no_discount :
+    migrationDays 100_000_000
+      (maxBlockWeight / txWeightNoDiscount baseBytesMigration1in1out stateless.witnessBytes) =
+      4134 := by
+  decide
+
+end Shrincs
 
 end Section4BlockWeightThroughput
 
