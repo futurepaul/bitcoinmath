@@ -34,8 +34,9 @@ class BriefTests(unittest.TestCase):
         panels = raw.decode().strip().split("\n\n")
         self.assertEqual([line[0] for line in panels], list("FNSWX"))
         for panel in panels:
-            for label in ("OPEN", "MODEL", "STOP", "P2"):
+            for label in ("OPEN", "MODEL", "STOP"):
                 self.assertIn(label, panel)
+            self.assertRegex(panel, r"(?m)^\d+[FNSWX] [a-f0-9]+ H\d+")
 
     def test_utf8_and_newline(self):
         raw = cli("cockpit", "--bytes", "480", "F")

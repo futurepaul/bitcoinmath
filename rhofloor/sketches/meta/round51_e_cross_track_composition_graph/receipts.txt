@@ -127,3 +127,15 @@ TRY 66S.jointsum 66X.jointkern | four-basis joint attainment | test on 66X adapt
 TRY 66N.fracrow 66S.fracfrege | fractional row-order cover | test on 66S virtual-residue literal parts to weaken linear-rank cap
 TRY 66W.digitdec 66N.digitcut | residue-cell digit decoding | test on 66N cut-law test past 3 transverse shared-score layers
 TRY 66X.adaptkern 66F.kernb2 | adaptive kernel observation | test on 66F wire-relation local failure sum to drop cap d
+
+# Round 68 replays (5/5 Round 66 TRY resolved!) & Round 69 cross-lane proposals.
+PORT 66X.adaptkern 68F.kernport | adaptive kernel observation | extends cap-free B2 wire LB under joint spread (tails alone stop at 1/N)
+STOP 66S.jointsum 68X.jointfail | four-basis joint attainment | permits exponential overflow despite full span and binary dominance
+STOP 66N.fracrow 68S.fracfail | fractional row-order cover | simultaneous exact freezing of literal parts forces LP price 2^m
+STOP 66W.digitdec 68N.digitfail | residue-cell digit decoding | transcript-fixed orders force constant leaves (Var=m'/4 on unqueried bits)
+STOP 66F.precolor 68W.prefail | pre-colored decoupling | saturates z=0 band 100% and leaves flat 1/16 Rademacher variance
+TRY 68F.signedtri 68W.tridigit | signed triples & ordered trim | test on 68W MOD2-lifted digit blocks to weaken variance past sparse banks
+TRY 68S.cliqueeval 68X.cliquekern | star-cover local evaluation | test on 68X containment-free kernel reps for private depth-2 AC0[p]
+TRY 68N.llayer713 68F.llayerwire | closed-form L-layer 7/13 | test on 68F cap-free adaptive wire cuts to bound average failure budgets
+TRY 68W.nucmargin 68N.nucsp | tie-shifted nuclear margin | test on 68N Stored-SP boundaries past conical/PSD factorizations
+TRY 68X.whrigor 68S.whfrege | F3 Walsh-Hadamard rigidity | test on 68S endpoint-tree AC0[6]-Frege to drop query-tree height cap t

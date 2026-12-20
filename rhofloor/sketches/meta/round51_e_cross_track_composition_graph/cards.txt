@@ -441,6 +441,26 @@ type digitdec predictors cells certification result | method | Deterministic aff
 type adaptkern observation variance tail result | method | Adaptive full-kernel observation paired with dense-group envelope variance charging
 66X.adaptkern +adaptkern full-kernel envelope-var divergent-ok corr-lb | 5-5:entire kernel | Adaptive full-kernel observation handles divergent intersection frontiers in every order for 1/2 all-prime isolation.
 66F.kernb2 ?adaptkern full-kernel ? divergent-ok corr-lb | 13-13:sum of local failure probabilities | Test adaptive full-kernel observation on 66F's B2 wire-relation local failure sum to bypass description cap d.
+68F.kernport -adaptkern full-kernel envelope-var divergent-ok corr-lb | 11-11:PORT: `66X.adaptkern | Ported adaptive kernel observation onto cap-free B2 wire-relation bounds under joint transcript spread; kernel tails and variance alone stop at exact 1/N.
+68X.jointfail -jointsum four-bases full-span-overflow linear-budget omega-n2 | 7-7:STOP: 66S.jointsum | Four bases and strict binary dominance permit exponential overflow mass even with full projected span through the cutoff (F81 countermodel).
+68S.fracfail -fracrow fractional-orders exact-freeze-2m poly-65n exp-pc-lb | 275-275:STOP: 66N.fracrow | Simultaneous exact freezing of literal-part answers costs fractional LP price 2^m on the independent-switch witness.
+68N.digitfail -digitdec affine-digit transcript-blind exact-count prescribed-w | 30-30:STOP | Transcript-fixed row orders reduce leaf predictors to constants across unqueried column bits (Var=m'/4 and exact 20613/32768 failure).
+68W.prefail -precolor pre-colored band-saturation fixed-measure twothirds-gain | 9-9:Unconditional | Pre-colored anchor pools saturate the z=0 band 100 percent and leave diffuse 1/16 Rademacher variance on paired digit cells.
+type signedtri signs ordering degree result | method | Signed triple coincidences paired with decreasing copy-multiplicity ordered list trimming
+68F.signedtri +signedtri signed-triples ordered-trim row-deg-delta gain-3-minus-delta | 5-5:Keep the sign on a triple | Signed triples and ordered trimming clear two 67L-F obstructions to reach log T >= m + (3-delta)/4*k (9/13k at delta=3/13).
+68W.tridigit ?signedtri signed-triples ? row-deg-delta gain-3-minus-delta | 11-11:Shmalo FEI | Test signed-triple ordered trimming on 68W MOD2-lifted digit blocks to weaken residual variance beyond sparse banks.
+type cliqueeval submatrix stars locality result | method | Common-principal-submatrix star-cover local evaluation over Z[omega_5] through D=Omega(b^(1/3)/log^(3/2) b) centers
+68S.cliqueeval +cliqueeval principal-submat star-cover one-prime-loc exp-lines | 8-8:affine DAG lines | Star-cover local evaluation through D=Omega(b^(1/3)/log^(3/2) b) centers gives exponential Res(MOD6) DAG lines under one-prime locality.
+68X.cliquekern ?cliqueeval principal-submat ? one-prime-loc exp-lines | 5-5:no containment probabilities | Test common-principal-submatrix star covers on 68X containment-free kernel representations for general private depth-2 AC0[p] readers.
+type llayer713 recurrence schedule arity result | method | Exact closed-form 7/13 L-layer recurrence nu_*(L) with dyadic rounding and local sunflower bounds
+68N.llayer713 +llayer713 closed-7-13 dyadic-schedule multi-layer exp-rcp | 21-21:Unconditional Universal | Closed-form 7/13 recurrence halves 4-layer R(CP) threshold to a=21 and unlocks 5 layers at a=43 across 3.1M tuples.
+68F.llayerwire ?llayer713 closed-7-13 ? multi-layer exp-rcp | 10-10:unconditional address-leaf lower bound | Test multi-layer dyadic price schedules on 68F cap-free adaptive wire cuts to bound average failure budgets past N^2/log N.
+type nucmargin tieshift duality envelope result | method | Tie-shifted Von Neumann nuclear-margin duality immune to positive integer envelopes on arbitrary subrectangles
+68W.nucmargin +nucmargin tie-shift-2q1 von-neumann envelope-immune exp-mass | 20-20:envelope-immune subrectangle | Tie-shifted nuclear-margin duality forces W >= 2^Omega(n^(2/3)) on #112 Def 5.1 for arbitrary non-factorizing THR o THR circuits.
+68N.nucsp ?nucmargin tie-shift-2q1 ? envelope-immune exp-mass | 11-11:Unconditional Deficit-vs-Truth | Test tie-shifted nuclear-margin duality on 68N Stored-SP boundaries past conical/PSD factorizations toward nonlinear merges.
+type whrigor rigidity compression split result | method | F3 Walsh-Hadamard rigidity combined with ternary OR squaring and #112 signed width reduction
+68X.whrigor +whrigor f3-wh-rigidity ternary-square common-split poly-decay-or | 6-6:no rank test on the OR | F3 Walsh-Hadamard rigidity yields polynomial-decay isolation for common-split low-rank formula ORs past cert_or_sep.
+68S.whfrege ?whrigor f3-wh-rigidity ? common-split poly-decay-or | 12-12:pure depth-three lines | Test F3 Walsh-Hadamard rigidity and #112 signed width reduction on 68S endpoint-tree AC0[6]-Frege to drop height cap t.
 
 # Scaffold output stays hypothetical until reviewed and assigned a real signature.
 type draft hypotheses result | lemma | Unreviewed extract from a pinned report. Replace with a checked contract before crediting a transfer.
