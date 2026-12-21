@@ -4,7 +4,7 @@ Anchored on [`sketches/blueprints/P_VS_NP_CAMPS.md`](../sketches/blueprints/P_VS
 
 This standalone pure-Lean-4 library encodes the **exact typechecked dependency DAG** connecting our five active Camp 2 research lanes (`S`, `N`, `W`, `F`, `X`) through Camp 3 ("Five Earthquakes") and Camp 4 (General Circuits / `Frege`–`EF`–`IPS` / Non-Natural Handoff) up to Camp 5 (`P ≠ NP`):
 
-- **ZERO `sorry`s** in `ComplexityCore.lean`, `Summit.lean`, and `CampWishlist.lean`! Every complexity-theoretic reduction (`P` complement closure, `P ⊆ NP`, `P ⊆ coNP`, `P = NP ⇒ NP = coNP`, `NP ≠ coNP ⇒ P ≠ NP`, full both-directions **Cook–Reckhow 1979**, `PSimulates` downward transfer, p-optimal proof-system LB ⇒ `P ≠ NP`, constructive `B₂`-formula compilation `NC¹ ⊆ P/poly`, constructive **Karchmer–Wigderson 1990** soundness `DeMorganFormula → KWProtocol`, `NP ⊄ P/poly ⇒ P ≠ NP`, and the full **Williams–IKW** integer-scaled `CAPP` ⇒ `NEXP ⊄ C` transfer) is genuinely proved in Lean 4 without axioms or `sorry`.
+- **ZERO `sorry`s** in `ComplexityCore.lean`, `Seam89W_JointHistogram.lean`, `Summit.lean`, and `CampWishlist.lean`! Every complexity-theoretic reduction (`P` complement closure, `P ⊆ NP`, `P ⊆ coNP`, `P = NP ⇒ NP = coNP`, `NP ≠ coNP ⇒ P ≠ NP`, full both-directions **Cook–Reckhow 1979**, `PSimulates` downward transfer, p-optimal proof-system LB ⇒ `P ≠ NP`, constructive `B₂`-formula compilation `NC¹ ⊆ P/poly`, constructive **Karchmer–Wigderson 1990** soundness `DeMorganFormula → KWProtocol`, `NP ⊄ P/poly ⇒ P ≠ NP`, and the full **Williams–IKW** integer-scaled `CAPP` ⇒ `NEXP ⊄ C` transfer) AND the core mathematical engines of **Seam 89W** (prime-power lifting `J_r`, characteristic-free Pascal determinant, Kummer/Chebyshev multi-prime root counting, multivariate Laurent substitution kernels & coordinate-width additivity, and exact rational exponent verification) are genuinely proved in Lean 4 without axioms or `sorry`.
 - **ZERO `axiom` declarations** anywhere in `CampWishlist/`. Every Summit theorem depends ONLY on Lean's standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`) plus `sorryAx` inherited strictly from the explicitly Camp-tagged open frontier theorems below.
 - **Honest Barrier Accounting:** Tracks `F` and `X` explicitly enforce a Camp 4 **Non-Natural Handoff** (`NonNaturalHandoffF`, `NonNaturalHandoffX`) breaking humanity's `~3.1n–4n` wall to `ω(n)` while exiting Razborov–Rudich Natural Proofs — never pretending a purely natural formula/NOF/rigidity property jumps straight to `NP ⊄ P/poly`.
 
@@ -36,7 +36,7 @@ This standalone pure-Lean-4 library encodes the **exact typechecked dependency D
 | 20 | `TrackX_NOFAndAC06.lean` | `camp5_np_not_subset_ppoly_via_nof_rigidity_X` | `[CAMP 5]` | Non-Natural (upgrading `ω(n)` → superpolynomial `NP ⊄ P/poly`) | `camp4_non_natural_handoff_rigidity_X` |
 
 ### Summary Counts
-- **By Camp:** `9 × [CAMP 3]`, `6 × [CAMP 4]`, `5 × [CAMP 5]` (**20 total**; `0` in `ComplexityCore.lean`, `0` in `Summit.lean`, `0` in `CampWishlist.lean`).
+- **By Camp:** `9 × [CAMP 3]`, `6 × [CAMP 4]`, `5 × [CAMP 5]` (**20 total**; `0` in `ComplexityCore.lean`, `0` in `Seam89W_JointHistogram.lean`, `0` in `Summit.lean`, `0` in `CampWishlist.lean`).
 - **By Track:** `TrackS = 5`, `TrackN = 4`, `TrackW = 3`, `TrackF = 4`, `TrackX = 4`.
 - **Summit Theorems (ZERO `sorry`s in `Summit.lean`):**
   - `CampWishlist.Summit.p_neq_np_via_proof_complexity_S`
@@ -48,9 +48,24 @@ This standalone pure-Lean-4 library encodes the **exact typechecked dependency D
 
 ---
 
+## Verified Zero-`sorry` Seam 89W Engine Inventory (`Seam89W_JointHistogram.lean`)
+
+Audited via `taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.Seam89W_JointHistogram` (`144` declarations checked, `bad=0`, `banned_token_hits=0`, axioms strictly `[propext, Classical.choice, Quot.sound]`).
+
+| Section (`89W` Ref) | Verified Definitions & Theorems (`CampWishlist.Seam89W.*`) | Mathematical Engine Certified |
+| :--- | :--- | :--- |
+| **§1. Prime-Power Lifting `J_r(Y)`** (`89W` §4) | `liftPoly`, `liftPolynomial`, `eval_liftPolynomial`, `natDegree_liftPolynomial_le`, `liftPoly_dvd_of_dvd`, `one_sub_liftPoly_eq_sum`, `one_sub_liftPoly_dvd_of_dvd`, `liftPoly_modEq_of_bit`, `liftPoly_modEq_of_modEq_bit`, `liftPoly_zmod_of_bit`, `sum_liftPoly_modEq_card`, `sum_liftPoly_mod_eq_card` | Exact prime-power indicator lifting `q ∣ Y ⇒ q^r ∣ J_r(Y)` and `q ∣ 1 - Y ⇒ q^r ∣ 1 - J_r(Y)` with `q`-independent degree `≤ 2r - 1` and exact batch counting modulo `q^r`. |
+| **§2. Consecutive Pascal Determinant** (`89W` §4) | `pascalMat`, `det_pascalMat_eq_one`, `det_pascalMat_cast`, `isUnit_det_pascalMat_cast`, `pascalMat_cast_unique_interp` | Unimodularity `det (C(a+i, j)) = 1` over `ℤ`, hence unit determinant and unique consecutive-interval interpolation over **every** commutative ring `R` (including `ZMod q` when `m > q`). |
+| **§3. 1D Multi-Prime Root Counting** (`89W` §2) | `centralBinom_lower`, `floor_double_bounds`, `centralBinom_prime_power_bound`, `centralBinom_le_pow_prime_count`, `chebyshev_prime_count_lower`, `poly_eq_zero_of_vanishes_on_prime_roots`, `poly_eq_zero_of_vanishes_on_one_and_prime_roots`, `poly_eq_zero_of_vanishes_on_all_prime_roots` | Central binomial lower bound `4^l ≤ (2l+1) C(2l, l)`, Kummer/Legendre prime-power bound `p^{v_p(C(2l,l))} ≤ 2l`, Chebyshev bound `C(2l,l) ≤ (2l)^{π(2l)}`, and multi-prime root-of-unity vanishing uniqueness over `ℂ`. |
+| **§4. Laurent Substitution Kernel & Width Additivity** (`89W` §2) | `exact_int_kernel_of_rat_kernel`, `exact_int_kernel_hyperplane`, `mulVecAddHom`, `laurentSubstHom`, `laurentBinom`, `laurentSubstHom_eq_zero_iff_dvd`, `prime_laurentBinom`, `isPrime_span_laurentBinom`, `not_dvd_laurentBinom_of_ne_primitive_pos`, `not_associated_laurentBinom_of_ne_primitive_pos`, `span_laurentBinom_ne_of_ne_primitive_pos`, `finset_prod_laurentBinom_dvd`, `coordMaxDeg`, `coordMinDeg`, `coordWidth`, `totalWidth`, `coordWidth_nonneg`, `totalWidth_nonneg`, `coordMaxDeg_mul`, `coordMinDeg_mul`, `coordWidth_mul`, `totalWidth_mul`, `totalWidth_one`, `totalWidth_finset_prod`, `coordWidth_laurentBinom_of_nonneg`, `totalWidth_laurentBinom_of_nonneg`, `sum_normals_le_totalWidth_of_dvd`, `evalLaurent`, `pullbackGrid`, `pullbackGrid_pow_eq_one`, `evalLaurent_laurentSubstHom`, `laurentSubstHom_preserves_grid_vanishing` | Exact integer kernel `ℤ • v` for primitive normals, exact principal kernel `(X^v - 1)` of Laurent substitution, primality and non-associateness/distinct prime ideals across distinct primitive positive normals, finite product divisibility, coordinate/total width additivity via `UniqueSums`, `∑_v ∑_i v_i ≤ totalWidth P`, and `q`-th root-of-unity grid-vanishing preservation. |
+| **§5. Exact Rational Exponents** (`89W` §§1, 2, 5) | `induction_exponent_identity`, `induction_exponent_identity_nat`, `gate_exponent_h1`, `gate_exponent_h2`, `wire_exponent_general`, `wire_exponent_h1_mod_fanin_one_third`, `box_side_slack_ge`, `box_side_exponent_le`, `retained_sqrt_exponent_identity`, `inner_dim_exponent_lt_one`, `seam89w_parameter_regime_valid` | Exact rational algebra for the `1 + 1/h` induction step, `7/2` (`h=1`) and `3` (`h=2`) gate exponents, `h=1` MOD fan-in `n^{1/3}` wire specialization, uniform `497α/10000` box-side slack for all `h ≥ 1`, and inner-dimension exponent `1 - 982α/10000 < 1`. |
+
+---
+
 ## Verification Commands (CPU Core 2 Pinned)
 
 ```bash
 cd /home/futurepaul/dev/bitcoinmath/rhofloor
 taskset -c 2 lake build CampWishlist
+taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.Seam89W_JointHistogram
 ```

@@ -4,4 +4,5 @@ import CampWishlist.TrackN_CuttingPlanesPSD
 import CampWishlist.TrackW_WilliamsCAPP
 import CampWishlist.TrackF_FormulasKW
 import CampWishlist.TrackX_NOFAndAC06
+import CampWishlist.Seam89W_JointHistogram
 import CampWishlist.Summit
