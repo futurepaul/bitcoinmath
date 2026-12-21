@@ -1,0 +1,30 @@
+Toolchain leanprover/lean4:v4.36.0, CPU core 2
+Elapsed times include startup and imports.
+Challenge.lean  79 lines  4 explicit theorems and lemmas
+Solution.lean  3233 lines  264 explicit theorems and lemmas
+VerifyMatch.lean  54 lines  0 explicit theorems and lemmas
+formalization.yaml  56 lines
+
+$ ./check_lean.sh slean Solution.lean
+exit = 0, elapsed = 3.630631 s
+
+$ ./check_lean.sh stock Challenge.lean
+Challenge.lean:49:8: warning: declaration uses `sorry`
+Challenge.lean:58:8: warning: declaration uses `sorry`
+Challenge.lean:64:8: warning: declaration uses `sorry`
+Challenge.lean:71:8: warning: declaration uses `sorry`
+exit = 0, elapsed = 2.960958 s
+
+$ ./check_lean.sh stock Solution.lean
+exit = 0, elapsed = 12.031860 s
+
+$ ./check_lean.sh olean Solution.lean
+exit = 0, elapsed = 12.126326 s
+
+$ ./check_lean.sh stock VerifyMatch.lean
+declarations = 686, theorems = 459, axioms = [propext, Classical.choice, Quot.sound], offending_axioms = 0
+ReadKDeMorganInfluence.read_k_totalInfluence_upper exact signature, axioms = [propext, Classical.choice, Quot.sound]
+ReadKDeMorganInfluence.valiant_read_one_exact_lower exact signature, axioms = [propext, Classical.choice, Quot.sound]
+ReadKDeMorganInfluence.valiant_read_two_exact_lower exact signature, axioms = [propext, Classical.choice, Quot.sound]
+ReadKDeMorganInfluence.sublogarithmic_read_asymptotic exact signature, axioms = [propext, Classical.choice, Quot.sound]
+exit = 0, elapsed = 1.981232 s

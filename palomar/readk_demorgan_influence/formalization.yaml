@@ -1,0 +1,56 @@
+# Draft. Supply the public repository URL and immutable revision before submission.
+title: "Sharp golden-ratio exponent for total influence of read-k De Morgan formulas"
+repo: "REPLACE_WITH_REPOSITORY_URL"
+commit: "REPLACE_WITH_COMMIT_SHA"
+lean_toolchain: "leanprover/lean4:v4.36.0"
+mathlib: "v4.36.0"
+challenge: "Challenge.lean"
+solution: "Solution.lean"
+verification: "VerifyMatch.lean"
+namespace: "ReadKDeMorganInfluence"
+msc2020:
+  - "68Q17"
+  - "06E30"
+  - "94D10"
+abstract: >-
+  The sharp power of formula size for total influence under product laws is
+  beta = 1 - log_2(phi) for every fixed read bound and for sublogarithmic
+  read bounds. Here phi = (1 + sqrt(5))/2. The upper bound has an explicit
+  binomial factor. Valiant trees and their disjoint XORs attain the power
+  exactly along infinite size sequences.
+scope: |-
+  A formula is a finite binary AND/OR tree with signed literals. Size S counts
+  all literal leaves, including repetitions. Read count is the largest number
+  of occurrences of any coordinate, counting both polarities together. There
+  are no restrictions on depth, balance, polarity or placement of repetitions.
+  The independent coordinates have arbitrary biases p_i in [0,1], including
+  deterministic coordinates. Influence is the sum over i of p_i (1-p_i)
+  times the probability that setting coordinate i to 0 or 1 changes the output.
+  The sharpness assertion concerns the exponent. The necessity of the
+  binomial factor at fixed read count greater than one remains open here.
+theorems:
+  - name: "ReadKDeMorganInfluence.read_k_totalInfluence_upper"
+    informal_statement: |-
+      There is an absolute C > 0 such that, for every integer k >= 1 and
+      every formula of size S and read count at most k under any product law,
+      I <= C^k G(k,H)^(1-beta) S^beta, where H = ceil(log_{3/2}(S)) and
+      G(k,H) is the sum of binomial(H,i) for 0 <= i < k.
+  - name: "ReadKDeMorganInfluence.valiant_read_one_exact_lower"
+    informal_statement: |-
+      For each integer t >= 0 there is a formula with read count at most one,
+      size S = 4^t and total influence p(1-p) S^beta for p = 1/phi.
+      The construction uses independent bits of common bias p.
+  - name: "ReadKDeMorganInfluence.valiant_read_two_exact_lower"
+    informal_statement: |-
+      For each integer t >= 0 there is a formula of read count exactly two,
+      size S = 4 times 4^t and total influence 2p(1-p) (S/4)^beta for p = 1/phi.
+      It computes the XOR of two disjoint read-one trees.
+  - name: "ReadKDeMorganInfluence.sublogarithmic_read_asymptotic"
+    informal_statement: |-
+      For every epsilon > 0 there are c > 0 and a size threshold S0 such that
+      every formula of size S >= S0 and read count at most k, with
+      1 <= k <= c log_2(S), satisfies I <= S^(beta + epsilon) under every
+      product law.
+references:
+  - "refs/seam80f.md, Loops 4 and 5, Lemma 3 and Theorem 4"
+  - "refs/seam79f.md, Loop 5, line 209"
