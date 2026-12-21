@@ -25,6 +25,9 @@ rev = "v4.36.0"
 [[lean_lib]]
 name = "RhoFloor"
 
+[[lean_lib]]
+name = "CampWishlist"
+
 [[lean_exe]]
 name = "axioms"
 srcDir = "scripts"
