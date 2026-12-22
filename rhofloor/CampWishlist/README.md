@@ -4,8 +4,9 @@ Anchors: [`sketches/blueprints/P_VS_NP_CAMPS.md`](../sketches/blueprints/P_VS_NP
 
 This standalone pure-Lean-4 library encodes the **exact typechecked dependency DAG** connecting our five active Camp 2 research lanes (`S`, `N`, `W`, `F`, `X`) through Camp 3 ("Five Earthquakes") and Camp 4 (General Circuits / `Frege`–`EF`–`IPS` / Non-Natural Handoff) up to Camp 5 (`P ≠ NP`):
 
-- **ZERO `sorry`s** in `ComplexityCore.lean`, `Seam89W_JointHistogram.lean`, `Summit.lean`, and `CampWishlist.lean`! Every complexity-theoretic reduction (`P` complement closure, `P ⊆ NP`, `P ⊆ coNP`, `P = NP ⇒ NP = coNP`, `NP ≠ coNP ⇒ P ≠ NP`, full both-directions **Cook–Reckhow 1979**, `PSimulates` downward transfer, p-optimal proof-system LB ⇒ `P ≠ NP`, constructive `B₂`-formula compilation `NC¹ ⊆ P/poly`, constructive **Karchmer–Wigderson 1990** soundness `DeMorganFormula → KWProtocol`, `NP ⊄ P/poly ⇒ P ≠ NP`, and the full **Williams–IKW** integer-scaled `CAPP` ⇒ `NEXP ⊄ C` transfer) AND the core mathematical engines of **Seam 89W** (prime-power lifting `J_r`, characteristic-free Pascal determinant, Kummer/Chebyshev multi-prime root counting, multivariate Laurent substitution kernels & coordinate-width additivity, and exact rational exponent verification) are genuinely proved in Lean 4 without axioms or `sorry`.
+- **ZERO `sorry`s** in `ComplexityCore.lean`, `Seam89W_JointHistogram.lean`, `Seam92S_ResMod6.lean`, `Summit.lean`, and `CampWishlist.lean`! Every complexity-theoretic reduction (`P` complement closure, `P ⊆ NP`, `P ⊆ coNP`, `P = NP ⇒ NP = coNP`, `NP ≠ coNP ⇒ P ≠ NP`, full both-directions **Cook–Reckhow 1979**, `PSimulates` downward transfer, p-optimal proof-system LB ⇒ `P ≠ NP`, constructive `B₂`-formula compilation `NC¹ ⊆ P/poly`, constructive **Karchmer–Wigderson 1990** soundness `DeMorganFormula → KWProtocol`, `NP ⊄ P/poly ⇒ P ≠ NP`, and the full **Williams–IKW** integer-scaled `CAPP` ⇒ `NEXP ⊄ C` transfer), the **Seam 89W** algebraic engine (`144` declarations, `0 sorry`), AND the **Seam 92S** Camp-3 `Res(MOD_6)` Boolean-CNF engine (`463` declarations, `0 sorry`) are genuinely proved in Lean 4 without custom axioms or `sorry`.
 - **ZERO `axiom` declarations** anywhere in `CampWishlist/`. Every Summit theorem depends ONLY on Lean's standard logical axioms (`propext`, `Classical.choice`, `Quot.sound`) plus `sorryAx` inherited strictly from the explicitly Camp-tagged open frontier theorems below.
+- **Formalization Gate (Strict Policy):** *If a theorem is part of the Camp 3 or Camp 4 foundation, or is necessary to escape Camp 2, it gets formalized in Lean 4 (`0 sorry`, `0` custom axioms). Otherwise it stays an audited fun win.* Queue: `Seam89W_JointHistogram.lean` (DONE, `144` decls) → `Seam92S_ResMod6.lean` (DONE, `463` decls) → `Seam92N_RobustPSD.lean` (IN PROGRESS on Core 2) → `Seam91W_OneCounter.lean`.
 - **Honest Barrier Accounting:** Tracks `F` and `X` explicitly enforce a Camp 4 **Non-Natural Handoff** (`NonNaturalHandoffF`, `NonNaturalHandoffX`) breaking past Dec 2026's `n(\log n)^c` sorting wall (`000139`) to `n^{1+\varepsilon}` while exiting Razborov–Rudich Natural Proofs — never pretending a purely natural formula/NOF/rigidity property jumps straight to `NP ⊄ P/poly`. *(Note: `camp3_vp_neq_vnp_permanent` was resolved externally in Nov 2026 via asymptotic tensor spectra, leaving `camp4_climb_vp_neq_vnp_to_ips` as the active algebraic-proof-complexity frontier.)*
 
 ---
@@ -36,7 +37,7 @@ This standalone pure-Lean-4 library encodes the **exact typechecked dependency D
 | 20 | `TrackX_NOFAndAC06.lean` | `camp5_np_not_subset_ppoly_via_nof_rigidity_X` | `[CAMP 5]` | Non-Natural (upgrading `ω(n)` → superpolynomial `NP ⊄ P/poly`) | `camp4_non_natural_handoff_rigidity_X` |
 
 ### Summary Counts
-- **By Camp:** `9 × [CAMP 3]`, `6 × [CAMP 4]`, `5 × [CAMP 5]` (**20 total**; `0` in `ComplexityCore.lean`, `0` in `Seam89W_JointHistogram.lean`, `0` in `Summit.lean`, `0` in `CampWishlist.lean`).
+- **By Camp:** `9 × [CAMP 3]`, `6 × [CAMP 4]`, `5 × [CAMP 5]` (**20 total**; `0` in `ComplexityCore.lean`, `0` in `Seam89W_JointHistogram.lean`, `0` in `Seam92S_ResMod6.lean`, `0` in `Summit.lean`, `0` in `CampWishlist.lean`).
 - **By Track:** `TrackS = 5`, `TrackN = 4`, `TrackW = 3`, `TrackF = 4`, `TrackX = 4`.
 - **Summit Theorems (ZERO `sorry`s in `Summit.lean`):**
   - `CampWishlist.Summit.p_neq_np_via_proof_complexity_S`
@@ -62,10 +63,24 @@ Audited via `taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.S
 
 ---
 
+## Verified Zero-`sorry` Seam 92S Engine Inventory (`Seam92S_ResMod6.lean`)
+
+Audited via `taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.Seam92S_ResMod6` (`4,106` lines, **`463` declarations checked**, `bad=0`, `banned_token_hits=0`, axioms strictly `[propext, Classical.choice, Quot.sound]`).
+
+| Section (`92S` Ref) | Verified Definitions & Theorems (`CampWishlist.Seam92S.*`) | Mathematical Engine Certified |
+| :--- | :--- | :--- |
+| **§1. Product-Lattice $\mathcal L_2\times\mathcal L_3$ Modularity** (`92S` §1) | `ProdLattice`, `Mod6Lattice`, `jointDim`, `relDim`, `jointDim_sup_add_inf`, `relDim_chain_add`, `relDim_two_step_split`, `relDim_three_step_split` | Componentwise modularity $d(P\sqcup Q)+d(P\sqcap Q)=d(P)+d(Q)$ and 2-/3-step relative-dimension chain additivity $d((P\sqcup W)\sqcap W_1\mid W)+d(P\sqcup W_1\mid W_1)=d(P\mid W)\le d(P\mid U)$. |
+| **§2. Supermodular Block Closure** (`92S` §2) | `blockObjective_supermodular`, `isBlockMaximizer_union`, `maxBlockSet`, `blockClosure`, `card_maxBlockSet_le`, `jointDim_blockClosure_sharp_real`, `jointDim_blockClosure_le`, `blockClosure_mono`, `blockClosure_idem`, `blockResidual`, `strict_residual_ineq`, `residual_singleton_eq_bot` | Supermodularity of $Td(X\cap V_A)-|A|$, unique largest maximizer $A_{\max}(X)$, $|A_{\max}(X)|\le Td(X)$, $d(\bar X)\le 2bTd(X)$, idempotence/nesting, and strict residual inequality $Td(Z\cap V_J)<|J|$ for all nonempty $J\subseteq A_{\max}(X)^c$. |
+| **§3. Closure-Game Walk Induction** (`92S` §1) | `walkU`, `walkLam`, `walkPhi`, `walkEta`, `walkU_five_sub_sq_le`, `walk_weight_inflation_bound`, `walk_pointwise_split`, `walkEta_recurrence`, `walk_terminal_contradiction`, `ClosureGame.prepare`, `ClosureGame.walk_induction`, `ClosureGame.room_lt`, `ClosureGame.exponent_lb` | Complete potential walk induction on $j\in\{0,\dots,h\}$ for $\phi(g)=(\lambda^g-u^2)_+$, proving $L_{\rm cap}<r(2h(K+1)+b_0)$ and $h^6w^4>2^{-11}L_{\rm cap}\mu/\beta$ for $b_0\le 6$. |
+| **§4. Basis-Averaging Positive Boolean Extension ($\mu=1/768$)** (`92S` §3) | `majFiber`, `majFiber_affineSpan_zmod2`, `majFiber_affineSpan_zmod3`, `majFiber_localChar_norm_sq_le`, `prodFiberExpect_norm_le`, `greedy_basis_price_le`, `exists_basis_averaging_law`, `blockResidual_basis_averaging_left`, `blockResidual_basis_averaging_right`, `exp_moment_product_identity`, `oldFactor_lt_three_halves`, `conditioned_extension_bound`, `fourier_conditioned_extension_mu_768` | 3-bit majority fibers affinely span over $\mathbb F_2$ & $\mathbb F_3$ with exact character decay $|\mathbb E\chi_v|\le(31/32)^{s(v)}$ ($\le 15/16$ squared), greedy matroid + Hahn–Banach basis-averaging marginal law $\le 1/T$, exponential-moment product bound, $D_0<3/2$, and conditioned extension $\le 4\cdot 2^{-k/768}$. |
+
+---
+
 ## Verification Commands (CPU Core 2 Pinned)
 
 ```bash
 cd /home/futurepaul/dev/bitcoinmath/rhofloor
 taskset -c 2 lake build CampWishlist
 taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.Seam89W_JointHistogram
+taskset -c 2 lake env lean --run scripts/Axioms.lean CampWishlist.Seam92S_ResMod6
 ```
