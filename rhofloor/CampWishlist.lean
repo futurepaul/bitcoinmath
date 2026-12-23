@@ -7,4 +7,5 @@ import CampWishlist.TrackX_NOFAndAC06
 import CampWishlist.Seam89W_JointHistogram
 import CampWishlist.Seam92S_ResMod6
 import CampWishlist.Seam92N_RobustPSD
+import CampWishlist.Seam93S_AC06Frege_Rung2
 import CampWishlist.Summit
